@@ -50,13 +50,13 @@ class Base(unittest.TestCase):
 
 
 class Steps(Base):
-    def test_seven_steps_in_order_with_no_placeholders(self):
+    def test_eight_steps_in_order_with_no_placeholders(self):
         self.assertEqual([s.id for s in wz.STEPS], [wz.CAMERA, wz.ROM, wz.BOOTDISK, wz.FEATURES, wz.BUILD,
-                                                    wz.CARD, wz.TEST])
-        self.assertEqual([s.number for s in wz.STEPS], list(range(1, 8)))
+                                                    wz.CARD, wz.TEST, wz.REPORT])
+        self.assertEqual([s.number for s in wz.STEPS], list(range(1, 9)))
         self.assertEqual([s.id for s in wz.STEPS if s.camera_visit], [wz.ROM, wz.BOOTDISK, wz.TEST])
         self.assertEqual([s.group for s in wz.STEPS], [wz.START, wz.CAMERA_SETUP, wz.CAMERA_SETUP, wz.MAKE,
-                                                       wz.MAKE, wz.PUT_ON, wz.PUT_ON])
+                                                       wz.MAKE, wz.PUT_ON, wz.PUT_ON, wz.FEEDBACK])
         self.assertEqual([s.id for s in wz.STEPS if s.placeholder], [])
         self.assertIn("SaveAllRomImageToFile", wz.GUIDE[wz.ROM].details)
         self.assertIn("EnableBootDisk", wz.GUIDE[wz.BOOTDISK].details)
@@ -65,7 +65,8 @@ class Steps(Base):
     def test_card_size_and_numbered_steps(self):
         cards = {step: wz.GUIDE[step].card for step in wz.STEP_BY_ID}
         self.assertEqual(cards, {wz.CAMERA: None, wz.ROM: wz.SMALL_CARD, wz.BOOTDISK: wz.SMALL_CARD,
-                                 wz.FEATURES: None, wz.BUILD: None, wz.CARD: wz.ANY_CARD, wz.TEST: wz.ANY_CARD})
+                                 wz.FEATURES: None, wz.BUILD: None, wz.CARD: wz.ANY_CARD, wz.TEST: wz.ANY_CARD,
+                                 wz.REPORT: None})
         overview = {n.card for n in wz.GUIDE[wz.CAMERA].needs if n.card}
         self.assertEqual(overview, {wz.SMALL_CARD, wz.ANY_CARD}, "step 1 names both card sizes")
         for step in (wz.CAMERA, wz.FEATURES, wz.BUILD, wz.CARD, wz.TEST):
@@ -85,7 +86,7 @@ class Steps(Base):
 class Gating(Base):
     def test_next_only_when_the_step_passes(self):
         self.assertFalse(self.w.next())
-        self.assertIn("confirm", self.w.next_blockers()[0])
+        self.assertIn("Choose your camera", self.w.next_blockers()[0])
         self.w.set_camera_confirmed(True)
         self.walk(wz.CAMERA)
         self.assertFalse(self.w.next())  # no ROM yet
@@ -116,9 +117,15 @@ class Gating(Base):
         for i in range(len(wz.TEST_CHECKLIST)):
             self.w.set_test_item(i, True)
         self.assertEqual(self.w.status(wz.TEST).status, wz.DONE)
+        self.walk(wz.TEST)
         self.assertTrue(self.w.is_last())
-        self.assertEqual(self.w.next_blockers(), [], "Finish can be pressed on a finished last step")
+        self.assertEqual(self.w.status(wz.REPORT).status, wz.NEEDS_ACTION)
+        self.assertEqual(self.w.next_blockers(), [], "the report is optional: Finish can be pressed")
         self.assertFalse(self.w.next(), "the last step has no next")
+        self.assertEqual(self.w.current, wz.REPORT)
+        self.w.set_report_sent("RM-ABCDEFGH")
+        self.assertEqual(self.w.status(wz.REPORT).status, wz.DONE)
+        self.assertTrue(self.w.back())
         self.assertEqual(self.w.current, wz.TEST)
         self.assertTrue(self.w.back())
         self.assertEqual(self.w.current, wz.CARD)
@@ -302,7 +309,7 @@ class ReturningUser(Base):
         self.assertTrue(self.w.goto(wz.BUILD))
         self.w.start_full()
         self.assertEqual(self.w.saved.mode, "full")
-        self.assertEqual(len(self.w.path()), 7)
+        self.assertEqual(len(self.w.path()), 8)
         self.assertEqual(self.w.current, wz.BUILD, "switching keeps the current step")
         self.assertTrue(self.w.goto(wz.CAMERA))
         saved = json.loads(self.file.read_text())
@@ -318,3 +325,82 @@ class ReturningUser(Base):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestMode(Base):
+    """Any camera can go through the setup steps as a test, after the person agrees."""
+
+    def test_an_untested_camera_asks_for_consent_then_takes_the_short_test_path(self):
+        self.w.set_camera("EOS R6 Mark II", "1.5.0")
+        self.assertTrue(self.w.test_mode)
+        self.assertEqual(self.w.path(), list(wz.TEST_PATH))
+        self.assertEqual((self.w.number(wz.REPORT), self.w.total()), (5, 5))
+        self.assertIn("untested cameras", self.w.next_blockers()[0])
+        self.w.set_consent(True)
+        self.assertEqual(self.w.status(wz.CAMERA).status, wz.DONE)
+        self.assertIn("untested", self.w.status(wz.CAMERA).message)
+        self.walk(wz.CAMERA)
+        for step in (wz.ROM, wz.BOOTDISK, wz.FEATURES):
+            self.assertEqual(self.w.status(step).status, wz.SKIPPED, step)
+            self.walk(step)
+        self.assertEqual(self.w.current, wz.REPORT)
+        self.assertTrue(self.w.is_last())
+        self.assertEqual(self.w.status(wz.BUILD).status, wz.BLOCKED)
+        self.assertTrue(self.w.start_update(), "there is no card to update")
+        self.assertEqual(self.w.saved.mode, "full")
+
+    def test_another_camera_or_firmware_asks_again(self):
+        self.w.set_camera("EOS R8", "1.3.0")
+        self.w.set_consent(True)
+        self.w.set_camera("EOS R8", "1.4.0")
+        self.assertIsNone(self.w.saved.test_consent)
+        self.w.set_camera("EOS R5", "2.2.1")
+        self.assertFalse(self.w.test_mode)
+        self.assertTrue(self.w.saved.camera_confirmed)
+        self.assertEqual(self.w.status(wz.CAMERA).status, wz.DONE)
+        self.w.set_camera("EOS R5", "2.1.0")  # the R5 on another firmware is untested too
+        self.assertTrue(self.w.test_mode)
+        self.w.set_camera("Nikon Z8", "1.0")
+        self.assertEqual(self.w.saved.camera_model, "", "only listed models")
+
+    def test_the_firmware_must_look_like_a_version(self):
+        self.w.set_camera("EOS R7", "")
+        self.assertIn("firmware version", self.w.next_blockers()[0])
+        for bad in ("abc", "1", "1..2", "1.2.3.4.5", "12345.1"):
+            self.assertFalse(wz.firmware_looks_valid(bad), bad)
+        for good in ("2.2.1", "1.0", "1.10.2"):
+            self.assertTrue(wz.firmware_looks_valid(good), good)
+
+    def test_older_progress_means_the_tested_camera(self):
+        self.file.write_text(json.dumps({"version": wz.STATE_VERSION, "camera_confirmed": True, "current": "rom"}))
+        self.w.load()
+        self.assertEqual((self.w.saved.camera_model, self.w.saved.camera_firmware), ("EOS R5", "2.2.1"))
+        self.assertFalse(self.w.test_mode)
+        self.assertEqual(self.w.current, wz.ROM)
+
+    def test_setup_steps_run_once_they_are_reviewed_for_other_cameras(self):
+        self.w.set_camera("EOS R6", "1.8.2")
+        self.w.set_consent(True)
+        original = wz.OTHER_CAMERA_SETUP_READY
+        self.addCleanup(setattr, wz, "OTHER_CAMERA_SETUP_READY", original)
+        wz.OTHER_CAMERA_SETUP_READY = True
+        self.assertNotEqual(self.w.status(wz.ROM).status, wz.SKIPPED)
+
+    def test_the_report_holds_no_fingerprint_of_the_software_copy(self):
+        (self.tmp / "gang100.bin").write_bytes(b"\0" * 1024)
+        self.a.set_option("record_indicator", "ding")  # the ROM check depends on the options, so first
+        self.a.set_option("screenshot", "rate")
+        self.one_time()
+        self.w.set_build(FakeSummary(self.tmp / "out", options={"record_indicator": "ding",
+                                                                "record_stop_indicator": "off", "screenshot": "rate"}))
+        facts = self.w.report_facts()
+        self.assertEqual((facts.mode, facts.model, facts.firmware), ("supported", "EOS R5", "2.2.1"))
+        self.assertIsNone(facts.rom_sha256)
+        self.assertIsNone(facts.build_sha256)
+        self.assertEqual(facts.rom_size, 1024)
+        self.assertEqual(facts.steps["rom"], "ok")
+        self.assertEqual(facts.mods, ("xpan-crop", "record_indicator:ding", "screenshot:rate"))
+        self.w.set_camera("EOS R10", "1.6.0")
+        facts = self.w.report_facts()
+        self.assertEqual(facts.mode, "test")
+        self.assertEqual({facts.steps[k] for k in ("build", "card", "test")}, {"skipped"})
