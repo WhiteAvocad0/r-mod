@@ -264,7 +264,7 @@ class App:
         self.shots = shots.ShotsState()
         self.utility: str | None = None  # a utility shown instead of the current setup step
         self._hint: str | None = None  # why the step clicked in the sidebar is locked; cleared on the next move
-        self.wizard = Wizard(self.state, prep_supported=card_devices.prepare_supported())
+        self.wizard = Wizard(self.state, prep_supported=card_devices.markers_supported())
         self.state.set_output_dir(default_output_dir(self.state.profile, self.state.options, self.state.manifest))
         self.wizard.load(verify_build=verify_build, verify_bootdisk=verify_bootdisk)
         self.summary = self.wizard.build_summary
@@ -2612,6 +2612,11 @@ class App:
             self.refresh()
         self._background(card_devices.enumerate_candidates, done)
 
+    @staticmethod
+    def _marker_ops():
+        """Card access for the boot-marker step: authopen on macOS, the elevated helper on Windows."""
+        return card_devices.marker_ops(helper_command=bundle.card_helper_command())
+
     def _prep_run(self, kind):
         """Prepare ("mark"), Undo ("undo": the latest backup) or Restore ("restore": a chosen backup)."""
         p = self.prep
@@ -2645,8 +2650,8 @@ class App:
         if p.blockers() or self.cbasic_busy or p.selected != cand:
             return
         self.wizard.set_card_prepared(None)
-        token = p.begin("Reading the card and saving a backup (macOS asks for your password)...")
-        ops = card_devices.MacOps()
+        token = p.begin(p.reading_label)
+        ops = self._marker_ops()
         self.refresh()
 
         def read_done(result):
@@ -2713,7 +2718,7 @@ class App:
             return
         if p.session is not None:
             try:
-                card_flow.cancel(p.session, card_devices.MacOps())
+                card_flow.cancel(p.session, self._marker_ops())
             except Exception:
                 pass
         self.root.destroy()

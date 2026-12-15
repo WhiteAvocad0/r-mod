@@ -18,8 +18,9 @@ the backup folder and is saved next to it as result-*.json.
 The card is identified by its whole-disk and partition identity, not by a mount,
 so an unmounted, half-written or unmountable card can still be read and restored.
 
-The ``ops`` object is devices.MacOps on macOS, or an image-file stand-in in the tests:
-refresh, unmount, mount, verify, raw_read and raw_write.
+The ``ops`` object is devices.MacOps on macOS, devices.WinOps on Windows (the same
+contract through an elevated helper; see its notes for what differs), or an image-file
+stand-in in the tests: refresh, unmount, mount, verify, raw_read and raw_write.
 """
 from __future__ import annotations
 
@@ -95,11 +96,11 @@ class Session:
 
 
 def _identity_matches(cand: Candidate, volume: layout.VolumeFacts) -> None:
-    """The filesystem macOS reports (when it reports one) must be the one in the boot sector.
+    """The filesystem the system reports (when it reports one) must be the one in the boot sector.
     (The partition position is checked three ways by layout.check_partition_start.)"""
     if cand.filesystem and volume.filesystem != cand.filesystem:
         raise CardPrepError("geometry_mismatch",
-                            f"macOS reports {cand.filesystem}, but the boot sector is {volume.filesystem}.")
+                            f"The system reports {cand.filesystem}, but the boot sector is {volume.filesystem}.")
 
 
 def _mount(ops, cand: Candidate) -> tuple[bool, str]:

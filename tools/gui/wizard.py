@@ -444,8 +444,9 @@ class Wizard:
                 return StepStatus(DONE, "Your mod is on the card and was checked.")
             if s.card_prepared is None:
                 if not self.prep_supported:
-                    return StepStatus(NEEDS_ACTION, "Getting a card ready works on macOS only. Get the card ready on "
-                                                    "a Mac, then say it is already done here.")
+                    return StepStatus(NEEDS_ACTION, "Getting a card ready works on macOS and Windows only. Get the "
+                                                    "card ready on a Mac or a Windows PC, then say it is already "
+                                                    "done here.")
                 if s.mode == "update":
                     return StepStatus(NEEDS_ACTION, "Formatting the card in the camera removes what lets it start the "
                                                     "mod. Get the card ready again: nothing is written if it is "
@@ -658,6 +659,7 @@ class Guide:
 
 _CAMERA_READY = Need("Camera", "Fully charged battery. Remove the CFexpress card and unplug USB and HDMI.")
 _MAC = Need("Computer", "A Mac with a built-in SD card slot (USB card readers are not offered).")
+_SLOT = Need("Computer", "A Mac or a Windows PC with a built-in SD card slot (USB card readers are not offered).")
 _SMALL_CARD = Need("SD card", "32 GB or smaller (SDHC, FAT32), formatted in the camera, with at least 300 MiB "
                    "free and no AUTOEXEC.BIN on it. Bigger SDXC cards are refused for this step.", SMALL_CARD)
 
@@ -675,8 +677,9 @@ GUIDE = {
               "firmware 2.2.1."),
          Need("Small SD card", "32 GB or less, for steps 2 and 3. You only need it once.", SMALL_CARD),
          Need("Photo SD card", "The SD card you take photos with, for steps 6 and 7. Any size works.", ANY_CARD),
-         Need("Computer", "A Mac with a built-in SD card slot to get cards ready. On Windows or Linux the app "
-              "can build the mod and copy it, but it can’t get cards ready."),
+         Need("Computer", "A Mac or a Windows PC with a built-in SD card slot to get cards ready (on Windows "
+              "this is new and has not been tried with a real card yet; steps 2 and 3 need a Mac). On Linux the "
+              "app can build the mod and copy it, but it can’t get cards ready."),
          Need("Compiler", "Included in this app." if bundle.is_frozen() else
               "The free GNU Arm 15.2.1 compiler. Step 5 helps you set it up."),
          Need("Camera visits", "Three: steps 2, 3 and 7 ask you to take the card to the camera."))),
@@ -730,14 +733,14 @@ GUIDE = {
         "Put the mod on the SD card you take photos with. Any size of card works from here on.",
         ("Copy your photos and videos to your computer, just in case.",
          "If you want to format the card, do it in the camera, not on your computer.",
-         "Put the card in your Mac’s built-in SD card slot, then choose it below.",
+         "Put the card in your computer’s built-in SD card slot, then choose it below.",
          "Press Get this card ready, then Put the mod on the card."),
         "Getting the card ready writes two Canon boot markers (EOS_DEVELOP and BOOTDISK) so a camera that can "
         "start the mod loads it from this card. The app saves a backup of the card’s boot sectors first, so you "
         "can undo it. Formatting the card in the camera removes the markers: get the card ready again after a "
         "format. Then autoexec.bin is copied to a temporary file, read back, renamed and read back again against "
         "build.json. Any autoexec.bin already on the card is backed up to the build folder first.",
-        (Need("SD card", "The card you take photos with, formatted in the camera.", ANY_CARD), _MAC)),
+        (Need("SD card", "The card you take photos with, formatted in the camera.", ANY_CARD), _SLOT)),
     TEST: Guide(
         "Take your camera and go through this list. Tick each item as you go.",
         ("Work through the checklist with your camera.",

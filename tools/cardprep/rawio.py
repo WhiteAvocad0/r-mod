@@ -257,7 +257,11 @@ class RawAccess:
             os.close(fd)
 
 
-def _write_steps(fd, start, ranges, after, expect_sha, expect_mbr_sha, expect_area_sha, written, started) -> dict:
+def _write_steps(fd, start, ranges, after, expect_sha, expect_mbr_sha, expect_area_sha, written, started,
+                 io=None) -> dict:
+    """The one owner of the write rules. ``io`` is (read, write, flush) for another kind of
+    handle (the Windows helper passes its own); the default is this module's descriptor I/O."""
+    _read, _write, _flush = io or (globals()["_read"], globals()["_write"], globals()["_flush"])
     pieces = [after[i * SECTOR:(i + 1) * SECTOR] for i in range(len(ranges))]
     mbr_before = _read(fd, 0, SECTOR)
     try:

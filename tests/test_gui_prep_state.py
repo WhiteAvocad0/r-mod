@@ -72,12 +72,39 @@ class Choosing(Images):
         s.set_candidates([USB])
         self.assertIn("No usable SD card", " ".join(s.blockers()))
 
-    def test_other_platforms_cannot_prepare(self):
-        for platform in ("linux", "win32"):
-            s = PrepState(platform)
-            s.set_candidates([CARD])
-            s.select("disk4")
-            self.assertIn("macOS only", " ".join(s.blockers()))
+    def test_linux_cannot_prepare(self):
+        s = PrepState("linux")
+        s.set_candidates([CARD])
+        s.select("disk4")
+        self.assertIn("macOS and Windows only", " ".join(s.blockers()))
+        self.assertFalse(s.markers_supported or s.supported)
+
+    def test_windows_prepares_markers_but_not_the_canon_basic_cards(self):
+        s = PrepState("win32")
+        s.set_candidates([CARD])
+        s.select("disk4")
+        self.assertEqual(s.blockers(), [])
+        self.assertTrue(s.markers_supported)
+        self.assertFalse(s.supported)  # what the Canon Basic card steps ask: unchanged, macOS only
+        self.assertTrue(PrepState("darwin").supported and PrepState("darwin").markers_supported)
+
+    def test_app_uses_the_elevated_helper_on_windows_only(self):
+        from gui import bundle
+        with mock.patch.object(sys, "platform", "win32"):
+            ops = App._marker_ops()
+        self.assertIsInstance(ops, devices.WinOps)
+        self.assertEqual(ops.helper_command, tuple(bundle.card_helper_command()))
+        with mock.patch.object(sys, "platform", "darwin"):
+            self.assertIsInstance(App._marker_ops(), devices.MacOps)
+
+    def test_wording_names_the_system_that_asks(self):
+        mac, win = PrepState("darwin"), PrepState("win32")
+        self.assertIn("macOS asks for your password", mac.reading_label)
+        self.assertIn("Windows asks for permission", win.reading_label)
+        self.assertNotIn("macOS", win.reading_label)
+        for state, name in ((mac, "macOS asks for your password"), (win, "Windows asks for permission")):
+            state.begin_write(None)
+            self.assertIn(name, state.busy)
 
     def test_warning_text(self):
         self.assertIn("Back up your photos and videos", FORMAT_WARNING)

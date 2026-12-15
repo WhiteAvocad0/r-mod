@@ -7,6 +7,9 @@ a checkout. Only these things differ when frozen, and they are decided here:
 
 - the builder runs as the app itself in build mode (`<app> --run-build ARGS`) instead
   of `python tools/build.py ARGS`, because sys.executable is the app's own binary;
+- on Windows, a raw card step runs as the app itself in helper mode, elevated through UAC
+  (`<app> --card-helper FOLDER SHA256`; from a checkout `python packaging/launcher.py
+  --card-helper ...`). That mode does one card operation and exits; it opens no window;
 - new build folders go under the user's home, because the app bundle is read-only;
 - the included compiler lives alongside the packaged source tree;
 - `--self-test` checks the window and builds a standalone compiler fixture;
@@ -26,6 +29,7 @@ VERSION = "0.2.0"  # the one version of the packaged app; release tags are app-v
 
 BUILD_FLAG = "--run-build"
 SELF_TEST_FLAG = "--self-test"
+CARD_HELPER_FLAG = "--card-helper"  # Windows: one elevated card operation (tools/cardprep/winraw.py)
 FROZEN_BUILDS_DIR = Path("R5-builds")  # under the home folder (%USERPROFILE% on Windows), next to ~/R5-card-backups
 
 
@@ -49,6 +53,20 @@ def builder_command(build_py: Path, *, frozen: bool | None = None, executable: s
     frozen = is_frozen() if frozen is None else frozen
     executable = sys.executable if executable is None else executable
     return [executable, BUILD_FLAG] if frozen else [executable, str(build_py)]
+
+
+def card_helper_command(*, frozen: bool | None = None, executable: str | None = None,
+                        launcher: Path | None = None) -> list[str]:
+    """The command Windows starts elevated for one card operation, before its two arguments.
+
+    The app runs itself in helper mode. A checkout runs the same entry point the app is
+    built from (packaging/launcher.py), with the Python that runs the window."""
+    frozen = is_frozen() if frozen is None else frozen
+    executable = sys.executable if executable is None else executable
+    if frozen:
+        return [executable, CARD_HELPER_FLAG]
+    launcher = Path(__file__).resolve().parents[2] / "packaging" / "launcher.py" if launcher is None else launcher
+    return [executable, str(launcher), CARD_HELPER_FLAG]
 
 
 def builds_root(root: Path, *, frozen: bool | None = None, home: Path | None = None) -> Path:
@@ -92,6 +110,10 @@ def main(argv: list[str], *, platform: str | None = None) -> int:
 
         sys.argv = [build.__file__, *argv[1:]]  # usage and errors name build.py, as from the CLI
         return build.main(argv[1:])
+    if argv[:1] == [CARD_HELPER_FLAG]:
+        from cardprep import winraw
+
+        return winraw.main(argv[1:])
     from gui import app
 
     if argv[:1] == [SELF_TEST_FLAG]:

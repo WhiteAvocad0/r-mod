@@ -32,9 +32,16 @@ from cardprep import devices, workflow
 
 FORMAT_WARNING = "Back up your photos and videos before formatting. Formatting erases everything on the card."
 EXPLAIN = (
-    "On macOS, use the built-in SD card slot to prepare the card. Undo can restore its original boot "
-    "sectors from the backup. On Windows or Linux, use a card already prepared on a Mac."
+    "On macOS or Windows, use the built-in SD card slot to prepare the card. Undo can restore its original "
+    "boot sectors from the backup. Preparing a card on Windows is new and has not been tried with a real "
+    "card yet. On Linux, use a card already prepared on a Mac or a Windows PC."
 )
+# What the system shows before a raw card step: macOS's password window, or Windows's
+# User Account Control prompt for the app's card helper.
+READING = {"win32": "Reading the card and saving a backup (Windows asks for permission)..."}
+WRITING = {"win32": "Writing and verifying (Windows asks for permission)..."}
+PERMISSION = {"win32": "Nothing else on the card is changed. Windows will ask for permission to make changes "
+                       "(User Account Control), once for each step."}
 
 
 class PrepState:
@@ -64,6 +71,16 @@ class PrepState:
     @property
     def refused(self) -> list[devices.Candidate]:
         return [c for c in self.candidates if not c.accepted]
+
+    @property
+    def markers_supported(self) -> bool:
+        """Whether this step (boot markers, Undo, Restore) works here: macOS and Windows.
+        ``supported`` stays macOS only; the Canon Basic card steps use it."""
+        return devices.markers_supported(self.platform)
+
+    @property
+    def reading_label(self) -> str:
+        return READING.get(self.platform, "Reading the card and saving a backup (macOS asks for your password)...")
 
     def _discard(self) -> None:
         """Forget everything derived from the previous choice or read."""
@@ -110,9 +127,9 @@ class PrepState:
             reasons.append("Wait: autoexec.bin is being copied to a card (step 8).")
         if self.session is not None:
             reasons.append("Answer the confirmation first.")
-        if not self.supported:
-            reasons.append("Preparing cards is offered on macOS only in this prototype "
-                           "(Windows and Linux can only list cards, untested).")
+        if not self.markers_supported:
+            reasons.append("Preparing cards is offered on macOS and Windows only in this prototype "
+                           "(Linux can only list cards, untested).")
         if not self.searched:
             reasons.append("Find SD cards.")
         elif self.selected is None:
@@ -161,7 +178,8 @@ class PrepState:
                 sectors=sectors, folder=s.source.folder)
         return title, joined("\n\n", [
             question, message('{model}, {whole_id}.', model=cand.model, whole_id=cand.whole_id), what,
-            "Nothing else on the card is changed. macOS will ask for your administrator password.",
+            PERMISSION.get(self.platform,
+                           "Nothing else on the card is changed. macOS will ask for your administrator password."),
             message('Backup of the card as it is now: {backup}', backup=s.backup.folder)])
 
     def may_write(self, token: int, session: workflow.Session) -> bool:
@@ -170,7 +188,7 @@ class PrepState:
             and self.selected is not None and devices.same_card(self.selected, session.snapshot.candidate)
 
     def begin_write(self, session: workflow.Session) -> None:
-        self.busy = "Writing and verifying (macOS asks for your password)..."
+        self.busy = WRITING.get(self.platform, "Writing and verifying (macOS asks for your password)...")
         self.session = None  # a session is used for at most one write attempt
 
     def finished(self, report: workflow.Report) -> None:

@@ -84,6 +84,14 @@ class FrozenPathTests(unittest.TestCase):
         self.assertEqual(bundle.builder_command(build_py, frozen=True, executable=app), [app, "--run-build"])
         self.assertEqual(bundle.builder_command(build_py), [sys.executable, str(build_py)])
 
+    def test_card_helper_command(self):
+        app = "C:\\Apps\\R Mod Assistant\\R Mod Assistant.exe"
+        self.assertEqual(bundle.card_helper_command(frozen=True, executable=app), [app, "--card-helper"])
+        launcher = ROOT / "packaging" / "launcher.py"
+        self.assertTrue(launcher.is_file())
+        self.assertEqual(bundle.card_helper_command(frozen=False, executable="C:\\Python\\python.exe"),
+                         ["C:\\Python\\python.exe", str(launcher), "--card-helper"])
+
     def test_builds_root_is_writable_outside_the_app(self):
         self.assertEqual(bundle.builds_root(ROOT, frozen=False), ROOT / "build")
         self.assertEqual(bundle.builds_root(ROOT, frozen=True, home=Path("/h")), Path("/h/R5-builds"))
@@ -115,6 +123,14 @@ class DispatchTests(unittest.TestCase):
             self.assertEqual(bundle.main(["--run-build", "--profile", "xpan-crop"]), 7)
             self.assertEqual(sys.argv, ["/r/tools/build.py", "--profile", "xpan-crop"])
         fake.main.assert_called_once_with(["--profile", "xpan-crop"])
+
+    def test_card_helper_mode_runs_one_operation_and_opens_no_window(self):
+        from cardprep import winraw
+        from gui import app as app_mod
+        with mock.patch.object(winraw, "main", return_value=7) as helper, \
+                mock.patch.object(app_mod, "main", side_effect=AssertionError("window opened")):
+            self.assertEqual(bundle.main(["--card-helper", "C:\\Temp\\r-mod-card-x", "ab" * 32]), 7)
+        helper.assert_called_once_with(["C:\\Temp\\r-mod-card-x", "ab" * 32])
 
     def test_self_test_and_window(self):
         with mock.patch.object(app_mod, "self_test", return_value=0) as self_test, \
@@ -195,7 +211,7 @@ class PackagingTests(unittest.TestCase):
         build_app = load_build_app()
         windows = build_app.README["windows"] + build_app.README_COMMON
         for needle in ("More info", "Run anyway", "GNU Arm toolchain", "macOS only", "step 6", "untested prototype",
-                       "Licenses"):
+                       "Licenses", "not been tried with a real card", "User Account Control"):
             self.assertIn(needle, windows)
         mac = build_app.README["macos"] + build_app.README_COMMON
         for needle in ("Open Anyway", "Privacy & Security", "GNU Arm toolchain", "untested prototype"):
@@ -268,7 +284,7 @@ class WindowsTests(unittest.TestCase):
                 self.assertEqual(toolchain._resolve_tool(Path(tmp), "arm-none-eabi-gcc"),
                                  Path(tmp) / "arm-none-eabi-gcc.exe")
 
-    def test_card_preparation_says_macos_only_elsewhere(self):
+    def test_card_preparation_says_where_it_works_elsewhere(self):
         from gui import wizard
         with tempfile.TemporaryDirectory() as tmp:
             w = wizard.Wizard(state.AssistantState(), state_file=Path(tmp) / "w.json", prep_supported=False)
@@ -277,8 +293,8 @@ class WindowsTests(unittest.TestCase):
                 status.side_effect = lambda step: (wizard.StepStatus(wizard.DONE, "built") if step == wizard.BUILD
                                                    else wizard.Wizard.status(w, step))
                 note = w.status(wizard.CARD).message
-        self.assertIn("macOS only", note)
-        self.assertIn("on a Mac", note)
+        self.assertIn("macOS and Windows only", note)
+        self.assertIn("on a Mac or a Windows PC", note)
 
 
 if __name__ == "__main__":

@@ -345,7 +345,7 @@ def check_partition_start(mbr: bytes, area: bytes, *, disk_bytes: int, reported_
                             "position cannot be confirmed. Format the card in the camera first.")
     _require(reported_bytes == facts.start_bytes and reported_size == facts.size_bytes, "geometry_mismatch",
              f"The MBR partition ({facts.start_bytes:,}+{facts.size_bytes:,} bytes) does not match the partition "
-             f"macOS reports ({reported_bytes}+{reported_size}).")
+             f"the system reports ({reported_bytes}+{reported_size}).")
     _require(field * SECTOR == facts.start_bytes, "geometry_mismatch",
              f"The boot sector's {name} ({field:,} sectors) does not match the MBR partition start "
              f"({facts.start_lba:,} sectors).")
@@ -615,6 +615,26 @@ def plan_restore(original_mbr: bytes, original_area: bytes, current_mbr: bytes, 
     return Plan("restore", original, current_area, after,
                 _diff(current_area, after, _label(original.filesystem)),
                 _sector_writes(current_area, after, order))
+
+
+def check_marker_only_change(mbr: bytes, before_area: bytes, after_area: bytes, *, disk_bytes: int) -> VolumeFacts:
+    """Refuse a boot-area change that is not one this tool makes, whoever asked for it.
+
+    Only bytes this tool owns (the marker fields and, on exFAT, the two checksum sectors)
+    may differ, and the resulting boot area must validate. The current area need not
+    validate on its own, so a half-written card can still be restored. The elevated
+    Windows helper applies this to every write request before it writes."""
+    _require(len(before_area) == AREA_BYTES and len(after_area) == AREA_BYTES, "area_length",
+             f"The boot area must be {AREA_BYTES} bytes.")
+    filesystem = detect_filesystem(before_area[:SECTOR])
+    owned = {i for start, end in _owned(filesystem) for i in range(start, end)}
+    outside = [i for i in range(AREA_BYTES) if before_area[i] != after_area[i] and i not in owned]
+    _require(not outside, "change_not_allowed",
+             f"The write would change {len(outside)} boot-area byte(s) outside the boot markers "
+             f"(first at byte {outside[0] if outside else 0}).")
+    facts = inspect(mbr, after_area, disk_bytes=disk_bytes)
+    _require(facts.filesystem == filesystem, "change_not_allowed", "The write would change the filesystem type.")
+    return facts
 
 
 def verify_written(plan: Plan, expected_mbr: bytes, mbr: bytes, area: bytes, *, disk_bytes: int) -> list[str]:

@@ -187,36 +187,135 @@ class LinuxClassify(unittest.TestCase):
         self.assertEqual([c.accepted for c in found], [True, False])
 
 
+VOLUME = "\\\\?\\Volume{4c1b02c1-d990-11dc-99ae-806e6f6e6963}"
+
+
 class WindowsClassify(unittest.TestCase):
-    DISK = {"Number": 2, "FriendlyName": "SD Card", "BusType": "SD", "Size": 15931539456, "IsSystem": False,
-            "IsBoot": False, "IsReadOnly": False, "PartitionStyle": "MBR", "LogicalSectorSize": 512}
-    PART = {"DiskNumber": 2, "PartitionNumber": 1, "Offset": 4194304, "Size": 15927345152, "DriveLetter": "E"}
-    VOL = {"DriveLetter": "E", "FileSystem": "FAT32", "FileSystemLabel": "EOS_DIGITAL"}
+    PART = {"PartitionNumber": 1, "Offset": 4194304, "Size": 15927345152, "DriveLetter": "E",
+            "AccessPaths": ["E:\\", VOLUME + "\\"], "FileSystem": "FAT32", "FileSystemLabel": "EOS_DIGITAL"}
+    DISK = {"Number": 2, "FriendlyName": "SDHC Card", "BusType": "SD", "Size": 15931539456, "IsSystem": False,
+            "IsBoot": False, "IsReadOnly": False, "PartitionStyle": "MBR", "LogicalSectorSize": 512,
+            "SerialNumber": " 0x1d731468 ", "UniqueId": "SD\\DISK&GENERIC&SD16G\\5&1d731468", "Removable": True,
+            "Partitions": [PART]}
 
-    def test_sd_card_detected(self):
-        cand = devices.classify_windows(self.DISK, [self.PART], [self.VOL], "C:")
+    def classify(self, **change):
+        return devices.classify_windows({**self.DISK, **change}, "C:")
+
+    def test_sd_card_in_a_built_in_slot_is_offered(self):
+        cand = self.classify()
         self.assertTrue(cand.accepted, cand.refusals)
-        self.assertEqual(cand.mount_point, "E:\\")
+        self.assertEqual((cand.platform, cand.whole_id, cand.partition_id), ("win32", "PhysicalDrive2", VOLUME))
+        self.assertEqual((cand.mount_point, cand.filesystem, cand.volume_name), ("E:\\", "FAT32", "EOS_DIGITAL"))
+        self.assertEqual((cand.partition_offset, cand.partition_bytes), (4194304, 15927345152))
+        self.assertEqual(cand.location, "serial=0x1d731468;id=SD\\DISK&GENERIC&SD16G\\5&1d731468")
+        self.assertTrue(self.classify(BusType="MMC").accepted)
+        # Windows PowerShell may give the enumeration's number instead of its name.
+        self.assertTrue(self.classify(BusType="12", PartitionStyle="1").accepted)
+        self.assertEqual(self.classify(BusType="12").bus, "SD")
 
-    def test_refusals(self):
-        self.assertFalse(devices.classify_windows({**self.DISK, "BusType": "USB"}, [self.PART], [self.VOL], "C:").accepted)
-        self.assertFalse(devices.classify_windows({**self.DISK, "IsBoot": True}, [self.PART], [self.VOL], "C:").accepted)
-        self.assertFalse(devices.classify_windows(self.DISK, [self.PART], [self.VOL], "E:").accepted)
-        self.assertFalse(devices.classify_windows({**self.DISK, "PartitionStyle": "GPT"}, [self.PART], [self.VOL],
-                                                  "C:").accepted)
+    def refused(self, text, **change):
+        cand = self.classify(**change)
+        self.assertFalse(cand.accepted)
+        self.assertTrue(any(text in r for r in cand.refusals), cand.refusals)
+        return cand
 
-    def test_enumerate_handles_single_objects(self):
-        answers = iter([self.DISK, self.PART, self.VOL])
-        found = devices.enumerate_windows(lambda command: next(answers))
-        self.assertEqual(len(found), 1)
-        self.assertTrue(found[0].accepted, found[0].refusals)
+    def test_usb_readers_sticks_and_drives_are_refused_alike(self):
+        for name in ("Generic STORAGE DEVICE", "Generic- SD/MMC", "SanDisk Ultra", "WD Elements"):
+            for removable in (True, False):
+                cand = self.refused("cannot tell a card in a USB reader from a USB stick", BusType="USB",
+                                    FriendlyName=name, Removable=removable)
+                self.assertEqual(cand.bus, "USB")
+        self.refused("cannot tell a card in a USB reader", BusType="7")
+
+    def test_other_disks(self):
+        self.refused("Connected over NVMe", BusType="NVMe", Removable=False)
+        self.refused("Connected over an unknown bus", BusType=None)
+        self.refused("the disk Windows is running from", IsBoot=True)
+        self.refused("the disk Windows is running from", IsSystem=True)
+        self.refused("the disk Windows is running from", IsSystem=None)  # unknown is not "no"
+        self.refused("removable media", Removable=False)  # internal eMMC on the MMC bus
+        self.refused("removable media", Removable=None)
+        self.refused("write-protected", IsReadOnly=True)
+        self.refused("Not an MBR partition table", PartitionStyle="GPT")
+        self.refused("Sector size is not 512", LogicalSectorSize=4096)
+        self.refused("outside the SD card range", Size=10**9)
+        self.refused("Not a whole disk", Number=None)
+
+    def test_partitions_and_volumes(self):
+        self.refused("has 2 partitions", Partitions=[self.PART, {**self.PART, "PartitionNumber": 2}])
+        self.refused("has 0 partitions", Partitions=[])
+        self.refused("no single volume", Partitions=[{**self.PART, "AccessPaths": ["E:\\"]}])
+        self.refused("no single volume", Partitions=[{**self.PART, "AccessPaths": None}])
+        self.refused("not FAT32 or exFAT (NTFS)", Partitions=[{**self.PART, "FileSystem": "NTFS"}])
+        self.refused("position could not be read", Partitions=[{**self.PART, "Offset": None}])
+        self.refused("position could not be read", Partitions=[{**self.PART, "Size": 2 * 15927345152}])
+        self.assertFalse(devices.classify_windows(self.DISK, "E:").accepted)  # the Windows system drive
+
+    def test_card_without_a_filesystem_or_letter_stays_reachable_for_restore(self):
+        for reported in ("", None, "Unknown", "RAW"):
+            cand = self.classify(Partitions=[{**self.PART, "FileSystem": reported, "DriveLetter": "\x00",
+                                              "AccessPaths": [VOLUME + "\\"]}])
+            self.assertTrue(cand.accepted, cand.refusals)
+            self.assertEqual((cand.filesystem, cand.mount_point, cand.mounted), (None, "", False))
+
+    def test_enumerate_handles_one_object_and_wrapped_arrays(self):
+        scripts = []
+
+        def answer(value):
+            return lambda script: (scripts.append(script), value)[1]
+        for value in (self.DISK, [self.DISK], {"value": [self.DISK], "Count": 1}):
+            found = devices.enumerate_windows(answer(value))
+            self.assertEqual(len(found), 1)
+            self.assertTrue(found[0].accepted, found[0].refusals)
+        wrapped = {**self.DISK, "Partitions": {"value": [self.PART], "Count": 1}}
+        self.assertTrue(devices.enumerate_windows(answer(wrapped))[0].accepted)
+        self.assertEqual(devices.enumerate_windows(answer(None)), [])
+        self.assertIs(scripts[0], devices.WIN_LIST_SCRIPT)
+
+    def test_powershell_is_given_the_script_unquoted_and_read_as_utf8(self):
+        import base64
+        import json
+        from unittest import mock
+        seen = {}
+
+        def run(argv, **kwargs):
+            seen["argv"], seen["kwargs"] = argv, kwargs
+            body = json.dumps([{**self.DISK, "Partitions": [{**self.PART, "FileSystemLabel": "\u76f8\u673a"}]}],
+                              ensure_ascii=False)
+            return subprocess.CompletedProcess(argv, 0, b"\xef\xbb\xbf" + body.encode("utf-8"), b"")
+        with mock.patch.object(devices.subprocess, "run", run):
+            found = devices.enumerate_windows()
+        self.assertEqual(found[0].volume_name, "\u76f8\u673a")
+        argv = seen["argv"]
+        self.assertEqual(argv[1:4], ["-NoProfile", "-NonInteractive", "-EncodedCommand"])
+        self.assertEqual(base64.b64decode(argv[4]).decode("utf-16-le"), devices.WIN_LIST_SCRIPT)
+        self.assertEqual(seen["kwargs"]["stdin"], subprocess.DEVNULL)
+        failed = subprocess.CompletedProcess([], 1, b"", b"Get-Disk : Access denied")
+        with mock.patch.object(devices.subprocess, "run", return_value=failed):
+            with self.assertRaises(devices.DeviceError):
+                devices.enumerate_windows()
+        with mock.patch.object(devices.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, b"{oops", b"")):
+            with self.assertRaises(devices.DeviceError):
+                devices.enumerate_windows()
+
+    def test_listing_script_only_reads(self):
+        script = devices.WIN_LIST_SCRIPT
+        for verb in ("Set-", "Clear-", "Format-", "Initialize-", "New-", "Remove-", "Repair-", "Update-",
+                     "Mount-", "Dismount-", "Add-", "Resize-"):
+            self.assertNotIn(verb, script)
+        for needed in ("Get-Disk", "Get-Partition", "Get-Volume", "Win32_DiskDrive", "ConvertTo-Json"):
+            self.assertIn(needed, script)
 
 
 class Support(unittest.TestCase):
-    def test_only_macos_prepares(self):
+    def test_where_card_steps_work(self):
         self.assertTrue(devices.prepare_supported("darwin"))
         self.assertFalse(devices.prepare_supported("linux"))
+        # The Canon Basic card steps key on prepare_supported and stay macOS only.
         self.assertFalse(devices.prepare_supported("win32"))
+        self.assertTrue(devices.markers_supported("darwin"))
+        self.assertTrue(devices.markers_supported("win32"))
+        self.assertFalse(devices.markers_supported("linux"))
 
 
 if __name__ == "__main__":
