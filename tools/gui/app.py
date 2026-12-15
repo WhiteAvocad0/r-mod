@@ -1,4 +1,4 @@
-"""R5 Mod Assistant (prototype, issue #16 Phase 1).
+"""R Mod Assistant (prototype, issue #16 Phase 1).
 
 Run:  python3 tools/gui/app.py
 
@@ -17,6 +17,7 @@ from datetime import datetime
 import hashlib
 import os
 from pathlib import Path
+import json
 import queue
 import subprocess
 import sys
@@ -25,7 +26,7 @@ import traceback
 import webbrowser
 
 if sys.version_info < (3, 11):
-    sys.exit("R5 Mod Assistant needs Python 3.11 or newer (https://www.python.org/downloads/).")
+    sys.exit("R Mod Assistant needs Python 3.11 or newer (https://www.python.org/downloads/).")
 
 TOOLS_DIR = Path(__file__).resolve().parents[1]
 ROOT = TOOLS_DIR.parent
@@ -36,14 +37,15 @@ from gui.i18n import LANGUAGES, Translator, lines_of
 from messages import error_text, joined, message, phrase
 
 from cardprep import cbasic, devices as card_devices, layout, workflow as card_flow
-from gui import bundle, card, checks, runner, shots, theme
+from gui import bundle, card, checks, report as report_mod, runner, shots, theme
+import gui.wizard as wizard_mod
 import screenshots as screenshots_mod
 from gui.prep_state import EXPLAIN, PrepState
 from gui.state import CHECKING, FAILED, OK, AssistantState, default_output_dir
 from gui.theme import BUSY, DANGER, INFO, NEUTRAL, SPACE, SUCCESS, WARNING
-from gui.wizard import (BLOCKED, BOOTDISK, BUILD, CAMERA, CARD, CARD_BADGES, DONE, FEATURES, GROUPS, GUIDE,
-                        CAMERA_CARD_CHECKLIST, NEEDS_ACTION, ROM, SKIPPED, STEP_BY_ID, STEPS, TEST, TEST_CHECKLIST,
-                        Wizard)
+from gui.wizard import (BLOCKED, BOOTDISK, BUILD, CAMERA, CAMERA_MODELS, CARD, CARD_BADGES, CONSENT_POINTS, DONE,
+                        FEATURES, FIRMWARE_MAX, GROUPS, GUIDE, CAMERA_CARD_CHECKLIST, NEEDS_ACTION, OTHER_MODEL,
+                        REPORT, ROM, SKIPPED, STEP_BY_ID, STEPS, TEST, TEST_CHECKLIST, Guide, Wizard)
 
 
 def verify_build(out: Path):
@@ -80,6 +82,13 @@ CANNOT_DO = """The assistant builds the mod on your computer. You choose the car
 CHECK_KINDS = {OK: SUCCESS, FAILED: DANGER, CHECKING: BUSY}
 # A step's own result line appears once it is done; the bottom bar says what is still needed.
 STEP_HEADLINES = {DONE: "Done", SKIPPED: "Skipped"}
+# Shown instead of the ROM-copy and BootDisk steps for an untested camera until they are reviewed for it.
+PENDING_GUIDE = Guide(
+    "This step was written for the EOS R5 and hasn’t been checked for other cameras yet, so the app doesn’t "
+    "run it on your camera.",
+    (),
+    "The maintainer is reviewing the ROM-copy and BootDisk steps for other cameras. Until then, test mode "
+    "skips them. Your report at the end still tells us your camera is waiting for them.")
 XS, S, M, L, XL = (SPACE[k] for k in ("xs", "s", "m", "l", "xl"))
 CARD_INSET = 2 * M + 2  # a card's padding and border, for the width of the text inside it
 ASIDE_GAP = 48           # between the step's column and its side notes
@@ -270,10 +279,12 @@ class App:
         self._aside_wrapped = []
         self._language_menus = []
         self.asides, self._aside_tech = {}, {}
+        self._eyebrows = {}  # panel key -> (label, step id): "Step 2 of 5" follows the path
+        self._syncing_camera = False
 
         self.root = tk.Tk() if root is None else root
         self.theme = theme.apply(self.root, ttk, tkfont, appearance=appearance)
-        self.root.title(self.words.render("R5 Mod Assistant (prototype)"))
+        self.root.title(self.words.render("R Mod Assistant (prototype)"))
         self.root.minsize(*theme.MIN_WINDOW)
         width = max(theme.MIN_WINDOW[0], min(theme.DEFAULT_WINDOW[0], self.root.winfo_screenwidth() - 80))
         height = max(theme.MIN_WINDOW[1], min(theme.DEFAULT_WINDOW[1], self.root.winfo_screenheight() - 120))
@@ -299,10 +310,13 @@ class App:
         self._camera_panel()
         self._rom_tab()
         self._bootdisk_panel()
+        self._pending_panel(ROM)
+        self._pending_panel(BOOTDISK)
         self._features_tab()
         self._build_tab()
         self._card_panel()
         self._test_panel()
+        self._report_panel()
         self._screenshots_panel()
         # The first screen covers the window until the person starts; tests and --self-test skip it.
         self.welcome = self._welcome() if welcome else None
@@ -570,7 +584,7 @@ class App:
         logo.pack(side="left")
         names = ttk.Frame(brand, style="Sidebar.TFrame")
         names.pack(side="left", padx=(10, 0))
-        self.words.widget(ttk.Label, names, text="R5 Mod Assistant", style="Sidebar.Title.TLabel").pack(anchor="w")
+        self.words.widget(ttk.Label, names, text="R Mod Assistant", style="Sidebar.Title.TLabel").pack(anchor="w")
         self.words.widget(ttk.Label, names, text="Prototype", style="Sidebar.Caption.TLabel").pack(anchor="w")
 
         progress = ttk.Frame(side, style="Sidebar.TFrame")
@@ -680,7 +694,7 @@ class App:
         self._wrap_needs()
         self.wizard.saved.language = language
         self.wizard.save()
-        self.root.title(self.words.render("R5 Mod Assistant (prototype)"))
+        self.root.title(self.words.render("R Mod Assistant (prototype)"))
         self._translate_menu()
         # Only repaint: a language change must not start checks or card operations.
         self._refresh_features()
@@ -729,7 +743,7 @@ class App:
         menu.delete(0, "end")
         for step_id in wiz.path():
             info = STEP_BY_ID[step_id]
-            label = f"{info.number}. {self.words.render(info.title)}"
+            label = f"{wiz.number(step_id)}. {self.words.render(info.title)}"
             menu.add_command(label=label, command=lambda key=step_id: self._sidebar_clicked(key))
         menu.add_separator()
         if wiz.saved.mode == "update" or not wiz.one_time_done():
@@ -800,11 +814,12 @@ class App:
         self.draw_logo(logo, 56, p.bg)
         logo.pack(anchor="w")
         wrap = 520
-        self.words.widget(ttk.Label, column, text="Welcome to R5 Mod Assistant", style="Heading.TLabel").pack(
+        self.words.widget(ttk.Label, column, text="Welcome to R Mod Assistant", style="Heading.TLabel").pack(
             anchor="w", pady=(L, 0))
         self.words.widget(ttk.Label, column, style="Body.TLabel", justify="left", wraplength=wrap, text=(
-            "Add XPan and other mods to your Canon EOS R5. The app guides you one step at a time, and tells "
-            "you when to go to your camera.")).pack(anchor="w", pady=(S, 0))
+            "Add XPan and other mods to your Canon EOS R camera. The app guides you one step at a time, and "
+            "tells you when to go to your camera. The mods are tested on the EOS R5 with firmware 2.2.1; owners "
+            "of other cameras can help test.")).pack(anchor="w", pady=(S, 0))
         box = ttk.Frame(column, style="List.TFrame")
         box.pack(fill="x", pady=(L, 0))
         self.welcome_rows = {}
@@ -846,17 +861,18 @@ class App:
         if self.welcome is None:
             return
         w = self.wizard
-        started = w.saved.camera_confirmed or w.current != CAMERA
+        started = bool(w.saved.camera_model) or w.current != CAMERA
         heading, note, button = self.welcome_rows["setup"]
         self.words.configure(heading, text="Continue setup" if started else "Set up for the first time")
         info = STEP_BY_ID[w.current]
-        self.words.configure(note, text=message("Pick up at step {number}: {title}.", number=info.number,
+        self.words.configure(note, text=message("Pick up at step {number}: {title}.", number=w.number(w.current),
                                                 title=phrase(info.title)) if started else
                              "About 30 minutes, with three short visits to your camera.")
         self.words.configure(button, text="Continue" if started else "Start setup")
         heading, note, button = self.welcome_rows["update"]
-        missing = w.one_time_done()
-        self.words.configure(note, text="Change your mods and put a new build on your card." if not missing else
+        missing = w.one_time_done() or w.test_mode
+        self.words.configure(note, text="No mods are built for your camera yet." if w.test_mode else
+                             "Change your mods and put a new build on your card." if not missing else
                              "For later: once steps 1 to 3 are done, change your mods here.")
         button.configure(state="disabled" if missing else "normal")
 
@@ -922,7 +938,7 @@ class App:
         button.pack(anchor="w", pady=(XS, 0))
         return button
 
-    def _panel(self, step_id: str, extra_details: str = "", *, utility: bool = False):
+    def _panel(self, step_id: str, extra_details: str = "", *, utility: bool = False, pending: bool = False):
         """A wizard step: where you are (on this computer or at the camera), its title and what it is for,
         a body for its controls, the step's result once it is done, and side notes with the technical
         details. A utility (outside the setup steps) has the same shape without the step's result."""
@@ -930,10 +946,13 @@ class App:
         if utility:
             title, guide, visit = shots.TITLE, shots.GUIDE, False
             eyebrow = "Tool  ·  Outside setup"
+            key = step_id
         else:
-            info, guide = STEP_BY_ID[step_id], GUIDE[step_id]
+            info, guide = STEP_BY_ID[step_id], PENDING_GUIDE if pending else GUIDE[step_id]
             title, visit = info.title, info.camera_visit
-            eyebrow = message("Step {number} of {total}", number=info.number, total=len(STEPS))
+            eyebrow = message("Step {number} of {total}", number=self.wizard.number(step_id),
+                              total=self.wizard.total())
+            key = self._pending_key(step_id) if pending else step_id
         frame = ttk.Frame(self.content)
         canvas = tk.Canvas(frame, highlightthickness=0, borderwidth=0, background=p.bg, yscrollincrement=1)
         bar = ttk.Scrollbar(frame, orient="vertical", command=canvas.yview, style="Thin.Vertical.TScrollbar")
@@ -971,8 +990,10 @@ class App:
 
         top = ttk.Frame(column)
         top.pack(anchor="w", fill="x")
-        self.words.widget(ttk.Label, top, text=eyebrow, style="Caption.TLabel").pack(side="left")
+        eyebrow_label = self.words.widget(ttk.Label, top, text=eyebrow, style="Caption.TLabel")
+        eyebrow_label.pack(side="left")
         if not utility:
+            self._eyebrows[key] = (eyebrow_label, step_id)
             self.words.widget(ttk.Label, top, text="·", style="Caption.TLabel").pack(side="left", padx=XS + 2)
             if visit:
                 self._dot(top).pack(side="left", padx=(0, 5))
@@ -983,7 +1004,7 @@ class App:
         self._text(column, guide.why, "Muted.TLabel", pady=(S, 0))
         body = ttk.Frame(column)
         body.pack(fill="x", pady=(S, 0))
-        check = None if utility or step_id == ROM else Callout(self, column, pady=(L, 0))
+        check = None if utility or (step_id == ROM and not pending) else Callout(self, column, pady=(L, 0))
         if utility:
             help_box = self._disclosure(column, "Step-by-step instructions")
             if isinstance(guide.todo, str):
@@ -993,10 +1014,27 @@ class App:
         details_box = self._disclosure(tech, "Technical details", pady=(0, 0))
         self._aside_text(details_box, joined("\n\n", (t for t in (guide.details, extra_details) if t)),
                          "Details.TLabel")
-        (self.utilities if utility else self.panels)[step_id] = (frame, check, canvas)
-        self._inners[step_id] = inner
-        self.asides[step_id], self._aside_tech[step_id] = notes, tech
+        (self.utilities if utility else self.panels)[key] = (frame, check, canvas)
+        self._inners[key] = inner
+        self.asides[key], self._aside_tech[key] = notes, tech
         return body
+
+    @staticmethod
+    def _pending_key(step_id):
+        return f"{step_id}:pending"
+
+    def _panel_key(self, step_id):
+        """The panel that shows ``step_id``: the real step, or its stand-in for an untested camera."""
+        if step_id in (ROM, BOOTDISK) and self.wizard.test_mode and not wizard_mod.OTHER_CAMERA_SETUP_READY:
+            return self._pending_key(step_id)
+        return step_id
+
+    def _pending_panel(self, step_id):
+        tab = self._panel(step_id, pending=True)
+        self._text(tab, "Press Continue. You can still send a report at the end.", pady=(M, 0))
+        self._aside_note(self._pending_key(step_id), "Why it’s skipped",
+                         "The copy and the camera setting were made for the EOS R5. Running them on a camera "
+                         "they weren’t checked for could do something nobody has seen yet.")
 
     def _list_box(self, parent, pady=(0, 0)):
         """A white list with a hairline border; add rows with _list_row."""
@@ -1016,24 +1054,77 @@ class App:
 
     def _camera_panel(self):
         tab = self._panel(CAMERA, extra_details=CANNOT_DO)
-        strip = self._list_box(tab, pady=(M, 0))
-        cells = self.ttk.Frame(strip, style="Row.TFrame", padding=(M, 12))
-        cells.pack(fill="x")
-        for column, (label, value) in enumerate((("Camera", "Canon EOS R5"), ("Firmware version", "2.2.1"))):
-            cell = self.ttk.Frame(cells, style="Row.TFrame")
-            cell.grid(row=0, column=column, sticky="w", padx=(0, XL))
-            self.words.widget(self.ttk.Label, cell, text=label, style="Row.Caption.TLabel").pack(anchor="w")
-            self.words.widget(self.ttk.Label, cell, text=value, style="Row.Strong.TLabel").pack(anchor="w")
+        ttk, tk = self.ttk, self.tk
+        box = self._list_box(tab, pady=(M, 0))
+        row = self._list_row(box, padding=(M, 12))
+        self.words.widget(ttk.Label, row, text="Camera", style="Row.Caption.TLabel").grid(
+            row=0, column=0, sticky="w", padx=(0, XL))
+        self.words.widget(ttk.Label, row, text="Firmware version", style="Row.Caption.TLabel").grid(
+            row=0, column=1, sticky="w")
+        self.camera_model = ttk.Combobox(row, state="readonly", width=22)
+        self.camera_model.grid(row=1, column=0, sticky="w", padx=(0, XL), pady=(XS, 0))
+        self.camera_model.bind("<<ComboboxSelected>>", lambda _e: self._camera_changed())
+        self.camera_fw_var = tk.StringVar()
+        self.camera_fw_var.trace_add("write", lambda *_a: self._camera_changed())
+        ttk.Entry(row, textvariable=self.camera_fw_var, width=10).grid(row=1, column=1, sticky="w", pady=(XS, 0))
+        fit_row = self._list_row(box, padding=(M, 10))
+        self.camera_fit = self.words.widget(ttk.Label, fit_row, text="", style="Row.Caption.TLabel", justify="left")
+        self.camera_fit.pack(anchor="w", fill="x")
+        self.wrap(self.camera_fit, CARD_INSET)
         self._section(tab, "How to find the version")
         self._list(tab, GUIDE[CAMERA].todo, numbered=True)
-        self.camera_var = self.tk.BooleanVar(value=False)
-        self.words.widget(self.ttk.Checkbutton, tab, variable=self.camera_var, command=lambda: (
-            self.wizard.set_camera_confirmed(self.camera_var.get()), self.refresh()),
-            text="Yes, my camera is an EOS R5 with firmware 2.2.1.").pack(anchor="w", pady=(M, 0))
+
+        self.consent_slot = Slot(ttk, tab)
+        consent = self.consent_box = ttk.Frame(self.consent_slot.frame)
+        self._section(consent, "Untested on your camera", strong=True)
+        self._list(consent, CONSENT_POINTS)
+        self.consent_var = tk.BooleanVar(value=False)
+        self.words.widget(ttk.Checkbutton, consent, variable=self.consent_var, command=lambda: (
+            self.wizard.set_consent(self.consent_var.get()), self.refresh()),
+            text="I understand, and I want to test on my camera.").pack(anchor="w", pady=(M, 0))
+
         needs = self._disclosure(tab, "What will I need for setup?", pady=(L, 0))
         self._needs_box(needs, GUIDE[CAMERA].needs, "Equipment and files")
-        self._aside_note(CAMERA, "If it doesn’t match", "Stop here. The mod only works with this model and "
-                         "version. Don’t update or downgrade your camera for it.")
+        self._aside_note(CAMERA, "Another camera?", "You can still help. Choose it, read what testing means, "
+                         "and decide. Don’t update or downgrade your camera’s firmware for this.")
+
+    def _camera_changed(self):
+        if self._syncing_camera:
+            return
+        index = self.camera_model.current()
+        model = CAMERA_MODELS[index] if index >= 0 else ""
+        firmware = self.camera_fw_var.get()
+        if len(firmware) > FIRMWARE_MAX:
+            self.camera_fw_var.set(firmware[:FIRMWARE_MAX])
+            return
+        before = (self.wizard.saved.camera_model, self.wizard.saved.camera_firmware)
+        self.wizard.set_camera(model, firmware)
+        if (self.wizard.saved.camera_model, self.wizard.saved.camera_firmware) != before:
+            self.refresh()
+
+    def _refresh_camera(self):
+        w, s = self.wizard, self.wizard.saved
+        self._syncing_camera = True
+        try:
+            self.camera_model.configure(values=[self.words.render(m) if m == OTHER_MODEL else m for m in CAMERA_MODELS])
+            if s.camera_model in CAMERA_MODELS:
+                self.camera_model.current(CAMERA_MODELS.index(s.camera_model))
+            else:
+                self.camera_model.set("")
+            if self.camera_fw_var.get().strip() != s.camera_firmware:
+                self.camera_fw_var.set(s.camera_firmware)
+        finally:
+            self._syncing_camera = False
+        if not s.camera_model:
+            text, style = "Choose your camera to see whether the mods are tested on it.", "Row.Caption.TLabel"
+        elif w.test_mode:
+            text, style = ("Untested on this camera. The mods are tested on the EOS R5 with firmware 2.2.1 only.",
+                           "Row.Warning.Caption.TLabel")
+        else:
+            text, style = "Tested: the mods are built for this camera.", "Row.Caption.TLabel"
+        self.words.configure(self.camera_fit, text=text, style=style)
+        (self.consent_slot.show if w.test_mode else self.consent_slot.hide)(self.consent_box)
+        self.consent_var.set(bool(s.test_consent))
 
     def _cbasic_card_selector(self, parent):
         row = self.ttk.Frame(parent)
@@ -1144,10 +1235,85 @@ class App:
         for number, line in enumerate(("Take out the battery.", "Take out the SD card.",
                                        "Put the battery back and turn the camera on without the card."), 1):
             self._aside_text(note, message("{number}. {line}", number=number, line=phrase(line)))
-        report = self._aside_note(TEST, "Tell us how it went", "Your report helps other R5 owners. Never attach "
-                                  "your camera software copy or your photos.")
-        self.words.widget(self.ttk.Button, report, text="Open the report form  ↗",
-                          command=lambda: webbrowser.open(self.wizard.report_url())).pack(anchor="w", pady=(S, 0))
+        self._aside_note(TEST, "Tell us how it went", "The next step asks a few questions and sends a short "
+                         "report. It helps other owners.")
+
+    def _report_panel(self):
+        tab = self._panel(REPORT)
+        ttk, tk = self.ttk, self.tk
+        box = self._list_box(tab, pady=(M, 0))
+        self.report_vars = {}
+        for key, text, choices in report_mod.QUESTIONS:
+            row = self._list_row(box, padding=(M, 12))
+            self.wrap(self.words.widget(ttk.Label, row, text=text, style="Row.Strong.TLabel", justify="left"),
+                      CARD_INSET).pack(anchor="w", fill="x")
+            line = ttk.Frame(row, style="Row.TFrame")
+            line.pack(anchor="w", pady=(XS, 0))
+            var = tk.StringVar(value=choices[0][0])
+            for value, words in choices:
+                self.words.widget(ttk.Radiobutton, line, text=words, value=value, variable=var,
+                                  style="Row.TRadiobutton", command=self._refresh_report).pack(side="left", padx=(0, M))
+            self.report_vars[key] = var
+        self._section(tab, "Anything else? (optional)")
+        self._text(tab, "Don’t include your name, email address or the camera’s serial number.", "Caption.TLabel",
+                   pady=(0, XS))
+        p = self.theme.palette
+        frame = ttk.Frame(tab, style="List.TFrame", padding=1)
+        frame.pack(fill="x")
+        self.report_comment = tk.Text(frame, height=4, wrap="word", relief="flat", borderwidth=0, highlightthickness=0,
+                                      padx=12, pady=S, font=self.theme.fonts["body"], background=p.raised,
+                                      foreground=p.text, insertbackground=p.text, undo=True)
+        self.report_comment.pack(fill="x")
+        self.report_comment.bind("<KeyRelease>", lambda _e: self._refresh_report())
+        preview = self._disclosure(tab, "What will be sent", pady=(L, 0))
+        self.report_preview, _ = self._textbox(preview, 9)
+        buttons = self._buttons(tab, pady=(L, 0))
+        self.report_send = self._button(buttons, "Send report", self._send_report)
+        self._button(buttons, "Copy report", self._copy_report)
+        self.report_busy = Busy(self, tab)
+        self.report_status = Callout(self, tab)
+        self._aside_note(REPORT, "What happens to it", "The R Mod maintainer reads it to decide which cameras get "
+                         "the mods next. Your comment is never published.")
+        note = self._aside_note(REPORT, "Prefer GitHub?", "You can write a public report there instead.")
+        self._aside_link(note, "Open the GitHub form  ↗", lambda: webbrowser.open(self.wizard.report_url()))
+
+    def _report_data(self):
+        answers = {key: var.get() for key, var in self.report_vars.items()}
+        return report_mod.payload(self.wizard.report_facts(), answers, self.report_comment.get("1.0", "end"),
+                                  self.wizard.saved.language)
+
+    def _refresh_report(self):
+        if self.wizard.current != REPORT or self.utility is not None:
+            return
+        data = self._report_data()
+        render = self.words.render
+        self._set_text(self.report_preview, joined("\n", (f"{render(label)}: {render(value)}"
+                                                         for label, value in report_mod.describe(data))))
+        self.report_send.configure(state="disabled" if self.report_busy.running else "normal")
+
+    def _copy_report(self):
+        self.root.clipboard_clear()
+        self.root.clipboard_append(json.dumps(self._report_data(), ensure_ascii=False, indent=2))
+        self.report_status.set(INFO, "Report copied.", "Paste it into the GitHub form if sending doesn’t work.")
+
+    def _send_report(self):
+        data = self._report_data()
+        self.report_busy.set("Sending…")
+        self.report_send.configure(state="disabled")
+        self.report_status.clear()
+        self._background(lambda: report_mod.send(data), self._report_sent)
+
+    def _report_sent(self, result):
+        self.report_busy.set(None)
+        if isinstance(result, report_mod.ReportError):
+            self.report_status.set(DANGER, "The report wasn’t sent.", str(result))
+        elif isinstance(result, Exception):
+            self.report_status.set(DANGER, "The report wasn’t sent.", error_text(result))
+        else:
+            self.wizard.set_report_sent(result)
+            self.report_status.set(SUCCESS, message("Sent. Your report number is {id}.", id=result),
+                                   "Quote it if you ever want the report deleted. Thank you for helping.")
+        self.refresh()
 
     def _full_path(self):
         self.wizard.start_full()
@@ -1174,7 +1340,7 @@ class App:
             info = STEP_BY_ID[step_id]
             self._hint = message(
                 "Step {number} is locked. {reason}",
-                number=info.number, reason=phrase(self.wizard.status(step_id).message))
+                number=self.wizard.number(step_id), reason=phrase(self.wizard.status(step_id).message))
         self.refresh()
         return "break"
 
@@ -1232,7 +1398,7 @@ class App:
         """(id, (frame, check, canvas)) of what the content area shows: a utility or the current step."""
         if self.utility is not None:
             return self.utility, self.utilities[self.utility]
-        return self.wizard.current, self.panels[self.wizard.current]
+        return self.wizard.current, self.panels[self._panel_key(self.wizard.current)]
 
     def _paint_row(self, step_id):
         p, f, w = self.theme.palette, self.theme.fonts, self.wizard
@@ -1246,7 +1412,7 @@ class App:
         row.configure(highlightbackground=edge)
         title.configure(font=f["subheading"] if current else f["body"],
                         foreground=p.text_disabled if st == BLOCKED and not current else p.text)
-        self.draw_step_mark(mark, "current" if current and st not in (DONE, SKIPPED) else st, bg, info.number)
+        self.draw_step_mark(mark, "current" if current and st not in (DONE, SKIPPED) else st, bg, w.number(step_id))
 
     def _next(self):
         self._hint = None
@@ -1264,11 +1430,13 @@ class App:
             text = ("Your card has the new mod, and the app checked it.\n\n"
                     "Eject the card, put it in the camera and turn the camera on. If the camera freezes or "
                     "shows an error, take out the battery, then the card, and turn the camera on without the card.")
+        elif self.wizard.test_mode:
+            text = ("Thank you for testing on your camera.\n\n"
+                    "If you sent a report, we’ll use it to decide which cameras get the mods next. You can come "
+                    "back and send another one any time.")
         else:
             text = ("Setup is complete. Thank you for testing.\n\n"
-                    "Please tell us how it went with ‘Open the report form’ on this step, including anything "
-                    "that didn’t work. Next time, choose ‘Update my card’ to change your mods and put a new "
-                    "build on your card.")
+                    "Next time, choose ‘Update my card’ to change your mods and put a new build on your card.")
         self.messagebox.showinfo(self.words.render("All done"), self.words.render(text))
 
     def _back(self):
@@ -1305,7 +1473,10 @@ class App:
                 "Updating your card: {done} of {total} done", done=done, total=len(path)))
         else:
             self.words.configure(self.progress_label, text=message(
-                "Step {number} of {total}", number=info.number, total=len(STEPS)))
+                "Step {number} of {total}", number=w.number(current), total=w.total()))
+        for label, step_id in self._eyebrows.values():
+            self.words.configure(label, text=message("Step {number} of {total}", number=w.number(step_id),
+                                                     total=w.total()))
         self._paint_progress()
         missing = w.one_time_done()
         if w.saved.mode == "update":
@@ -1327,9 +1498,10 @@ class App:
                 frame.pack_forget()
         for key in self.tool_rows:
             self._paint_tool_row(key)
-        for step_id, (frame, check, _canvas) in self.panels.items():
-            if step_id == current and self.utility is None:
-                st = w.status(step_id)
+        shown = self._panel_key(current)
+        for key, (frame, check, _canvas) in self.panels.items():
+            if key == shown and self.utility is None:
+                st = w.status(current)
                 if check is not None:
                     if st.status in STEP_HEADLINES:
                         check.set(SUCCESS if st.status == DONE else NEUTRAL, st.message.removeprefix("Skipped: "))
@@ -1352,7 +1524,7 @@ class App:
                                  text="Finish" if w.is_last() else "Continue")
             self.words.configure(self.nav_note, text=self._hint or (blockers[0] if blockers else ""),
                                  style="Hint.Caption.TLabel" if self._hint else "Caption.TLabel")
-        self.camera_var.set(w.saved.camera_confirmed)
+        self._refresh_camera()
         self.bootdisk_var.set(w.saved.bootdisk in ("confirmed", "verified"))
         self.bootdisk_box.configure(state="normal" if not self._card_busy() and (self.bootdisk_ack.get() or
                                    self.bootdisk_var.get()) else "disabled")
@@ -1363,6 +1535,7 @@ class App:
         self.words.configure(self.test_count, text=message("{checked} of {total}", checked=len(w.saved.test_checked),
                                                            total=len(TEST_CHECKLIST)))
         self._refresh_welcome()
+        self._refresh_report()
 
     def _bind_scrolling(self):
         """Wheel and trackpad scrolling for the current step (not for logs or drop-downs)."""
@@ -1539,6 +1712,7 @@ class App:
         manifest = s.manifest
         box = self._list_box(tab, pady=(M, 0))
         self.profile_rows, self.option_widgets, self.input_widgets = {}, {}, {}
+        self.profile_checks = {}
         self._last_choice = {}
 
         def row_head(row, label, description, command):
@@ -1558,9 +1732,10 @@ class App:
             view = manifest.profiles[profile_id]
             label, description = PROFILE_TEXT.get(profile_id, (view.label, view.description))
             row = self._list_row(box, padding=(M, 14))
-            _head, var, _check, status = row_head(row, label, description,
-                                                  lambda pid=profile_id: self._tick_profile(pid))
+            _head, var, check, status = row_head(row, label, description,
+                                                 lambda pid=profile_id: self._tick_profile(pid))
             self.profile_rows[profile_id] = (var, row, status)
+            self.profile_checks[profile_id] = check
             return row
 
         profile_row(XPAN)
@@ -1720,6 +1895,16 @@ class App:
             self.wav_note.pack(anchor="w", fill="x", pady=(XS, 0))
         else:
             self.wav_note.pack_forget()
+        # An untested camera sees what the mods are, but none is built for it yet.
+        untested = self.wizard.test_mode
+        rows = [(self.profile_checks[pid], None, status) for pid, (_v, _r, status) in self.profile_rows.items()]
+        rows += [(check, combo, status) for check, _v, combo, status, _c in self.option_widgets.values()]
+        for check, combo, status in rows:
+            check.state(["disabled"] if untested else ["!disabled"])
+            if combo is not None:
+                combo.configure(state="disabled" if untested else "readonly")
+            if untested:
+                self.words.configure(status, text="Not built for your camera yet", style="Row.Warning.Caption.TLabel")
 
     def _build_tab(self):
         tab = self._panel(BUILD)
@@ -2942,7 +3127,7 @@ def main() -> int:
         from tkinter import filedialog, font as tkfont, messagebox, ttk
     except ImportError:
         print(
-            "This Python has no Tkinter, which R5 Mod Assistant needs.\n"
+            "This Python has no Tkinter, which R Mod Assistant needs.\n"
             "- macOS/Windows: the python.org installer includes it.\n"
             "- Homebrew Python: install the matching python-tk formula.\n"
             "- Linux: install your distribution's python3-tk package.\n"

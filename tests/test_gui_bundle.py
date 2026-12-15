@@ -80,7 +80,7 @@ class FrozenPathTests(unittest.TestCase):
     def test_builder_command(self):
         build_py = ROOT / "tools" / "build.py"
         self.assertEqual(bundle.builder_command(build_py, frozen=False, executable="/py"), ["/py", str(build_py)])
-        app = "/Applications/R5 Mod Assistant.app/Contents/MacOS/R5 Mod Assistant"
+        app = "/Applications/R Mod Assistant.app/Contents/MacOS/R Mod Assistant"
         self.assertEqual(bundle.builder_command(build_py, frozen=True, executable=app), [app, "--run-build"])
         self.assertEqual(bundle.builder_command(build_py), [sys.executable, str(build_py)])
 
@@ -171,15 +171,15 @@ class PackagingTests(unittest.TestCase):
     def test_package_names_and_bundled_tree_locations(self):
         build_app = load_build_app()
         dist = Path("/d")
-        mac = build_app.target_for(dist, "R5 Mod Assistant", "darwin", "arm64")
+        mac = build_app.target_for(dist, "R Mod Assistant", "darwin", "arm64")
         self.assertEqual((mac.os, mac.arch), ("macos", "arm64"))
-        self.assertEqual(mac.exe, dist / "R5 Mod Assistant.app" / "Contents" / "MacOS" / "R5 Mod Assistant")
-        self.assertEqual(mac.tree, dist / "R5 Mod Assistant.app" / "Contents" / "Resources" / "r5-mod")
-        win = build_app.target_for(dist, "R5 Mod Assistant", "win32", "AMD64")
+        self.assertEqual(mac.exe, dist / "R Mod Assistant.app" / "Contents" / "MacOS" / "R Mod Assistant")
+        self.assertEqual(mac.tree, dist / "R Mod Assistant.app" / "Contents" / "Resources" / "r5-mod")
+        win = build_app.target_for(dist, "R Mod Assistant", "win32", "AMD64")
         self.assertEqual((win.os, win.arch), ("windows", "x64"))
-        self.assertEqual(win.app, dist / "R5 Mod Assistant")
-        self.assertEqual(win.exe, dist / "R5 Mod Assistant" / "R5 Mod Assistant.exe")
-        self.assertEqual(win.tree, dist / "R5 Mod Assistant" / "_internal" / "r5-mod")
+        self.assertEqual(win.app, dist / "R Mod Assistant")
+        self.assertEqual(win.exe, dist / "R Mod Assistant" / "R Mod Assistant.exe")
+        self.assertEqual(win.tree, dist / "R Mod Assistant" / "_internal" / "r5-mod")
         self.assertEqual(build_app.target_for(dist, "X", "win32", "ARM64").arch, "arm64")
         with self.assertRaises(SystemExit):
             build_app.target_for(dist, "X", "linux", "x86_64")

@@ -1,21 +1,21 @@
-# R5 Mod Assistant (prototype)
+# R Mod Assistant (prototype)
 
 > [!WARNING]
-> **Prototype.** This is [issue #16](https://github.com/WhiteAvocad0/canon-r5-mod/issues/16): a step-by-step setup wizard. It builds `autoexec.bin` on your computer and can write the two boot markers onto a card you formatted in the camera (macOS only; the exFAT path was verified on the owner's Mac and camera, FAT32 is untested). Then it copies `autoexec.bin` to the card. It runs the same builder and checks as the [command line](usage.md#4-build-offline). Every build is a public repackaged build and is **hardware-untested**. Follow the steps in the Assistant. The Help menu includes the guides for reference. You use this at your own risk.
+> **Prototype.** This is [issue #16](https://github.com/WhiteAvocad0/r-mod/issues/16): a step-by-step setup wizard. It builds `autoexec.bin` on your computer and can write the two boot markers onto a card you formatted in the camera (macOS only; the exFAT path was verified on the owner's Mac and camera, FAT32 is untested). Then it copies `autoexec.bin` to the card. It runs the same builder and checks as the [command line](usage.md#4-build-offline). Every build is a public repackaged build and is **hardware-untested**. Follow the steps in the Assistant. The Help menu includes the guides for reference. You use this at your own risk.
 
-R5 Mod Assistant is a desktop window that guides an owner of an original Canon EOS R5 on firmware `2.2.1` through everything, one step at a time, without a terminal. In steps 2 and 3 it can prepare a `<= 32 GB` FAT32 SDHC Canon Basic card for you to run in the camera to make a read-only ROM dump or enable/disable BootDisk, and verify the returned files by readback (macOS gets one-click raw `SCRIPT` boot-sector marking through `authopen`; other systems can stage `extend.m` and `script.req` onto a card that already carries `SCRIPT` at `0x1F0`). On a Mac the assistant can also make a camera-formatted SD card bootable for `autoexec.bin` ([step 6](#step-6-get-your-card-ready)); elsewhere you need an already bootable card.
+R Mod Assistant is a desktop window that guides an owner of an original Canon EOS R5 on firmware `2.2.1` through everything, one step at a time, without a terminal. Owners of any other EOS R camera (or an R5 on other firmware) can use it to [help test](#testing-on-another-camera): the mods are built for the R5 `2.2.1` only. In steps 2 and 3 it can prepare a `<= 32 GB` FAT32 SDHC Canon Basic card for you to run in the camera to make a read-only ROM dump or enable/disable BootDisk, and verify the returned files by readback (macOS gets one-click raw `SCRIPT` boot-sector marking through `authopen`; other systems can stage `extend.m` and `script.req` onto a card that already carries `SCRIPT` at `0x1F0`). On a Mac the assistant can also make a camera-formatted SD card bootable for `autoexec.bin` ([step 6](#step-6-get-your-card-ready)); elsewhere you need an already bootable card.
 
 Choose **English**, **简体中文** or **Español** from the language menu in the upper-right corner. The assistant switches immediately, keeps your place, and remembers the language the next time you open it.
 
 ## Download the app
 
-There is a ready-made, **unsigned** app for macOS and Windows on the repository's [Releases](https://github.com/WhiteAvocad0/canon-r5-mod/releases) page (prereleases tagged `app-v<version>`). It is an untested prototype like the rest of the assistant. On Linux, [launch it from source](#launch).
+There is a ready-made, **unsigned** app for macOS and Windows on the repository's [Releases](https://github.com/WhiteAvocad0/r-mod/releases) page (prereleases tagged `app-v<version>`). It is an untested prototype like the rest of the assistant. On Linux, [launch it from source](#launch).
 
 | Computer | Download |
 |---|---|
-| Mac with Apple Silicon | `R5-Mod-Assistant-<version>-macos-arm64.dmg` |
-| Intel Mac | `R5-Mod-Assistant-<version>-macos-x86_64.dmg` |
-| Windows 10 or 11 (64-bit, x64) | `R5-Mod-Assistant-<version>-windows-x64.zip` |
+| Mac with Apple Silicon | `R-Mod-Assistant-<version>-macos-arm64.dmg` |
+| Intel Mac | `R-Mod-Assistant-<version>-macos-x86_64.dmg` |
+| Windows 10 or 11 (64-bit, x64) | `R-Mod-Assistant-<version>-windows-x64.zip` |
 
 `SHA256SUMS.txt` on the same page lists each file's SHA-256.
 
@@ -23,18 +23,18 @@ Packages built from version 0.2.0 include xPack GNU Arm Embedded GCC 15.2.1-1.1,
 
 ### macOS
 
-1. Open the `.dmg` and drag **R5 Mod Assistant** onto **Applications**.
+1. Open the `.dmg` and drag **R Mod Assistant** onto **Applications**.
 2. Open it from Applications. Because the app isn't signed with an Apple Developer ID or notarized, macOS first says it can't verify the app:
-   - **macOS 15 or later:** click **Done**, open **System Settings > Privacy & Security**, scroll to the message about R5 Mod Assistant and click **Open Anyway**, then confirm.
+   - **macOS 15 or later:** click **Done**, open **System Settings > Privacy & Security**, scroll to the message about R Mod Assistant and click **Open Anyway**, then confirm.
    - **macOS 14 or earlier:** Control-click (or right-click) the app, choose **Open**, then **Open** again.
 
-   You only do this once per version. Advanced: `xattr -dr com.apple.quarantine "/Applications/R5 Mod Assistant.app"` removes the download mark instead; only do that for a `.dmg` you downloaded from this repository.
+   You only do this once per version. Advanced: `xattr -dr com.apple.quarantine "/Applications/R Mod Assistant.app"` removes the download mark instead; only do that for a `.dmg` you downloaded from this repository.
 3. macOS may ask for access to the removable volume when you choose your SD card.
 
 ### Windows
 
-1. Right-click the `.zip` and choose **Extract All...**, for example into your Documents folder. Run the app from the extracted **R5 Mod Assistant** folder, not from inside the zip, and keep its `_internal` folder next to `R5 Mod Assistant.exe`.
-2. Open **R5 Mod Assistant.exe**. Because the app isn't signed with a code-signing certificate, Microsoft Defender SmartScreen may say *Windows protected your PC*: click **More info**, then **Run anyway**. Windows remembers this for that copy of the app.
+1. Right-click the `.zip` and choose **Extract All...**, for example into your Documents folder. Run the app from the extracted **R Mod Assistant** folder, not from inside the zip, and keep its `_internal` folder next to `R Mod Assistant.exe`.
+2. Open **R Mod Assistant.exe**. Because the app isn't signed with a code-signing certificate, Microsoft Defender SmartScreen may say *Windows protected your PC*: click **More info**, then **Run anyway**. Windows remembers this for that copy of the app.
 3. Leave the extracted app folder together. It contains the compiler and the files GCC uses to build your mod.
 4. **Card preparation is macOS only.** Writing a card's boot markers ([step 6](#step-6-get-your-card-ready)) and the one-click Canon Basic cards in steps 2 and 3 are offered on a Mac only. On Windows, prepare the card on a Mac first, choose *My card is already ready* in step 6, then put the mod on that card in [part 2 of step 6](#part-2-put-the-mod-on-the-card).
 
@@ -47,7 +47,7 @@ The included compiler is **xPack GNU Arm Embedded GCC 15.2.1-1.1** (GCC 15.2.1, 
 - **Licences.** GCC, Binutils and GDB are licensed under the GNU GPL version 3 or later. GCC's runtime libraries carry the GCC Runtime Library Exception, and Newlib and newlib-nano have their own licences. Each component's licence texts are in the `Licenses/GNU Arm toolchain` folder of the `.dmg` or `.zip`, and inside the app in `arm-toolchain/distro-info` (`licenses` from xPack, `R5-notices` from this project). `THIRD-PARTY-NOTICE.txt` there names the toolchain, version, the exact archive and its SHA-256.
 - **Source code.** Each release page that offers a package with the compiler also offers its complete source code:
   - `arm-gnu-toolchain-src-snapshot-15.2.rel1.tar.xz`, Arm's source package for 15.2.Rel1 (about 342 MiB, SHA-256 `06f4e5792b566a771c300ac6f46c3422e23e34f4e3a5d44a8cb5594ead6fb82e`, the value Arm publishes). It holds GCC, Newlib, Binutils and GDB.
-  - `xpack-15.2.1-1.1-corresponding-source.tar` (about 519 MiB, SHA-256 `1c1183fe067b958296aed1aa12365e10721bc64e6bb201adead7863afc91e488`). It holds xPack's build scripts and patches and every other component's source, with a `MANIFEST.tsv`, and is also kept on the [`toolchain-src-xpack-15.2.1-1.1`](https://github.com/WhiteAvocad0/canon-r5-mod/releases/tag/toolchain-src-xpack-15.2.1-1.1) release.
+  - `xpack-15.2.1-1.1-corresponding-source.tar` (about 519 MiB, SHA-256 `1c1183fe067b958296aed1aa12365e10721bc64e6bb201adead7863afc91e488`). It holds xPack's build scripts and patches and every other component's source, with a `MANIFEST.tsv`, and is also kept on the [`toolchain-src-xpack-15.2.1-1.1`](https://github.com/WhiteAvocad0/r-mod/releases/tag/toolchain-src-xpack-15.2.1-1.1) release.
 
   See [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md#source-code-of-the-bundled-toolchain).
 - **Microsoft files (Windows).** The Windows package includes `vcruntime140.dll` and `vcruntime140_1.dll`, Microsoft Visual C++ redistributable files distributed under the Visual Studio redistribution terms. A notice is in `Licenses/GNU Arm toolchain`.
@@ -69,7 +69,7 @@ python3 packaging/build_app.py --self-test
 
 The packager fetches the pinned xPack archive for the target machine and checks its SHA-256. After building the app it checks that every file of that archive is still in the app unchanged. To build with an existing archive, pass `--toolchain-archive FILE`. Users of the packaged app can build their mod offline.
 
-It writes the app under `build/desktop-app/dist/` and `build/desktop-app/R5-Mod-Assistant-<version>-<macos|windows>-<arch>.<dmg|zip>`. The version is `VERSION` in [`tools/gui/bundle.py`](../tools/gui/bundle.py).
+It writes the app under `build/desktop-app/dist/` and `build/desktop-app/R-Mod-Assistant-<version>-<macos|windows>-<arch>.<dmg|zip>`. The version is `VERSION` in [`tools/gui/bundle.py`](../tools/gui/bundle.py).
 
 ## Launch
 
@@ -89,23 +89,23 @@ If Tkinter is missing, the assistant prints these hints and exits. The command-l
 
 *Screenshot, described:* the app opens on a welcome screen with two choices, **Set up for the first time** (or **Continue setup**, with the step you stopped at) and **Update my card** (once steps 1 to 3 are done), and a short "What you'll need" list.
 
-The setup window has a light sidebar on the left: the app's mark and name, a *Prototype* caption, "Step N of 7" with a thin progress line, and the seven steps in four groups (*Get started*, *One-time camera setup*, *Make your mod*, *Put it on your camera*). The current step is a white row with a filled ink number; a finished step shows a tick, a later step an outlined number, and a locked step is greyed out. Steps where you take the card to the camera (2, 3 and 7) carry a vermilion dot and **Camera visit**, and the step's own heading repeats it. At the bottom of the sidebar are **Get your screenshots** (the [Screenshots](#screenshots) tool), the link to switch paths (**Update my card instead** or **Show all steps**) and the note *Progress saves automatically.* The top bar names the part of the setup you are in, with **Language** and **Help** on the right. The current step fills the middle, with short side notes and **Technical details** in a narrow column on its right (below the step in a narrow window). At the bottom are **Back**, a short note saying what is still needed, and **Continue** (**Finish** on the last step).
+The setup window has a light sidebar on the left: the app's mark and name, a *Prototype* caption, "Step N of 8" with a thin progress line, and the eight steps in five groups (*Get started*, *One-time camera setup*, *Make your mod*, *Put it on your camera*, *Help other owners*). The current step is a white row with a filled ink number; a finished step shows a tick, a later step an outlined number, and a locked step is greyed out. Steps where you take the card to the camera (2, 3 and 7) carry a vermilion dot and **Camera visit**, and the step's own heading repeats it. At the bottom of the sidebar are **Get your screenshots** (the [Screenshots](#screenshots) tool), the link to switch paths (**Update my card instead** or **Show all steps**) and the note *Progress saves automatically.* The top bar names the part of the setup you are in, with **Language** and **Help** on the right. The current step fills the middle, with short side notes and **Technical details** in a narrow column on its right (below the step in a narrow window). At the bottom are **Back**, a short note saying what is still needed, and **Continue** (**Finish** on the last step).
 
 The window uses the system font (SF Pro on macOS, Segoe UI on Windows, Cantarell, Ubuntu or DejaVu Sans on Linux) on a warm off-white background, with near-black text and buttons, lists with hairline dividers instead of boxed cards, and ink checkboxes with a white tick. One vermilion colour marks progress, camera visits, cautions and keyboard focus; nothing else is coloured. On macOS, Windows and GNOME it starts in the desktop's light or dark appearance; set `R5_ASSISTANT_APPEARANCE=light` or `dark` to choose one yourself. The fonts, colours and spacing are defined in [`tools/gui/theme.py`](../tools/gui/theme.py).
 
 Each step opens on the current task. Additional instructions, equipment lists and technical details expand in place. The two camera workflows keep the computer, camera and returned-card actions on separate screens.
 
-**Continue** works only when the step's check passes (or the step was skipped); on *Choose your mods*, pressing **Continue** is what confirms your choice. On the last step the button reads **Finish** and works once that step is done; it then says what to do next. **Back** always works. Clicking a step in the list jumps to it, unless it is locked; clicking a locked step shows, next to **Continue**, what must be finished first.
+**Continue** works only when the step's check passes (or the step was skipped); on *Choose your mods*, pressing **Continue** is what confirms your choice. On the last step, *Tell us how it went*, the button reads **Finish**; the report is optional, so **Finish** always works there and then says what to do next. **Back** always works. Clicking a step in the list jumps to it, unless it is locked; clicking a locked step shows, next to **Continue**, what must be finished first.
 
 **Progress is saved** in `~/.r5-build-assistant/wizard.json` after every change, so you can close the window and continue later. On reopening, anything that can be checked again is checked again before it counts: the ROM, the WAV files, the toolchain, and whether the last build still matches its `build.json`. A copy to the card counts only for the same, still-verified build. The file holds paths and your confirmations, never ROM or card data. Progress saved by the earlier nine-step version reopens on the step that took over its work (Build tools on *Build your mod*, Prepare the boot card and Copy on *Get your card ready*).
 
 **Returning owners:** once the one-time steps (1 to 3) are done, the welcome screen and the sidebar offer **Update my card**. The short path is *Choose your mods*, *Build your mod* and *Get your card ready*. The card is got ready again because formatting it in the camera removes its markers; **Get this card ready** writes nothing when they are still there, and **My card is already ready** skips it. **Show all steps** in the sidebar returns to the full setup from any step.
 
-### Step 1. Check your camera
+### Step 1. Your camera
 
-The step shows what the mod needs (*Camera: Canon EOS R5*, *Firmware version: 2.2.1*) and how to find the version in the camera's Setup menu. Tick **Yes, my camera is an EOS R5 with firmware 2.2.1.** to continue. **What will I need for setup?** lists the equipment for the full setup, and the side note *If it doesn't match* says to stop there.
+Choose your camera from the list (every EOS R model, or *Other EOS R camera*) and type the firmware version shown in the camera's Setup menu; the step shows how to find it. An **EOS R5** with **2.2.1** says *Tested: the mods are built for this camera.* and you can continue. Any other camera or firmware says *Untested on this camera* and opens [test mode](#testing-on-another-camera). **What will I need for setup?** lists the equipment for the full setup.
 
-This is your confirmation. The ROM check in step 2 verifies the firmware itself.
+This is your own statement. The ROM check in step 2 verifies the firmware itself, and only an R5 `2.2.1` copy can be built.
 
 ### Step 2. ROM dump (one time)
 
@@ -238,7 +238,27 @@ The copy step **never** formats or partitions a card, never opens a raw disk, ne
 - try your new mods;
 - wait for the card light to go out before turning the camera off.
 
-The side column says what to do *If the camera freezes* (take out the battery, then the SD card, and turn the camera on without the card) and has **Open the report form** for the right GitHub form for the profile you built. The step is locked until this build is on the card. **Finish** works once every item is ticked. Never upload your ROM, photos or card images.
+The side column says what to do *If the camera freezes* (take out the battery, then the SD card, and turn the camera on without the card). The step is locked until this build is on the card. **Continue** works once every item is ticked. Never upload your ROM, photos or card images.
+
+### Step 8. Tell us how it went
+
+Four questions with one-click answers (did the steps work, did the camera start normally afterwards, did it freeze, did it show an error) and an optional comment; the step asks you not to include your name, email address or serial number. **What will be sent** shows the whole report in plain words before anything leaves the computer. **Send report** sends it to `reports.rcount.app` and shows its number (for example `RM-7KQ3XM2D`); quote it in an issue if you want it deleted. **Copy report** puts it on the clipboard, and the side column links the public GitHub form for anyone who prefers that.
+
+The report holds your answers, the app version, the computer's system name (for example *macOS 26.2*), the camera model and firmware you chose, which steps finished, the size of your ROM copy and the mods you built. It never holds the ROM, a hash of the ROM (the copy contains per-camera settings, so a hash would single out one camera), photos, serial numbers, file paths, names or email addresses. The service keeps no IP addresses. Its code is in [`services/reports`](../services/reports/README.md).
+
+### Testing on another camera
+
+Choosing any camera other than an EOS R5 on `2.2.1` shows *Untested on your camera*:
+
+- Nobody has tried this on your camera yet. What happens is unknown.
+- The camera may freeze. Take out the battery, then the SD card, to recover.
+- A repair by Canon can't be ruled out.
+- R Mod isn't made or supported by Canon. Whether to test is your choice.
+- No mods are built for your camera yet. A test checks the one-time setup steps, and your report helps bring the mods to your camera.
+
+Ticking **I understand, and I want to test on my camera.** enables **Continue**; choosing another camera or firmware asks again. The path is then five steps: *Your camera*, the two one-time camera steps, *Choose your mods* (every mod is listed as *Not built for your camera yet*, and none can be ticked) and *Tell us how it went*. There is no build, card or **Update my card** path, because the builder accepts only an R5 `2.2.1` ROM.
+
+**For now, the two one-time camera steps are skipped in test mode** with *This step isn't ready for your camera yet*: they were written for the R5 and are being reviewed for other cameras. Until that review is done (`OTHER_CAMERA_SETUP_READY` in `tools/gui/wizard.py`), a report from another camera tells us which cameras are waiting.
 
 ### What this tool cannot do
 
@@ -247,7 +267,7 @@ Step 1's **Technical details** lists what is out of scope. The assistant never c
 ## Screenshots
 
 > [!NOTE]
-> **The camera saves these files with the One-press screenshot option** (`--screenshot rate`, [docs/screenshot.md](screenshot.md), [issue #15](https://github.com/WhiteAvocad0/canon-r5-mod/issues/15)). Its JPEG screenshots are ordinary photos and need no conversion; this tool turns the on-screen display files (`SS_nnnnn.YCA`) into PNG.
+> **The camera saves these files with the One-press screenshot option** (`--screenshot rate`, [docs/screenshot.md](screenshot.md), [issue #15](https://github.com/WhiteAvocad0/r-mod/issues/15)). Its JPEG screenshots are ordinary photos and need no conversion; this tool turns the on-screen display files (`SS_nnnnn.YCA`) into PNG.
 
 A screenshot build also saves what the camera's screen shows as `DCIM/R5SHOTS/SS_nnnnn.YCA` on the SD card. The camera's own ▶ playback can't show these files, so this tool turns them into ordinary PNG pictures on your computer. It isn't one of the setup steps: open it from **Screenshots** in the sidebar's *Tools* section or from the button on step 1. **← Back to setup** returns to the step you were on.
 

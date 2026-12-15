@@ -1,4 +1,4 @@
-"""Design tokens of R5 Mod Assistant, and a headless smoke test of every wizard step."""
+"""Design tokens of R Mod Assistant, and a headless smoke test of every wizard step."""
 import ast
 from pathlib import Path
 import re
@@ -219,7 +219,7 @@ class WindowSmokeTests(WindowFixture):
                 self.assertTrue(app.theme.families["ui"] and app.theme.families["mono"])
                 sizes = {k: abs(int(f.actual("size"))) for k, f in app.theme.fonts.items()}
                 self.assertGreater(sizes["heading"], sizes["body"])
-                self.assertEqual(set(app.panels), {s.id for s in self.wizard_mod.STEPS})
+                self.assertEqual({k for k in app.panels if ":" not in k}, {s.id for s in self.wizard_mod.STEPS})
                 for step in self.wizard_mod.STEPS:
                     app.wizard.saved.current = step.id
                     app.refresh()
@@ -240,7 +240,6 @@ class WindowSmokeTests(WindowFixture):
         self.assertTrue(app.back_button.instate(["disabled"]))
         app._sidebar_clicked(w.BUILD)  # blocked: the sidebar does not jump there
         self.assertEqual(app.wizard.current, w.CAMERA)
-        app.camera_var.set(True)
         app.wizard.set_camera_confirmed(True)
         app.refresh()
         self.assertFalse(app.next_button.instate(["disabled"]))
@@ -274,7 +273,7 @@ class WindowSmokeTests(WindowFixture):
         self.assertIn("Step 5 is locked", app.nav_note.cget("text"))
         self.assertEqual(str(app.nav_note.cget("style")), "Hint.Caption.TLabel")
         self.assertEqual(app.toolbar_title.cget("text"), "Get started")
-        self.assertEqual(app.progress_label.cget("text"), "Step 1 of 7")
+        self.assertEqual(app.progress_label.cget("text"), "Step 1 of 8")
         app.wizard.set_camera_confirmed(True)
         app._next()
         self.assertNotIn("locked", app.nav_note.cget("text"))
@@ -292,8 +291,8 @@ class WindowSmokeTests(WindowFixture):
         self.assertEqual([g for g, label in app.group_labels.items() if label.winfo_manager()], ["make", "put-on"])
         app.mode_link.invoke()
         self.assertEqual(app.wizard.saved.mode, "full")
-        self.assertEqual(len([r for r in app.side_rows.values() if r["parts"][0].winfo_manager()]), 7)
-        self.assertEqual(sum(1 for label in app.group_labels.values() if label.winfo_manager()), 4)
+        self.assertEqual(len([r for r in app.side_rows.values() if r["parts"][0].winfo_manager()]), 8)
+        self.assertEqual(sum(1 for label in app.group_labels.values() if label.winfo_manager()), 5)
         # Features: one flat tick-list. Each mod is independent; custom sounds is a separate build.
         profile = lambda pid: app.profile_rows[pid][0]
         option = lambda oid: app.option_widgets[oid][1]
@@ -392,20 +391,60 @@ class WindowSmokeTests(WindowFixture):
                   if widget.winfo_class() == "TLabel" and "CardBadge" in str(widget.cget("style"))}
         self.assertEqual(badges, {"SD card ≤ 32 GB"})
 
+    def test_an_untested_camera_can_test_after_agreeing(self):
+        app = self.build("light")
+        w = self.wizard_mod
+        self.assertFalse(app.consent_box.winfo_manager())
+        app.camera_model.current(w.CAMERA_MODELS.index("EOS R6 Mark II"))
+        app._camera_changed()
+        app.camera_fw_var.set("1.5.0")
+        self.root.update_idletasks()
+        self.assertTrue(app.wizard.test_mode)
+        self.assertTrue(app.consent_box.winfo_manager())
+        self.assertEqual(str(app.camera_fit.cget("style")), "Row.Warning.Caption.TLabel")
+        self.assertTrue(app.next_button.instate(["disabled"]), "testing needs the person's agreement")
+        self.assertEqual(app.progress_label.cget("text"), "Step 1 of 5")
+        app.consent_var.set(True)
+        app.wizard.set_consent(True)
+        app.refresh()
+        self.assertFalse(app.next_button.instate(["disabled"]))
+        app._next()
+        self.assertEqual(self.visible_step(app), ["rom:pending"], "the R5 steps don't run on another camera")
+        app._next()
+        self.assertEqual(self.visible_step(app), ["bootdisk:pending"])
+        app._next()
+        self.assertEqual(self.visible_step(app), [w.FEATURES])
+        self.assertTrue(app.option_widgets["screenshot"][0].instate(["disabled"]))
+        self.assertEqual(app.option_widgets["screenshot"][3].cget("text"), "Not built for your camera yet")
+        app._next()
+        self.assertEqual(self.visible_step(app), [w.REPORT])
+        self.assertEqual(app.next_button.cget("text"), "Finish")
+        preview = app.report_preview.get("1.0", "end")
+        self.assertIn("EOS R6 Mark II, firmware 1.5.0", preview)
+        self.assertNotIn("fingerprint", preview)
+        with mock.patch.object(app, "_background", lambda work, done: done("RM-ABCDEFGH")):
+            app._send_report()
+        self.assertEqual(app.wizard.saved.report_id, "RM-ABCDEFGH")
+        self.assertIn("RM-ABCDEFGH", app.report_status.headline.cget("text"))
+        packed = [s for s, row in app.side_rows.items() if row["parts"][0].winfo_manager()]
+        self.assertEqual(packed, list(w.TEST_PATH))
+
     def test_finish_on_the_last_step(self):
         app = self.build("light")
         w = self.wizard_mod
         app.messagebox = mock.Mock()
         app.wizard.saved.current = w.TEST
         app.refresh()
-        self.assertEqual(app.next_button.cget("text"), "Finish")
+        self.assertEqual(app.next_button.cget("text"), "Continue")
         self.assertTrue(app.next_button.instate(["disabled"]), "the test step is locked until a copy")
-        with mock.patch.object(app.wizard, "status", return_value=w.StepStatus(w.DONE, "Checklist complete.")):
-            app.refresh()
-            self.assertFalse(app.next_button.instate(["disabled"]))
-            app._next()
+        # The report is the last step, and optional: Finish works without sending it.
+        app.wizard.saved.current = w.REPORT
+        app.refresh()
+        self.assertEqual(app.next_button.cget("text"), "Finish")
+        self.assertFalse(app.next_button.instate(["disabled"]))
+        app._next()
         app.messagebox.showinfo.assert_called_once()
-        self.assertEqual(app.wizard.current, w.TEST)
+        self.assertEqual(app.wizard.current, w.REPORT)
 
     def test_results_busy_states_and_details_render(self):
         from cardprep import workflow
