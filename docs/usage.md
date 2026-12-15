@@ -90,7 +90,7 @@ python3 tools/build.py \
   --output build/r5-xpan-indicator
 ```
 
-To get the extras **without the XPan crop**, use `--profile extras` with at least one of `--record-indicator`, `--record-stop-indicator` and `--screenshot` (no WAV files). It builds the same extras on the same resident runtime and leaves Canon's `16:9` option, framing, playback and review as they are. **No camera has run an `extras` image yet**; see [Extras without XPan](#extras-without-xpan---profile-extras).
+To get the extras **without the XPan crop**, use `--profile extras` with at least one of `--record-indicator`, `--record-stop-indicator`, `--screenshot` and `--shutter-count` (no WAV files). It builds the same extras on the same resident runtime and leaves Canon's `16:9` option, framing, playback and review as they are. **No camera has run an `extras` image yet**; see [Extras without XPan](#extras-without-xpan---profile-extras).
 
 ```sh
 python3 tools/build.py \
@@ -174,10 +174,10 @@ Neither the builder nor the assistant enables the camera's BootDisk setting, wri
 
 ### Extras without XPan (`--profile extras`)
 
-`--profile extras` builds the opt-in extras of `xpan-crop` (the [movie record indicator](#movie-record-indicator---record-indicator) and the [one-press screenshot](#one-press-screenshot---screenshot)) **without the XPan crop**. Each extra is selected on its own; the profile needs at least one of them, and `tools/build.py` refuses `--profile extras` with every option absent or `off`. `--startup-wav` and `--shutter-wav` are forbidden, as in `xpan-crop`. Every existing `--profile xpan-crop` command line builds what it built before.
+`--profile extras` builds the opt-in extras of `xpan-crop` (the [movie record indicator](#movie-record-indicator---record-indicator), the [one-press screenshot](#one-press-screenshot---screenshot) and the [shutter count](#shutter-count-in-the-menu---shutter-count)) **without the XPan crop**. Each extra is selected on its own; the profile needs at least one of them, and `tools/build.py` refuses `--profile extras` with every option absent or `off`. `--startup-wav` and `--shutter-wav` are forbidden, as in `xpan-crop`. Every existing `--profile xpan-crop` command line builds what it built before.
 
 - **What is in the image.** The same boot handoff, private MMU root, headless worker and report export as `xpan-crop`, two runtime hooks (the second-core check in the boot page at `0xE0100C54` and the report refresh at `0xE02A73E6`) and the hooks of the selected extras. No crop module, menu entry, framing row, menu vector or crop hook is linked; the build fails if any crop symbol is.
-- **Sizes.** `3` hooks, `3` pages, `3` L2 tables and `122` witness pages with either or both record cues; `5/5/5/142` with the screenshot; `6/6/6/144` with all three.
+- **Sizes.** `3` hooks, `3` pages, `3` L2 tables and `122` witness pages with either or both record cues; `5/5/5/142` with the screenshot; `6/6/6/144` with the cues and the screenshot; `3/3/3/131` with the shutter count alone; `7/7/7/152` with everything.
 - **ROM admission** is the base R5 `2.2.1` admission, the `3` boot MMU table slices, all `148` XPan code pages (the runtime hooks sit in two of them, and the screenshot calls Canon code in pages only this list covers) and the pages of the selected extras. The menu vector resource and the framing table are not read; the framing table's page is still one of the `148`.
 - **Screenshot difference.** Without the crop there is no playback cache that recognises an XPan photo. If an XPan photo from an earlier `xpan-crop` build is shown when the JPEG is made, Canon's Resize starts on it and the dry run cancels it: a click, then three low bips, and no JPEG. The last good photo is not substituted. Show a 3:2 JPEG photo and press INFO.
 - **Evidence boundary.** Host tests only: mock-toolchain builds of every selection, the admission rules and the source guards. **No `extras` image has been run on a camera.** The extras themselves were camera-checked only inside `xpan-crop` images. Treat the first boot as a test: use a card you can remove, and check that the camera starts, that `16:9` and ▶ behave as stock, and then the extras you chose.
@@ -257,6 +257,32 @@ python3 tools/build.py --profile xpan-crop \
 ```
 
 Test it like this: show a JPEG photo full screen in ▶, press RATE once, wait for the click, and check that a new 2400×1600 JPEG appears after it. Then press RATE once in live view: you should hear a click and get no JPEG yet; press ▶, touch nothing, and check that the information display changes once and a new 2400×1600 JPEG of the live-view screen appears about 2.5–3 s later. Repeat with a joystick move right after ▶: nothing should happen on its own, and INFO should then deliver the JPEG. Finally show an XPan photo in ▶ and press RATE: after one 3:2 screenshot this session, it should give a JPEG (made from that last good photo) instead of bips. The sounds, the files it writes and the evidence boundary (screenshot code identical to the public RC image `e2e7048d` checked on camera on 23 Nov 2026; this exact image was not separately camera-run) are in [docs/screenshot.md](screenshot.md).
+
+### Shutter count in the menu (`--shutter-count`)
+
+`--shutter-count total` or `--shutter-count both` (an option of `xpan-crop` and [`extras`](#extras-without-xpan---profile-extras), off by default) shows the camera's lifetime counters on the Setup menu page that has **Firmware**. It can be the only option of an `extras` build:
+
+```sh
+python3 tools/build.py --profile extras \
+  --rom /path/to/eos-r5-221-rom.bin \
+  --toolchain /path/to/arm-none-eabi-15.2.1/bin \
+  --shutter-count total \
+  --output build/r5-shutter-count
+```
+
+| Choice | Menu line | Takes the place of the name |
+| --- | --- | --- |
+| `total`, `both` | `Total shots: 113,356` | Manual/software URL |
+| `both` | `Mechanical shutter: 95,595` | Certification Logo Display |
+
+- **Total shots** counts every picture, mechanical and electronic. It is the number Canon stores in the photos as the shutter count.
+- **Mechanical shutter** is Canon's own counter and is **not explained yet**: in one private test it rose by 2 for 3 mechanical photos. Don't read it as an exact number of photos.
+- Both menu items still open Canon's own screens. Only the name in the list changes.
+- The numbers appear about 10 seconds after the camera starts. They follow new photos within a few seconds while the camera is idle; leave the menu page and come back to see the new number.
+- **English menus only.** In any other camera language, and until the first read, you see Canon's names.
+- **Read-only.** The mod asks Canon for the two numbers and never changes them, and it writes no file. The builder refuses an image that names one of the Canon functions known to change a counter.
+
+**Evidence boundary:** a private lab build showed both lines on the owner's R5 on 2 December 2026, and its total matched the count in three photos exactly. The code here was rewritten so that it works without the other mods, and it has **not run on a camera yet**.
 
 ---
 

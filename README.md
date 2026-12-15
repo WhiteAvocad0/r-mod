@@ -31,6 +31,7 @@ Short owner checks have run on two public images (the `ding` image `0adff001` an
 
 ### Planned / in progress
 
+- [ ] [#42 Shutter count in the Setup menu](https://github.com/WhiteAvocad0/r-mod/issues/42): the opt-in `--shutter-count` shows the camera's lifetime total on the camera (English menus, read-only). A private build worked on the owner's R5 on 2 December 2026; the version in this repository is waiting for its own camera test. See [docs/usage.md](docs/usage.md#shutter-count-in-the-menu---shutter-count).
 - [ ] [#12 29:59 recording-limit removal](https://github.com/WhiteAvocad0/r-mod/issues/12): private builds now record past 30 minutes and split seamlessly into new files on exFAT; a long-take test of the real split is pending before a public port.
 - [ ] [#15 Screen recording](https://github.com/WhiteAvocad0/r-mod/issues/15): full-frame-rate recording isn't feasible on camera, but the R5's HDMI output to an external recorder is a practical route. (The one-press screenshot is above.)
 - [ ] [#13 Live Photos](https://github.com/WhiteAvocad0/r-mod/issues/13): a host-side packager works on the Mac; the iPhone check is pending. Not in this repository.
@@ -124,7 +125,7 @@ python3 tools/build.py \
   --output build/my-r5-extras
 ```
 
-`--profile extras` builds the one-press screenshot and the movie record cues **without the XPan crop**: pick any of the three options, at least one (no WAV files). Canon's `16:9` option stays stock. **No camera has run an `extras` image yet.** See [docs/usage.md](docs/usage.md#extras-without-xpan---profile-extras).
+`--profile extras` builds the one-press screenshot, the movie record cues and the shutter count in the Setup menu **without the XPan crop**: pick any of the four options, at least one (no WAV files). Canon's `16:9` option stays stock. **No camera has run an `extras` image yet.** See [docs/usage.md](docs/usage.md#extras-without-xpan---profile-extras).
 
 All of these commands never contact a camera or write removable media and produce `autoexec.bin`, `build.json`, `source-manifest.json`, `symbols.json`, and `handoff.map` inside `--output`. Next, follow **[docs/usage.md](docs/usage.md)** for card backup, existing `BootDisk` prerequisite checks, native `EOS_DEVELOP`/`BOOTDISK` card metadata, and recovery limits (no bootflag activator is provided; the only card writer is R Mod Assistant's opt-in boot-marker step).
 
