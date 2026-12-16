@@ -188,7 +188,7 @@ class XPanContractsTests(unittest.TestCase):
         self.assertNotIn("dump_sha256", XPAN_TARGET_CONTRACT)
         self.assertNotIn("rom_sha256", XPAN_TARGET_CONTRACT)
         self.assertEqual(XPAN_TARGET_CONTRACT["admission_mode"], "immutable_code_fingerprints")
-        self.assertEqual(len(XPAN_TARGET_CONTRACT["extra_code_fingerprints"]), 149)
+        self.assertEqual(len(XPAN_TARGET_CONTRACT["extra_code_fingerprints"]), 152)
 
         bad = copy.deepcopy(XPAN_TARGET_CONTRACT)
         bad["dump_sha256"] = "0" * 64

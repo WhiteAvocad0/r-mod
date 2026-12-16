@@ -129,6 +129,12 @@
       "sha256": "5bf3dba7f17c5be65d53607986032743bd994d87369f02ff15d955407e022eaa"
     },
     {
+      "name": "xpan_page_e0171000",
+      "address": 3759607808,
+      "bytes": 4096,
+      "sha256": "faca6249446d89edbdb913b415a645be2464e7838a9b9a125a63399c7cfc14e9"
+    },
+    {
       "name": "xpan_page_e0172000",
       "address": 3759611904,
       "bytes": 4096,
@@ -843,10 +849,22 @@
       "sha256": "67dc55e1d477ee3fb0963fe5a731e102a0ef334227d3bb79fa0010ab68f30d67"
     },
     {
+      "name": "xpan_page_e0cd8000",
+      "address": 3771564032,
+      "bytes": 4096,
+      "sha256": "e4b5cf3d2b93b4265922ade49c6fc315a2eeb814c3faafddd8df26eebb559bbe"
+    },
+    {
       "name": "xpan_page_e0cd9000",
       "address": 3771568128,
       "bytes": 4096,
       "sha256": "6811e3f6c2c6be97c11e3ae2a5616704505a855070b13ac779a0575e6163534c"
+    },
+    {
+      "name": "xpan_page_e0d05000",
+      "address": 3771748352,
+      "bytes": 4096,
+      "sha256": "15886346bebf78c0de40356a71a7dba11f150d169d77325b0d9f9d0353004568"
     },
     {
       "name": "xpan_page_e0d06000",

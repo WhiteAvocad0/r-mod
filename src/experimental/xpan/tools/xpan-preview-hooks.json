@@ -1,16 +1,34 @@
 {
   "schema": 1,
-  "role": "XPan JPEG preview and thumbnail: the picture between black bars (issue #34)",
+  "role": "XPan JPEG preview and thumbnail: only the rows the crop filled (issue #34)",
   "hooks": [
     {
-      "role": "preview_resize_request",
-      "va": 3771569330,
-      "length": 12,
-      "original_bytes": "68462df05ef91eb0bde8f081",
-      "destination_symbol": "xpan_mpf_resize_entry"
+      "role": "preview_resize_job",
+      "va": 3771569642,
+      "length": 10,
+      "original_bytes": "10b50446014618483022",
+      "destination_symbol": "xpan_preview_resize_entry",
+      "resume_thumb": 3771569653
+    },
+    {
+      "role": "thumbnail_request",
+      "va": 3771566038,
+      "length": 10,
+      "original_bytes": "68462df0ccff1fb0f0bd",
+      "destination_symbol": "xpan_preview_thumb_entry"
+    },
+    {
+      "role": "preview_encode_record",
+      "va": 3771567228,
+      "length": 8,
+      "original_bytes": "e068d4e90012401e",
+      "destination_symbol": "xpan_preview_encode_entry",
+      "resume_thumb": 3771567237
     }
   ],
   "source_guard_pages": [
+    "0xe0171000",
+    "0xe0d05000",
     "0xe0d06000"
   ]
 }

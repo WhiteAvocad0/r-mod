@@ -74,8 +74,11 @@ REVIEW_FIX_SYMBOLS = (
     "review_crop_native_post",
     "review_crop_apply",
 )
-# Preview and thumbnail bars of an XPan JPEG (issue #34, always linked with the crop).
-PREVIEW_FIX_SYMBOLS = ("xpan_mpf_resize_entry", "xpan_mpf_letterbox", "xpan_mpf_apply", "xpan_mpf_source")
+# Preview and thumbnail of an XPan JPEG (issue #34, always linked with the crop).
+PREVIEW_FIX_SYMBOLS = (
+    "xpan_preview_resize_entry", "xpan_preview_thumb_entry", "xpan_preview_encode_entry",
+    "xpan_preview_resize", "xpan_preview_thumb", "xpan_preview_record", "xpan_preview_note",
+)
 
 XPAN_RESIDENT_MODULES = (
     "root_plan",
@@ -115,7 +118,7 @@ XPAN_C_MODULES = (
     "xpan_authority",
     "xpan_review_gate",
     "review_crop",
-    "mpf_letterbox",
+    "preview_fix",
 )
 
 XPAN_ASM_MODULES = (
@@ -133,7 +136,7 @@ XPAN_ASM_MODULES = (
     ("xpan_authority_hook.S", "xpan-authority-hook.o"),
     ("xpan_review_outline_hook.S", "xpan-review-outline-hook.o"),
     ("review_crop_hook.S", "review-crop-hook.o"),
-    ("mpf_letterbox_hook.S", "mpf-letterbox-hook.o"),
+    ("preview_fix_hooks.S", "preview-fix-hooks.o"),
 )
 
 # The shared runtime inside the lists above: the private root, the page patcher and
@@ -212,7 +215,7 @@ XPAN_HEADER_NAMES = (
     "xpan_authority.h",
     "xpan_review_gate.h",
     "review_crop.h",
-    "mpf_letterbox.h",
+    "preview_fix.h",
 )
 
 
