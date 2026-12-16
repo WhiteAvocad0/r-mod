@@ -938,5 +938,7 @@
   "Shutter count in the menu": "在菜单中显示快门次数",
   "See how many photos your camera has taken, in the Setup menu. Works when the camera’s menus are in English.": "在设置菜单中查看相机拍过多少张照片。需要相机菜单为英文。",
   "Total": "总数",
-  "Total + mechanical": "总数 + 机械快门"
+  "Total + mechanical": "总数 + 机械快门",
+  "Change the ratio in the camera": "在相机中更改比例",
+  "Press INFO at XPan in the camera’s Q screen to change its shape. Needs XPan.": "在相机的 Q 屏幕中选中 XPan 后按 INFO，即可更改画面比例。需要 XPan。"
 }
