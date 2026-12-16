@@ -36,7 +36,7 @@ static const struct line lines[R5_SHUTTER_COUNT] DATA = {
     {SC_ID_MECH, SC_PROP_MECHA, SC_ENGLISH_MECH, SC_MAX_MECH, SC_LABEL_MECH},
 #endif
 };
-_Static_assert(sizeof(struct shutter_count_state) == 204u, "tools/shutter_count.py STATE_BYTES");
+_Static_assert(sizeof(struct shutter_count_state) == 220u, "tools/shutter_count.py STATE_BYTES");
 _Static_assert(SC_MAX_TOTAL < SC_TEXT_BYTES && SC_MAX_MECH < SC_TEXT_BYTES, "the last byte is never written");
 _Static_assert(sizeof(SC_LABEL_TOTAL) - 1u + 10u <= SC_MAX_TOTAL, "any value fits without separators");
 _Static_assert(sizeof(SC_LABEL_MECH) - 1u + 10u <= SC_MAX_MECH, "any value fits without separators");
@@ -86,10 +86,16 @@ CODE uint32_t shutter_count_format(char *out, const char *label, uint32_t value,
     return at;
 }
 
-/* The mod is active, Canon is not recording, no capture job, no develop, no screenshot in progress, PropertyMgr present. */
+/* The mod is active and PropertyMgr present: the getter may be called. */
+CODE static uint32_t ready(void)
+{
+    return shutter_count_api.active() && shutter_count_api.read(SC_PROPMGR_SLOT) != 0u;
+}
+
+/* For the worker's own reads: Canon is not recording, no capture job, no develop, no screenshot in progress. */
 CODE static uint32_t idle(void)
 {
-    if (!shutter_count_api.active())
+    if (!ready())
         return 0u;
     if (shutter_count_api.read(SC_REC_STATE) | shutter_count_api.read(SC_JOB_MAIN) |
         shutter_count_api.read(SC_JOB_SUB) | shutter_count_api.read(SC_DEVELOP_STATE))
@@ -101,12 +107,14 @@ CODE static uint32_t idle(void)
     if (__atomic_load_n(&inject_guard.capture, __ATOMIC_ACQUIRE) | __atomic_load_n(&inject_guard.busy, __ATOMIC_ACQUIRE))
         return 0u;
 #endif
-    return shutter_count_api.read(SC_PROPMGR_SLOT) != 0u;
+    return 1u;
 }
 
+/* The mechanical counter first: a photo between the two reads then can't look like a change without a photo. */
 CODE static void poll(void)
 {
-    for (uint32_t i = 0u; i < LINES; ++i) {
+    uint32_t got = 0u, raw[SC_LINES] = {0u, 0u};
+    for (uint32_t i = LINES; i-- > 0u;) {
         const uint8_t *p = 0;
         uint32_t length = 0u;
         /* On a nonzero result the getter leaves uninitialised words in p and length. */
@@ -117,17 +125,32 @@ CODE static void poll(void)
         v |= (uint32_t)b[1] << 8;
         v |= (uint32_t)b[2] << 16;
         v |= (uint32_t)b[3] << 24;
-        S.value[i] = v;
-        S.seen |= 1u << i;
+        raw[i] = v;
+        got |= 1u << i;
     }
+#if R5_SHUTTER_COUNT == 2
+    /* Canon's mechanical counter leaves out the last photo until the next start (shutter_count.h). The base follows
+     * it until the first photo after the start; once it has moved past the base, one photo is missing. */
+    if (got == 3u && (!S.based || raw[SC_TOTAL] == S.base_total)) {
+        S.based = 1u;
+        S.base_total = raw[SC_TOTAL];
+        S.base_mech = raw[SC_MECH];
+    }
+    if (S.based && raw[SC_MECH] != S.base_mech)
+        ++raw[SC_MECH];
+#endif
+    for (uint32_t i = 0u; i < LINES; ++i)
+        if (got & (1u << i))
+            S.value[i] = raw[i];
+    S.seen |= got;
 }
 
-CODE static void publish(uint32_t now)
+CODE static void publish(uint32_t now, uint32_t asked)
 {
     uint32_t active = __atomic_load_n(&S.active, __ATOMIC_RELAXED), changed = S.seen != S.shown_seen;
     for (uint32_t i = 0u; i < LINES; ++i)
         changed |= S.value[i] != S.shown[i];
-    if (!changed || (active && now - S.publish_tick < SC_PUBLISH_TICKS))
+    if (!changed || (!asked && active && now - S.publish_tick < SC_PUBLISH_TICKS))
         return;
     uint32_t next = active == 1u ? 1u : 0u;
     for (uint32_t i = 0u; i < LINES; ++i) {
@@ -143,25 +166,41 @@ CODE static void publish(uint32_t now)
     __atomic_store_n(&S.active, next + 1u, __ATOMIC_SEQ_CST);
 }
 
-CODE void shutter_count_step(void)
+/* Two tasks come here. The one that finds the other inside leaves with what is already published. */
+CODE static void refresh(uint32_t now, uint32_t read, uint32_t asked)
 {
-    uint32_t now = S.ticks++;
-    if (now >= SC_BOOT_TICKS && (!S.polled || now - S.poll_tick >= SC_POLL_TICKS) && idle()) {
+    if (__atomic_exchange_n(&S.busy, 1u, __ATOMIC_ACQUIRE))
+        return;
+    if (read) {
         S.polled = 1u;
         S.poll_tick = now;
         poll();
     }
-    publish(now);
+    publish(now, asked);
+    __atomic_store_n(&S.busy, 0u, __ATOMIC_RELEASE);
 }
 
-/* In the task that asked Canon for the string: no call, no lock, one load of the published set. */
+CODE void shutter_count_step(void)
+{
+    uint32_t now = S.ticks;
+    __atomic_store_n(&S.ticks, now + 1u, __ATOMIC_RELAXED);
+    refresh(now, now >= SC_BOOT_TICKS && (!S.polled || now - S.poll_tick >= SC_POLL_TICKS) && idle(), 0u);
+}
+
+/* In Canon's GUI task, each time it builds a menu page with one of the two items. Canon copies the text at once and
+ * keeps that copy until the page is built again, so the counters are read here, not only by the worker. */
 CODE uintptr_t shutter_count_text(uint32_t id, uintptr_t canon)
 {
     for (uint32_t i = 0u; i < LINES; ++i) {
         if (id != lines[i].id)
             continue;
+        if (canon != lines[i].english)
+            return canon;
+        uint32_t now = __atomic_load_n(&S.ticks, __ATOMIC_RELAXED);
+        if ((S.seen != (1u << LINES) - 1u || now - S.poll_tick >= SC_ASK_TICKS) && ready())
+            refresh(now, 1u, 1u);
         uint32_t active = __atomic_load_n(&S.active, __ATOMIC_SEQ_CST);
-        if (canon != lines[i].english || (active != 1u && active != 2u) || !S.text[active - 1u][i][0])
+        if ((active != 1u && active != 2u) || !S.text[active - 1u][i][0])
             return canon;
         return (uintptr_t)S.text[active - 1u][i];
     }

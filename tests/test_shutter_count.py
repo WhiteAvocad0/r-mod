@@ -43,7 +43,7 @@ def number(name: str) -> int:
 TOTAL_ID, MECH_ID = number("SC_ID_TOTAL"), number("SC_ID_MECH")
 TOTAL_EN, MECH_EN = number("SC_ENGLISH_TOTAL"), number("SC_ENGLISH_MECH")
 RELEASE, MECHA = number("SC_PROP_RELEASE"), number("SC_PROP_MECHA")
-BOOT, POLL, PUBLISH = number("SC_BOOT_TICKS"), number("SC_POLL_TICKS"), number("SC_PUBLISH_TICKS")
+BOOT, POLL, PUBLISH, ASK = (number(f"SC_{n}_TICKS") for n in ("BOOT", "POLL", "PUBLISH", "ASK"))
 BUSY = tuple(number(n) for n in ("SC_REC_STATE", "SC_JOB_MAIN", "SC_JOB_SUB", "SC_DEVELOP_STATE"))
 SLOT = number("SC_PROPMGR_SLOT")
 
@@ -95,7 +95,8 @@ class Camera:
         self.words = {SLOT: 0x1234}
         self.values = {RELEASE: struct.pack("<I", 113_353), MECHA: struct.pack("<II", 95_593, 0)}
         self.result = {}
-        self.gets, self.reads, self.tick = [], [], 0
+        self.gets, self.reads, self.tick, self.on = [], [], 0, 1
+        self.during = None
         self._read, self._get = READ(self.read), GET(self.get)
         self.lib.host_set(C.cast(self._read, C.c_void_p), C.cast(self._get, C.c_void_p))
 
@@ -105,6 +106,8 @@ class Camera:
 
     def get(self, prop, pointer, length):
         self.gets.append((self.tick, prop))
+        if self.during:
+            self.during(prop)
         rc = self.result.get(prop, 0)
         if rc:  # Canon leaves uninitialised words on failure
             pointer[0], length[0] = 0xDEAD, 8
@@ -121,8 +124,29 @@ class Camera:
             self.lib.shutter_count_step()
             self.tick += 1
 
+    def active(self, on):
+        self.on = on
+        self.lib.host_active(on)
+
     def pointer(self, string_id, canon):
-        return self.lib.shutter_count_text(string_id, canon)
+        """What is published now, without the read that a menu page makes."""
+        self.lib.host_active(0)
+        p = self.lib.shutter_count_text(string_id, canon)
+        self.lib.host_active(self.on)
+        return p
+
+    def page(self):
+        """Canon builds the menu page: both names, each copied before the next is asked for."""
+        out = []
+        for string_id, canon in ((TOTAL_ID, TOTAL_EN), (MECH_ID, MECH_EN)):
+            p = self.lib.shutter_count_text(string_id, canon)
+            out.append(None if p == canon else C.string_at(p).decode())
+        return tuple(out)
+
+    def shoot(self, total=1, mechanical=0):
+        """Canon's counters after photos: the mechanical one is set to `mechanical`."""
+        self.values[RELEASE] = struct.pack("<I", struct.unpack("<I", self.values[RELEASE])[0] + total)
+        self.values[MECHA] = struct.pack("<II", mechanical, 0)
 
     def text(self, string_id, canon):
         p = self.pointer(string_id, canon)
@@ -143,7 +167,7 @@ class Counter(unittest.TestCase):
         cam.run(BOOT)
         self.assertEqual((cam.gets, cam.total, cam.mech), ([], None, None), "Canon's text until a value is read")
         cam.run(1)
-        self.assertEqual([p for _, p in cam.gets], [RELEASE, MECHA])
+        self.assertEqual([p for _, p in cam.gets], [MECHA, RELEASE])
         self.assertEqual((cam.total, cam.mech), ("Total shots: 113,353", "Mechanical shutter: 95,593"))
 
     def test_total_only_never_reads_or_serves_the_mechanical_counter(self):
@@ -175,9 +199,82 @@ class Counter(unittest.TestCase):
 
     def test_no_property_call_when_the_boot_checks_refused_the_mod(self):
         cam = Camera()
-        cam.lib.host_active(0)
+        cam.active(0)
         cam.run(BOOT + 3 * POLL)
-        self.assertEqual((cam.gets, cam.reads, cam.total), ([], [], None))
+        self.assertEqual((cam.gets, cam.reads, cam.page()), ([], [], (None, None)))
+
+    def test_the_first_menu_page_has_both_numbers_before_the_worker_reads(self):
+        for ticks in (0, 1, BOOT - 1):
+            cam = Camera()
+            cam.run(ticks)
+            self.assertEqual(cam.page(), ("Total shots: 113,353", "Mechanical shutter: 95,593"))
+            self.assertEqual([p for _, p in cam.gets], [MECHA, RELEASE], "one read serves both lines")
+        cam = Camera(lines=1)
+        self.assertEqual((cam.page(), cam.gets), (("Total shots: 113,353", None), [(0, RELEASE)]))
+
+    def test_a_menu_page_never_shows_an_old_number(self):
+        cam = Camera()
+        cam.run(BOOT + 1)
+        for _ in range(4):
+            cam.run(ASK)
+            cam.shoot(1, 95_593)
+            self.assertEqual(cam.page()[0], f"Total shots: {struct.unpack('<I', cam.values[RELEASE])[0]:,}")
+
+    def test_a_menu_page_reads_while_the_worker_waits(self):
+        cam = Camera()
+        for word in BUSY:
+            cam.words[word] = 1
+        cam.run(BOOT + POLL)
+        self.assertEqual(cam.gets, [])
+        self.assertEqual(cam.page()[0], "Total shots: 113,353")
+
+    def test_a_menu_page_makes_no_call_without_propertymgr_or_for_another_language(self):
+        cam = Camera()
+        cam.words[SLOT] = 0
+        self.assertEqual((cam.page(), cam.gets), ((None, None), []))
+        cam.words[SLOT] = 1
+        self.assertEqual(cam.lib.shutter_count_text(TOTAL_ID, 0xE3690000), 0xE3690000)
+        self.assertEqual(cam.gets, [])
+
+    def test_a_menu_page_during_the_workers_read_gets_the_published_text(self):
+        cam = Camera()
+        cam.run(BOOT + 1)
+        cam.shoot(1, 95_593)
+        inside = []
+
+        def ask(_):
+            cam.during = None
+            inside.append(cam.page())
+        cam.during = ask
+        cam.run(POLL)
+        self.assertEqual(inside, [("Total shots: 113,353", "Mechanical shutter: 95,593")])
+        self.assertEqual(len(cam.gets), 4, "the page did not read inside the worker's read")
+        self.assertEqual(cam.total, "Total shots: 113,354")
+
+    def test_the_mechanical_line_includes_canons_missing_photo(self):
+        cam = Camera()  # the owner's R5, 16 December 2026: 96,308 at the start, 96,309 after two photos, 96,310 next time
+        cam.values = {RELEASE: struct.pack("<I", 114_032), MECHA: struct.pack("<II", 96_308, 0)}
+        cam.run(BOOT + 1)
+        self.assertEqual(cam.mech, "Mechanical shutter: 96,308")
+        cam.shoot(2, 96_309)
+        cam.run(POLL)
+        self.assertEqual(cam.mech, "Mechanical shutter: 96,310")
+        cam.shoot(5, 96_309)  # electronic photos
+        cam.run(POLL)
+        self.assertEqual((cam.total, cam.mech), ("Total shots: 114,039", "Mechanical shutter: 96,310"))
+        cam.shoot(1, 96_310)
+        cam.run(ASK)
+        self.assertEqual(cam.page()[1], "Mechanical shutter: 96,311")
+
+    def test_the_mechanical_line_is_canons_number_until_it_moves_with_a_photo(self):
+        cam = Camera()
+        self.assertEqual(cam.page()[1], "Mechanical shutter: 95,593")
+        cam.shoot(0, 95_594)  # the controller's number arrives after the first read: no photo, nothing missing
+        cam.run(ASK)
+        self.assertEqual(cam.page()[1], "Mechanical shutter: 95,594")
+        cam.shoot(1, 95_594)  # one photo: electronic, or a mechanical one Canon has not counted yet
+        cam.run(ASK)
+        self.assertEqual(cam.page()[1], "Mechanical shutter: 95,594")
 
     def test_no_property_call_during_a_screenshot(self):
         for job in ((1, 0, 0), (2, 0, 0), (0, 1, 0), (0, 0, 1)):

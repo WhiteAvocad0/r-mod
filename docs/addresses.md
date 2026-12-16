@@ -202,6 +202,8 @@ The pages and strings below are admitted through `shutter_count_code_fingerprint
 | `PROP_MECHA_COUNTER` | `0x12000001` (literal `0xE0282D24`) | Property id | `u32` shutter, `u32` mirror. |
 | Busy words | `0x00016DD4`, `0x0000A0D4`, `0x0000A0D8`, `0x00017454` | Fixed RAM slots | RecState, capture job main and sub bits, GUI develop state. All must be `0` before a read. |
 | String getter | `0xE0B5D22C` (8 bytes `70b5044601210e20`, resume `0xE0B5D235`) | ROM hook site | `q_label_entry` owns it with the XPan crop, `shutter_label_entry` without it. |
+| Menu page build | `0xE09F399E` (`UpdateMnMainWidgetProperty`) → `0xE0A3146A` → `0xE07C3274` | ROM code, not hooked | Asks for each item's name and copies it every time a menu page is built. The mod reads both counters inside that request, as Canon's `StartMnRegulatoryApp` (`0xE0BE00BE`, read at `0xE0BE00DE`) does for its own property. |
+| Mechanical publisher | `0xE02833E0` | ROM code, never called | Stores the shutter controller's number when a photo is reported. It leaves that photo out; the full number is there after the next start (camera, 16 December 2026). |
 | Total line | string id `0x150A`, English `0xE368A9D9` | ROM string | `Manual/software URL`. The pointer is compared, never read. |
 | Mechanical line | string id `0x0899`, English `0xE35B07BC` | ROM string | `Certification Logo Display`. |
 | Guard pages | `0xE0387000`, `0xE05BC000`, `0xE0719000`, `0xE07E6000`, `0xE07EF000`, `0xE07F0000`, `0xE07F2000`, `0xE07F7000`, `0xE0804000`, `0xE0805000`, `0xE0809000`, `0xE0A98000`, `0xE0E28000` | ROM pages | The getter's successful path and the code that owns the busy words; checksummed again at boot. If one differs, the mod stays off and the getter is not called. |

@@ -2,9 +2,9 @@
 
 Two value-less Setup-menu items show the camera's lifetime counters instead of their
 names: total pictures, and (with "both") the mechanical shutter. shutter_count.c reads
-them with Canon's own read-only property getter on the worker task and serves them
-through Canon's string getter: the window the XPan Q label already owns with the crop,
-shutter_label_hook.S without it.
+them with Canon's own read-only property getter, when Canon builds the menu page and on
+the worker task while the camera is idle, and serves them through Canon's string getter:
+the window the XPan Q label already owns with the crop, shutter_label_hook.S without it.
 
 Admits the choice, names the hook extensions and checks the linked image: the bindings,
 the state's place, and that no entry able to change a counter or a property is in it.
@@ -37,7 +37,7 @@ SYMBOLS = ("shutter_count_step", "shutter_count_text", "shutter_count_format", "
 ORIGINAL = {HOOK_ENTRY: "shutter_label_original", Q_LABEL_ENTRY: "q_label_original_getter"}
 HOOK_SYMBOLS = (HOOK_ENTRY, ORIGINAL[HOOK_ENTRY])
 Q_LABEL_DELEGATE = 0x1E  # q_label_entry: the Q label's own tests, then the code below
-STATE_BYTES = 4 * 11 + 2 * 2 * 40  # struct shutter_count_state
+STATE_BYTES = 4 * 15 + 2 * 2 * 40  # struct shutter_count_state
 # What shutter_count.o may import; the screenshot's two words only with --screenshot.
 IMPORTS = {"root_mod_active"}
 SCREENSHOT_IMPORTS = {"one_press_state", "inject_guard"}

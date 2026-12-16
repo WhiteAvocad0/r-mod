@@ -276,13 +276,13 @@ python3 tools/build.py --profile extras \
 | `both` | `Mechanical shutter: 95,595` | Certification Logo Display |
 
 - **Total shots** counts every picture, mechanical and electronic. It is the number Canon stores in the photos as the shutter count.
-- **Mechanical shutter** is Canon's own counter and is **not explained yet**: in one private test it rose by 2 for 3 mechanical photos. Don't read it as an exact number of photos.
+- **Mechanical shutter** is Canon's own counter. Canon updates it one photo late and has the full number only after the next start, so once it has moved since the start the mod shows it plus one. After a single mechanical photo it can still be one low, until the next photo or the next start.
 - Both menu items still open Canon's own screens. Only the name in the list changes.
-- The numbers appear about 10 seconds after the camera starts. They follow new photos within a few seconds while the camera is idle; leave the menu page and come back to see the new number.
-- **English menus only.** In any other camera language, and until the first read, you see Canon's names.
+- The numbers are read each time the camera builds the menu page, so they are there the first time you open it. While the page stays open they don't change.
+- **English menus only.** In any other camera language you see Canon's names.
 - **Read-only.** The mod asks Canon for the two numbers and never changes them, and it writes no file. The builder refuses an image that names one of the Canon functions known to change a counter.
 
-**Evidence boundary:** a private lab build showed both lines on the owner's R5 on 2 December 2026, and its total matched the count in three photos exactly. The code here was rewritten so that it works without the other mods, and it has **not run on a camera yet**.
+**Evidence boundary:** a private lab build showed both lines on the owner's R5 on 2 December 2026, and its total matched the count in three photos exactly. On 16 December 2026 the first version of the code here ran in an `xpan-crop` build (image `637dbbe5`): the total matched two photos exactly, and the mechanical counter read 96,304, then 96,308 at the next start after four photos, 96,309 after two more, and 96,310 at the start after that. In that version the lines could be missing until the menu page was opened again. The current version reads the numbers when the page is built and corrects the late mechanical number; it has **not run on a camera yet**.
 
 ---
 
