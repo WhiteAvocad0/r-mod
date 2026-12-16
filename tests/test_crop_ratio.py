@@ -11,13 +11,15 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 XPAN = ROOT / "src" / "experimental" / "xpan"
 TOOLS = XPAN / "tools"
-sys.path[:0] = [str(ROOT / "tools"), str(TOOLS)]
+sys.path[:0] = [str(ROOT / "tools"), str(TOOLS), str(ROOT / "tests")]
 
 import build
 import crop_ratio as cr
 import feature_contract
 import frame_row_profile
 from host_cc import find_host_cc
+import test_xpan_jpeg_review as jpeg_review
+import test_xpan_review_fix as review
 
 U32 = ctypes.c_uint32
 HEIGHTS = range(cr.MIN_HEIGHT, cr.MAX_HEIGHT + 1, cr.STEP)
@@ -38,7 +40,7 @@ void crop_ratio_host_refresh(uint32_t v) { ++refreshes; refresh_argument = v; la
 
 class Geometry(ctypes.Structure):
     _fields_ = [("height", U32), ("jpeg", U32 * 20), ("roi_a", U32 * 12), ("roi_b", U32 * 12), ("preview", U32 * 10),
-                ("review", U32 * 6), ("label", ctypes.c_char * 16), ("rows", U32 * 12 * 12)]
+                ("label", ctypes.c_char * 16), ("rows", U32 * 12 * 12)]
 
 
 class Facts(ctypes.Structure):
@@ -98,7 +100,7 @@ class CropRatioTests(unittest.TestCase):
         self.assertEqual(tuple(g.jpeg), (8192, 8192, 3024, 0, 0, 512, 512, 512, 15, 8, 8, 8, 377, 1920, 15, 16, 1, 1, 4, 4))
         self.assertEqual(tuple(g.roi_a), (8192, 1, 1, 1, 1, 0, 0, 1, 0, 1220, 8192, 3024))
         self.assertEqual(tuple(g.preview), (240, 240, 240, 7, 8, 8, 8, 87, 1920, 704))
-        self.assertEqual(tuple(g.review), (0, 152, 0, 152, 1024, 378))
+        self.assertEqual(self.lib.crop_ratio_shot_height(), 3024)
         header = (self.dir / "frame-row" / "frame_row_constants.h").read_text()
         projected = [tuple(int(v[:-1]) for v in m.split(",")) for m in re.findall(r"\},\{([0-9u,]+)\}\}", header)]
         self.assertEqual([tuple(self.lib.crop_ratio_row(i)[:12]) for i in range(12)], projected)
@@ -115,7 +117,7 @@ class CropRatioTests(unittest.TestCase):
                 self.assertEqual(top % 8, 4)
                 rows = h * 15 // 64
                 self.assertEqual((g.preview[7], g.preview[9]), (rows // 8 - 1, rows & ~7))
-                self.assertEqual((g.review[1] + g.review[5] + g.review[3], g.review[5] % 2), (682, 0))
+                self.assertEqual(h // 8 % 2, 0)  # the review band is centred in 682 rows
                 self.assertLessEqual(abs(float(g.label.split()[1][:-2]) - 8192 / h), 0.00501)
                 self.assertEqual(self.read(OWNER + 0x22B8), h)
                 rect = (U32 * 12)(8192, 4608, 8192, 4608, 5, 6, 8192, 4608, 8192, 5464)
@@ -155,6 +157,12 @@ class CropRatioTests(unittest.TestCase):
             self.write(word, 0)
         self.assertEqual(U32.in_dll(self.lib, "refreshes").value, 0)
 
+    def test_the_review_keeps_the_ratio_of_the_photo(self):
+        self.set(4096)
+        self.lib.crop_ratio_mark_shot()
+        self.set(2048)
+        self.assertEqual((self.now.height, self.lib.crop_ratio_shot_height()), (2048, 4096))
+
     def test_other_heights_are_refused(self):
         for h in (0, 2032, 2056, 3025, 4608, 5464, 0xFFFFFFFF):
             self.assertEqual(self.set(h), 0)
@@ -190,6 +198,43 @@ class CropRatioTests(unittest.TestCase):
         self.write(LABEL, 99)
         self.lib.crop_ratio_key(U32(INFO))
         self.assertEqual((self.now.height, self.read(LABEL)), (cr.STOPS[1], 99))
+
+
+def review_lib(test):
+    """The review code as --crop-ratio builds it."""
+    tmp = tempfile.TemporaryDirectory()
+    test.addClassCleanup(tmp.cleanup)
+    (Path(tmp.name) / "frame-row").mkdir()
+    (Path(tmp.name) / "frame-row" / "frame_row_constants.h").write_text(
+        frame_row_profile.render_synthetic_constants_header())
+    (Path(tmp.name) / "host.c").write_text(HOST)
+    return review.build_lib("-DR5_CROP_RATIO=1", "-DCROP_RATIO_HOST", "-I", tmp.name, str(Path(tmp.name) / "host.c"),
+                            str(XPAN / "crop_ratio.c"))
+
+
+class ReviewWithTheOption(review.ReviewFixTests):
+    """Every review test again, and the band of a photo taken at another ratio."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.base = review_lib(cls)
+
+    def test_the_band_is_the_photo_s_own(self):
+        cam = self.cam
+        for height, flags in ((2048, 0x100101), (2736, 0x1), (4096, 0x100101), (4592, 0x100000)):
+            self.assertEqual(cam.lib.crop_ratio_set(U32(height)), 1)
+            cam.shot(flags=flags)
+            cam.lib.crop_ratio_set(U32(3424))  # changed after the photo: its review keeps the old band
+            cam.outline()
+            rows = height // 8
+            self.assertEqual(cam.crop()[1:], (0, [0, (682 - rows) // 2, 0, (682 - rows) // 2, 1024, rows]))
+            cam.end_review()
+
+
+class JpegReviewWithTheOption(jpeg_review.LetterboxAndToken):
+    @classmethod
+    def setUpClass(cls):
+        cls.base = review_lib(cls)
 
 
 class CropRatioBuildTests(unittest.TestCase):

@@ -14,8 +14,10 @@
  * ONE SWITCH. The hooks run at different moments of a photo (develop, encode, preview, file), so a photo must never see
  * two heights: the encoder would read rows the crop never filled. crop_ratio_set therefore changes one pointer, and only
  * while Canon has no photo in work. Its job state [0xA0D4] | [0xA0D8] (combo_capture.h) is nonzero from a photo's
- * CreateJob until its file is written, for a burst until the last one. The two reads and the store run with interrupts
- * off, so no photo can start between them. A refused change changes nothing. Two slots take turns, so a record handed
+ * CreateJob until its file is written, for a burst until the last one. The reads and the store run with interrupts off,
+ * so no task of this core comes between them. The other core still could, within those few instructions; a photo's hooks
+ * read the numbers only later, when it is developed, so it sees the new height everywhere. A refused change changes
+ * nothing. Two slots take turns, so a record handed
  * out just before a change keeps its numbers until the change after it.
  *
  * KEY. The Quick Control screen with live view is DlgLiveViewUnavi, event handler E0B44620 (handle, ?, event r2, ...).
@@ -57,7 +59,6 @@ struct crop_geometry {
     uint32_t height;
     uint32_t jpeg[20], roi_a[12], roi_b[12]; /* jpeg_crop.c */
     uint32_t preview[10];                    /* preview_fix.c */
-    uint32_t review[6];                      /* review_crop.c */
     char label[CROP_RATIO_LABEL_BYTES];      /* q_label.c */
     uint32_t rows[CROP_RATIO_ROWS][12];      /* live view; not used for XPan's own height */
 };
@@ -68,6 +69,10 @@ const uint32_t *crop_ratio_row(uint32_t index); /* the active projected live vie
 uint32_t crop_ratio_height_ok(uint32_t height);
 /* 1 when the height is active on return; 0 when it is not one of the heights or Canon is busy. GUI task only. */
 uint32_t crop_ratio_set(uint32_t height);
+/* The automatic review may draw after the file is written. xpan_authority.c marks the height when a photo is developed,
+ * while it is still in work; review_crop.c draws the newest photo's band from it. */
+void crop_ratio_mark_shot(void);
+uint32_t crop_ratio_shot_height(void);
 void crop_ratio_key(uint32_t event); /* crop_ratio_hook.S, GUI task */
 void crop_ratio_entry(void);
 #endif

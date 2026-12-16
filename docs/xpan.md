@@ -157,6 +157,17 @@ The version here covers both sets and clears the bars. Each step was started fro
 
 Image `1fedc1c0` then ran on the owner's R5 on 16 December 2026. One RAW+JPEG XPan photo, one JPEG-only XPan photo and a burst of 10 (JPEG only, Continuous Low) all had a 1920×704 preview and a thumbnail with 31 black rows above and below, both showing the same picture as the photo. A `3:2` photo in between kept its stock 1620×1080 preview. The owner reported the grid view correct. The scene was soft, with little detail. Not checked with this version: High-speed Continuous, HDR modes, other cameras. Photos taken with an older version keep their broken previews, because those are saved in the file.
 
+### 3.4 Ratio set in the camera (`--crop-ratio camera`)
+
+Opt-in, off by default. **It has not run on a camera yet.** In the Quick Control (`Q`) screen with live view, with XPan chosen at the aspect ratio item, each **INFO** press takes the next of five ratios: 2.71, 2.99, 4.00, 2.00, 2.39 to 1. The label shows the ratio. The camera starts with 2.71:1 each time.
+
+- **Geometry.** The width stays 8192 and the crop stays centred. A height is a multiple of 16 from 2048 (4.00:1) to 4592 (1.78:1); 4608 is Canon's own `16:9`. One `struct crop_geometry` holds what the hooks need for a height (`crop_ratio.c`).
+- **One photo, one ratio.** The hooks run at different moments of a photo, so the whole set changes with one store, and only while Canon's job state (`0xA0D4`, `0xA0D8`) is `0`. It is nonzero from the start of a photo until its file is written, for a burst until the last one. Recording and the GUI develop state block a change too. An INFO press while the camera is busy does nothing.
+- **Live view** asks for its rows again for every frame, so nothing has to be redrawn by the mod.
+- **Playback** reads the ratio from each file's own AspectInfo, so photos of different ratios can be mixed. The automatic review uses the ratio the photo was developed with.
+- **Key and label.** One hook at the screen's event handler `0xE0B44620`. Canon does nothing with INFO on this item, and every event still goes to Canon. Canon redraws a label only when its string id changes, so the mod clears the id Canon keeps (`0x3C260`) and calls that screen's own refresh.
+- **Limits.** Photos taken at another ratio show without the XPan bars in playback of a build without this option. Processing a RAW in the camera after changing the ratio was not looked at.
+
 ## 4. Opt-In Movie Record Indicator (`--record-indicator`)
 
 `--record-indicator {off,ding,chirp2,2k150loud}` adds issue [#14](https://github.com/WhiteAvocad0/r-mod/issues/14)'s start cue on the Movie REC press, and `--record-stop-indicator {off,dong}` its stop cue once per ended take. They are independent and both default to `off`. Both can also be built without the XPan crop, with `--profile extras` (see [usage.md](usage.md#extras-without-xpan---profile-extras)). With both `off`, none of the parts below is linked and admission checks exactly the default pages; either one links all of them except the other cue's buffer. Usage, cues and the evidence boundary are in [docs/usage.md](usage.md#movie-record-indicator---record-indicator).

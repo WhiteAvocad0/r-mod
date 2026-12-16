@@ -23,7 +23,7 @@ HOOK = (0xE0B44620, 8, "2de9fc478146454e")
 HOOK_ENTRY = "crop_ratio_entry"
 REFRESH = 0xE0B451F7
 SYMBOLS = (HOOK_ENTRY, "crop_ratio_key", "crop_ratio_set", "crop_ratio_active", "crop_ratio_row",
-           "crop_ratio_height_ok", "crop_ratio_stops")
+           "crop_ratio_height_ok", "crop_ratio_mark_shot", "crop_ratio_shot_height", "crop_ratio_stops")
 MIN_HEIGHT, MAX_HEIGHT, STEP, XPAN_HEIGHT = 2048, 4592, 16, 3024
 STOPS = (3024, 2736, 2048, 4096, 3424)
 

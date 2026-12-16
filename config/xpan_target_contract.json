@@ -1278,13 +1278,19 @@
       "sha256": "e945a3e2763c9c9da45c1bdd7e23fffc8e4bd3e61c1046ec70bce40a81667bf7"
     }
   ],
-  "crop_ratio_note": "Opt-in --crop-ratio only: the pages of the Quick Control screen's event handler E0B44620 (the hook's window), its refresh E0B451F6 and what that runs first (E0B431DC, E0616676, E07923A8, E07E8BFE). The label's drawing code, E061E96C, is in extra_code_fingerprints. Verified only when --crop-ratio is selected.",
+  "crop_ratio_note": "Opt-in --crop-ratio only: the pages of the Quick Control screen's event handler E0B44620 (the hook's window), its refresh E0B451F6 and what that runs first (E0B431DC, E0616676, E07923A8, E07E8BFE), and the pages that define two of the busy words it waits on (RecState, develop state). The label's drawing code, E061E96C, is in extra_code_fingerprints. Verified only when --crop-ratio is selected.",
   "crop_ratio_code_fingerprints": [
     {
       "name": "crop_ratio_page_e0616000",
       "address": 3764477952,
       "bytes": 4096,
       "sha256": "5a4f8088a3acee9ea7c9c1e7cd710d951393cc63debbbc4855bd3a3470201e3d"
+    },
+    {
+      "name": "crop_ratio_page_e0719000",
+      "address": 3765538816,
+      "bytes": 4096,
+      "sha256": "3cb12e1b3a9b261d0bb856af9127fa3460217aaa94035fa0d58a0f15dfb67cfd"
     },
     {
       "name": "crop_ratio_page_e0792000",
@@ -1297,6 +1303,12 @@
       "address": 3766386688,
       "bytes": 4096,
       "sha256": "656d1159bc787437b14d7bd3d6007d5871d4d1ad9e45670bde9cbd31ff4d9ff3"
+    },
+    {
+      "name": "crop_ratio_page_e0a98000",
+      "address": 3769204736,
+      "bytes": 4096,
+      "sha256": "6b1b1d92f6babfc2670820247588efbcf1e19a3b1a94573f804286624a23775a"
     },
     {
       "name": "crop_ratio_page_e0b43000",

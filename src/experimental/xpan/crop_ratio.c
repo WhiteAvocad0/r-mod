@@ -16,7 +16,7 @@ _Static_assert(!(XPAN_LARGE_HEIGHT % CROP_RATIO_STEP), "XPan's own height is one
 #define TOP(h) ((XPAN_LARGE_FULL_HEIGHT - (h)) / 2u)
 #define PREVIEW_ROWS(h) ((h) * 15u / 64u & ~7u)
 #define ROI(h) {XPAN_LARGE_WIDTH, 1u, 1u, 1u, 1u, 0u, 0u, 1u, 0u, TOP(h), XPAN_LARGE_WIDTH, (h)}
-/* The same numbers a build without the option uses (jpeg_crop.c, preview_fix.c, review_crop.c). */
+/* The same numbers a build without the option uses (jpeg_crop.c, preview_fix.c). */
 static const struct crop_geometry xpan DATA = {
     .height = XPAN_LARGE_HEIGHT,
     .jpeg = {XPAN_LARGE_WIDTH, XPAN_LARGE_WIDTH, XPAN_LARGE_HEIGHT, 0u, 0u, 512u, 512u, 512u, 15u, 8u, 8u, 8u,
@@ -25,8 +25,6 @@ static const struct crop_geometry xpan DATA = {
     .roi_b = ROI(XPAN_LARGE_HEIGHT),
     .preview = {240u, 240u, 240u, 7u, 8u, 8u, 8u, PREVIEW_ROWS(XPAN_LARGE_HEIGHT) / 8u - 1u, 1920u,
                 PREVIEW_ROWS(XPAN_LARGE_HEIGHT)},
-    .review = {0u, (682u - XPAN_LARGE_HEIGHT / 8u) / 2u, 0u, (682u - XPAN_LARGE_HEIGHT / 8u) / 2u, 1024u,
-               XPAN_LARGE_HEIGHT / 8u},
     .label = "XPan 2.71:1",
 };
 /* 2.71, 2.99, 4.00, 2.00, 2.39 */
@@ -35,6 +33,7 @@ const uint16_t crop_ratio_stops[CROP_RATIO_STOPS] DATA = {XPAN_LARGE_HEIGHT, 273
 static struct crop_geometry slots[2];
 static uint32_t next_slot;                  /* GUI task only */
 static const struct crop_geometry *active; /* 0: xpan */
+static uint32_t shot;                       /* height of the newest developed photo; 0: none yet */
 
 #ifdef CROP_RATIO_HOST
 extern uint32_t crop_ratio_host_read(uint32_t address);
@@ -93,6 +92,17 @@ CODE const uint32_t *crop_ratio_row(uint32_t index)
     return g == &xpan ? xpan_frame_row_cases[index].projected : g->rows[index];
 }
 
+CODE void crop_ratio_mark_shot(void)
+{
+    __atomic_store_n(&shot, crop_ratio_active()->height, __ATOMIC_RELEASE);
+}
+
+CODE uint32_t crop_ratio_shot_height(void)
+{
+    uint32_t height = __atomic_load_n(&shot, __ATOMIC_ACQUIRE);
+    return height ? height : XPAN_LARGE_HEIGHT;
+}
+
 CODE uint32_t crop_ratio_height_ok(uint32_t height)
 {
     return height >= CROP_RATIO_MIN_HEIGHT && height <= CROP_RATIO_MAX_HEIGHT && !(height & (CROP_RATIO_STEP - 1u));
@@ -124,8 +134,6 @@ CODE static void build(struct crop_geometry *g, uint32_t height)
     g->roi_a[9] = g->roi_b[9] = TOP(height);
     g->preview[9] = PREVIEW_ROWS(height);
     g->preview[7] = g->preview[9] / 8u - 1u;
-    g->review[5] = height / 8u;
-    g->review[1] = g->review[3] = (682u - height / 8u) / 2u;
     label(g->label, height);
     for (uint32_t i = 0u; i < CROP_RATIO_ROWS; ++i) {
         const uint32_t *stock = xpan_frame_row_cases[i].original;
@@ -151,6 +159,12 @@ CODE static void gui_height(uint32_t from, uint32_t to)
     write_word(owner + CROP_RATIO_GUI_HEIGHT, to);
 }
 
+CODE static uint32_t busy(void)
+{
+    return read_word(CROP_RATIO_JOB_MAIN) | read_word(CROP_RATIO_JOB_SUB) | read_word(CROP_RATIO_REC_STATE) |
+           read_word(CROP_RATIO_DEVELOP);
+}
+
 CODE uint32_t crop_ratio_set(uint32_t height)
 {
     uint32_t from = crop_ratio_active()->height, free = next_slot;
@@ -158,18 +172,19 @@ CODE uint32_t crop_ratio_set(uint32_t height)
         return 0u;
     if (height == from)
         return 1u;
+    if (busy())
+        return 0u;
     const struct crop_geometry *g = &xpan;
     if (height != XPAN_LARGE_HEIGHT) {
         build(&slots[free], height);
         g = &slots[free];
     }
     uint32_t irq = irq_off();
-    uint32_t busy = read_word(CROP_RATIO_JOB_MAIN) | read_word(CROP_RATIO_JOB_SUB) | read_word(CROP_RATIO_REC_STATE) |
-                    read_word(CROP_RATIO_DEVELOP);
-    if (!busy)
+    uint32_t refused = busy(); /* again, now that nothing on this core can start a photo */
+    if (!refused)
         __atomic_store_n(&active, g, __ATOMIC_RELEASE);
     irq_restore(irq);
-    if (busy)
+    if (refused)
         return 0u;
     if (g != &xpan)
         next_slot = free ^ 1u;

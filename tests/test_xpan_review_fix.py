@@ -67,7 +67,7 @@ class Call(ctypes.Structure):
                                  "original_result")]
 
 
-def build_lib():
+def build_lib(*extra):
     tmp = tempfile.mkdtemp(prefix="r5-review-fix-")
     shim = Path(tmp) / "shim.c"
     shim.write_text(SHIM)
@@ -75,7 +75,7 @@ def build_lib():
     subprocess.run([find_host_cc(), "-std=c11", "-O1", "-Wall", "-Wextra", "-Werror", "-shared", "-fPIC",
                     "-DXPAN_AUTHORITY_HOST", "-DXPAN_REVIEW_GATE_HOST", "-DREVIEW_CROP_HOST", "-I", str(XPAN_SRC),
                     str(shim), *(str(XPAN_SRC / n) for n in ("xpan_authority.c", "xpan_review_gate.c", "review_crop.c",
-                                                            "frame_memory.c")), "-o", str(lib)], check=True)
+                                                            "frame_memory.c")), *extra, "-o", str(lib)], check=True)
     return lib
 
 

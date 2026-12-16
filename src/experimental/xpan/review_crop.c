@@ -108,7 +108,8 @@ CODE uint32_t review_crop_apply(const struct review_crop_call *c, uint32_t *reas
                                   memory_order_release);
             /* Change only the three words that differ (+0x20, +0x28, +0x30). */
 #if defined(R5_CROP_RATIO) && R5_CROP_RATIO
-            const uint32_t *to = crop_ratio_active()->review; /* the photo is still in work: its own height */
+            const uint32_t rows = crop_ratio_shot_height() / 8u, top = (682u - rows) / 2u; /* 1024 * height / 8192 */
+            const uint32_t to[6] = {0u, top, 0u, top, 1024u, rows};
 #else
             const uint32_t *to = review_crop_profile.after;
 #endif
