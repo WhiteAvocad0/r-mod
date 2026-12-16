@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "role": "XPan JPEG preview and thumbnail: the picture between black bars (issue #34)",
+  "hooks": [
+    {
+      "role": "preview_resize_request",
+      "va": 3771569330,
+      "length": 12,
+      "original_bytes": "68462df05ef91eb0bde8f081",
+      "destination_symbol": "xpan_mpf_resize_entry"
+    }
+  ],
+  "source_guard_pages": [
+    "0xe0d06000"
+  ]
+}

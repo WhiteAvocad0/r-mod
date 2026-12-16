@@ -74,6 +74,8 @@ REVIEW_FIX_SYMBOLS = (
     "review_crop_native_post",
     "review_crop_apply",
 )
+# Preview and thumbnail bars of an XPan JPEG (issue #34, always linked with the crop).
+PREVIEW_FIX_SYMBOLS = ("xpan_mpf_resize_entry", "xpan_mpf_letterbox", "xpan_mpf_apply", "xpan_mpf_source")
 
 XPAN_RESIDENT_MODULES = (
     "root_plan",
@@ -113,6 +115,7 @@ XPAN_C_MODULES = (
     "xpan_authority",
     "xpan_review_gate",
     "review_crop",
+    "mpf_letterbox",
 )
 
 XPAN_ASM_MODULES = (
@@ -130,6 +133,7 @@ XPAN_ASM_MODULES = (
     ("xpan_authority_hook.S", "xpan-authority-hook.o"),
     ("xpan_review_outline_hook.S", "xpan-review-outline-hook.o"),
     ("review_crop_hook.S", "review-crop-hook.o"),
+    ("mpf_letterbox_hook.S", "mpf-letterbox-hook.o"),
 )
 
 # The shared runtime inside the lists above: the private root, the page patcher and
@@ -156,7 +160,7 @@ def crop_symbols() -> tuple[str, ...]:
     """Every symbol a build without the XPan crop must not link."""
     _, with_crop, _ = feature_contract.load_hooks()
     hooks = [h["destination"] for h in with_crop if h["destination"] not in feature_contract.RUNTIME_DESTINATIONS]
-    return tuple(dict.fromkeys((*CROP_OWNER_SYMBOLS, *REVIEW_FIX_SYMBOLS, *hooks)))
+    return tuple(dict.fromkeys((*CROP_OWNER_SYMBOLS, *REVIEW_FIX_SYMBOLS, *PREVIEW_FIX_SYMBOLS, *hooks)))
 
 
 def _modules(crop: bool) -> tuple[tuple[str, ...], tuple[str, ...], tuple[tuple[str, str], ...]]:
@@ -208,6 +212,7 @@ XPAN_HEADER_NAMES = (
     "xpan_authority.h",
     "xpan_review_gate.h",
     "review_crop.h",
+    "mpf_letterbox.h",
 )
 
 
@@ -935,7 +940,7 @@ def build_xpan_image(
         "sound_boot_read_hw_context",
         "sound_boot_api",
         "sound_boot_state",
-        *(REVIEW_FIX_SYMBOLS if crop else ()),
+        *((*REVIEW_FIX_SYMBOLS, *PREVIEW_FIX_SYMBOLS) if crop else ()),
     ):
         if not symbols["_resident_start"] <= symbols[sym] < symbols["_resident_data_end"]:
             raise ValueError(f"{sym} outside resident initialized section")

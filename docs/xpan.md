@@ -32,7 +32,7 @@ In ExifTool, query **`CroppedImageLeft` / `CroppedImageTop`** for this structure
 
 ```mermaid
 flowchart TD
-    Boot["Boot Handoff @ 0x001994B0<br/>20 Patched 4K Pages, 34 Hooks, 10 L2 Tables, 137 Witnesses"] -->|"Replaces 16:9 (aspect = 7)"| Prop["Aspect Property 0x80040054<br/>Menu Vector 0xE3500000 / 0xE38F614C (getter 0xE026AF47)<br/>Q Label 0xE0B5D22C (item 52, str 271 -> 'XPan')"]
+    Boot["Boot Handoff @ 0x001994B0<br/>20 Patched 4K Pages, 35 Hooks, 10 L2 Tables, 138 Witnesses"] -->|"Replaces 16:9 (aspect = 7)"| Prop["Aspect Property 0x80040054<br/>Menu Vector 0xE3500000 / 0xE38F614C (getter 0xE026AF47)<br/>Q Label 0xE0B5D22C (item 52, str 271 -> 'XPan')"]
     Prop -->|"Live Framing Table 0xE20CFC64"| Live["Live LCD & EVF Framing Bars<br/>frame_native @ 0xE07C3DAA.. / 0xE07F671E / 0xE0392184"]
     Prop -->|"Capture Output"| Saved["Saved Crop & EXIF/IFD<br/>JPEG 0xE0CD98DA / 0xE0CD986C (8192x3024)<br/>ROI 0xE017B61C, AspectRect 0xE098FB2C (0,1220,8192,3024)"]
     Saved -->|"Playback Metadata"| Main["Playback Main 0xE0334E4C & Tags 0xE03141E4 / 0xE0318FD0<br/>Typed IFD [0x44F86000, 0x45003000), O+0x34==0 Ready Guard<br/>Cache 0xE07732BE"]
@@ -126,6 +126,22 @@ Private lab builds 37 (`6b8da720`) and 39 carry the same fix plus logging. Their
 
 **Evidence boundary.** On 23 November 2026 the owner ran private lab build-40, which carries the same gate change plus lab diagnostics. RAW + L XPan and JPEG-only XPan reviews stayed correct, two RAW-only XPan shots showed the bars from the first frame with no delay, and a RAW-only 3:2 shot kept the stock review. The public image with this change has not been checked on a camera. RAW + M/S JPEG, cRAW and the EVF review were not exercised on a camera. The on-camera flags value of a RAW-only Job was not recorded; the RAW bit values come from the ROM decoder. If an aspect-7 RAW Job's CR3 tuple were ever not `[7,8192,3024,0,1220]`, Quick Review would stay 3:2 after a banded SR frame: a brief mismatch, not a fault (not observed).
 
+### 3.3 Preview and thumbnail in the JPEG ([#34](https://github.com/WhiteAvocad0/r-mod/issues/34))
+
+An XPan JPEG carries two small copies of the picture: a 1920×1080 preview (MPF) and a 160×120 thumbnail. File browsers and some phone apps show these instead of the photo. Up to v0.4.0-preview.1 the lower third of both held old memory.
+
+**Cause (Canon's code, with the buffer addresses from a camera log).**
+
+1. The main encoder also writes the picture at a quarter of its height, 1920 wide, into a work buffer (`0xE0CD986C`). Stock `16:9` fills 1152 rows; the XPan crop fills 756, and the rows below keep old memory.
+2. `StlEncResizeMpf1` (`0xE0CD9392`) scales all 1152 rows by 15/16 into the 1920×1080 preview buffer.
+3. The preview encoder (`0xE0CD8C50`) and the thumbnail resize (`0xE0CD870A`) both read that buffer in full.
+
+**Fix (always on in `xpan-crop`).** One hook at the end of step 2 (`0xE0CD94B2`), where Canon's finished request for the resize engine lies on its stack. The mod changes three numbers in that request, so the engine reads 752 of the written rows and puts them in the middle, and it clears the rows above (186) and below (189) to black first. The thumbnail follows, because Canon makes it from the preview.
+
+- **Scope.** The request must equal Canon's `16:9` Large request in every word, its input must be a work buffer the XPan crop just filled, and the preview buffer must lie in the memory window Canon opens at power-on (window 6, channel 2, read back from the same register Canon uses). Otherwise the request runs unchanged and the preview stays as it was.
+- **Not touched.** The full-size JPEG, the RAW, Canon's tables and the preview inside a CR3 (a separate path).
+- **Evidence.** Canon's two steps were run from the ROM in an emulator with the linked mod on top: the changed request, the final output address, exactly the two bars cleared, and nine cases left alone. **Not run on a camera yet.**
+
 ## 4. Opt-In Movie Record Indicator (`--record-indicator`)
 
 `--record-indicator {off,ding,chirp2,2k150loud}` adds issue [#14](https://github.com/WhiteAvocad0/r-mod/issues/14)'s start cue on the Movie REC press, and `--record-stop-indicator {off,dong}` its stop cue once per ended take. They are independent and both default to `off`. Both can also be built without the XPan crop, with `--profile extras` (see [usage.md](usage.md#extras-without-xpan---profile-extras)). With both `off`, none of the parts below is linked and admission checks exactly the default pages; either one links all of them except the other cue's buffer. Usage, cues and the evidence boundary are in [docs/usage.md](usage.md#movie-record-indicator---record-indicator).
@@ -144,7 +160,7 @@ flowchart LR
 - **Submission.** The preflight is a port of `audio.S`'s readiness and dependency checks with one change: AudioCtrl states 1, 4 and 5 are admitted (5 is audio recording). SE id 2 skips the PCM worker's "Movie Playing" gate. A busy speaker or another AudioCtrl state is retried for up to 10 ticks; then the cue is dropped. A start cue still pending outside RecState `{1, 2, 3}` is dropped and never replayed. The stop cue is submitted only while RecState is `0` and only in AudioCtrl states 1 and 4: its own retry mask always waits out state 5 (the record path) within the same 10 ticks.
 - **One cue at a time.** Only one cue is pending or in flight. Events that arrive while a cue is observed are counted and dropped, never queued. An ended take drops a pending start cue, and a new press drops a pending stop cue; when both land in one tick the newer press wins. Without a start cue the worker never reads the press counter, and without a stop cue it never reads the ended-take counter.
 - **Observation.** The step follows ABeep's phase and recognises its own buffer by pointer and byte count: settled, stopped (cut by a Canon sound), rejected (confirmed on a second tick) or timeout after 25 ticks. A timeout disables further cues until power-off.
-- **Capacity.** With either or both cues the build has `35` hooks, `21` pages, `10` L2 tables and `139` source witnesses, the same inventory as the private lab build. The default build has `34/20/10/137`. Each selected cue reserves its own buffer (24,000 bytes for `ding` or `dong`); the linked check refuses an image below Canon's heap floor.
+- **Capacity.** With either or both cues the build has `36` hooks, `21` pages, `10` L2 tables and `140` source witnesses. The default build has `35/20/10/138`. Each selected cue reserves its own buffer (24,000 bytes for `ding` or `dong`); the linked check refuses an image below Canon's heap floor.
 
 Not ported from the private lab build: the 2-cue A/B start rotation, the `request`/`confirmed` start triggers, per-attempt before/after report rows and the movie-limit diagnostic. Changed from it: the stop cue may be selected without a start cue, and it always waits out AudioCtrl state 5 (the lab build did so only with the `press` and `request` triggers).
 
@@ -158,13 +174,13 @@ Not ported from the private lab build: the 2-cue A/B start rotation, the `reques
 
 - Exact `64 MiB` dump size and `0xE0100000..0xE0140000` word-sum `0x22C94093`
 - All `25` base R5 `2.2.1` code fingerprints + `7` startup patch opcodes
-- All `148` XPan 4 KiB code/table pages, `3` boot MMU table slices (`0xE0000080`, `0xE0003800`, `0xE0004840`), `34` hook windows (plus `3` pages and `1` hook with `--record-indicator` and/or `--record-stop-indicator`, and `25` pages and `3` hooks with `--screenshot rate`), the `3,360`-byte framing table (`0xE20CFC64`), and the `968`-byte stock menu vector resource (`0xE38F614C`)
+- All `149` XPan 4 KiB code/table pages, `3` boot MMU table slices (`0xE0000080`, `0xE0003800`, `0xE0004840`), `35` hook windows (plus `3` pages and `1` hook with `--record-indicator` and/or `--record-stop-indicator`, and `25` pages and `3` hooks with `--screenshot rate`), the `3,360`-byte framing table (`0xE20CFC64`), and the `968`-byte stock menu vector resource (`0xE38F614C`)
 
 Only after those immutable checks pass does the builder derive into `--output`:
 - `target-page.bin` (`0xE0100000` virgin boot shadow page)
 - `frame-row/frame_row_constants.h` (projected `1600/2439` display rows from `0xE20CFC64`)
 - `menu-vector.bin` (`680`-byte `"XPan"` OpenVG resource combining stock `0xE38F614C` timeline/style envelope with clean-room `xpan_font.json`)
-- `feature-targets.h` / `feature-config.h` (page checksums and `34` hook patches, `35` with the indicator)
+- `feature-targets.h` / `feature-config.h` (page checksums and `35` hook patches, `36` with the indicator)
 
 After building, you can optionally export and verify all host C models and ELF layouts against your build directory:
 

@@ -849,6 +849,12 @@
       "sha256": "6811e3f6c2c6be97c11e3ae2a5616704505a855070b13ac779a0575e6163534c"
     },
     {
+      "name": "xpan_page_e0d06000",
+      "address": 3771752448,
+      "bytes": 4096,
+      "sha256": "cb590562c9ba7b1a5533432a70892f0005c8e7ae758f0b7aefa0f614f887001d"
+    },
+    {
       "name": "xpan_page_e0e2c000",
       "address": 3772956672,
       "bytes": 4096,
