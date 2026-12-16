@@ -1879,8 +1879,9 @@ class App:
                 combo.configure(values=[self.words.render(CHOICE_TEXT.get(c.value, c.label)) for c in choices],
                                 state="readonly")
                 combo.current(choices.index(choice))
-            # Without XPan the extras are a newer build that no camera has run yet.
-            status_id = choice.status if xpan or not on else manifest.profiles[EXTRAS].status
+            # Without XPan the extras are another build: a choice counts as tested only if that build is too.
+            build_status = manifest.profiles[EXTRAS].status
+            status_id = choice.status if xpan or not on or build_status == "private-lab-verified" else build_status
             text, style = self._status_text(status_id)
             self.words.configure(status, text=text, style=style)
         any_wav = False

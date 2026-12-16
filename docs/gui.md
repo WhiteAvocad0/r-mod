@@ -132,7 +132,7 @@ For an earlier setup, expand **My camera already starts from a card**. Checking 
 The app picks the build from your ticks:
 
 - XPan, with any extras you ticked: `--profile xpan-crop`.
-- The screenshot button, recording sounds and shutter count without XPan: `--profile extras`, which leaves out all of the XPan code. That build has not run on a camera yet, so its rows say **Not tested yet** until it has.
+- The screenshot button, recording sounds and shutter count without XPan: `--profile extras`, which leaves out all of the XPan code. That build ran on the developer's R5 on 16 December 2026 ([what was checked](usage.md#extras-without-xpan---profile-extras)).
 - Custom sounds: `--profile shutter-feedback`. It is a separate build, so ticking it unticks the other mods and the other way round. Private lab estimates suggest XPan and custom sounds together would exceed the camera's free memory.
 
 Ding was tested on the REC press on a private lab build with XPan. Chirp ran in a private A/B trial with the same trigger, and Beep (the 2 kHz tone) ran on an earlier private build with a different trigger, so both are marked as not tested yet. Dong was tested together with the ding; without a start cue it has not run on hardware. If you untick everything, **Continue** waits until you tick a mod.

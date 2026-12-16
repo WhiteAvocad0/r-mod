@@ -58,8 +58,8 @@
       "id": "extras",
       "label": "Screenshot, recording sounds and shutter count (no XPan)",
       "description": "Adds the extras you pick (the one-press screenshot, a sound when recording starts, a sound when it stops, the shutter count in the Setup menu) without the XPan crop. Canon's 16:9 option stays as it is. Pick at least one extra.",
-      "status": "hardware-untested",
-      "status_detail": "The extras were camera-tested only together with XPan. No camera test has covered a build without it.",
+      "status": "private-lab-verified",
+      "status_detail": "On the developer's R5, a build with every extra ran without XPan: the start ding, RATE in playback and the shutter count worked. The shutter count also ran alone. The other extras on their own, and the stop sound without XPan, are unconfirmed.",
       "requires_option": true,
       "inputs": {
         "startup_wav": "forbidden",
@@ -160,8 +160,8 @@
       "cli_help": "xpan-crop or extras: opt-in lifetime shutter count in the Setup menu, English menus only (default off; 'total' shows all pictures, 'both' adds the mechanical shutter)",
       "choices": [
         {"value": "off", "label": "Off (Canon's menu names)", "status": null},
-        {"value": "total", "label": "Total shots", "status": "hardware-untested", "status_detail": "On the developer's R5 the total matched the count stored in the photos. This version reads it in a new way and has not run on a camera."},
-        {"value": "both", "label": "Total shots and mechanical shutter", "status": "hardware-untested", "status_detail": "On the developer's R5 the total matched the photos. Canon updates the mechanical number one photo late; this version corrects that and has not run on a camera."}
+        {"value": "total", "label": "Total shots", "status": "private-lab-verified", "status_detail": "On the developer's R5 the total matched the count stored in the photos, also after a burst. It counts electronic shutter photos too."},
+        {"value": "both", "label": "Total shots and mechanical shutter", "status": "private-lab-verified", "status_detail": "On the developer's R5 the total matched the photos. The mechanical number is Canon's own counter, not a photo count: single photos added one each, but a burst of 10 added 18. After one single photo it can be one low until the next photo or restart."}
       ]
     }
   ]

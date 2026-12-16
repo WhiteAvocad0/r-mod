@@ -242,17 +242,18 @@ class ManifestLoadingTests(unittest.TestCase):
         count = m.options["shutter_count"]
         self.assertEqual((count.values, count.default, count.profiles), (("off", "total", "both"), "off", ("xpan-crop", "extras")))
         for value in ("total", "both"):
-            self.assertEqual(count.choice(value).status, "hardware-untested")
-            self.assertIn("has not run on a camera", count.choice(value).status_detail)
+            self.assertEqual(count.choice(value).status, "private-lab-verified")
+            self.assertIn("total matched", count.choice(value).status_detail)
+        self.assertIn("not a photo count", count.choice("both").status_detail)
         self.assertIn("English camera menus only", count.description)
         self.assertIn("earlier versions", m.status_levels["private-lab-verified"].text)
         self.assertIn("still needs a camera test", m.public_build_note)
         self.assertEqual(m.profiles["xpan-crop"].inputs_with("forbidden"), ("startup_wav", "shutter_wav"))
-        # The extras profile: xpan-crop's options without the crop, untested on camera, never empty.
+        # The extras profile: xpan-crop's options without the crop, never empty.
         extras = m.profiles["extras"]
         self.assertEqual(extras.inputs_with("forbidden"), ("startup_wav", "shutter_wav"))
-        self.assertEqual(extras.status, "hardware-untested")
-        self.assertIn("No camera test", extras.status_detail)
+        self.assertEqual(extras.status, "private-lab-verified")
+        self.assertIn("are unconfirmed", extras.status_detail)
         self.assertTrue(extras.requires_option)
         self.assertFalse(m.profiles["xpan-crop"].requires_option)
         self.assertFalse(m.profiles["shutter-feedback"].requires_option)
