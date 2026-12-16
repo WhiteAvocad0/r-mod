@@ -282,7 +282,7 @@ python3 tools/build.py --profile extras \
 - **English menus only.** In any other camera language you see Canon's names.
 - **Read-only.** The mod asks Canon for the two numbers and never changes them, and it writes no file. The builder refuses an image that names one of the Canon functions known to change a counter.
 
-**Evidence boundary:** a private lab build showed both lines on the owner's R5 on 2 December 2026, and its total matched the count in three photos exactly. On 16 December 2026 the first version of the code here ran in an `xpan-crop` build (image `637dbbe5`): the total matched two photos exactly, and the mechanical counter read 96,304, then 96,308 at the next start after four photos, 96,309 after two more, and 96,310 at the start after that. In that version the lines could be missing until the menu page was opened again. The current version reads the numbers when the page is built and corrects the late mechanical number; it has **not run on a camera yet**.
+**Evidence boundary:** a private lab build showed both lines on the owner's R5 on 2 December 2026, and its total matched the count in three photos exactly. On 16 December 2026 the first version of the code here ran on the same camera, in an `xpan-crop` build (image `637dbbe5`) and then an `extras` build (`ed6c66dd`). The total matched two photos exactly. The mechanical counter read 96,304, then 96,308 at the next start after four photos, 96,309 after two more, and 96,310 at the start after that. In that version the lines could be missing until the menu page was opened again. The current version reads the numbers when the page is built and corrects the late mechanical number; it has **not run on a camera yet**.
 
 ---
 
