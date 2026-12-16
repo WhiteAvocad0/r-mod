@@ -153,7 +153,9 @@ Canon has two complete sets of these steps (path table `0xE20BF084`). On the own
 - `8b076e41` drew bars into the small picture. RAW+JPEG came out right; JPEG-only photos, a burst included, were unchanged.
 - `f68191f4` changed the first set's readers. The RAW+JPEG preview was 1920×704 and right, but its thumbnail had white bars, and JPEG-only photos were unchanged.
 
-The version here covers both sets and clears the bars. Each step was started from Canon's own path table in an emulator, with the linked mod on top: both sets, every path kind and buffer, other sizes and ratios, and a burst with stock photos in it. **It has not run on a camera yet.**
+The version here covers both sets and clears the bars. Each step was started from Canon's own path table in an emulator, with the linked mod on top: both sets, every path kind and buffer, other sizes and ratios, and a burst with stock photos in it.
+
+Image `1fedc1c0` then ran on the owner's R5 on 16 December 2026. One RAW+JPEG XPan photo, one JPEG-only XPan photo and a burst of 10 (JPEG only, Continuous Low) all had a 1920×704 preview and a thumbnail with 31 black rows above and below, both showing the same picture as the photo. A `3:2` photo in between kept its stock 1620×1080 preview. The owner reported the grid view correct. The scene was soft, with little detail. Not checked with this version: High-speed Continuous, HDR modes, other cameras. Photos taken with an older version keep their broken previews, because those are saved in the file.
 
 ## 4. Opt-In Movie Record Indicator (`--record-indicator`)
 
