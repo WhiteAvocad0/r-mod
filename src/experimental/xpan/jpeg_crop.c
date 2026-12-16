@@ -1,7 +1,6 @@
 #include "jpeg_crop.h"
 #include "geometry.h"
 #include "jpeg_crop_trace.h"
-#include "preview_fix.h"
 #include <stddef.h>
 
 #ifdef OBSERVER_FIRMWARE
@@ -110,18 +109,9 @@ CODE static uint32_t select_parameter(uint32_t consumer,uint32_t job,
  return applied?(uint32_t)(uintptr_t)parameters:param;
 }
 CODE uint32_t xpan_jpeg_crop_primary(uint32_t job,uint32_t param,uint32_t sp,uint32_t lr)
-{
- uint32_t selected=select_parameter(XPAN_JPEG_PRIMARY,job,param,sp,lr);
- /* Issue #34: JPEG only makes its preview from this input (job+16), RAW+JPEG from the small copy (job+24). */
- xpan_preview_note(read_word(job+0x10u),read_word(job+0x14u),selected==param?0u:XPAN_LARGE_HEIGHT);
- return xpan_jpeg_original_primary(job,selected);
-}
+{return xpan_jpeg_original_primary(job,select_parameter(XPAN_JPEG_PRIMARY,job,param,sp,lr));}
 CODE uint32_t xpan_jpeg_crop_secondary(uint32_t job,uint32_t param,uint32_t sp,uint32_t lr)
-{
- uint32_t selected=select_parameter(XPAN_JPEG_SECONDARY,job,param,sp,lr);
- xpan_preview_note(read_word(job+0x18u),read_word(job+0x1cu),selected==param?0u:XPAN_LARGE_HEIGHT);
- return xpan_jpeg_original_secondary(job,selected);
-}
+{return xpan_jpeg_original_secondary(job,select_parameter(XPAN_JPEG_SECONDARY,job,param,sp,lr));}
 
 CODE uint32_t xpan_roi_crop_select(uint32_t selected,uint32_t state,uint32_t sp,uint32_t argument)
 {

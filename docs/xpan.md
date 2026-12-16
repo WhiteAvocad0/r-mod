@@ -32,7 +32,7 @@ In ExifTool, query **`CroppedImageLeft` / `CroppedImageTop`** for this structure
 
 ```mermaid
 flowchart TD
-    Boot["Boot Handoff @ 0x001994B0<br/>21 Patched 4K Pages, 37 Hooks, 10 L2 Tables, 140 Witnesses"] -->|"Replaces 16:9 (aspect = 7)"| Prop["Aspect Property 0x80040054<br/>Menu Vector 0xE3500000 / 0xE38F614C (getter 0xE026AF47)<br/>Q Label 0xE0B5D22C (item 52, str 271 -> 'XPan')"]
+    Boot["Boot Handoff @ 0x001994B0<br/>22 Patched 4K Pages, 40 Hooks, 10 L2 Tables, 143 Witnesses"] -->|"Replaces 16:9 (aspect = 7)"| Prop["Aspect Property 0x80040054<br/>Menu Vector 0xE3500000 / 0xE38F614C (getter 0xE026AF47)<br/>Q Label 0xE0B5D22C (item 52, str 271 -> 'XPan')"]
     Prop -->|"Live Framing Table 0xE20CFC64"| Live["Live LCD & EVF Framing Bars<br/>frame_native @ 0xE07C3DAA.. / 0xE07F671E / 0xE0392184"]
     Prop -->|"Capture Output"| Saved["Saved Crop & EXIF/IFD<br/>JPEG 0xE0CD98DA / 0xE0CD986C (8192x3024)<br/>ROI 0xE017B61C, AspectRect 0xE098FB2C (0,1220,8192,3024)"]
     Saved -->|"Playback Metadata"| Main["Playback Main 0xE0334E4C & Tags 0xE03141E4 / 0xE0318FD0<br/>Typed IFD [0x44F86000, 0x45003000), O+0x34==0 Ready Guard<br/>Cache 0xE07732BE"]
@@ -130,25 +130,30 @@ Private lab builds 37 (`6b8da720`) and 39 carry the same fix plus logging. Their
 
 An XPan JPEG carries two small copies of the picture: a preview (MPF, 1920×1080 in stock `16:9`) and a 160×120 thumbnail. File browsers, some phone apps and the camera's own grid view show these instead of the photo. Up to v0.4.0-preview.1 the lower third of both held old memory.
 
-**Cause (Canon's code).** Canon makes both from one 1920×1080 picture, and fills that picture in one of two ways:
+**Cause (Canon's code).** Canon makes both from one 1920×1080 picture. A resize step fills that picture from the photo, reading the stock `16:9` height of 4608 rows (or the same part of a quarter-size copy). The XPan crop fills only 3024 of them, so the small picture holds the photo in its first 708 rows and old memory below.
 
-- **RAW+JPEG:** the main encoder also writes a quarter-size copy of the photo (`0xE0CD986C`), and `StlEncResizeMpf1` scales 1152 rows of it (`0xE0CD9392`).
-- **JPEG only:** `StlEncResizeMpf1` scales 4608 rows of the full-size photo itself (`0xE0CD925C`).
+Canon has two complete sets of these steps (path table `0xE20BF084`). On the owner's R5 the JPEG of a RAW+JPEG photo used the first set, and JPEG-only photos did not.
 
-Both read the stock `16:9` height. The XPan crop fills only 3024 of the 4608 rows, so the small picture holds the photo in its first 708 rows and old memory below.
+| Step | First set | Second set |
+|---|---|---|
+| Resize the photo into the small picture | `0xE0CD95EA` | `0xE01672AC` |
+| Small picture into the thumbnail | `0xE0CD870A` | `0xE0CD89E8` |
+| Small picture into the preview JPEG | `0xE0CD8C50` | `0xE0CD8D50` |
 
-**Fix (always on in `xpan-crop`).** The two readers of the small picture are told how many rows are real. Nothing is written to a picture.
+**Fix (always on in `xpan-crop`).** The same three changes in both sets:
 
-- The preview encoder (`0xE0CD8C50`) gets a copy of its `16:9` settings with the real height, so the preview is **1920×704**, the photo's own shape.
-- The thumbnail resize (`0xE0CD870A`) reads 696 rows and writes 58 rows from row 31. Canon has already cleared the thumbnail to black, so the picture sits between equal bars.
-- Which pictures are cropped is followed by their addresses: the crop hooks in the main encoder note them, and a third hook (`0xE0CD95EA`) passes the note on to the small picture. A stock photo in the same memory clears it.
+- **Resize:** nothing changes, but the mod notes which small picture holds an XPan photo (Large, with the photo's aspect code 7, exactly what the crop itself requires). A stock photo in the same memory clears the note.
+- **Preview:** the encoder gets a copy of its `16:9` settings with the real height, so the preview is **1920×704**, the photo's own shape.
+- **Thumbnail:** the resize reads 696 rows and writes 58 rows from row 31. Canon clears only its own bars (rows 0–14 and 105–119), so the mod clears rows 15–30 and 89–104, 10 KB in Canon's thumbnail buffer, through the memory window Canon opens at power-on. If that window or buffer isn't as expected, the thumbnail stays as Canon makes it.
 
-**Not touched.** The full-size JPEG, the RAW, and the preview inside a CR3 (a separate path).
+**Not touched.** The full-size JPEG, the RAW, and the preview inside a CR3. HDR shooting modes use a different encoder and were not looked at.
 
-**Evidence.**
+**Evidence.** Two earlier versions ran on the owner's R5 on 16 December 2026 and were never released:
 
-- A first version, which drew black bars into the small picture, ran on the owner's R5 on 16 December 2026 (image `8b076e41`, never released). RAW+JPEG came out right. JPEG-only photos, a burst of 10 included, were unchanged, which led to the second path above.
-- The version here replaces it. Canon's code was run from the ROM in an emulator with the linked mod on top: both photo modes, a burst with a stock photo in it, a cancelled photo and other sizes and ratios. **It has not run on a camera yet.**
+- `8b076e41` drew bars into the small picture. RAW+JPEG came out right; JPEG-only photos, a burst included, were unchanged.
+- `f68191f4` changed the first set's readers. The RAW+JPEG preview was 1920×704 and right, but its thumbnail had white bars, and JPEG-only photos were unchanged.
+
+The version here covers both sets and clears the bars. Each step was started from Canon's own path table in an emulator, with the linked mod on top: both sets, every path kind and buffer, other sizes and ratios, and a burst with stock photos in it. **It has not run on a camera yet.**
 
 ## 4. Opt-In Movie Record Indicator (`--record-indicator`)
 
@@ -168,7 +173,7 @@ flowchart LR
 - **Submission.** The preflight is a port of `audio.S`'s readiness and dependency checks with one change: AudioCtrl states 1, 4 and 5 are admitted (5 is audio recording). SE id 2 skips the PCM worker's "Movie Playing" gate. A busy speaker or another AudioCtrl state is retried for up to 10 ticks; then the cue is dropped. A start cue still pending outside RecState `{1, 2, 3}` is dropped and never replayed. The stop cue is submitted only while RecState is `0` and only in AudioCtrl states 1 and 4: its own retry mask always waits out state 5 (the record path) within the same 10 ticks.
 - **One cue at a time.** Only one cue is pending or in flight. Events that arrive while a cue is observed are counted and dropped, never queued. An ended take drops a pending start cue, and a new press drops a pending stop cue; when both land in one tick the newer press wins. Without a start cue the worker never reads the press counter, and without a stop cue it never reads the ended-take counter.
 - **Observation.** The step follows ABeep's phase and recognises its own buffer by pointer and byte count: settled, stopped (cut by a Canon sound), rejected (confirmed on a second tick) or timeout after 25 ticks. A timeout disables further cues until power-off.
-- **Capacity.** With either or both cues the build has `38` hooks, `22` pages, `10` L2 tables and `142` source witnesses. The default build has `37/21/10/140`. Each selected cue reserves its own buffer (24,000 bytes for `ding` or `dong`); the linked check refuses an image below Canon's heap floor.
+- **Capacity.** With either or both cues the build has `41` hooks, `23` pages, `10` L2 tables and `145` source witnesses. The default build has `40/22/10/143`. Each selected cue reserves its own buffer (24,000 bytes for `ding` or `dong`); the linked check refuses an image below Canon's heap floor.
 
 Not ported from the private lab build: the 2-cue A/B start rotation, the `request`/`confirmed` start triggers, per-attempt before/after report rows and the movie-limit diagnostic. Changed from it: the stop cue may be selected without a start cue, and it always waits out AudioCtrl state 5 (the lab build did so only with the `press` and `request` triggers).
 
@@ -182,13 +187,13 @@ Not ported from the private lab build: the 2-cue A/B start rotation, the `reques
 
 - Exact `64 MiB` dump size and `0xE0100000..0xE0140000` word-sum `0x22C94093`
 - All `25` base R5 `2.2.1` code fingerprints + `7` startup patch opcodes
-- All `152` XPan 4 KiB code/table pages, `3` boot MMU table slices (`0xE0000080`, `0xE0003800`, `0xE0004840`), `37` hook windows (plus `3` pages and `1` hook with `--record-indicator` and/or `--record-stop-indicator`, and `25` pages and `3` hooks with `--screenshot rate`), the `3,360`-byte framing table (`0xE20CFC64`), and the `968`-byte stock menu vector resource (`0xE38F614C`)
+- All `156` XPan 4 KiB code/table pages, `3` boot MMU table slices (`0xE0000080`, `0xE0003800`, `0xE0004840`), `40` hook windows (plus `3` pages and `1` hook with `--record-indicator` and/or `--record-stop-indicator`, and `25` pages and `3` hooks with `--screenshot rate`), the `3,360`-byte framing table (`0xE20CFC64`), and the `968`-byte stock menu vector resource (`0xE38F614C`)
 
 Only after those immutable checks pass does the builder derive into `--output`:
 - `target-page.bin` (`0xE0100000` virgin boot shadow page)
 - `frame-row/frame_row_constants.h` (projected `1600/2439` display rows from `0xE20CFC64`)
 - `menu-vector.bin` (`680`-byte `"XPan"` OpenVG resource combining stock `0xE38F614C` timeline/style envelope with clean-room `xpan_font.json`)
-- `feature-targets.h` / `feature-config.h` (page checksums and `37` hook patches, `38` with the indicator)
+- `feature-targets.h` / `feature-config.h` (page checksums and `40` hook patches, `41` with the indicator)
 
 After building, you can optionally export and verify all host C models and ELF layouts against your build directory:
 

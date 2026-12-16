@@ -77,6 +77,7 @@ REVIEW_FIX_SYMBOLS = (
 # Preview and thumbnail of an XPan JPEG (issue #34, always linked with the crop).
 PREVIEW_FIX_SYMBOLS = (
     "xpan_preview_resize_entry", "xpan_preview_thumb_entry", "xpan_preview_encode_entry",
+    "xpan_preview_resize2_entry", "xpan_preview_thumb2_entry", "xpan_preview_encode2_entry",
     "xpan_preview_resize", "xpan_preview_thumb", "xpan_preview_record", "xpan_preview_note",
 )
 
