@@ -235,6 +235,7 @@ class JpegReviewWithTheOption(jpeg_review.LetterboxAndToken):
     @classmethod
     def setUpClass(cls):
         cls.base = review_lib(cls)
+        jpeg_review.LetterboxAndToken.n = 0  # its setUp counts on the base class
 
 
 class CropRatioBuildTests(unittest.TestCase):
