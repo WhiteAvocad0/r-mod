@@ -31,7 +31,7 @@ static const struct crop_geometry xpan DATA = {
 const uint16_t crop_ratio_stops[CROP_RATIO_STOPS] DATA = {XPAN_LARGE_HEIGHT, 2736u, 2048u, 4096u, 3424u};
 
 static struct crop_geometry slots[2];
-static uint32_t next_slot;                  /* GUI task only */
+static uint32_t next_slot;                  /* in change() only */
 static const struct crop_geometry *active; /* 0: xpan */
 static uint32_t kept;                       /* the height typed in the menu, if it is not one of the stops */
 static uint32_t shot;                       /* height of the newest developed photo; 0: none yet */
@@ -166,7 +166,10 @@ CODE static uint32_t busy(void)
            read_word(CROP_RATIO_DEVELOP);
 }
 
-CODE uint32_t crop_ratio_set(uint32_t height)
+static uint32_t changing; /* 1 while a task is in change(): the GUI's, or the worker's once after the start */
+static uint32_t touched;  /* the user has chosen a ratio since the start */
+
+CODE static uint32_t change(uint32_t height)
 {
     uint32_t from = crop_ratio_active()->height, free = next_slot;
     if (!crop_ratio_height_ok(height))
@@ -191,6 +194,32 @@ CODE uint32_t crop_ratio_set(uint32_t height)
         next_slot = free ^ 1u;
     gui_height(from, height);
     return 1u;
+}
+
+CODE uint32_t crop_ratio_set(uint32_t height)
+{
+    if (__atomic_exchange_n(&changing, 1u, __ATOMIC_ACQUIRE))
+        return 0u;
+    uint32_t done = change(height);
+    touched |= done;
+    __atomic_store_n(&changing, 0u, __ATOMIC_RELEASE);
+    return done;
+}
+
+CODE uint32_t crop_ratio_restore(uint32_t height, uint32_t typed)
+{
+    if (__atomic_exchange_n(&changing, 1u, __ATOMIC_ACQUIRE))
+        return 0u;
+    uint32_t done = touched || change(height);
+    if (done && !touched)
+        kept = typed;
+    __atomic_store_n(&changing, 0u, __ATOMIC_RELEASE);
+    return done;
+}
+
+CODE uint32_t crop_ratio_kept(void)
+{
+    return kept;
 }
 
 CODE static uint32_t on_aspect_item(void)

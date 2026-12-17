@@ -323,12 +323,12 @@ NO_EXTRA_MESSAGE = (
 )
 
 
-def _worker_limitation(indicator_on: bool, screenshot_on: bool, count_on: bool, crop: bool) -> str:
+def _worker_limitation(indicator_on: bool, screenshot_on: bool, count_on: bool, crop: bool, ratio_on: bool = False) -> str:
     """What the resident worker runs each tick, for the build record."""
     name = "XPan worker" if crop else "Extras worker (no XPan crop)"
     steps = [
         *(["rec_tone_step"] if indicator_on else []), *(["combo_observe_step"] if screenshot_on else []),
-        *(["shutter_count_step"] if count_on else []),
+        *(["shutter_count_step"] if count_on else []), *(["crop_store_step"] if ratio_on else []),
     ]
     if not steps:
         return "Headless XPan worker runs boot_mmu_tick only; shutter audio disabled"
@@ -1080,7 +1080,7 @@ def build_xpan_image(
                 "Canonical registration can assert on request OOM",
                 "Stock logging/ACK internals have no proven nonblocking bound",
                 "8-byte MechaCounter second word is outside FIRST_U32 prefix",
-                _worker_limitation(indicator_on, screenshot_on, count_on, crop),
+                _worker_limitation(indicator_on, screenshot_on, count_on, crop, ratio_on),
             ],
         },
     }

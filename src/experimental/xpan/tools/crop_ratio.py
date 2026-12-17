@@ -14,9 +14,10 @@ CHOICES = (OFF, CAMERA)
 FLAG = "--crop-ratio"
 DEFINE = "-DR5_CROP_RATIO=1"
 HOOK_EXTENSION = "crop-ratio-hooks.json"
-C_MODULES = ("crop_ratio", "crop_menu")
+C_MODULES = ("crop_ratio", "crop_menu", "crop_store")
 ASM_MODULES = (("crop_ratio_hook.S", "crop-ratio-hook.o"), ("crop_menu_hooks.S", "crop-menu-hooks.o"))
-SOURCE_NAMES = ("crop_ratio.h", "crop_ratio.c", "crop_ratio_hook.S", "crop_menu.h", "crop_menu.c", "crop_menu_hooks.S")
+SOURCE_NAMES = ("crop_ratio.h", "crop_ratio.c", "crop_ratio_hook.S", "crop_menu.h", "crop_menu.c", "crop_menu_hooks.S",
+                "crop_store.h", "crop_store.c")
 TOOL_NAMES = ("crop_ratio.py", HOOK_EXTENSION)
 
 HOOK_ENTRY = "crop_ratio_entry"
@@ -26,9 +27,13 @@ HOOKS = ((0xE0B44620, 8, "2de9fc478146454e", HOOK_ENTRY),              # Quick C
 # Every Canon function the two modules call, once each in the image: the Q screen's refresh, the keyboard's opener,
 # the dialog of a handle, its focus id, the menu page's text line.
 CALLS = (0xE0B451F7, 0xE09AE493, 0xE0749023, 0xE07CA8B7, 0xE0BC5E6F)
+# crop_store_api after its first word: the file calls, in order; None: the mod's own function.
+STORE_API = (0xE07E1E4B, None, 0xE07E2111, 0xE07E2D6F, 0xE07E207D, 0xE07E1F0B, 0xE07F068B, 0xE07E283F, 0xE07F0719, 0xE07E40EF)
+STORE_PATH = b"B:/RMOD.CFG\0"
 KEYBOARD_TYPE = 17  # belongs to no setting: Canon's store function only logs (crop_menu.h)
 SYMBOLS = (*(h[3] for h in HOOKS), "crop_menu_event", "crop_menu_store", "crop_menu_text", "crop_menu_parse",
-           "crop_ratio_keep", "crop_ratio_divide",
+           "crop_ratio_keep", "crop_ratio_divide", "crop_ratio_restore", "crop_ratio_kept",
+           "crop_store_step", "crop_store_api",
            "crop_ratio_key", "crop_ratio_set", "crop_ratio_active", "crop_ratio_row",
            "crop_ratio_height_ok", "crop_ratio_mark_shot", "crop_ratio_shot_height", "crop_ratio_stops")
 MIN_HEIGHT, MAX_HEIGHT, STEP, XPAN_HEIGHT = 2048, 4592, 16, 3024
@@ -52,7 +57,7 @@ def facts(choice: str) -> dict:
     return {"choice": choice, "start": "8192x3024", "width": 8192, "heights": list(STOPS),
             "control": "INFO on the aspect item of the Quick Control screen",
             "typed": "X:Y, trash on the XPan row of the Cropping/aspect ratio menu page, 4:1 to 1.79:1",
-            "keyboard_type": KEYBOARD_TYPE, "kept_after_power_off": False}
+            "keyboard_type": KEYBOARD_TYPE, "kept_after_power_off": "B:/RMOD.CFG"}
 
 
 def check_hooks(hooks: list[dict], *, selected: bool) -> None:
@@ -105,4 +110,10 @@ def verify_linked(data: bytes, symbols: dict, t: dict, hooks: list[dict], *, min
             raise ValueError(name + ": the linked hook differs from its source")
     if any(data.count(struct.pack("<I", call)) != 1 for call in CALLS):
         raise ValueError("crop ratio: the calls into Canon's code differ")
+    own = lambda v: v & 1 and symbols["_resident_start"] <= v < symbols["_resident_data_end"]
+    idle, *api = struct.unpack_from(f"<{1 + len(STORE_API)}I", data, load + symbols["crop_store_api"])
+    if not own(idle) or any(not own(got) if want is None else got != want for got, want in zip(api, STORE_API)):
+        raise ValueError("crop ratio: the file calls differ")
+    if data.count(STORE_PATH) != 1:
+        raise ValueError("crop ratio: the settings file's name differs")
     return {**t, "remaining_user_bytes": remaining_user_bytes, "hardware_verified": False}

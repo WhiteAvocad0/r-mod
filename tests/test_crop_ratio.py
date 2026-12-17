@@ -52,6 +52,8 @@ class Facts(ctypes.Structure):
 
 
 class CropRatioTests(unittest.TestCase):
+    sources = ()
+
     @classmethod
     def setUpClass(cls):
         tmp = tempfile.TemporaryDirectory()
@@ -68,7 +70,7 @@ class CropRatioTests(unittest.TestCase):
         subprocess.run([find_host_cc(), "-std=c11", "-Wall", "-Wextra", "-Werror", "-shared", "-fPIC", "-DR5_CROP_RATIO=1",
                         "-DCROP_RATIO_HOST", "-DXPAN_RECT_HOST", "-DXPAN_GUI_HOST", "-DXPAN_JPEG_HOST",
                         "-I", str(self.dir), "-I", str(XPAN), str(self.dir / "host.c"),
-                        *(str(XPAN / n) for n in ("crop_ratio.c", "crop_menu.c", "frame_memory.c", "rect_crop.c", "gui_crop.c",
+                        *(str(XPAN / n) for n in (*self.sources, "crop_ratio.c", "crop_menu.c", "frame_memory.c", "rect_crop.c", "gui_crop.c",
                                                   "preview_fix.c", "playback_box.c", "jpeg_crop.c")),
                         "-o", str(path)], check=True, capture_output=True, text=True)
         self.lib = ctypes.CDLL(str(path))
@@ -307,6 +309,183 @@ class CropMenuTests(CropRatioTests):
         self.assertEqual(steps(7), [*cr.STOPS, 3504, cr.STOPS[0]])
         self.type("2.39")  # one of the stops: no extra step
         self.assertEqual(steps(5), [*cr.STOPS])
+
+
+STORE_HOST = """
+#include <string.h>
+#include "crop_store.h"
+uint32_t s_idle = 1, s_have, s_len, s_busy_io, s_creates, s_removes, s_flushes, s_fail_create, s_fail_map, s_fail_write, s_fail_open, s_open_fds;
+uint8_t s_card[512]; extern const uint32_t *const crop_store_host_file;
+static void io(void) { if (!s_idle) ++s_busy_io; }
+static int name(const char *p) { return !strcmp(p, "B:/RMOD.CFG"); }
+static uint32_t f_idle(void) { return s_idle; }
+static int32_t f_open(const char *p, uint32_t m) { (void)m; io(); if (!name(p) || !s_have || s_fail_open) return -1; ++s_open_fds; return 3; }
+static void *f_uncached(void *b, uint32_t n) { (void)n; return b; }
+static int32_t f_read(int32_t fd, void *b, uint32_t n) { (void)fd; io(); uint32_t k = s_len < n ? s_len : n; memcpy(b, s_card, k); return (int32_t)k; }
+static int32_t f_close(int32_t fd) { (void)fd; io(); --s_open_fds; return 0; }
+static int32_t f_remove(const char *p) { io(); if (name(p)) { ++s_removes; s_have = 0; } return 0; }
+static int32_t f_create(const char *p) { io(); if (!name(p) || s_fail_create) return -1; ++s_creates; ++s_open_fds; s_have = 1; s_len = 0; return 5; }
+static int32_t f_map(uint32_t o[2], uint32_t va, uint32_t n, uint32_t a, uint32_t b) { (void)a; (void)b; if ((va | n) & 31u) return -1; o[0] = va; o[1] = 0; return s_fail_map ? -1 : 0; }
+static int32_t f_unmap(uint32_t va, uint32_t n, uint32_t a, uint32_t b) { (void)va; (void)n; (void)a; (void)b; return 0; }
+static int32_t f_write(int32_t fd, uint32_t u, uint32_t lo, uint32_t hi, uint32_t n) { (void)fd; (void)u; (void)lo; (void)hi; io(); if (s_fail_write) return -1; s_len = n; memcpy(s_card, crop_store_host_file, n); return (int32_t)n; }
+static int32_t f_flush(const char *d) { io(); ++s_flushes; return strcmp(d, "B:/"); }
+const struct crop_store_api crop_store_api = {f_idle, f_open, f_uncached, f_read, f_close, f_remove, f_create, f_map, f_write, f_unmap, f_flush};
+"""
+
+
+class CropStoreTests(CropRatioTests):
+    """The ratio after power-off. setUp loads a fresh library: a start of the camera; restart() starts it again."""
+
+    def setUp(self):
+        (self.dir / "host.c").write_text(HOST + STORE_HOST)
+        self.sources = ("crop_store.c",)
+        super().setUp()
+
+    def restart(self, change=None):
+        """Power off and on with the same card."""
+        card = bytes((ctypes.c_uint8 * 512).in_dll(self.lib, "s_card")), self.var("s_have").value, self.var("s_len").value
+        super().setUp()
+        data = bytearray(card[0])
+        if change:
+            change(data)
+        ctypes.memmove(ctypes.addressof((ctypes.c_uint8 * 512).in_dll(self.lib, "s_card")), bytes(data), 512)
+        self.var("s_have").value, self.var("s_len").value = card[1:]
+
+    def var(self, name):
+        return U32.in_dll(self.lib, name)
+
+    def run_ticks(self, n):
+        for _ in range(n):
+            self.lib.crop_store_step()
+        self.assertEqual((self.var("s_busy_io").value, self.var("s_open_fds").value), (0, 0))
+
+    def use(self, height, typed=0):
+        self.assertEqual(self.set(height), 1)
+        if typed:
+            self.lib.crop_ratio_keep(U32(typed))
+
+    def test_every_height_comes_back(self):
+        for h in (2048, 2736, 3504, 4592, 3024):
+            self.run_ticks(260)
+            self.use(h, h)
+            self.run_ticks(110)
+            self.restart()
+            self.run_ticks(249)
+            self.assertEqual(self.now.height, 3024)
+            self.run_ticks(1)
+            self.assertEqual((self.now.height, self.lib.crop_ratio_kept()), (h, 3504 if h == 3504 else 4592 if h == 4592 else 0))
+
+    def test_the_typed_ratio_stays_in_the_info_steps(self):
+        self.run_ticks(260)
+        self.use(3504, 3504)
+        self.use(2048)
+        self.run_ticks(110)
+        self.restart()
+        self.run_ticks(260)
+        self.assertEqual((self.now.height, self.lib.crop_ratio_kept()), (2048, 3504))
+
+    def test_nothing_is_written_without_a_change(self):
+        self.run_ticks(2000)
+        self.assertEqual([self.var(n).value for n in ("s_creates", "s_removes", "s_flushes")], [0, 0, 0])
+        self.use(4096)
+        self.run_ticks(99)
+        self.use(2048)  # still stepping through
+        self.run_ticks(100)
+        self.assertEqual(self.var("s_creates").value, 0)
+        self.run_ticks(2000)
+        self.assertEqual([self.var(n).value for n in ("s_creates", "s_removes", "s_flushes")], [1, 1, 1])
+        self.restart()
+        self.run_ticks(2000)
+        self.assertEqual((self.now.height, self.var("s_creates").value), (2048, 0))
+
+    def test_back_to_the_stored_ratio_writes_nothing(self):
+        self.run_ticks(260)
+        self.use(4096)
+        self.run_ticks(50)
+        self.use(3024)
+        self.run_ticks(500)
+        self.assertEqual(self.var("s_creates").value, 0)
+
+    def test_a_busy_camera_waits(self):
+        self.run_ticks(260)
+        self.use(4096)
+        self.var("s_idle").value = 0
+        self.run_ticks(1000)
+        self.assertEqual(self.var("s_creates").value, 0)
+        self.var("s_idle").value = 1
+        self.run_ticks(1)
+        self.assertEqual(self.var("s_creates").value, 1)
+
+    def test_a_photo_at_the_load_does_not_lose_the_setting(self):
+        self.run_ticks(260)
+        self.use(4096)
+        self.run_ticks(110)
+        self.restart()
+        self.write(0xA0D4, 4)  # busy for the change, after the file was read
+        self.run_ticks(800)
+        self.assertEqual((self.now.height, self.var("s_creates").value), (3024, 0))
+        self.write(0xA0D4, 0)
+        self.run_ticks(1)
+        self.assertEqual(self.now.height, 4096)
+
+    def test_the_user_wins_over_the_file(self):
+        self.run_ticks(260)
+        self.use(4096)
+        self.run_ticks(110)
+        self.restart()
+        self.run_ticks(100)
+        self.use(2048)
+        self.run_ticks(400)
+        self.assertEqual((self.now.height, self.var("s_creates").value), (2048, 1))
+
+    def test_a_damaged_file_is_ignored(self):
+        def flip(at):
+            return lambda d: d.__setitem__(at, d[at] ^ 1)
+
+        def resum(d, height):  # a right sum around a wrong value
+            words = [int.from_bytes(d[i:i + 4], "little") for i in range(0, 512, 4)]
+            words[2], words[3] = height, height ^ 0xFFFFFFFF
+            s = 0x52353231
+            for w in words[:-1]:
+                s = ((s << 5 | s >> 27) ^ w) & 0xFFFFFFFF
+            d[:] = b"".join(w.to_bytes(4, "little") for w in (*words[:-1], s))
+        self.run_ticks(260)
+        self.use(4096)
+        self.run_ticks(110)
+        for change in (*map(flip, (0, 4, 8, 9, 12, 100, 508)), lambda d: resum(d, 4608), lambda d: resum(d, 3025),
+                       lambda d: resum(d, 4096 | 100 << 16), lambda d: resum(d, 0)):
+            self.restart(change)
+            self.run_ticks(400)
+            self.assertEqual((self.now.height, self.var("s_creates").value), (3024, 0))
+            change_back = self.var("s_have").value  # the file stays as it is
+            self.assertEqual(change_back, 1)
+            self.setUp()
+            self.run_ticks(260)
+            self.use(4096)
+            self.run_ticks(110)
+        self.restart(lambda d: resum(d, 2048))  # the helper itself makes valid files
+        self.run_ticks(400)
+        self.assertEqual(self.now.height, 2048)
+
+    def test_card_errors(self):
+        for fault in ("s_fail_create", "s_fail_map", "s_fail_write"):
+            self.setUp()
+            self.run_ticks(260)
+            self.use(4096)
+            self.var(fault).value = 1
+            self.run_ticks(3000)
+            self.assertLessEqual(self.var("s_removes").value, 1)  # not over and over
+            self.assertEqual(self.now.height, 4096)
+            self.var(fault).value = 0
+            self.use(2048)
+            self.run_ticks(110)
+            self.restart()
+            self.run_ticks(260)
+            self.assertEqual(self.now.height, 2048)
+        self.restart()
+        self.var("s_fail_open").value = 1
+        self.run_ticks(1000)
+        self.assertEqual((self.now.height, self.var("s_creates").value), (3024, 0))
 
 
 def review_lib(test):

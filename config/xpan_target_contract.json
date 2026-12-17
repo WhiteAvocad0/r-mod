@@ -1278,7 +1278,7 @@
       "sha256": "e945a3e2763c9c9da45c1bdd7e23fffc8e4bd3e61c1046ec70bce40a81667bf7"
     }
   ],
-  "crop_ratio_note": "Opt-in --crop-ratio only: the pages of the Quick Control screen's event handler E0B44620 (the hook's window), its refresh E0B451F6 and what that runs first (E0B431DC, E0616676, E07923A8, E07E8BFE), and the pages that define two of the busy words it waits on (RecState, develop state). For the ratio typed in the menu: the Cropping/aspect ratio page (E0BC5000, E0BC6000, its table E1FE3E44), the dialog functions it uses, and the on-screen keyboard with its opener, type tables and store function E09B1096. The label's drawing code, E061E96C, is in extra_code_fingerprints. Verified only when --crop-ratio is selected.",
+  "crop_ratio_note": "Opt-in --crop-ratio only: the pages of the Quick Control screen's event handler E0B44620 (the hook's window), its refresh E0B451F6 and what that runs first (E0B431DC, E0616676, E07923A8, E07E8BFE), and the pages that define two of the busy words it waits on (RecState, develop state). For the ratio typed in the menu: the Cropping/aspect ratio page (E0BC5000, E0BC6000, its table E1FE3E44), the dialog functions it uses, and the on-screen keyboard with its opener, type tables and store function E09B1096. For the stored ratio: the file calls and the buffer functions. The label's drawing code, E061E96C, is in extra_code_fingerprints. Verified only when --crop-ratio is selected.",
   "crop_ratio_code_fingerprints": [
     {
       "name": "crop_ratio_page_e0616000",
@@ -1323,10 +1323,40 @@
       "sha256": "22c9785e5dfc5c9c06b6e0e5894ccb8bd34cdb03a32c8e557a848273419b1f67"
     },
     {
+      "name": "crop_ratio_page_e07e1000",
+      "address": 3766358016,
+      "bytes": 4096,
+      "sha256": "863e8585bfba9a603aecaddee39699ce9c72b97c881a5f6d24bfc0aa1a792900"
+    },
+    {
+      "name": "crop_ratio_page_e07e2000",
+      "address": 3766362112,
+      "bytes": 4096,
+      "sha256": "ce31c4b5de2cf3f6d5852767ca47969c082d33e4d77d8ffdfbbf2e79fca034c6"
+    },
+    {
+      "name": "crop_ratio_page_e07e4000",
+      "address": 3766370304,
+      "bytes": 4096,
+      "sha256": "bc97544aad1b3f3143bba9bbe0fbe707dd11357ce75c5107eed9dbdeb634688a"
+    },
+    {
       "name": "crop_ratio_page_e07e8000",
       "address": 3766386688,
       "bytes": 4096,
       "sha256": "656d1159bc787437b14d7bd3d6007d5871d4d1ad9e45670bde9cbd31ff4d9ff3"
+    },
+    {
+      "name": "crop_ratio_page_e07f0000",
+      "address": 3766419456,
+      "bytes": 4096,
+      "sha256": "f548230ac45804a7544dd53cce667c7c0767f193c41c02d3c5169d249bda024c"
+    },
+    {
+      "name": "crop_ratio_page_e0808000",
+      "address": 3766517760,
+      "bytes": 4096,
+      "sha256": "6b3dcbef254b376a656637798f59ff08bca94e08fd263201ae36236f9c5e9e53"
     },
     {
       "name": "crop_ratio_page_e09ae000",

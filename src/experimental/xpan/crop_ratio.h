@@ -69,6 +69,10 @@ const uint32_t *crop_ratio_row(uint32_t index); /* the active projected live vie
 uint32_t crop_ratio_height_ok(uint32_t height);
 /* 1 when the height is active on return; 0 when it is not one of the heights or Canon is busy. GUI task only. */
 uint32_t crop_ratio_set(uint32_t height);
+/* The same for the stored setting, once after the start (crop_store.h, worker task). 1 also when the user was first:
+ * then nothing changes. 0: try again. */
+uint32_t crop_ratio_restore(uint32_t height, uint32_t typed);
+uint32_t crop_ratio_kept(void); /* the typed height in the INFO steps, or 0 */
 void crop_ratio_keep(uint32_t height); /* a typed height joins the INFO steps */
 uint32_t crop_ratio_divide(uint32_t n, uint32_t d);
 /* The automatic review may draw after the file is written. xpan_authority.c marks the height when a photo is developed,
