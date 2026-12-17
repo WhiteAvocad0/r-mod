@@ -96,8 +96,8 @@ def legacy_parser():
         choices=("off", "camera"),
         default=None,
         help=(
-            "xpan-crop only: opt-in crop ratio changed in the camera, with INFO in the Quick Control screen or "
-            "typed in the Cropping/aspect ratio menu (default off: XPan's fixed 2.71:1)"
+            "xpan-crop only: opt-in crop ratio chosen in the camera from five presets with names, changed in the "
+            "Cropping/aspect ratio menu (default off: XPan's fixed 2.71:1)"
         ),
     )
     return ap

@@ -7,7 +7,7 @@
 .cpu cortex-a9
 .thumb
 .section .resident_text,"ax",%progbits
-/* The page's callback, r0 = event. Only two events call C; all but a used trash press go on to Canon unchanged. */
+/* The page's callback, r0 = event. Only three events call C; all but a used trash or INFO press go on to Canon unchanged. */
 .balign 4
 .thumb_func
 .global crop_menu_page_entry
@@ -17,6 +17,9 @@ crop_menu_page_entry:
  cmp r0,#CROP_MENU_EVENT_TOP
  beq 1f
  ldr r12,=CROP_MENU_EVENT_TRASH
+ cmp r0,r12
+ beq 1f
+ ldr r12,=CROP_MENU_EVENT_INFO
  cmp r0,r12
  bne 2f
 1:

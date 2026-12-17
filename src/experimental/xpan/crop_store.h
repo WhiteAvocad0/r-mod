@@ -1,12 +1,12 @@
 #ifndef R5_CROP_STORE_H
 #define R5_CROP_STORE_H
 #include <stdint.h>
-/* Opt-in --crop-ratio camera: the ratio after power-off, in B:/RMOD.CFG on the SD card (512 bytes).
+/* Opt-in --crop-ratio camera: the presets after power-off, in B:/RMOD.CFG on the SD card (512 bytes).
  *
  * Worker task (sound_worker.c, every 20 ms), never Canon's GUI task. LOAD once, 5 s after the worker starts, when the
- * camera is idle: a valid file sets the height, unless the user has already changed it. SAVE two seconds after the last
+ * camera is idle: the presets of a valid file, or the defaults; no change is taken before that. SAVE two seconds after the last
  * change, when the camera is idle: remove, create, one 512-byte write, close, flush. A file that can't be read or isn't
- * exactly ours counts as none. A power-off between remove and write loses only the setting: the next start is 2.71:1.
+ * exactly ours counts as none. A power-off between remove and write loses only the presets: the next start has the defaults.
  * After a failed save the next change tries again, so a locked or full card isn't written to over and over.
  *
  * Idle: the boot checks passed, no recording, no photo in work, no develop, no screenshot in progress. The file calls
@@ -18,7 +18,8 @@
 #define CROP_STORE_DRIVE "B:/"
 #define CROP_STORE_BYTES 512u
 #define CROP_STORE_MAGIC UINT32_C(0x444f4d52) /* "RMOD" */
-#define CROP_STORE_VERSION 1u
+#define CROP_STORE_VERSION 2u /* 1: one ratio, test builds only */
+#define CROP_STORE_AT 2u      /* first word of struct crop_settings; the last word of the file is the sum */
 #define CROP_STORE_BOOT_TICKS 250u
 #define CROP_STORE_QUIET_TICKS 100u
 

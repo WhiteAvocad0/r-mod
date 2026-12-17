@@ -1,4 +1,4 @@
-/* Opt-in --crop-ratio camera: the ratio after power-off (crop_store.h). */
+/* Opt-in --crop-ratio camera: the presets after power-off (crop_store.h). */
 #include "crop_store.h"
 #include "crop_ratio.h"
 #ifdef OBSERVER_FIRMWARE
@@ -21,11 +21,21 @@ static uint32_t file[CROP_STORE_BYTES / 4u] __attribute__((aligned(64)));
 #ifdef CROP_RATIO_HOST
 const uint32_t *const crop_store_host_file = file;
 #endif
-static uint32_t ticks, loaded, changed_tick;
-static uint32_t pending; /* read from the card, not in use yet */
-static uint32_t seen, saved; /* VALUE of the newest and of the stored setting */
-/* The active height and the typed one, in one word. */
-#define VALUE(height, kept) ((height) | (kept) << 16)
+static uint32_t ticks, loaded, started, valid, changed_tick;
+static struct crop_settings seen, saved, now_set; /* the newest, the stored and the just read presets */
+
+CODE static uint32_t same(const struct crop_settings *a, const struct crop_settings *b)
+{
+    for (uint32_t i = 0u; i < CROP_SETTINGS_WORDS; ++i)
+        if (((const volatile uint32_t *)a)[i] != ((const volatile uint32_t *)b)[i])
+            return 0u;
+    return 1u;
+}
+CODE static void copy(struct crop_settings *to, const struct crop_settings *from)
+{
+    for (uint32_t i = 0u; i < CROP_SETTINGS_WORDS; ++i) /* volatile: no memcpy is linked */
+        ((volatile uint32_t *)to)[i] = ((const volatile uint32_t *)from)[i];
+}
 
 CODE static uint32_t sum(const volatile uint32_t *f)
 {
@@ -43,24 +53,21 @@ CODE static void load(void)
     const volatile uint32_t *f = A.uncached(file, CROP_STORE_BYTES);
     int32_t got = A.read_file(fd, (void *)(uintptr_t)f, CROP_STORE_BYTES);
     (void)A.close(fd);
-    if (got != (int32_t)CROP_STORE_BYTES || f[0] != CROP_STORE_MAGIC || f[1] != CROP_STORE_VERSION || f[3] != ~f[2] ||
+    if (got != (int32_t)CROP_STORE_BYTES || f[0] != CROP_STORE_MAGIC || f[1] != CROP_STORE_VERSION ||
         f[CROP_STORE_BYTES / 4u - 1u] != sum(f))
         return;
-    uint32_t height = f[2] & 0xffffu, kept = f[2] >> 16;
-    if (!crop_ratio_height_ok(height) || (kept && !crop_ratio_height_ok(kept)))
-        return;
-    saved = pending = f[2];
+    copy(&saved, (const struct crop_settings *)(uintptr_t)&f[CROP_STORE_AT]);
+    valid = crop_ratio_settings_ok(&saved);
 }
 
-CODE static void save(uint32_t value)
+CODE static void save(const struct crop_settings *s)
 {
     volatile uint32_t *f = file; /* volatile: no memset is linked */
     for (uint32_t i = 0u; i < CROP_STORE_BYTES / 4u; ++i)
         f[i] = 0u;
     f[0] = CROP_STORE_MAGIC;
     f[1] = CROP_STORE_VERSION;
-    f[2] = value;
-    f[3] = ~value;
+    copy((struct crop_settings *)&file[CROP_STORE_AT], s);
     f[CROP_STORE_BYTES / 4u - 1u] = sum(f);
     (void)A.remove(path); /* absent is fine */
     int32_t fd = A.create(path);
@@ -81,24 +88,23 @@ CODE void crop_store_step(void)
     if (!loaded) {
         if (now < CROP_STORE_BOOT_TICKS || !A.idle())
             return;
-        saved = VALUE(XPAN_LARGE_HEIGHT, 0u); /* no file means this */
         loaded = 1u;
         load();
+        if (!valid)
+            copy(&saved, &crop_ratio_defaults); /* no file means this */
     }
-    if (pending) { /* a busy camera must not lose it, or the save below would store the start value */
-        if (!crop_ratio_restore(pending & 0xffffu, pending >> 16))
-            return;
-        pending = 0u;
-    }
-    uint32_t value = VALUE(crop_ratio_active()->height, crop_ratio_kept());
-    if (value != seen) {
-        seen = value;
+    if (!started && !(started = crop_ratio_start(&saved))) /* a busy camera must not lose them */
+        return;
+    if (!crop_ratio_settings(&now_set))
+        return;
+    if (!same(&now_set, &seen)) {
+        copy(&seen, &now_set);
         changed_tick = now;
     }
-    if (value == saved || now - changed_tick < CROP_STORE_QUIET_TICKS || !A.idle())
+    if (same(&seen, &saved) || now - changed_tick < CROP_STORE_QUIET_TICKS || !A.idle())
         return;
-    saved = value; /* also after a failure: the next change tries again */
-    save(value);
+    copy(&saved, &seen); /* also after a failure: the next change tries again */
+    save(&seen);
 }
 
 #ifdef OBSERVER_FIRMWARE

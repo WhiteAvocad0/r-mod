@@ -25,15 +25,16 @@ static const struct crop_geometry xpan DATA = {
     .roi_b = ROI(XPAN_LARGE_HEIGHT),
     .preview = {240u, 240u, 240u, 7u, 8u, 8u, 8u, PREVIEW_ROWS(XPAN_LARGE_HEIGHT) / 8u - 1u, 1920u,
                 PREVIEW_ROWS(XPAN_LARGE_HEIGHT)},
-    .label = "XPan 2.71:1",
 };
 /* 2.71, 2.99, 4.00, 2.00, 2.39 */
-const uint16_t crop_ratio_stops[CROP_RATIO_STOPS] DATA = {XPAN_LARGE_HEIGHT, 2736u, 2048u, 4096u, 3424u};
+const struct crop_settings crop_ratio_defaults DATA = {
+    0u, {{XPAN_LARGE_HEIGHT, "XPan"}, {2736u, ""}, {2048u, ""}, {4096u, ""}, {3424u, ""}}};
 
 static struct crop_geometry slots[2];
 static uint32_t next_slot;                  /* in change() only */
 static const struct crop_geometry *active; /* 0: xpan */
-static uint32_t kept;                       /* the height typed in the menu, if it is not one of the stops */
+static struct crop_settings settings;       /* valid once ready */
+static uint32_t ready;
 static uint32_t shot;                       /* height of the newest developed photo; 0: none yet */
 
 #ifdef CROP_RATIO_HOST
@@ -109,20 +110,38 @@ CODE uint32_t crop_ratio_height_ok(uint32_t height)
     return height >= CROP_RATIO_MIN_HEIGHT && height <= CROP_RATIO_MAX_HEIGHT && !(height & (CROP_RATIO_STEP - 1u));
 }
 
-CODE static void label(char *out, uint32_t height)
+CODE static const struct crop_settings *current(void)
 {
-    static const char before[] DATA = "Crop ", after[] DATA = ":1";
-    uint32_t at = 0u, value = crop_ratio_divide(XPAN_LARGE_WIDTH * 100u + height / 2u, height), tens = crop_ratio_divide(value, 10u);
+    return __atomic_load_n(&ready, __ATOMIC_ACQUIRE) ? &settings : &crop_ratio_defaults;
+}
+
+CODE uint32_t crop_ratio_selected(void)
+{
+    return current()->selected;
+}
+
+CODE const char *crop_ratio_label(void)
+{
+    static const char unnamed[] DATA = "Crop", after[] DATA = ":1";
+    static char out[CROP_RATIO_LABEL_BYTES];
+    volatile char *to = out; /* volatile: no memcpy is linked */
+    const struct crop_settings *s = current();
+    const struct crop_preset *p = &s->preset[s->selected];
+    const char *name = p->name[0] ? p->name : unnamed;
+    uint32_t height = p->height, at = 0u;
+    uint32_t value = crop_ratio_divide(XPAN_LARGE_WIDTH * 100u + height / 2u, height), tens = crop_ratio_divide(value, 10u);
     uint32_t ones = crop_ratio_divide(tens, 10u);
-    for (uint32_t i = 0u; before[i]; ++i)
-        out[at++] = before[i];
-    out[at++] = (char)('0' + ones);
-    out[at++] = '.';
-    out[at++] = (char)('0' + (tens - ones * 10u));
-    out[at++] = (char)('0' + (value - tens * 10u));
+    for (; at < CROP_RATIO_NAME_LETTERS && name[at]; ++at)
+        to[at] = name[at];
+    to[at++] = ' ';
+    to[at++] = (char)('0' + ones);
+    to[at++] = '.';
+    to[at++] = (char)('0' + (tens - ones * 10u));
+    to[at++] = (char)('0' + (value - tens * 10u));
     for (uint32_t i = 0u; after[i]; ++i)
-        out[at++] = after[i];
-    out[at] = '\0';
+        to[at++] = after[i];
+    to[at] = '\0';
+    return out;
 }
 
 CODE static void build(struct crop_geometry *g, uint32_t height)
@@ -135,7 +154,6 @@ CODE static void build(struct crop_geometry *g, uint32_t height)
     g->roi_a[9] = g->roi_b[9] = TOP(height);
     g->preview[9] = PREVIEW_ROWS(height);
     g->preview[7] = g->preview[9] / 8u - 1u;
-    label(g->label, height);
     for (uint32_t i = 0u; i < CROP_RATIO_ROWS; ++i) {
         const uint32_t *stock = xpan_frame_row_cases[i].original;
         volatile uint32_t *row = g->rows[i];
@@ -166,9 +184,7 @@ CODE static uint32_t busy(void)
            read_word(CROP_RATIO_DEVELOP);
 }
 
-static uint32_t changing; /* 1 while a task is in change(): the GUI's, or the worker's once after the start */
-static uint32_t touched;  /* the user has chosen a ratio since the start */
-static uint32_t typed_now; /* the user has typed one since the start */
+static uint32_t changing; /* 1 while a task is in the settings: the GUI's, or the worker's */
 
 CODE static uint32_t change(uint32_t height)
 {
@@ -197,30 +213,91 @@ CODE static uint32_t change(uint32_t height)
     return 1u;
 }
 
-CODE uint32_t crop_ratio_set(uint32_t height)
+CODE static uint32_t enter(void)
 {
-    if (__atomic_exchange_n(&changing, 1u, __ATOMIC_ACQUIRE))
-        return 0u;
-    uint32_t done = change(height);
-    touched |= done;
+    return !__atomic_exchange_n(&changing, 1u, __ATOMIC_ACQUIRE);
+}
+CODE static void leave(void)
+{
     __atomic_store_n(&changing, 0u, __ATOMIC_RELEASE);
+}
+
+CODE uint32_t crop_ratio_next(void)
+{
+    if (!enter())
+        return 0u;
+    uint32_t next = settings.selected + 1u < CROP_RATIO_PRESETS ? settings.selected + 1u : 0u;
+    uint32_t done = ready && change(settings.preset[next].height);
+    if (done)
+        settings.selected = next;
+    leave();
     return done;
 }
 
-CODE uint32_t crop_ratio_restore(uint32_t height, uint32_t typed)
+CODE uint32_t crop_ratio_edit(uint32_t height, const char *name)
 {
-    if (__atomic_exchange_n(&changing, 1u, __ATOMIC_ACQUIRE))
+    if (!enter())
         return 0u;
-    uint32_t done = touched || change(height);
-    if (done && !typed_now) /* a ratio picked with INFO before the load must not cost the typed one */
-        kept = typed;
-    __atomic_store_n(&changing, 0u, __ATOMIC_RELEASE);
+    struct crop_preset *p = &settings.preset[settings.selected];
+    uint32_t done = ready && change(height ? height : p->height);
+    if (done) {
+        volatile char *to = p->name;
+        uint32_t i = 0u;
+        if (height)
+            p->height = (uint16_t)height;
+        for (; i < CROP_RATIO_NAME_LETTERS && name[i]; ++i)
+            to[i] = name[i];
+        while (i && to[i - 1u] == ' ')
+            --i;
+        for (; i < CROP_RATIO_NAME_BYTES; ++i)
+            to[i] = '\0';
+    }
+    leave();
     return done;
 }
 
-CODE uint32_t crop_ratio_kept(void)
+CODE static void copy(struct crop_settings *to, const struct crop_settings *from)
 {
-    return kept;
+    for (uint32_t i = 0u; i < CROP_SETTINGS_WORDS; ++i)
+        ((volatile uint32_t *)to)[i] = ((const volatile uint32_t *)from)[i];
+}
+
+CODE uint32_t crop_ratio_settings_ok(const struct crop_settings *s)
+{
+    uint32_t ok = s->selected < CROP_RATIO_PRESETS;
+    for (uint32_t i = 0u; i < CROP_RATIO_PRESETS; ++i) {
+        const struct crop_preset *p = &s->preset[i];
+        uint32_t ended = 0u;
+        ok &= crop_ratio_height_ok(p->height);
+        for (uint32_t k = 0u; k < CROP_RATIO_NAME_BYTES; ++k) {
+            char c = p->name[k];
+            ended |= !c || k >= CROP_RATIO_NAME_LETTERS;
+            ok &= ended ? !c : c >= ' ' && c <= '~';
+        }
+    }
+    return ok;
+}
+
+CODE uint32_t crop_ratio_start(const struct crop_settings *s)
+{
+    if (!enter())
+        return 0u;
+    uint32_t done = change(s->preset[s->selected].height);
+    if (done) {
+        copy(&settings, s);
+        __atomic_store_n(&ready, 1u, __ATOMIC_RELEASE);
+    }
+    leave();
+    return done;
+}
+
+CODE uint32_t crop_ratio_settings(struct crop_settings *to)
+{
+    if (!enter())
+        return 0u;
+    copy(to, &settings);
+    leave();
+    return 1u;
 }
 
 CODE static uint32_t on_aspect_item(void)
@@ -231,24 +308,9 @@ CODE static uint32_t on_aspect_item(void)
            (read_word(owner + CROP_RATIO_GUI_ASPECT) & 0xffu) == 7u;
 }
 
-CODE void crop_ratio_keep(uint32_t height)
-{
-    typed_now = 1u; /* before the value: the worker's restore may come in between */
-    kept = height;
-    for (uint32_t i = 0u; i < CROP_RATIO_STOPS; ++i)
-        if (crop_ratio_stops[i] == height)
-            kept = 0u;
-}
-
 CODE void crop_ratio_key(uint32_t event)
 {
-    if (event != CROP_RATIO_EVENT_INFO || !on_aspect_item())
-        return;
-    uint32_t height = crop_ratio_active()->height, next = crop_ratio_stops[0];
-    for (uint32_t i = 0u; i < CROP_RATIO_STOPS; ++i)
-        if (crop_ratio_stops[i] == height)
-            next = i + 1u < CROP_RATIO_STOPS ? crop_ratio_stops[i + 1u] : kept ? kept : crop_ratio_stops[0];
-    if (!crop_ratio_set(next))
+    if (event != CROP_RATIO_EVENT_INFO || !on_aspect_item() || !crop_ratio_next())
         return;
     if (read_word(CROP_RATIO_LABEL_ID) == CROP_RATIO_STRING_ID)
         write_word(CROP_RATIO_LABEL_ID, 0u);

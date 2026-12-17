@@ -108,8 +108,8 @@ OPTION_TEXT = {
     "record_stop_indicator": ("Sound when recording stops", "A short sound when a video ends."),
     "shutter_count": ("Shutter count in the menu", "See how many photos your camera has taken, in the Setup menu. "
                       "Works when the camera’s menus are in English."),
-    "crop_ratio": ("Change the ratio in the camera", "Press INFO at XPan in the camera’s Q screen to change its "
-                   "shape, or type your own ratio in the menu. Needs XPan."),
+    "crop_ratio": ("Change the ratio in the camera", "Five crop shapes with your own names. Press INFO at XPan to "
+                   "switch, or the trash button in the menu to change one. Needs XPan."),
 }
 OPTION_ORDER = ("crop_ratio", "screenshot", "record_indicator", "record_stop_indicator", "shutter_count")
 CHOICE_TEXT = {"ding": "Ding", "chirp2": "Chirp", "2k150loud": "Beep", "dong": "Dong", "rate": "On",

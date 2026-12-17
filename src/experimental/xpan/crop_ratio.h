@@ -12,7 +12,7 @@
  * the label. The crop's hooks take their numbers from crop_ratio_active().
  *
  * ONE SWITCH. The hooks run at different moments of a photo (develop, encode, preview, file), so a photo must never see
- * two heights: the encoder would read rows the crop never filled. crop_ratio_set therefore changes one pointer, and only
+ * two heights: the encoder would read rows the crop never filled. change() therefore changes one pointer, and only
  * while Canon has no photo in work. Its job state [0xA0D4] | [0xA0D8] (combo_capture.h) is nonzero from a photo's
  * CreateJob until its file is written, for a burst until the last one. The reads and the store run with interrupts off,
  * so no task of this core comes between them. The other core still could, within those few instructions; a photo's hooks
@@ -23,8 +23,13 @@
  * KEY. The Quick Control screen with live view is DlgLiveViewUnavi, event handler E0B44620 (handle, ?, event r2, ...).
  * Its state is at 0x359B8: +8 the dialog, +12 the selected item, +40 nonzero while the screen fades. On the aspect item
  * (52) Canon does nothing with INFO (event 0x1000000E: E061DC98(52, 1) is 0). The hook at the handler's entry only looks
- * at the event; every event goes on to Canon unchanged. One INFO press takes the next entry of crop_ratio_stops, and
- * after the last one the ratio typed in the menu (crop_menu.h), if 16:9 (XPan) is the selected aspect.
+ * at the event; every event goes on to Canon unchanged. One INFO press takes the next preset, if 16:9 (XPan) is the
+ * selected aspect.
+ *
+ * PRESETS. Five, each a height and a name of up to 8 letters. The menu (crop_menu.h) changes the one in use, the worker
+ * keeps them on the card (crop_store.h). Until the worker has looked at the card, once after the start, the ratio is
+ * 2.71:1 and every change is refused, so a choice can never mix with presets that are still to come. After that only
+ * Canon's GUI task changes them; the worker copies them under the same lock.
  *
  * LABEL. Canon's string getter already serves the mod's text for that item (q_label.c). Canon draws a label again only
  * when its string id differs from the one it keeps at 0x3C260 (E061E998), and the id stays 271. So the step clears that
@@ -34,8 +39,10 @@
 #define CROP_RATIO_MAX_HEIGHT 4592u
 #define CROP_RATIO_STEP 16u
 #define CROP_RATIO_ROWS 12u
-#define CROP_RATIO_LABEL_BYTES 16u
-#define CROP_RATIO_STOPS 5u
+#define CROP_RATIO_NAME_BYTES 10u /* 8 letters, then zeros */
+#define CROP_RATIO_NAME_LETTERS 8u
+#define CROP_RATIO_LABEL_BYTES 16u /* a name, " 2.71:1" and the end */
+#define CROP_RATIO_PRESETS 5u
 
 #define CROP_RATIO_EVENT_INFO UINT32_C(0x1000000e)
 #define CROP_RATIO_DIALOG UINT32_C(0x000359c0)
@@ -59,21 +66,33 @@ struct crop_geometry {
     uint32_t height;
     uint32_t jpeg[20], roi_a[12], roi_b[12]; /* jpeg_crop.c */
     uint32_t preview[10];                    /* preview_fix.c */
-    char label[CROP_RATIO_LABEL_BYTES];      /* q_label.c */
     uint32_t rows[CROP_RATIO_ROWS][12];      /* live view; not used for XPan's own height */
 };
-extern const uint16_t crop_ratio_stops[CROP_RATIO_STOPS];
+struct crop_preset {
+    uint16_t height;
+    char name[CROP_RATIO_NAME_BYTES]; /* "": shown as Crop */
+};
+struct crop_settings {
+    uint32_t selected;
+    struct crop_preset preset[CROP_RATIO_PRESETS];
+};
+#define CROP_SETTINGS_WORDS 16u
+_Static_assert(sizeof(struct crop_settings) == 4u * CROP_SETTINGS_WORDS, "stored as words");
+extern const struct crop_settings crop_ratio_defaults;
 
 const struct crop_geometry *crop_ratio_active(void);
 const uint32_t *crop_ratio_row(uint32_t index); /* the active projected live view row of a frame row case */
 uint32_t crop_ratio_height_ok(uint32_t height);
-/* 1 when the height is active on return; 0 when it is not one of the heights or Canon is busy. GUI task only. */
-uint32_t crop_ratio_set(uint32_t height);
-/* The same for the stored setting, once after the start (crop_store.h, worker task). 1 also when the user was first:
- * then nothing changes. 0: try again. */
-uint32_t crop_ratio_restore(uint32_t height, uint32_t typed);
-uint32_t crop_ratio_kept(void); /* the typed height in the INFO steps, or 0 */
-void crop_ratio_keep(uint32_t height); /* a typed height joins the INFO steps */
+/* GUI task only. 1: done. 0: nothing changed, because Canon is busy, the presets are not there yet, or (edit) the
+ * height is not one of the heights. */
+uint32_t crop_ratio_next(void);                               /* use the next preset */
+uint32_t crop_ratio_edit(uint32_t height, const char *name); /* the preset in use; height 0 keeps its height */
+uint32_t crop_ratio_selected(void);
+const char *crop_ratio_label(void); /* "XPan 2.71:1", of the preset in use; valid until the next call */
+/* Worker task. start: once, with the presets of a valid file or the defaults. 0: try again. */
+uint32_t crop_ratio_settings_ok(const struct crop_settings *s);
+uint32_t crop_ratio_start(const struct crop_settings *s);
+uint32_t crop_ratio_settings(struct crop_settings *to); /* a copy; 0: try again */
 uint32_t crop_ratio_divide(uint32_t n, uint32_t d);
 /* The automatic review may draw after the file is written. xpan_authority.c marks the height when a photo is developed,
  * while it is still in work; review_crop.c draws the newest photo's band from it. */

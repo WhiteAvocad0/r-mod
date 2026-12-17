@@ -32,12 +32,19 @@ STORE_API = (0xE07E1E4B, None, 0xE07E2111, 0xE07E2D6F, 0xE07E207D, 0xE07E1F0B, 0
 STORE_PATH = b"B:/RMOD.CFG\0"
 KEYBOARD_TYPE = 17  # belongs to no setting: Canon's store function only logs (crop_menu.h)
 SYMBOLS = (*(h[3] for h in HOOKS), "crop_menu_event", "crop_menu_store", "crop_menu_text", "crop_menu_parse",
-           "crop_ratio_keep", "crop_ratio_divide", "crop_ratio_restore", "crop_ratio_kept",
+           "crop_ratio_next", "crop_ratio_edit", "crop_ratio_selected", "crop_ratio_label", "crop_ratio_divide",
+           "crop_ratio_start", "crop_ratio_settings", "crop_ratio_settings_ok",
            "crop_store_step", "crop_store_api",
-           "crop_ratio_key", "crop_ratio_set", "crop_ratio_active", "crop_ratio_row",
-           "crop_ratio_height_ok", "crop_ratio_mark_shot", "crop_ratio_shot_height", "crop_ratio_stops")
+           "crop_ratio_key", "crop_ratio_active", "crop_ratio_row",
+           "crop_ratio_height_ok", "crop_ratio_mark_shot", "crop_ratio_shot_height", "crop_ratio_defaults")
 MIN_HEIGHT, MAX_HEIGHT, STEP, XPAN_HEIGHT = 2048, 4592, 16, 3024
-STOPS = (3024, 2736, 2048, 4096, 3424)
+PRESETS = ((3024, "XPan"), (2736, ""), (2048, ""), (4096, ""), (3424, ""))  # at the first start
+NAME_LETTERS = 8
+
+
+def settings(selected: int, presets) -> bytes:
+    """struct crop_settings, as linked and as stored in RMOD.CFG."""
+    return struct.pack("<I", selected) + b"".join(struct.pack("<H10s", h, n.encode("ascii")) for h, n in presets)
 
 
 def admit_choice(choice: str | None) -> str:
@@ -54,9 +61,9 @@ def enabled(choice: str) -> bool:
 def facts(choice: str) -> dict:
     if not enabled(admit_choice(choice)):
         raise ValueError(f"crop ratio facts need {FLAG} {CAMERA}")
-    return {"choice": choice, "start": "8192x3024", "width": 8192, "heights": list(STOPS),
-            "control": "INFO on the aspect item of the Quick Control screen",
-            "typed": "X:Y, trash on the XPan row of the Cropping/aspect ratio menu page, 4:1 to 1.79:1",
+    return {"choice": choice, "start": "8192x3024", "width": 8192, "presets": [list(p) for p in PRESETS],
+            "control": "INFO on the aspect item of the Quick Control screen or the XPan row of the Cropping/aspect ratio menu page",
+            "edit": "X:Y and a name, trash on that row, 4:1 to 1.79:1",
             "keyboard_type": KEYBOARD_TYPE, "kept_after_power_off": "B:/RMOD.CFG"}
 
 
@@ -90,9 +97,9 @@ def verify_linked(data: bytes, symbols: dict, t: dict, hooks: list[dict], *, min
         if not symbols["_resident_start"] <= symbols[name] < symbols["_resident_data_end"]:
             raise ValueError(name + " outside resident initialized section")
     load = symbols["_resident_load_offset"] - symbols["_resident_start"]
-    at = load + symbols["crop_ratio_stops"]
-    if struct.unpack_from(f"<{len(STOPS)}H", data, at) != STOPS:
-        raise ValueError("crop ratio: the linked heights differ")
+    at, presets = load + symbols["crop_ratio_defaults"], settings(0, PRESETS)
+    if data[at:at + len(presets)] != presets:
+        raise ValueError("crop ratio: the linked presets differ")
     entry = symbols[HOOK_ENTRY]
     code = hook_code(entry, symbols["crop_ratio_key"])
     literals = struct.pack("<3I", 0x1000000E, 0x000359B8, HOOKS[0][0] + HOOKS[0][1] | 1)
