@@ -33,6 +33,7 @@ const uint16_t crop_ratio_stops[CROP_RATIO_STOPS] DATA = {XPAN_LARGE_HEIGHT, 273
 static struct crop_geometry slots[2];
 static uint32_t next_slot;                  /* GUI task only */
 static const struct crop_geometry *active; /* 0: xpan */
+static uint32_t kept;                       /* the height typed in the menu, if it is not one of the stops */
 static uint32_t shot;                       /* height of the newest developed photo; 0: none yet */
 
 #ifdef CROP_RATIO_HOST
@@ -67,7 +68,7 @@ CODE static inline void irq_restore(uint32_t state)
 }
 #endif
 
-CODE static uint32_t divide(uint32_t n, uint32_t d)
+CODE uint32_t crop_ratio_divide(uint32_t n, uint32_t d)
 {
     uint32_t q = 0u, r = 0u;
     for (uint32_t bit = 32u; bit-- > 0u;) {
@@ -111,8 +112,8 @@ CODE uint32_t crop_ratio_height_ok(uint32_t height)
 CODE static void label(char *out, uint32_t height)
 {
     static const char before[] DATA = "Crop ", after[] DATA = ":1";
-    uint32_t at = 0u, value = divide(XPAN_LARGE_WIDTH * 100u + height / 2u, height), tens = divide(value, 10u);
-    uint32_t ones = divide(tens, 10u);
+    uint32_t at = 0u, value = crop_ratio_divide(XPAN_LARGE_WIDTH * 100u + height / 2u, height), tens = crop_ratio_divide(value, 10u);
+    uint32_t ones = crop_ratio_divide(tens, 10u);
     for (uint32_t i = 0u; before[i]; ++i)
         out[at++] = before[i];
     out[at++] = (char)('0' + ones);
@@ -141,7 +142,7 @@ CODE static void build(struct crop_geometry *g, uint32_t height)
         for (uint32_t w = 0u; w < 12u; ++w)
             row[w] = stock[w];
         /* Canon's 16:9 row shows 4608 rows: the nearest even height, centred. */
-        uint32_t rows = 2u * divide(stock[7] * height + XPAN_STOCK_LARGE_HEIGHT, 2u * XPAN_STOCK_LARGE_HEIGHT);
+        uint32_t rows = 2u * crop_ratio_divide(stock[7] * height + XPAN_STOCK_LARGE_HEIGHT, 2u * XPAN_STOCK_LARGE_HEIGHT);
         uint32_t delta = (stock[7] - rows) / 2u;
         row[7] = rows;
         row[9] = stock[9] + delta;
@@ -200,15 +201,23 @@ CODE static uint32_t on_aspect_item(void)
            (read_word(owner + CROP_RATIO_GUI_ASPECT) & 0xffu) == 7u;
 }
 
+CODE void crop_ratio_keep(uint32_t height)
+{
+    kept = height;
+    for (uint32_t i = 0u; i < CROP_RATIO_STOPS; ++i)
+        if (crop_ratio_stops[i] == height)
+            kept = 0u;
+}
+
 CODE void crop_ratio_key(uint32_t event)
 {
     if (event != CROP_RATIO_EVENT_INFO || !on_aspect_item())
         return;
-    uint32_t height = crop_ratio_active()->height, next = 0u;
+    uint32_t height = crop_ratio_active()->height, next = crop_ratio_stops[0];
     for (uint32_t i = 0u; i < CROP_RATIO_STOPS; ++i)
         if (crop_ratio_stops[i] == height)
-            next = i + 1u < CROP_RATIO_STOPS ? i + 1u : 0u;
-    if (!crop_ratio_set(crop_ratio_stops[next]))
+            next = i + 1u < CROP_RATIO_STOPS ? crop_ratio_stops[i + 1u] : kept ? kept : crop_ratio_stops[0];
+    if (!crop_ratio_set(next))
         return;
     if (read_word(CROP_RATIO_LABEL_ID) == CROP_RATIO_STRING_ID)
         write_word(CROP_RATIO_LABEL_ID, 0u);

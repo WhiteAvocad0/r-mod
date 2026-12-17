@@ -14,15 +14,22 @@ CHOICES = (OFF, CAMERA)
 FLAG = "--crop-ratio"
 DEFINE = "-DR5_CROP_RATIO=1"
 HOOK_EXTENSION = "crop-ratio-hooks.json"
-C_MODULES = ("crop_ratio",)
-ASM_MODULES = (("crop_ratio_hook.S", "crop-ratio-hook.o"),)
-SOURCE_NAMES = ("crop_ratio.h", "crop_ratio.c", "crop_ratio_hook.S")
+C_MODULES = ("crop_ratio", "crop_menu")
+ASM_MODULES = (("crop_ratio_hook.S", "crop-ratio-hook.o"), ("crop_menu_hooks.S", "crop-menu-hooks.o"))
+SOURCE_NAMES = ("crop_ratio.h", "crop_ratio.c", "crop_ratio_hook.S", "crop_menu.h", "crop_menu.c", "crop_menu_hooks.S")
 TOOL_NAMES = ("crop_ratio.py", HOOK_EXTENSION)
 
-HOOK = (0xE0B44620, 8, "2de9fc478146454e")
 HOOK_ENTRY = "crop_ratio_entry"
-REFRESH = 0xE0B451F7
-SYMBOLS = (HOOK_ENTRY, "crop_ratio_key", "crop_ratio_set", "crop_ratio_active", "crop_ratio_row",
+HOOKS = ((0xE0B44620, 8, "2de9fc478146454e", HOOK_ENTRY),              # Quick Control screen, every event
+         (0xE0BC6284, 8, "2de9f0410446f34d", "crop_menu_page_entry"),  # menu page Cropping/aspect ratio, every event
+         (0xE09B1096, 10, "2de9f04f4ff0000bc9b0", "crop_menu_store_entry"))  # on-screen keyboard, store (type, text)
+# Every Canon function the two modules call, once each in the image: the Q screen's refresh, the keyboard's opener,
+# the dialog of a handle, its focus id, the menu page's text line.
+CALLS = (0xE0B451F7, 0xE09AE493, 0xE0749023, 0xE07CA8B7, 0xE0BC5E6F)
+KEYBOARD_TYPE = 17  # belongs to no setting: Canon's store function only logs (crop_menu.h)
+SYMBOLS = (*(h[3] for h in HOOKS), "crop_menu_event", "crop_menu_store", "crop_menu_text", "crop_menu_parse",
+           "crop_ratio_keep", "crop_ratio_divide",
+           "crop_ratio_key", "crop_ratio_set", "crop_ratio_active", "crop_ratio_row",
            "crop_ratio_height_ok", "crop_ratio_mark_shot", "crop_ratio_shot_height", "crop_ratio_stops")
 MIN_HEIGHT, MAX_HEIGHT, STEP, XPAN_HEIGHT = 2048, 4592, 16, 3024
 STOPS = (3024, 2736, 2048, 4096, 3424)
@@ -43,13 +50,16 @@ def facts(choice: str) -> dict:
     if not enabled(admit_choice(choice)):
         raise ValueError(f"crop ratio facts need {FLAG} {CAMERA}")
     return {"choice": choice, "start": "8192x3024", "width": 8192, "heights": list(STOPS),
-            "control": "INFO on the aspect item of the Quick Control screen", "kept_after_power_off": False}
+            "control": "INFO on the aspect item of the Quick Control screen",
+            "typed": "X:Y, trash on the XPan row of the Cropping/aspect ratio menu page, 4:1 to 1.79:1",
+            "keyboard_type": KEYBOARD_TYPE, "kept_after_power_off": False}
 
 
 def check_hooks(hooks: list[dict], *, selected: bool) -> None:
-    window = [(int(h["va"], 16), h["length"], h["original_hex"].lower(), h["destination"]) for h in hooks
-              if h["destination"] == HOOK_ENTRY or int(h["va"], 16) == HOOK[0]]
-    if window != ([(*HOOK, HOOK_ENTRY)] if selected else []):
+    names, sites = {h[3] for h in HOOKS}, {h[0] for h in HOOKS}
+    windows = [(int(h["va"], 16), h["length"], h["original_hex"].lower(), h["destination"]) for h in hooks
+               if h["destination"] in names or int(h["va"], 16) in sites]
+    if sorted(windows) != (sorted(HOOKS) if selected else []):
         raise ValueError(f"crop ratio hook inventory disagrees with {FLAG}")
 
 
@@ -80,12 +90,19 @@ def verify_linked(data: bytes, symbols: dict, t: dict, hooks: list[dict], *, min
         raise ValueError("crop ratio: the linked heights differ")
     entry = symbols[HOOK_ENTRY]
     code = hook_code(entry, symbols["crop_ratio_key"])
-    literals = struct.pack("<3I", 0x1000000E, 0x000359B8, HOOK[0] + HOOK[1] | 1)
+    literals = struct.pack("<3I", 0x1000000E, 0x000359B8, HOOKS[0][0] + HOOKS[0][1] | 1)
     if entry % 4 or data[load + entry:load + entry + len(code)] != code:
         raise ValueError("crop ratio: the linked hook differs from its source")
     if literals not in data[load + entry:load + entry + len(code) + 16]:
         raise ValueError("crop ratio: the linked hook's literals differ")
-    patch = struct.pack("<3I", HOOK[0], entry | 1, HOOK[1]) + bytes.fromhex(HOOK[2])
-    if data.count(patch) != 1 or data.count(struct.pack("<I", REFRESH)) != 1:
-        raise ValueError("crop ratio: the patch record or the refresh call differs")
+    replays = {"crop_menu_page_entry": "2de9f041" "0446", "crop_menu_store_entry": "2de9f04f" "4ff0000b" "c9b0"}
+    for va, length, original, name in HOOKS:
+        patch = struct.pack("<3I", va, symbols[name] | 1, length) + bytes.fromhex(original)
+        if data.count(patch) != 1:
+            raise ValueError(name + ": the patch record differs")
+        body = data[load + symbols[name]:load + symbols[name] + 72]
+        if name in replays and (bytes.fromhex(replays[name]) not in body or struct.pack("<I", va + length | 1) not in body):
+            raise ValueError(name + ": the linked hook differs from its source")
+    if any(data.count(struct.pack("<I", call)) != 1 for call in CALLS):
+        raise ValueError("crop ratio: the calls into Canon's code differ")
     return {**t, "remaining_user_bytes": remaining_user_bytes, "hardware_verified": False}

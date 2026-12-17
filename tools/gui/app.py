@@ -109,7 +109,7 @@ OPTION_TEXT = {
     "shutter_count": ("Shutter count in the menu", "See how many photos your camera has taken, in the Setup menu. "
                       "Works when the camera’s menus are in English."),
     "crop_ratio": ("Change the ratio in the camera", "Press INFO at XPan in the camera’s Q screen to change its "
-                   "shape. Needs XPan."),
+                   "shape, or type your own ratio in the menu. Needs XPan."),
 }
 OPTION_ORDER = ("crop_ratio", "screenshot", "record_indicator", "record_stop_indicator", "shutter_count")
 CHOICE_TEXT = {"ding": "Ding", "chirp2": "Chirp", "2k150loud": "Beep", "dong": "Dong", "rate": "On",

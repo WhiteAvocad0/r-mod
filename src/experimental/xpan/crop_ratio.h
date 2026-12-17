@@ -23,8 +23,8 @@
  * KEY. The Quick Control screen with live view is DlgLiveViewUnavi, event handler E0B44620 (handle, ?, event r2, ...).
  * Its state is at 0x359B8: +8 the dialog, +12 the selected item, +40 nonzero while the screen fades. On the aspect item
  * (52) Canon does nothing with INFO (event 0x1000000E: E061DC98(52, 1) is 0). The hook at the handler's entry only looks
- * at the event; every event goes on to Canon unchanged. One INFO press takes the next entry of crop_ratio_stops, if
- * 16:9 (XPan) is the selected aspect.
+ * at the event; every event goes on to Canon unchanged. One INFO press takes the next entry of crop_ratio_stops, and
+ * after the last one the ratio typed in the menu (crop_menu.h), if 16:9 (XPan) is the selected aspect.
  *
  * LABEL. Canon's string getter already serves the mod's text for that item (q_label.c). Canon draws a label again only
  * when its string id differs from the one it keeps at 0x3C260 (E061E998), and the id stays 271. So the step clears that
@@ -69,6 +69,8 @@ const uint32_t *crop_ratio_row(uint32_t index); /* the active projected live vie
 uint32_t crop_ratio_height_ok(uint32_t height);
 /* 1 when the height is active on return; 0 when it is not one of the heights or Canon is busy. GUI task only. */
 uint32_t crop_ratio_set(uint32_t height);
+void crop_ratio_keep(uint32_t height); /* a typed height joins the INFO steps */
+uint32_t crop_ratio_divide(uint32_t n, uint32_t d);
 /* The automatic review may draw after the file is written. xpan_authority.c marks the height when a photo is developed,
  * while it is still in work; review_crop.c draws the newest photo's band from it. */
 void crop_ratio_mark_shot(void);

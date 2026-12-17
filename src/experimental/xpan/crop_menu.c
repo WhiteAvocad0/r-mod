@@ -1,0 +1,147 @@
+/* Opt-in --crop-ratio camera: a ratio typed in the menu (crop_menu.h). GUI task only. */
+#include "crop_menu.h"
+#include "crop_ratio.h"
+#include "frame_memory.h"
+#include "q_label_profile.h"
+#ifdef OBSERVER_FIRMWARE
+#define CODE __attribute__((section(".resident_text")))
+#define DATA __attribute__((section(".resident_rodata")))
+#else
+#define CODE
+#define DATA
+#endif
+
+enum { SAY_RATIO, SAY_RANGE, SAY_BUSY };
+static const char hint[] DATA = " (trash: edit)", range[] DATA = "Use 1.79:1 to 4:1", busy[] DATA = "Busy, try again";
+static uint32_t open, typed, say;
+static char text_in[CROP_MENU_TEXT_BYTES], line[CROP_MENU_LINE_BYTES];
+
+#ifdef CROP_RATIO_HOST
+extern uint32_t crop_ratio_host_read(uint32_t address), crop_menu_host_focus(void), crop_menu_host_open(uint32_t type);
+extern void crop_menu_host_show(uint32_t row);
+#define read_word crop_ratio_host_read
+#define focus crop_menu_host_focus
+#define open_keyboard crop_menu_host_open
+#define show crop_menu_host_show
+#else
+CODE static uint32_t read_word(uint32_t address)
+{
+    return *(const volatile uint32_t *)(uintptr_t)address;
+}
+CODE static uint32_t focus(void)
+{
+    uint16_t id = 0u;
+    uint32_t dialog = ((uint32_t (*)(uint32_t))CROP_MENU_DIALOG)(read_word(CROP_MENU_PAGE));
+    if (!dialog) /* Canon's own function would assert */
+        return 0u;
+    return ((uint32_t (*)(uint32_t, uint16_t *))CROP_MENU_FOCUS)(dialog, &id) ? 0u : id;
+}
+#define open_keyboard(type) ((uint32_t (*)(uint32_t))CROP_MENU_OPEN)(type)
+#define show(row) ((void (*)(uint32_t))CROP_MENU_SHOW)(row)
+#endif
+
+/* Up to 4 digits, in thousandths (further decimals are dropped); 0 when there is no such number. */
+CODE static uint32_t number(const char **at)
+{
+    uint32_t value = 0u, digits = 0u, decimals = 0u, dot = 0u;
+    const char *p = *at;
+    while (*p == ' ')
+        ++p;
+    for (;; ++p) {
+        if (*p == '.' && !dot) {
+            dot = 1u;
+        } else if (*p >= '0' && *p <= '9') {
+            if (dot ? ++decimals > 3u : ++digits > 4u) {
+                if (dot)
+                    continue; /* more decimals than needed */
+                return 0u;
+            }
+            value = value * 10u + (uint32_t)(*p - '0');
+        } else {
+            break;
+        }
+    }
+    while (*p == ' ')
+        ++p;
+    *at = p;
+    for (; decimals < 3u; ++decimals)
+        value *= 10u;
+    return value;
+}
+
+CODE uint32_t crop_menu_parse(const char *text)
+{
+    uint32_t x = number(&text), y = 1000u;
+    if (*text == ':' || *text == '/' || *text == '-' || *text == 'x' || *text == 'X') {
+        ++text;
+        y = number(&text);
+    }
+    if (*text || !x || !y || y > 8000000u)
+        return 0u; /* above 8000 X would need a fifth digit; below it 512 * y + x / 2 fits */
+    uint32_t height = crop_ratio_divide(XPAN_LARGE_WIDTH / CROP_RATIO_STEP * y + x / 2u, x) * CROP_RATIO_STEP;
+    return crop_ratio_height_ok(height) ? height : 0u;
+}
+
+CODE uint32_t crop_menu_event(uint32_t event)
+{
+    if (!read_word(CROP_MENU_PAGE))
+        return 0u;
+    if (event == CROP_MENU_EVENT_TRASH) {
+        if (read_word(CROP_MENU_SWALLOWS) || focus() != CROP_MENU_ROW)
+            return 0u;
+        typed = 0u;
+        open = 1u; /* before the call: Canon may answer within it */
+        if (open_keyboard(CROP_MENU_KEYBOARD))
+            open = 0u;
+        return 1u;
+    }
+    if (event != CROP_MENU_EVENT_TOP || !open)
+        return 0u;
+    open = 0u;
+    if (typed && text_in[0]) {
+        uint32_t height = crop_menu_parse(text_in);
+        say = !height ? SAY_RANGE : crop_ratio_set(height) ? SAY_RATIO : SAY_BUSY;
+        if (say == SAY_RATIO)
+            crop_ratio_keep(height);
+    }
+    typed = 0u;
+    if (focus() == CROP_MENU_ROW)
+        show(CROP_MENU_ROW);
+    return 0u; /* Canon draws the page */
+}
+
+CODE void crop_menu_store(uint32_t type, const char *text)
+{
+    if (type != CROP_MENU_KEYBOARD || !open)
+        return;
+    volatile char *to = text_in; /* volatile: no memcpy is linked */
+    uint32_t i = 0u;
+    for (; text && i < CROP_MENU_TEXT_BYTES - 1u && text[i]; ++i)
+        to[i] = text[i];
+    to[i] = '\0';
+    typed = 1u;
+}
+
+CODE static uint32_t append(uint32_t at, const char *from)
+{
+    for (volatile char *to = line; *from && at < CROP_MENU_LINE_BYTES - 1u; ++at)
+        to[at] = *from++;
+    line[at] = '\0';
+    return at;
+}
+
+CODE const char *crop_menu_text(uint32_t sp)
+{
+    if ((sp & 7u) || !frame_memory_stack_frame_span(sp, QL_PROPERTY_FRAME) ||
+        read_word(sp + QL_PROPERTY_RETURN_OFFSET) != CROP_MENU_SHOW_RETURN ||
+        read_word(sp + QL_PROPERTY_KIND_OFFSET) != CROP_MENU_WIDGET_KIND ||
+        read_word(sp + QL_PROPERTY_ID_OFFSET) != QL_STRING_ID || read_word(sp + QL_PROPERTY_ITEM_OFFSET) != CROP_MENU_WIDGET)
+        return 0;
+    const char *message = say == SAY_RANGE ? range : say == SAY_BUSY ? busy : 0;
+    say = SAY_RATIO; /* once */
+    if (message)
+        append(0u, message);
+    else
+        append(append(0u, crop_ratio_active()->label), hint);
+    return line; /* Canon copies it before it asks for another string */
+}

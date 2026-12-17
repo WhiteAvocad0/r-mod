@@ -34,6 +34,10 @@ uint32_t crop_ratio_host_read(uint32_t a) { for (uint32_t i = 0; i < n; ++i) if 
 void crop_ratio_host_write(uint32_t a, uint32_t v) {
     for (uint32_t i = 0; i < n; ++i) if (m[i].a == a) { m[i].v = v; return; }
     m[n].a = a; m[n++].v = v; }
+uint32_t menu_focus, menu_opens, menu_type, menu_open_result, menu_shown;
+uint32_t crop_menu_host_focus(void) { return menu_focus; }
+uint32_t crop_menu_host_open(uint32_t type) { ++menu_opens; menu_type = type; return menu_open_result; }
+void crop_menu_host_show(uint32_t row) { menu_shown = row; }
 void crop_ratio_host_refresh(uint32_t v) { ++refreshes; refresh_argument = v; label_at_refresh = crop_ratio_host_read(0x3C260); }
 """
 
@@ -64,7 +68,7 @@ class CropRatioTests(unittest.TestCase):
         subprocess.run([find_host_cc(), "-std=c11", "-Wall", "-Wextra", "-Werror", "-shared", "-fPIC", "-DR5_CROP_RATIO=1",
                         "-DCROP_RATIO_HOST", "-DXPAN_RECT_HOST", "-DXPAN_GUI_HOST", "-DXPAN_JPEG_HOST",
                         "-I", str(self.dir), "-I", str(XPAN), str(self.dir / "host.c"),
-                        *(str(XPAN / n) for n in ("crop_ratio.c", "frame_memory.c", "rect_crop.c", "gui_crop.c",
+                        *(str(XPAN / n) for n in ("crop_ratio.c", "crop_menu.c", "frame_memory.c", "rect_crop.c", "gui_crop.c",
                                                   "preview_fix.c", "playback_box.c", "jpeg_crop.c")),
                         "-o", str(path)], check=True, capture_output=True, text=True)
         self.lib = ctypes.CDLL(str(path))
@@ -200,6 +204,111 @@ class CropRatioTests(unittest.TestCase):
         self.assertEqual((self.now.height, self.read(LABEL)), (cr.STOPS[1], 99))
 
 
+class CropMenuTests(CropRatioTests):
+    """A ratio typed in the menu. The inherited tests run again with the menu code linked."""
+
+    TRASH, TOP, KEYBOARD = 0x10000014, 0x800, 17
+    SP = 0x00100000
+
+    def setUp(self):
+        super().setUp()
+        self.lib.crop_menu_text.restype = ctypes.c_char_p
+        self.write(0x37250, 0x1234)
+        self.var("menu_focus").value = 25
+
+    def var(self, name):
+        return U32.in_dll(self.lib, name)
+
+    def event(self, event):
+        return self.lib.crop_menu_event(U32(event))
+
+    def type(self, text, kind=KEYBOARD):
+        used = self.event(self.TRASH)
+        if text is not None:
+            self.lib.crop_menu_store(U32(kind), text.encode())
+        self.var("menu_shown").value = 0
+        self.assertEqual(self.event(self.TOP), 0)  # Canon draws the page itself
+        return used
+
+    def line(self, changed=None):
+        """What Canon's string getter returns for the page's text line; changed: one stack word of another caller."""
+        for offset, value in {0x24: 0xE0BC5E99, 8: 0x010C0900, 0xC: 271, 0x10: 9, **(changed or {})}.items():
+            self.write(self.SP + offset, value)
+        return self.lib.crop_menu_text(U32(self.SP))
+
+    def test_parse(self):
+        for text, height in (("65:24", 3024), ("21:9", 3504), ("2.39:1", 3424), ("2.39", 3424), ("4:1", 2048), ("2/1", 4096),
+                             ("1.85-1", 4432), ("235x100", 3488), (" 2 : 1 ", 4096), ("2.3333333", 3504), ("9999:5600", 4592),
+                             ("16:9", 0), ("3:2", 0), ("4.1:1", 0), ("1:2", 0), ("", 0), (":", 0), ("65:", 0), (":24", 0),
+                             ("abc", 0), ("65:24:1", 0), ("12345:1", 0), ("0:0", 0), ("1:0", 0), ("-2:1", 0), ("2..1", 0)):
+            self.assertEqual(self.lib.crop_menu_parse(text.encode()), height, text)
+
+    def test_every_pair_gives_the_nearest_height_or_is_refused(self):
+        for x in range(1, 100):
+            for y in range(1, 60):
+                nearest = (2 * 512 * y + x) // (2 * x) * 16
+                self.assertEqual(self.lib.crop_menu_parse(f"{x}:{y}".encode()), nearest if nearest in HEIGHTS else 0, (x, y))
+
+    def test_a_typed_ratio_is_used_and_shown(self):
+        self.assertEqual(self.type("21:9"), 1)
+        self.assertEqual((self.var("menu_opens").value, self.var("menu_type").value, self.var("menu_shown").value), (1, 17, 25))
+        self.assertEqual((self.now.height, self.line()), (3504, b"Crop 2.34:1 (trash: edit)"))
+
+    def test_a_refused_text_says_why_once(self):
+        self.type("16:9")
+        self.assertEqual((self.now.height, self.line(), self.line()), (3024, b"Use 1.79:1 to 4:1", b"XPan 2.71:1 (trash: edit)"))
+        self.event(self.TRASH)
+        self.lib.crop_menu_store(U32(17), b"2:1")
+        self.write(0xA0D4, 4)
+        self.event(self.TOP)
+        self.assertEqual((self.now.height, self.line()), (3024, b"Busy, try again"))
+
+    def test_cancel_and_empty_text_change_nothing(self):
+        for text in (None, ""):
+            self.type(text)
+            self.assertEqual((self.now.height, self.line()), (3024, b"XPan 2.71:1 (trash: edit)"))
+
+    def test_only_our_own_keyboard_is_read(self):
+        self.lib.crop_menu_store(U32(17), b"2:1")  # not opened by the mod
+        self.event(self.TOP)
+        self.type("2:1", kind=8)
+        self.var("menu_open_result").value = 1  # Canon refused to open it
+        self.type("2:1")
+        self.assertEqual(self.now.height, 3024)
+
+    def test_a_long_text_is_cut_at_the_keyboard_s_own_limit(self):
+        self.type("2:1" + " " * 17 + "9")
+        self.assertEqual(self.now.height, 4096)
+
+    def test_the_trash_button_is_used_only_on_the_xpan_row(self):
+        for row in (13, 16, 19, 22, 0):
+            self.var("menu_focus").value = row
+            self.assertEqual(self.event(self.TRASH), 0)
+        self.var("menu_focus").value = 25
+        self.write(0x37254, 1)  # the page swallows keys
+        self.assertEqual(self.event(self.TRASH), 0)
+        self.write(0x37254, 0)
+        self.write(0x37250, 0)  # no page
+        self.assertEqual(self.event(self.TRASH), 0)
+        self.assertEqual(self.var("menu_opens").value, 0)
+
+    def test_only_that_text_line_gets_the_text(self):
+        for offset, value in ((0x24, 0xE061E9B3), (8, 0xB), (0xC, 272), (0x10, 8)):
+            self.assertIsNone(self.line({offset: value}))
+
+    def test_the_typed_ratio_joins_the_info_steps(self):
+        def steps(n):
+            seen = []
+            for _ in range(n):
+                self.lib.crop_ratio_key(U32(INFO))
+                seen.append(self.now.height)
+            return seen
+        self.type("21:9")
+        self.assertEqual(steps(7), [*cr.STOPS, 3504, cr.STOPS[0]])
+        self.type("2.39")  # one of the stops: no extra step
+        self.assertEqual(steps(5), [*cr.STOPS])
+
+
 def review_lib(test):
     """The review code as --crop-ratio builds it."""
     tmp = tempfile.TemporaryDirectory()
@@ -209,7 +318,7 @@ def review_lib(test):
         frame_row_profile.render_synthetic_constants_header())
     (Path(tmp.name) / "host.c").write_text(HOST)
     return review.build_lib("-DR5_CROP_RATIO=1", "-DCROP_RATIO_HOST", "-I", tmp.name, str(Path(tmp.name) / "host.c"),
-                            str(XPAN / "crop_ratio.c"))
+                            str(XPAN / "crop_ratio.c"), str(XPAN / "crop_menu.c"))
 
 
 class ReviewWithTheOption(review.ReviewFixTests):
@@ -253,7 +362,7 @@ class CropRatioBuildTests(unittest.TestCase):
         _, chosen, _ = feature_contract.load_hooks(optional_extensions=(cr.HOOK_EXTENSION,))
         cr.check_hooks(stock, selected=False)
         cr.check_hooks(chosen, selected=True)
-        self.assertEqual(len(chosen) - len(stock), 1)
+        self.assertEqual(len(chosen) - len(stock), 3)
         for hooks, selected in ((stock, True), (chosen, False)):
             with self.assertRaises(ValueError):
                 cr.check_hooks(hooks, selected=selected)
@@ -267,7 +376,7 @@ class CropRatioBuildTests(unittest.TestCase):
         pages = {e["address"] for e in json.loads((ROOT / "config" / "xpan_target_contract.json").read_text())[
             "crop_ratio_code_fingerprints"]}
         guards = {int(p, 16) for p in json.loads((TOOLS / cr.HOOK_EXTENSION).read_text())["source_guard_pages"]}
-        self.assertEqual(pages, guards | {cr.HOOK[0] & ~4095})
+        self.assertEqual(pages, guards | {h[0] & ~4095 for h in cr.HOOKS})
 
 
 if __name__ == "__main__":
