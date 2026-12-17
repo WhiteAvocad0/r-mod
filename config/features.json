@@ -175,7 +175,7 @@
       "cli_help": "xpan-crop only: opt-in crop ratio changed in the camera, with INFO in the Quick Control screen or typed in the Cropping/aspect ratio menu (default off: XPan's fixed 2.71:1)",
       "choices": [
         {"value": "off", "label": "Off (always 2.71:1)", "status": null},
-        {"value": "camera", "label": "Set in the camera", "status": "hardware-untested", "status_detail": "The five INFO steps worked on the developer's R5. Typing a ratio in the menu worked there too. Keeping it after power-off has not run on a camera yet."}
+        {"value": "camera", "label": "Set in the camera", "status": "private-lab-verified", "status_detail": "The five INFO steps, typing a ratio in the menu and keeping it after power-off worked on the developer's R5."}
       ]
     }
   ]

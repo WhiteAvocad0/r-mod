@@ -168,6 +168,7 @@ CODE static uint32_t busy(void)
 
 static uint32_t changing; /* 1 while a task is in change(): the GUI's, or the worker's once after the start */
 static uint32_t touched;  /* the user has chosen a ratio since the start */
+static uint32_t typed_now; /* the user has typed one since the start */
 
 CODE static uint32_t change(uint32_t height)
 {
@@ -211,7 +212,7 @@ CODE uint32_t crop_ratio_restore(uint32_t height, uint32_t typed)
     if (__atomic_exchange_n(&changing, 1u, __ATOMIC_ACQUIRE))
         return 0u;
     uint32_t done = touched || change(height);
-    if (done && !touched)
+    if (done && !typed_now) /* a ratio picked with INFO before the load must not cost the typed one */
         kept = typed;
     __atomic_store_n(&changing, 0u, __ATOMIC_RELEASE);
     return done;
@@ -232,6 +233,7 @@ CODE static uint32_t on_aspect_item(void)
 
 CODE void crop_ratio_keep(uint32_t height)
 {
+    typed_now = 1u; /* before the value: the worker's restore may come in between */
     kept = height;
     for (uint32_t i = 0u; i < CROP_RATIO_STOPS; ++i)
         if (crop_ratio_stops[i] == height)

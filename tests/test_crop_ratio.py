@@ -438,6 +438,32 @@ class CropStoreTests(CropRatioTests):
         self.run_ticks(400)
         self.assertEqual((self.now.height, self.var("s_creates").value), (2048, 1))
 
+    def test_a_choice_before_the_load_keeps_the_typed_ratio(self):
+        """Seen on the camera, 17 December 2026: INFO right after the start, and the typed ratio was gone."""
+        self.run_ticks(260)
+        self.use(3504, 3504)
+        self.run_ticks(110)
+        self.restart()
+        self.run_ticks(100)
+        self.use(4096)  # INFO, before the file is read
+        self.run_ticks(400)
+        self.assertEqual((self.now.height, self.lib.crop_ratio_kept()), (4096, 3504))
+        self.restart()
+        self.run_ticks(260)
+        self.assertEqual((self.now.height, self.lib.crop_ratio_kept()), (4096, 3504))
+
+    def test_a_ratio_typed_before_the_load_wins(self):
+        for typed, kept in ((3600, 3600), (2048, 0)):  # 2048 is one of the stops
+            self.setUp()
+            self.run_ticks(260)
+            self.use(3504, 3504)
+            self.run_ticks(110)
+            self.restart()
+            self.run_ticks(100)
+            self.use(typed, typed)
+            self.run_ticks(400)
+            self.assertEqual((self.now.height, self.lib.crop_ratio_kept()), (typed, kept))
+
     def test_a_damaged_file_is_ignored(self):
         def flip(at):
             return lambda d: d.__setitem__(at, d[at] ^ 1)
