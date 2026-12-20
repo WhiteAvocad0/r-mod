@@ -11,9 +11,10 @@
 #define DATA
 #endif
 
-enum { SAY_RATIO, SAY_RANGE, SAY_BUSY };
-static const char hint[] DATA = " (trash: edit)", range[] DATA = "Use 1.79:1 to 4:1", busy[] DATA = "Busy, try again";
-static uint32_t open, typed, say;
+enum { SAY_RATIO, SAY_RANGE, SAY_BUSY, SAY_NOTHING };
+static const char hint[] DATA = " (trash: edit)", range[] DATA = "Use 1.79:1 to 4:1", busy[] DATA = "Busy (", again[] DATA = "), try again",
+                  nothing[] DATA = "Nothing typed";
+static uint32_t open, typed, say, why; /* open: 1 the keyboard was opened, 2 and the page was on top again since */
 static char text_in[CROP_MENU_TEXT_BYTES], line[CROP_MENU_LINE_BYTES];
 
 #ifdef CROP_RATIO_HOST
@@ -45,7 +46,10 @@ CODE static uint32_t focus(void)
 #define open_keyboard(type) ((uint32_t (*)(uint32_t))CROP_MENU_OPEN)(type)
 #define show(row) ((void (*)(uint32_t))CROP_MENU_SHOW)(row)
 #define icon(index) ((void (*)(uint32_t))CROP_MENU_ICON)(index)
-#define draw() ((void)((uint32_t (*)(uint32_t))CROP_MENU_DRAW)(page_dialog()))
+CODE __attribute__((noinline)) static void draw(void)
+{
+    (void)((uint32_t (*)(uint32_t))CROP_MENU_DRAW)(page_dialog());
+}
 #endif
 
 /* Up to 4 digits, in thousandths (further decimals are dropped); 0 when there is no such number. */
@@ -107,6 +111,32 @@ CODE uint32_t crop_menu_parse(const char *text, uint32_t *height, const char **n
     return crop_ratio_height_ok(*height);
 }
 
+CODE static uint32_t refused(void)
+{
+    why = crop_ratio_why();
+    return SAY_BUSY;
+}
+
+CODE static void use_text(void)
+{
+    uint32_t height;
+    const char *name;
+    open = typed = 0u;
+    if (!text_in[0])
+        say = SAY_NOTHING;
+    else if (!crop_menu_parse(text_in, &height, &name))
+        say = SAY_RANGE;
+    else
+        say = crop_ratio_edit(height, name) ? SAY_RATIO : refused();
+}
+
+CODE __attribute__((noinline)) static void show_row(void)
+{
+    if (focus() == CROP_MENU_ROW)
+        show(CROP_MENU_ROW);
+    icon(CROP_MENU_ROW_INDEX);
+}
+
 CODE uint32_t crop_menu_event(uint32_t event)
 {
     if (!read_word(CROP_MENU_PAGE))
@@ -115,9 +145,8 @@ CODE uint32_t crop_menu_event(uint32_t event)
         if (read_word(CROP_MENU_SWALLOWS) || focus() != CROP_MENU_ROW)
             return 0u;
         if (event == CROP_MENU_EVENT_INFO) {
-            say = crop_ratio_next() ? SAY_RATIO : SAY_BUSY;
-            show(CROP_MENU_ROW);
-            icon(CROP_MENU_ROW_INDEX);
+            say = crop_ratio_next() ? SAY_RATIO : refused();
+            show_row();
             draw(); /* Canon draws after its own events, and this one is not */
             return 1u;
         }
@@ -129,16 +158,13 @@ CODE uint32_t crop_menu_event(uint32_t event)
     }
     if (event != CROP_MENU_EVENT_TOP || !open)
         return 0u;
-    open = 0u;
-    if (typed && text_in[0]) {
-        uint32_t height;
-        const char *name;
-        say = !crop_menu_parse(text_in, &height, &name) ? SAY_RANGE : crop_ratio_edit(height, name) ? SAY_RATIO : SAY_BUSY;
+    if (typed) {
+        use_text();
+    } else {
+        open = 2u; /* cancelled, or the text is still to come */
+        say = SAY_NOTHING;
     }
-    typed = 0u;
-    if (focus() == CROP_MENU_ROW)
-        show(CROP_MENU_ROW);
-    icon(CROP_MENU_ROW_INDEX);
+    show_row();
     return 0u; /* Canon draws the page */
 }
 
@@ -152,6 +178,11 @@ CODE void crop_menu_store(uint32_t type, const char *text)
         to[i] = text[i] >= ' ' && text[i] <= '~' ? text[i] : ' ';
     to[i] = '\0';
     typed = 1u;
+    if (open == 2u && read_word(CROP_MENU_PAGE)) { /* the page was on top first and may not be again */
+        use_text();
+        show_row();
+        draw();
+    }
 }
 
 CODE static uint32_t append(uint32_t at, const char *from)
@@ -170,10 +201,13 @@ CODE const char *crop_menu_text(uint32_t sp)
         read_word(sp + QL_PROPERTY_ID_OFFSET) != QL_STRING_ID || read_word(sp + QL_PROPERTY_ITEM_OFFSET) != CROP_MENU_WIDGET)
         return 0;
     const char number[] = {(char)('1' + crop_ratio_selected()), ' ', '\0'};
-    const char *message = say == SAY_RANGE ? range : say == SAY_BUSY ? busy : 0;
+    const char reason[] = {(char)('0' + why), '\0'};
+    uint32_t what = say;
     say = SAY_RATIO; /* once */
-    if (message)
-        append(0u, message);
+    if (what == SAY_BUSY)
+        append(append(append(0u, busy), reason), again);
+    else if (what != SAY_RATIO)
+        append(0u, what == SAY_RANGE ? range : nothing);
     else
         append(append(append(0u, number), crop_ratio_label()), hint);
     return line; /* Canon copies it before it asks for another string */

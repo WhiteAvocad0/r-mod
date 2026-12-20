@@ -33,7 +33,7 @@ STORE_API = (0xE07E1E4B, None, 0xE07E2111, 0xE07E2D6F, 0xE07E207D, 0xE07E1F0B, 0
 STORE_PATH = b"B:/RMOD.CFG\0"
 KEYBOARD_TYPE = 17  # belongs to no setting: Canon's store function only logs (crop_menu.h)
 SYMBOLS = (*(h[3] for h in HOOKS), "crop_menu_event", "crop_menu_store", "crop_menu_text", "crop_menu_parse",
-           "crop_ratio_next", "crop_ratio_edit", "crop_ratio_selected", "crop_ratio_label", "crop_ratio_divide",
+           "crop_ratio_next", "crop_ratio_edit", "crop_ratio_why", "crop_ratio_selected", "crop_ratio_label", "crop_ratio_divide",
            "crop_ratio_start", "crop_ratio_settings", "crop_ratio_settings_ok",
            "crop_store_step", "crop_store_api", "crop_icon_show", "crop_icon_draw", "menu_table_ready",
            "crop_ratio_key", "crop_ratio_active", "crop_ratio_row",

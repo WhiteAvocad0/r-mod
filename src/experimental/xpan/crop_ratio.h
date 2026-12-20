@@ -40,7 +40,9 @@
  * the row of options (E061B2E6). Each is drawn again only when its state (normal, selected, ...) differs from the one
  * kept for it. The step sets that word to Canon's own "hidden" for these two, so the refresh draws them and stores the
  * real state again. Setting a picture always invalidates its place on the screen, also with the same picture number
- * (E07B1B9C). */
+ * (E07B1B9C). The info screen without live view (E0B2A59C) keeps the state it drew the item with too. It is on the
+ * screen from the start, before the presets are read from the card, so change() itself makes all three forget: the next
+ * refresh of the screen draws the button again (seen on the camera, 20 December 2026: "XPan" stayed). */
 #define CROP_RATIO_MIN_HEIGHT 2048u
 #define CROP_RATIO_MAX_HEIGHT 4592u
 #define CROP_RATIO_STEP 16u
@@ -61,6 +63,7 @@
 #define CROP_RATIO_SIDE_ITEMS UINT32_C(0x00191d5c)  /* 2 columns of 6: the item, a size */
 #define CROP_RATIO_SIDE_STATES UINT32_C(0x0003c424) /* the state each was last drawn with */
 #define CROP_RATIO_OPTIONS UINT32_C(0x00192070)     /* 9: the option's value, its icon, the state it was last drawn with */
+#define CROP_RATIO_INFO_STATE UINT32_C(0x00022364)  /* the colour the info screen last drew the aspect item with */
 #define CROP_RATIO_HIDDEN 6u                        /* Canon's state of a button that is not shown */
 #define CROP_RATIO_GUI_OWNER UINT32_C(0x000171dc) /* gui_crop.c */
 #define CROP_RATIO_GUI_ASPECT 0x18c0u             /* xpan_review_gate.h, a byte */
@@ -97,6 +100,9 @@ uint32_t crop_ratio_height_ok(uint32_t height);
  * height is not one of the heights. */
 uint32_t crop_ratio_next(void);                               /* use the next preset */
 uint32_t crop_ratio_edit(uint32_t height, const char *name); /* the preset in use; height 0 keeps its height */
+/* Why a change is refused now: 1 the presets are not read yet, 2 recording, 3 a photo in work, 4 a photo being
+ * processed in the camera, 5 none of these (another task was in the settings). */
+uint32_t crop_ratio_why(void);
 uint32_t crop_ratio_selected(void);
 const char *crop_ratio_label(void); /* "XPan 2.71:1", of the preset in use; valid until the next call */
 /* Worker task. start: once, with the presets of a valid file or the defaults. 0: try again. */

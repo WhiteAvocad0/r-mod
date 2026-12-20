@@ -17,7 +17,8 @@
  * number for X:1. The height is 8192 * Y / X to the nearest multiple of 16. The name starts with a letter; its first 8
  * characters are used. A ratio alone clears the name, a name alone keeps the ratio. crop_ratio_edit takes it only if the
  * height is one of the heights and Canon has no photo in work. Otherwise the preset stays, and the page's text line says
- * why, once. No text means no change.
+ * why, once: the range, the reason Canon is busy as a number (crop_ratio_why), or that nothing was typed. If the page is
+ * on top before the text arrives, the text is used when it arrives.
  *
  * TEXT LINE. Canon fills it with string 271 at a focus change (E0BC5E6E, text widget 9) through its string getter,
  * which the Q label's hook already owns (q_label_hooks.S). That one request gets the mod's text. Filling the line does

@@ -189,6 +189,18 @@ CODE static uint32_t busy(void)
            read_word(CROP_RATIO_DEVELOP);
 }
 
+/* Canon draws a button again only for a new state (crop_ratio.h, BUTTONS). */
+CODE static void forget_buttons(void)
+{
+    write_word(CROP_RATIO_INFO_STATE, UINT32_MAX); /* no colour */
+    for (uint32_t i = 0u; i < 12u; ++i)
+        if (read_word(CROP_RATIO_SIDE_ITEMS + 8u * i) == CROP_RATIO_ITEM_ASPECT)
+            write_word(CROP_RATIO_SIDE_STATES + 4u * i, CROP_RATIO_HIDDEN);
+    for (uint32_t i = 0u; i < 9u; ++i)
+        if (read_word(CROP_RATIO_OPTIONS + 12u * i) == 7u)
+            write_word(CROP_RATIO_OPTIONS + 12u * i + 8u, CROP_RATIO_HIDDEN);
+}
+
 static uint32_t changing; /* 1 while a task is in the settings: the GUI's, or the worker's */
 
 CODE static uint32_t change(uint32_t height)
@@ -216,6 +228,7 @@ CODE static uint32_t change(uint32_t height)
         next_slot = free ^ 1u;
     gui_height(from, height);
     crop_icon_show(height, hundredths(height));
+    forget_buttons();
     return 1u;
 }
 
@@ -226,6 +239,15 @@ CODE static uint32_t enter(void)
 CODE static void leave(void)
 {
     __atomic_store_n(&changing, 0u, __ATOMIC_RELEASE);
+}
+
+CODE uint32_t crop_ratio_why(void)
+{
+    return !__atomic_load_n(&ready, __ATOMIC_ACQUIRE)                             ? 1u
+           : read_word(CROP_RATIO_REC_STATE)                                      ? 2u
+           : read_word(CROP_RATIO_JOB_MAIN) | read_word(CROP_RATIO_JOB_SUB)       ? 3u
+           : read_word(CROP_RATIO_DEVELOP)                                        ? 4u
+                                                                                  : 5u;
 }
 
 CODE uint32_t crop_ratio_next(void)
@@ -314,23 +336,11 @@ CODE static uint32_t on_aspect_item(void)
            (read_word(owner + CROP_RATIO_GUI_ASPECT) & 0xffu) == 7u;
 }
 
-/* Canon draws a button again only for a new state (crop_ratio.h, BUTTONS). */
-CODE static void forget_buttons(void)
-{
-    for (uint32_t i = 0u; i < 12u; ++i)
-        if (read_word(CROP_RATIO_SIDE_ITEMS + 8u * i) == CROP_RATIO_ITEM_ASPECT)
-            write_word(CROP_RATIO_SIDE_STATES + 4u * i, CROP_RATIO_HIDDEN);
-    for (uint32_t i = 0u; i < 9u; ++i)
-        if (read_word(CROP_RATIO_OPTIONS + 12u * i) == 7u)
-            write_word(CROP_RATIO_OPTIONS + 12u * i + 8u, CROP_RATIO_HIDDEN);
-}
-
 CODE void crop_ratio_key(uint32_t event)
 {
     if (event != CROP_RATIO_EVENT_INFO || !on_aspect_item() || !crop_ratio_next())
         return;
     if (read_word(CROP_RATIO_LABEL_ID) == CROP_RATIO_STRING_ID)
         write_word(CROP_RATIO_LABEL_ID, 0u);
-    forget_buttons();
     refresh(1u);
 }

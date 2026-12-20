@@ -1278,7 +1278,7 @@
       "sha256": "e945a3e2763c9c9da45c1bdd7e23fffc8e4bd3e61c1046ec70bce40a81667bf7"
     }
   ],
-  "crop_ratio_note": "Opt-in --crop-ratio only: the pages of the Quick Control screen's event handler E0B44620 (the hook's window), its refresh E0B451F6 and what that runs first (E0B431DC, E0616676, E07923A8, E07E8BFE), and the pages that define two of the busy words it waits on (RecState, develop state). For the ratio typed in the menu: the Cropping/aspect ratio page (E0BC5000, E0BC6000, its table E1FE3E44), the dialog functions it uses, and the on-screen keyboard with its opener, type tables and store function E09B1096. For the stored ratio: the file calls and the buffer functions. For the picture with the ratio: the two functions that draw the Quick Control buttons (E0618B00, E061B2E6), the widget property setter (E07B1B9C) and the dialog's drawing (E07C8328). The label's drawing code, E061E96C, is in extra_code_fingerprints. Verified only when --crop-ratio is selected.",
+  "crop_ratio_note": "Opt-in --crop-ratio only: the pages of the Quick Control screen's event handler E0B44620 (the hook's window), its refresh E0B451F6 and what that runs first (E0B431DC, E0616676, E07923A8, E07E8BFE), and the pages that define two of the busy words it waits on (RecState, develop state). For the ratio typed in the menu: the Cropping/aspect ratio page (E0BC5000, E0BC6000, its table E1FE3E44), the dialog functions it uses, and the on-screen keyboard with its opener, type tables and store function E09B1096. For the stored ratio: the file calls and the buffer functions. For the picture with the ratio: the two functions that draw the Quick Control buttons (E0618B00, E061B2E6), the one for the info screen without live view (E0B2A59C), the widget property setter (E07B1B9C) and the dialog's drawing (E07C8328). The label's drawing code, E061E96C, is in extra_code_fingerprints. Verified only when --crop-ratio is selected.",
   "crop_ratio_code_fingerprints": [
     {
       "name": "crop_ratio_page_e0616000",
@@ -1423,6 +1423,12 @@
       "address": 3769204736,
       "bytes": 4096,
       "sha256": "6b1b1d92f6babfc2670820247588efbcf1e19a3b1a94573f804286624a23775a"
+    },
+    {
+      "name": "crop_ratio_page_e0b2a000",
+      "address": 3769802752,
+      "bytes": 4096,
+      "sha256": "c27518730cee9287d3dd38f2e67f6e470197ce63c247e6e0462ec5f4b18e6e6e"
     },
     {
       "name": "crop_ratio_page_e0b43000",

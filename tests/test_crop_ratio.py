@@ -341,7 +341,7 @@ class CropMenuTests(CropRatioTests):
         self.assertEqual(seen, [b"2 Crop 2.99:1 (trash: edit)", b"3 Crop 4.00:1 (trash: edit)", b"4 Crop 2.00:1 (trash: edit)",
                                 b"5 Crop 2.39:1 (trash: edit)", b"1 XPan 2.71:1 (trash: edit)", b"2 Crop 2.99:1 (trash: edit)"])
         self.write(0xA0D4, 4)
-        self.assertEqual((self.event(0x1000000E), self.line()), (1, b"Busy, try again"))
+        self.assertEqual((self.event(0x1000000E), self.line()), (1, b"Busy (3), try again"))
         self.write(0xA0D4, 0)
         self.var("menu_focus").value = 22
         self.assertEqual((self.event(0x1000000E), self.now.height), (0, 2736))
@@ -353,7 +353,7 @@ class CropMenuTests(CropRatioTests):
         self.event(0x1000000E)
         self.assertEqual([self.var(n).value for n in ("menu_draws", "menu_shown_at_draw", "menu_icons_at_draw")], [1, 25, 1])
         self.write(0xA0D4, 4)
-        self.event(0x1000000E)  # "Busy, try again" has to be seen too
+        self.event(0x1000000E)  # "Busy (3), try again" has to be seen too
         self.assertEqual(draws.value, 2)
         self.write(0xA0D4, 0)
         icons = self.var("menu_icons").value
@@ -385,12 +385,31 @@ class CropMenuTests(CropRatioTests):
         self.lib.crop_menu_store(U32(17), b"2:1")
         self.write(0xA0D4, 4)
         self.event(self.TOP)
-        self.assertEqual((self.now.height, self.line()), (3024, b"Busy, try again"))
+        self.assertEqual((self.now.height, self.line()), (3024, b"Busy (3), try again"))
+
+    def test_the_reason_for_a_refusal(self):
+        for word, reason in zip((0x16DD4, 0xA0D4, 0xA0D8, 0x17454), b"2334"):
+            self.write(word, 1)
+            self.type("2:1")
+            self.assertEqual((self.now.height, self.line()), (3024, b"Busy (%c), try again" % reason))
+            self.write(word, 0)
+
+    def test_a_text_that_arrives_after_the_page(self):
+        self.event(self.TRASH)
+        self.event(self.TOP)
+        self.assertEqual(self.line(), b"Nothing typed")
+        draws = self.var("menu_draws").value
+        self.lib.crop_menu_store(U32(17), b"2:1 Late")
+        self.assertEqual((self.now.height, self.line(), self.var("menu_draws").value),
+                         (4096, b"1 Late 2.00:1 (trash: edit)", draws + 1))
+        self.lib.crop_menu_store(U32(17), b"4:1")  # used once
+        self.event(self.TOP)
+        self.assertEqual((self.now.height, self.line()), (4096, b"1 Late 2.00:1 (trash: edit)"))
 
     def test_cancel_and_empty_text_change_nothing(self):
         for text in (None, ""):
             self.type(text)
-            self.assertEqual((self.now.height, self.line()), (3024, b"1 XPan 2.71:1 (trash: edit)"))
+            self.assertEqual((self.now.height, self.line(), self.line()), (3024, b"Nothing typed", b"1 XPan 2.71:1 (trash: edit)"))
 
     def test_only_our_own_keyboard_is_read(self):
         self.lib.crop_menu_store(U32(17), b"2:1")  # not opened by the mod
@@ -539,6 +558,18 @@ class CropStoreTests(CropRatioTests):
         self.var("s_idle").value = 1
         self.run_ticks(1)
         self.assertEqual(self.var("s_creates").value, 1)
+
+    def test_a_screen_drawn_before_the_load_draws_its_button_again(self):
+        """Seen on the camera, 20 December 2026: the info screen kept "XPan" after the start."""
+        self.run_ticks(260)
+        self.use(4432)
+        self.run_ticks(110)
+        self.restart()
+        self.write(0x22364, 0x400001A6)
+        self.run_ticks(249)
+        self.assertEqual(self.read(0x22364), 0x400001A6)
+        self.run_ticks(1)
+        self.assertEqual((self.now.height, self.read(0x22364)), (4432, 0xFFFFFFFF))
 
     def test_a_photo_at_the_load_does_not_lose_the_setting(self):
         self.run_ticks(260)
