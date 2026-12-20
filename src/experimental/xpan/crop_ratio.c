@@ -1,5 +1,6 @@
 /* Opt-in --crop-ratio camera (crop_ratio.h). No division (no libgcc is linked). */
 #include "crop_ratio.h"
+#include "crop_icon.h"
 #include "frame_memory.h"
 #include "frame-row/frame_row_constants.h"
 #ifdef OBSERVER_FIRMWARE
@@ -120,6 +121,11 @@ CODE uint32_t crop_ratio_selected(void)
     return current()->selected;
 }
 
+CODE static uint32_t hundredths(uint32_t height)
+{
+    return crop_ratio_divide(XPAN_LARGE_WIDTH * 100u + height / 2u, height);
+}
+
 CODE const char *crop_ratio_label(void)
 {
     static const char unnamed[] DATA = "Crop", after[] DATA = ":1";
@@ -128,8 +134,7 @@ CODE const char *crop_ratio_label(void)
     const struct crop_settings *s = current();
     const struct crop_preset *p = &s->preset[s->selected];
     const char *name = p->name[0] ? p->name : unnamed;
-    uint32_t height = p->height, at = 0u;
-    uint32_t value = crop_ratio_divide(XPAN_LARGE_WIDTH * 100u + height / 2u, height), tens = crop_ratio_divide(value, 10u);
+    uint32_t at = 0u, value = hundredths(p->height), tens = crop_ratio_divide(value, 10u);
     uint32_t ones = crop_ratio_divide(tens, 10u);
     for (; at < CROP_RATIO_NAME_LETTERS && name[at]; ++at)
         to[at] = name[at];
@@ -210,6 +215,7 @@ CODE static uint32_t change(uint32_t height)
     if (g != &xpan)
         next_slot = free ^ 1u;
     gui_height(from, height);
+    crop_icon_show(height, hundredths(height));
     return 1u;
 }
 
@@ -308,11 +314,23 @@ CODE static uint32_t on_aspect_item(void)
            (read_word(owner + CROP_RATIO_GUI_ASPECT) & 0xffu) == 7u;
 }
 
+/* Canon draws a button again only for a new state (crop_ratio.h, BUTTONS). */
+CODE static void forget_buttons(void)
+{
+    for (uint32_t i = 0u; i < 12u; ++i)
+        if (read_word(CROP_RATIO_SIDE_ITEMS + 8u * i) == CROP_RATIO_ITEM_ASPECT)
+            write_word(CROP_RATIO_SIDE_STATES + 4u * i, CROP_RATIO_HIDDEN);
+    for (uint32_t i = 0u; i < 9u; ++i)
+        if (read_word(CROP_RATIO_OPTIONS + 12u * i) == 7u)
+            write_word(CROP_RATIO_OPTIONS + 12u * i + 8u, CROP_RATIO_HIDDEN);
+}
+
 CODE void crop_ratio_key(uint32_t event)
 {
     if (event != CROP_RATIO_EVENT_INFO || !on_aspect_item() || !crop_ratio_next())
         return;
     if (read_word(CROP_RATIO_LABEL_ID) == CROP_RATIO_STRING_ID)
         write_word(CROP_RATIO_LABEL_ID, 0u);
+    forget_buttons();
     refresh(1u);
 }

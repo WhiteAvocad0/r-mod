@@ -18,26 +18,34 @@ static char text_in[CROP_MENU_TEXT_BYTES], line[CROP_MENU_LINE_BYTES];
 
 #ifdef CROP_RATIO_HOST
 extern uint32_t crop_ratio_host_read(uint32_t address), crop_menu_host_focus(void), crop_menu_host_open(uint32_t type);
-extern void crop_menu_host_show(uint32_t row);
+extern void crop_menu_host_show(uint32_t row), crop_menu_host_draw(void), crop_menu_host_icon(uint32_t index);
 #define read_word crop_ratio_host_read
 #define focus crop_menu_host_focus
 #define open_keyboard crop_menu_host_open
 #define show crop_menu_host_show
+#define draw crop_menu_host_draw
+#define icon crop_menu_host_icon
 #else
 CODE static uint32_t read_word(uint32_t address)
 {
     return *(const volatile uint32_t *)(uintptr_t)address;
 }
+CODE __attribute__((noinline)) static uint32_t page_dialog(void)
+{
+    return ((uint32_t (*)(uint32_t))CROP_MENU_DIALOG)(read_word(CROP_MENU_PAGE));
+}
 CODE static uint32_t focus(void)
 {
     uint16_t id = 0u;
-    uint32_t dialog = ((uint32_t (*)(uint32_t))CROP_MENU_DIALOG)(read_word(CROP_MENU_PAGE));
+    uint32_t dialog = page_dialog();
     if (!dialog) /* Canon's own function would assert */
         return 0u;
     return ((uint32_t (*)(uint32_t, uint16_t *))CROP_MENU_FOCUS)(dialog, &id) ? 0u : id;
 }
 #define open_keyboard(type) ((uint32_t (*)(uint32_t))CROP_MENU_OPEN)(type)
 #define show(row) ((void (*)(uint32_t))CROP_MENU_SHOW)(row)
+#define icon(index) ((void (*)(uint32_t))CROP_MENU_ICON)(index)
+#define draw() ((void)((uint32_t (*)(uint32_t))CROP_MENU_DRAW)(page_dialog()))
 #endif
 
 /* Up to 4 digits, in thousandths (further decimals are dropped); 0 when there is no such number. */
@@ -109,6 +117,8 @@ CODE uint32_t crop_menu_event(uint32_t event)
         if (event == CROP_MENU_EVENT_INFO) {
             say = crop_ratio_next() ? SAY_RATIO : SAY_BUSY;
             show(CROP_MENU_ROW);
+            icon(CROP_MENU_ROW_INDEX);
+            draw(); /* Canon draws after its own events, and this one is not */
             return 1u;
         }
         typed = 0u;
@@ -128,6 +138,7 @@ CODE uint32_t crop_menu_event(uint32_t event)
     typed = 0u;
     if (focus() == CROP_MENU_ROW)
         show(CROP_MENU_ROW);
+    icon(CROP_MENU_ROW_INDEX);
     return 0u; /* Canon draws the page */
 }
 

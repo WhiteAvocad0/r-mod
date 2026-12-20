@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -19,6 +20,7 @@ import crop_ratio as cr
 import feature_contract
 import frame_row_profile
 from host_cc import find_host_cc
+import menu_vector
 import test_xpan_jpeg_review as jpeg_review
 import test_xpan_review_fix as review
 
@@ -30,16 +32,22 @@ OWNER_SLOT, OWNER = 0x171DC, 0x00200000
 BUSY = (0xA0D4, 0xA0D8, 0x16DD4, 0x17454)
 HOST = """
 #include <stdint.h>
-static struct { uint32_t a, v; } m[64]; static uint32_t n; uint32_t refreshes, refresh_argument, label_at_refresh;
+#include "menu_table.h"
+static struct { uint32_t a, v; } m[128]; static uint32_t n; uint32_t refreshes, refresh_argument, label_at_refresh;
 uint32_t crop_ratio_host_read(uint32_t a) { for (uint32_t i = 0; i < n; ++i) if (m[i].a == a) return m[i].v; return 0; }
 void crop_ratio_host_write(uint32_t a, uint32_t v) {
     for (uint32_t i = 0; i < n; ++i) if (m[i].a == a) { m[i].v = v; return; }
     m[n].a = a; m[n++].v = v; }
-uint32_t menu_focus, menu_opens, menu_type, menu_open_result, menu_shown;
+uint32_t menu_focus, menu_opens, menu_type, menu_open_result, menu_shown, menu_draws, menu_shown_at_draw, menu_icons, menu_icons_at_draw;
 uint32_t crop_menu_host_focus(void) { return menu_focus; }
 uint32_t crop_menu_host_open(uint32_t type) { ++menu_opens; menu_type = type; return menu_open_result; }
 void crop_menu_host_show(uint32_t row) { menu_shown = row; }
+void crop_menu_host_draw(void) { ++menu_draws; menu_shown_at_draw = menu_shown; menu_icons_at_draw = menu_icons; }
+void crop_menu_host_icon(uint32_t index) { if (index == 4) ++menu_icons; }
 void crop_ratio_host_refresh(uint32_t v) { ++refreshes; refresh_argument = v; label_at_refresh = crop_ratio_host_read(0x3C260); }
+uint32_t icon_table[MENU_ALLOCATION_BYTES / 4], icon_off, icon_cleaned;
+uint8_t *crop_icon_host_table(void) { return icon_off ? 0 : (uint8_t *)icon_table; }
+void crop_icon_host_clean(const void *start, uint32_t bytes) { icon_cleaned = (uint32_t)((const uint8_t *)start - (uint8_t *)icon_table) + bytes; }
 """
 
 
@@ -88,7 +96,7 @@ class CropRatioTests(unittest.TestCase):
         subprocess.run([find_host_cc(), "-std=c11", "-Wall", "-Wextra", "-Werror", "-shared", "-fPIC", "-DR5_CROP_RATIO=1",
                         "-DCROP_RATIO_HOST", "-DXPAN_RECT_HOST", "-DXPAN_GUI_HOST", "-DXPAN_JPEG_HOST",
                         "-I", str(self.dir), "-I", str(XPAN), str(self.dir / "host.c"),
-                        *(str(XPAN / n) for n in (*self.sources, "crop_ratio.c", "crop_menu.c", "frame_memory.c", "rect_crop.c", "gui_crop.c",
+                        *(str(XPAN / n) for n in (*self.sources, "crop_ratio.c", "crop_menu.c", "crop_icon.c", "frame_memory.c", "rect_crop.c", "gui_crop.c",
                                                   "preview_fix.c", "playback_box.c", "jpeg_crop.c")),
                         "-o", str(path)], check=True, capture_output=True, text=True)
         self.lib = ctypes.CDLL(str(path))
@@ -339,6 +347,22 @@ class CropMenuTests(CropRatioTests):
         self.assertEqual((self.event(0x1000000E), self.now.height), (0, 2736))
         self.assertEqual(self.var("menu_opens").value, 0)
 
+    def test_info_draws_the_page_after_the_new_text(self):
+        """Canon draws the page after its own events only: without this the new text waited for the next visit (camera, 20 Dec)."""
+        draws = self.var("menu_draws")
+        self.event(0x1000000E)
+        self.assertEqual([self.var(n).value for n in ("menu_draws", "menu_shown_at_draw", "menu_icons_at_draw")], [1, 25, 1])
+        self.write(0xA0D4, 4)
+        self.event(0x1000000E)  # "Busy, try again" has to be seen too
+        self.assertEqual(draws.value, 2)
+        self.write(0xA0D4, 0)
+        icons = self.var("menu_icons").value
+        self.type("21:9 Cinema")  # Canon draws when the keyboard closes
+        self.assertEqual(self.var("menu_icons").value, icons + 1)
+        self.var("menu_focus").value = 22
+        self.event(0x1000000E)  # not our row
+        self.assertEqual(draws.value, 2)
+
     def test_a_name(self):
         self.type("21:9 Cinema")
         self.assertEqual((self.now.height, self.line()), (3504, b"1 Cinema 2.34:1 (trash: edit)"))
@@ -588,7 +612,7 @@ def review_lib(test):
         frame_row_profile.render_synthetic_constants_header())
     (Path(tmp.name) / "host.c").write_text(HOST)
     return review.build_lib("-DR5_CROP_RATIO=1", "-DCROP_RATIO_HOST", "-I", tmp.name, str(Path(tmp.name) / "host.c"),
-                            str(XPAN / "crop_ratio.c"), str(XPAN / "crop_menu.c"))
+                            str(XPAN / "crop_ratio.c"), str(XPAN / "crop_menu.c"), str(XPAN / "crop_icon.c"))
 
 
 class ReviewWithTheOption(review.ReviewFixTests):
@@ -616,6 +640,134 @@ class JpegReviewWithTheOption(jpeg_review.LetterboxAndToken):
     def setUpClass(cls):
         cls.base = review_lib(cls)
         jpeg_review.LetterboxAndToken.n = 0  # its setUp counts on the base class
+
+
+def picture():
+    """A made-up "XPan" picture with the chunks of the real one, which comes from Canon's ROM."""
+    paths = [{"segments": [2, *[4] * n, 0], "coordinates": [0] * (2 * n + 2)} for n in (3, 40, 3, 34)]
+    group, style, tail = menu_vector.pack_paths(paths), struct.pack("<HH12x", 0xBBB0, 16), b""
+    for n in range(1, 5):
+        tail += struct.pack("<HHHHHH", 0xAAAC, 12, 0, 0, n, 0)
+    tail = struct.pack("<HH32x", 0x2220, 36) + tail + struct.pack("<HH", 0xFFFF, 4)
+    head = bytearray(72)
+    total = 88 + len(group) + len(tail)
+    struct.pack_into("<HHII", head, 0, 0x9999, 12, total, 6)
+    struct.pack_into("<HHII", head, 12, 0x1112, 60, total, 88 + len(group) - 12)
+    struct.pack_into("<4h", head, 36, 0, 1360, 0, 800)
+    struct.pack_into("<H", head, 52, 4)
+    return bytes(head) + style + group + tail
+
+
+class IconTests(CropRatioTests):
+    """The XPan item's picture (crop_icon.h). Inherits the ratio tests: they must not care."""
+    FIRST = 10944 + 1024  # the first slot's offset in the table's allocation
+    LIMITS = ((9, 12), (46, 146), (12, 12), (45, 130))  # commands and coordinates of Canon's "16:9"
+
+    def setUp(self):
+        super().setUp()
+        self.table = (U32 * ((self.FIRST + 6144 + 32) // 4)).in_dll(self.lib, "icon_table")
+        self.memory = (ctypes.c_uint8 * ctypes.sizeof(self.table)).from_buffer(self.table)
+        self.table[518], self.table[10944 // 4] = 10944, len(picture())
+        self.memory[10948:10948 + len(picture())] = picture()
+
+    def draw(self, hundredths):
+        out = ctypes.create_string_buffer(1020)
+        n = self.lib.crop_icon_draw(out, picture(), U32(hundredths))
+        self.assertLessEqual(n, 1020)
+        self.assertFalse(any(out.raw[n:]))
+        return out.raw[:n]
+
+    @property
+    def shown(self):
+        offset = self.table[518]
+        return offset, bytes(self.memory[offset + 4:offset + 4 + self.table[offset // 4]])
+
+    @staticmethod
+    def contours(path):
+        result, values = [], iter(path["coordinates"])
+        for s in path["segments"]:
+            if s == 2:
+                result.append([])
+            if s:
+                result[-1].append((next(values), next(values)))
+        return result
+
+    def test_every_ratio_is_a_valid_picture(self):
+        seen, real = set(), menu_vector.decode(picture())
+        for value in sorted({(819200 + h // 2) // h for h in HEIGHTS} | {100, 999, 388, 388 + 100}):
+            data = self.draw(value)
+            facts = menu_vector.decode(data)  # sizes, offsets, counts, and Canon's rounded reads stay inside
+            self.assertEqual((len(facts["paths"]), facts["bounds_units"]), (4, real["bounds_units"]))
+            for path, (commands, coordinates) in zip(facts["paths"], self.LIMITS):
+                self.assertLessEqual(len(path["segments"]), commands)
+                self.assertLessEqual(len(path["coordinates"]), coordinates)
+            self.assertEqual(menu_vector.control_bounds(facts["paths"])[2:], (0, 510))
+            self.assertLessEqual(menu_vector.control_bounds(facts["paths"])[1], 1210)
+            paths = [{k: p[k] for k in ("segments", "coordinates")} for p in facts["paths"]]
+            self.assertEqual(data[88:], menu_vector.pack_paths(paths) + picture()[88 + struct.unpack_from("<H", picture(), 90)[0]:])
+            seen.add(data)
+        self.assertEqual(len(seen), len({(819200 + h // 2) // h for h in HEIGHTS} | {100, 999, 388, 488}))
+
+    def test_the_digits(self):
+        """Read back on a seven-segment grid: which strokes of each digit are filled, for both fill rules."""
+        probes = {"a": (12, 5), "b": (26, 17), "c": (26, 36), "d": (16, 46), "e": (5, 32), "f": (5, 20), "g": (16, 25)}
+        want = dict(zip("0123456789", ("abcdef", "", "abdeg", "abcdg", "bcfg", "acdfg", "acdefg", "abc", "abcdefg", "abcdfg")))
+        for digit, strokes in want.items():
+            path = menu_vector.decode(self.draw(100 + int(digit)))["paths"][3]
+            for name, (x, y) in probes.items():
+                crossings = winding = 0
+                px, py = (88 + x) * 10 + 3, y * 10 + 3
+                for c in self.contours(path):
+                    for (x1, y1), (x2, y2) in zip(c, c[1:] + c[:1]):
+                        if (y1 > py) != (y2 > py) and px < x1 + (py - y1) * (x2 - x1) / (y2 - y1):
+                            crossings, winding = crossings + 1, winding + (1 if y2 > y1 else -1)
+                self.assertEqual(crossings % 2 == 1, winding != 0, (digit, name))
+                if digit not in "1247":  # these have slanted strokes
+                    self.assertEqual(winding != 0, name in strokes, (digit, name))
+
+    def test_the_picture_follows_the_ratio(self):
+        offsets = []
+        for height, text in ((2736, 299), (2048, 400), (4096, 200), (3424, 239)):
+            self.assertEqual(self.lib.crop_ratio_next(), 1)
+            self.assertEqual((self.now.height, self.shown[1]), (height, self.draw(text)))
+            offsets.append(self.shown[0])
+            self.assertEqual(U32.in_dll(self.lib, "icon_cleaned").value, 519 * 4)  # the entry, last
+        self.assertEqual(self.lib.crop_ratio_next(), 1)
+        self.assertEqual(self.shown, (10944, picture()))  # 2.71:1: "XPan"
+        before = bytes(self.memory[self.FIRST:])
+        for offset in offsets + [10944]:  # again: the same addresses, and nothing is written
+            self.lib.crop_ratio_next()
+            self.assertEqual(self.shown[0], offset)
+        self.assertEqual(bytes(self.memory[self.FIRST:]), before)
+
+    def test_many_edits_never_write_the_picture_in_use(self):
+        for i, height in enumerate([*HEIGHTS, 2048, *HEIGHTS]):
+            offset, data = self.shown
+            self.assertEqual(self.set(height), 1)
+            if self.shown[0] != offset:
+                self.assertEqual(bytes(self.memory[offset + 4:offset + 4 + len(data)]), data)
+            self.assertEqual(self.shown[1], picture() if height == 3024 else self.draw((819200 + height // 2) // height))
+            self.assertFalse(any(self.memory[self.FIRST + 6144:]))
+
+    def test_without_the_table_nothing_is_written(self):
+        U32.in_dll(self.lib, "icon_off").value = 1
+        before = bytes(self.memory)
+        self.assertEqual((self.set(2048), self.now.height, bytes(self.memory)), (1, 2048, before))
+
+    def test_info_makes_canon_draw_the_two_buttons_again(self):
+        for i in range(12):
+            self.write(0x191D5C + 8 * i, 52 if i == 8 else 40 + i)
+            self.write(0x3C424 + 4 * i, 1)
+        for i, value in enumerate((0, 1, 2, 7, 13)):
+            self.write(0x192070 + 12 * i, value)
+            self.write(0x192070 + 12 * i + 8, 3)
+        self.lib.crop_ratio_key(U32(INFO))
+        self.assertEqual([self.read(0x3C424 + 4 * i) for i in range(12)], [6 if i == 8 else 1 for i in range(12)])
+        self.assertEqual([self.read(0x192070 + 12 * i + 8) for i in range(5)], [3, 3, 3, 6, 3])
+        self.write(0x3C424 + 32, 1)
+        self.write(0xA0D4, 4)  # refused: nothing to draw
+        self.lib.crop_ratio_key(U32(INFO))
+        self.assertEqual(self.read(0x3C424 + 32), 1)
 
 
 class CropRatioBuildTests(unittest.TestCase):

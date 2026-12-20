@@ -20,7 +20,11 @@
  * why, once. No text means no change.
  *
  * TEXT LINE. Canon fills it with string 271 at a focus change (E0BC5E6E, text widget 9) through its string getter,
- * which the Q label's hook already owns (q_label_hooks.S). That one request gets the mod's text. */
+ * which the Q label's hook already owns (q_label_hooks.S). That one request gets the mod's text. Filling the line does
+ * not draw it: Canon does that after its own events with E07C8328(dialog), and so does the mod after INFO.
+ *
+ * PICTURE. The row's picture shows the ratio too (crop_icon.h). Canon sets it when the page is built (E0BC5FDE(index));
+ * the mod calls that for this row after a change, so it is drawn again. */
 #define CROP_MENU_PAGE 0x00037250
 #define CROP_MENU_CALLBACK_RESUME 0xe0bc628d
 #define CROP_MENU_STORE_RESUME 0xe09b10a1
@@ -39,6 +43,9 @@
 #define CROP_MENU_DIALOG UINT32_C(0xe0749023) /* dialog of a handle */
 #define CROP_MENU_FOCUS UINT32_C(0xe07ca8b7)  /* (dialog, uint16_t *id) */
 #define CROP_MENU_SHOW UINT32_C(0xe0bc5e6f)   /* (focus id): fills the text line */
+#define CROP_MENU_ICON UINT32_C(0xe0bc5fdf)   /* (row index): its pictures again */
+#define CROP_MENU_ROW_INDEX 4u                /* of the XPan row, focus id 25 */
+#define CROP_MENU_DRAW UINT32_C(0xe07c8329)   /* (dialog): draws it; nothing for 0 */
 #define CROP_MENU_SHOW_RETURN UINT32_C(0xe0bc5e99)
 #define CROP_MENU_WIDGET 9u
 #define CROP_MENU_WIDGET_KIND UINT32_C(0x010c0900)

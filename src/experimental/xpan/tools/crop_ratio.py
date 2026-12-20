@@ -14,10 +14,10 @@ CHOICES = (OFF, CAMERA)
 FLAG = "--crop-ratio"
 DEFINE = "-DR5_CROP_RATIO=1"
 HOOK_EXTENSION = "crop-ratio-hooks.json"
-C_MODULES = ("crop_ratio", "crop_menu", "crop_store")
+C_MODULES = ("crop_ratio", "crop_menu", "crop_store", "crop_icon")
 ASM_MODULES = (("crop_ratio_hook.S", "crop-ratio-hook.o"), ("crop_menu_hooks.S", "crop-menu-hooks.o"))
 SOURCE_NAMES = ("crop_ratio.h", "crop_ratio.c", "crop_ratio_hook.S", "crop_menu.h", "crop_menu.c", "crop_menu_hooks.S",
-                "crop_store.h", "crop_store.c")
+                "crop_store.h", "crop_store.c", "crop_icon.h", "crop_icon.c")
 TOOL_NAMES = ("crop_ratio.py", HOOK_EXTENSION)
 
 HOOK_ENTRY = "crop_ratio_entry"
@@ -25,8 +25,9 @@ HOOKS = ((0xE0B44620, 8, "2de9fc478146454e", HOOK_ENTRY),              # Quick C
          (0xE0BC6284, 8, "2de9f0410446f34d", "crop_menu_page_entry"),  # menu page Cropping/aspect ratio, every event
          (0xE09B1096, 10, "2de9f04f4ff0000bc9b0", "crop_menu_store_entry"))  # on-screen keyboard, store (type, text)
 # Every Canon function the two modules call, once each in the image: the Q screen's refresh, the keyboard's opener,
-# the dialog of a handle, its focus id, the menu page's text line.
-CALLS = (0xE0B451F7, 0xE09AE493, 0xE0749023, 0xE07CA8B7, 0xE0BC5E6F)
+# the dialog of a handle, its focus id, the menu page's text line, the row's picture,
+# the drawing of a dialog.
+CALLS = (0xE0B451F7, 0xE09AE493, 0xE0749023, 0xE07CA8B7, 0xE0BC5E6F, 0xE0BC5FDF, 0xE07C8329)
 # crop_store_api after its first word: the file calls, in order; None: the mod's own function.
 STORE_API = (0xE07E1E4B, None, 0xE07E2111, 0xE07E2D6F, 0xE07E207D, 0xE07E1F0B, 0xE07F068B, 0xE07E283F, 0xE07F0719, 0xE07E40EF)
 STORE_PATH = b"B:/RMOD.CFG\0"
@@ -34,7 +35,7 @@ KEYBOARD_TYPE = 17  # belongs to no setting: Canon's store function only logs (c
 SYMBOLS = (*(h[3] for h in HOOKS), "crop_menu_event", "crop_menu_store", "crop_menu_text", "crop_menu_parse",
            "crop_ratio_next", "crop_ratio_edit", "crop_ratio_selected", "crop_ratio_label", "crop_ratio_divide",
            "crop_ratio_start", "crop_ratio_settings", "crop_ratio_settings_ok",
-           "crop_store_step", "crop_store_api",
+           "crop_store_step", "crop_store_api", "crop_icon_show", "crop_icon_draw", "menu_table_ready",
            "crop_ratio_key", "crop_ratio_active", "crop_ratio_row",
            "crop_ratio_height_ok", "crop_ratio_mark_shot", "crop_ratio_shot_height", "crop_ratio_defaults")
 MIN_HEIGHT, MAX_HEIGHT, STEP, XPAN_HEIGHT = 2048, 4592, 16, 3024
@@ -121,6 +122,9 @@ def verify_linked(data: bytes, symbols: dict, t: dict, hooks: list[dict], *, min
     idle, *api = struct.unpack_from(f"<{1 + len(STORE_API)}I", data, load + symbols["crop_store_api"])
     if not own(idle) or any(not own(got) if want is None else got != want for got, want in zip(api, STORE_API)):
         raise ValueError("crop ratio: the file calls differ")
+    vector = load + symbols["menu_vector"]
+    if struct.unpack_from("<HHH", data, vector + 88)[::2] != (0xCC10, 4):
+        raise ValueError("crop ratio: the XPan picture's paths are not where crop_icon.c expects them")
     if data.count(STORE_PATH) != 1:
         raise ValueError("crop ratio: the settings file's name differs")
     return {**t, "remaining_user_bytes": remaining_user_bytes, "hardware_verified": False}

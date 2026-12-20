@@ -34,7 +34,13 @@
  * LABEL. Canon's string getter already serves the mod's text for that item (q_label.c). Canon draws a label again only
  * when its string id differs from the one it keeps at 0x3C260 (E061E998), and the id stays 271. So the step clears that
  * word, only if it holds 271, and calls Canon's refresh of this screen, E0B451F6(1), as the handler itself does after a
- * key. Canon then draws the label and stores the id again (E061EA0C). */
+ * key. Canon then draws the label and stores the id again (E061EA0C).
+ *
+ * BUTTONS. The same screen shows the XPan picture (crop_icon.h) twice: on the aspect item at the side (E0618B00) and in
+ * the row of options (E061B2E6). Each is drawn again only when its state (normal, selected, ...) differs from the one
+ * kept for it. The step sets that word to Canon's own "hidden" for these two, so the refresh draws them and stores the
+ * real state again. Setting a picture always invalidates its place on the screen, also with the same picture number
+ * (E07B1B9C). */
 #define CROP_RATIO_MIN_HEIGHT 2048u
 #define CROP_RATIO_MAX_HEIGHT 4592u
 #define CROP_RATIO_STEP 16u
@@ -52,6 +58,10 @@
 #define CROP_RATIO_LABEL_ID UINT32_C(0x0003c260)
 #define CROP_RATIO_STRING_ID 271u
 #define CROP_RATIO_REFRESH UINT32_C(0xe0b451f7)
+#define CROP_RATIO_SIDE_ITEMS UINT32_C(0x00191d5c)  /* 2 columns of 6: the item, a size */
+#define CROP_RATIO_SIDE_STATES UINT32_C(0x0003c424) /* the state each was last drawn with */
+#define CROP_RATIO_OPTIONS UINT32_C(0x00192070)     /* 9: the option's value, its icon, the state it was last drawn with */
+#define CROP_RATIO_HIDDEN 6u                        /* Canon's state of a button that is not shown */
 #define CROP_RATIO_GUI_OWNER UINT32_C(0x000171dc) /* gui_crop.c */
 #define CROP_RATIO_GUI_ASPECT 0x18c0u             /* xpan_review_gate.h, a byte */
 #define CROP_RATIO_GUI_WIDTH 0x22b4u
