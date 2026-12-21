@@ -162,15 +162,32 @@ class CropRatioTests(unittest.TestCase):
                 self.assertLessEqual(abs(float(self.lib.crop_ratio_label().split()[1][:-2]) - 8192 / h), 0.00501)
                 self.assertEqual(self.read(OWNER + 0x22B8), h)
                 rect = (U32 * 12)(8192, 4608, 8192, 4608, 5, 6, 8192, 4608, 8192, 5464)
-                self.assertEqual(self.lib.xpan_rect_project(1, 0, 7, rect), 1)
+                self.assertEqual(self.lib.xpan_rect_project(1, 0, 7, rect), 2 if h == 4608 else 1)
                 self.assertEqual(tuple(rect), (8192, h, 8192, h, 5, 6, 8192, h, 8192, 5464, 0, 0))
+                if h == 4608:
+                    continue  # played back by Canon: test_16_9_is_canon_s_own
                 self.assertEqual(self.box(7, 8192, h, 0, top), (1, (8192, h)))
                 self.assertEqual(self.box(7, 8192, h, 0, 0), (2, (8192, h)))
                 self.assertEqual(self.box(7, 8192, h, 0, top + 8)[0], 0)
 
+    def test_16_9_is_canon_s_own(self):
+        self.assertEqual(self.set(4608), 1)
+        g = self.now
+        self.assertEqual(tuple(g.jpeg), (8192, 8192, 4608, 0, 0, 512, 512, 512, 15, 8, 8, 8, 575, 1920, 15, 16, 1, 1, 4, 4))
+        for roi in (g.roi_a, g.roi_b):
+            self.assertEqual(tuple(roi), (8192, 1, 1, 1, 1, 0, 0, 1, 0, 428, 8192, 4608))
+        self.assertEqual(tuple(g.preview), (240, 240, 240, 7, 8, 8, 8, 134, 1920, 1080))
+        self.assertEqual([list(self.lib.crop_ratio_row(i)[:12]) for i in range(12)], [r["original"] for r in self.synthetic()])
+        self.assertEqual(self.read(OWNER + 0x22B8), 4608)
+        self.assertEqual(self.lib.crop_ratio_label(), b"Crop 1.78:1")
+        for top in (428, 0):
+            self.assertEqual(self.box(7, 8192, 4608, 0, top), (0, None))
+        self.assertEqual(self.set(3024), 1)  # and back
+        self.assertEqual((self.now.height, self.read(OWNER + 0x22B8)), (3024, 3024))
+
     def test_the_live_view_rows_are_centred_and_even(self):
         stock = [r["original"] for r in self.synthetic()]
-        for h in (2048, 2736, 3424, 4096, 4592):
+        for h in (2048, 2736, 3424, 4096, 4592, 4608):
             self.set(h)
             for i, o in enumerate(stock):
                 row = self.lib.crop_ratio_row(i)[:12]
@@ -205,7 +222,7 @@ class CropRatioTests(unittest.TestCase):
         self.assertEqual((self.now.height, self.lib.crop_ratio_shot_height()), (2048, 4096))
 
     def test_other_heights_are_refused(self):
-        for h in (2032, 2056, 3025, 4608, 5464, 0xFFFFFFFF):
+        for h in (2032, 2056, 3025, 4624, 5464, 0xFFFFFFFF):
             self.assertEqual(self.set(h), 0)
         self.assertEqual(self.now.height, 3024)
 
@@ -315,13 +332,13 @@ class CropMenuTests(CropRatioTests):
     def test_parse(self):
         for text, height in (("65:24", 3024), ("21:9", 3504), ("2.39:1", 3424), ("2.39", 3424), ("4:1", 2048), ("2/1", 4096),
                              ("1.85-1", 4432), ("235x100", 3488), (" 2 : 1 ", 4096), ("2.3333333", 3504), ("9999:5600", 4592),
-                             ("16:9", 0), ("3:2", 0), ("4.1:1", 0), ("1:2", 0), ("", 0), (":", 0), ("65:", 0), (":24", 0),
+                             ("16:9", 4608), ("1.78", 4608), ("1.77", 0), ("3:2", 0), ("4.1:1", 0), ("1:2", 0), ("", 0), (":", 0), ("65:", 0), (":24", 0),
                              ("65:24:1", 0), ("12345:1", 0), ("0:0", 0), ("1:0", 0), ("-2:1", 0), ("2..1", 0),
-                             ("2:1 2", 0), ("2.39 - Cine", 0), ("2:1 .", 0), ("16:9 Wide", 0)):
+                             ("2:1 2", 0), ("2.39 - Cine", 0), ("2:1 .", 0)):
             self.assertEqual(self.parse(text), (height, "") if height else None, text)
 
     def test_parse_names(self):
-        for text, want in (("21:9 Cinema", (3504, "Cinema")), ("2.39 Cinema", (3424, "Cinema")), ("2:1Two", (4096, "Two")),
+        for text, want in (("21:9 Cinema", (3504, "Cinema")), ("2.39 Cinema", (3424, "Cinema")), ("2:1Two", (4096, "Two")), ("16:9 Wide", (4608, "Wide")),
                            ("2.39 xpan", (3424, "xpan")), ("2 X", (4096, "X")), ("2 x 1 x", (4096, "x")),
                            ("Cinema", (0, "Cinema")), ("  My 2nd", (0, "My 2nd")), ("x2", (0, "x2"))):
             self.assertEqual(self.parse(text), want, text)
@@ -379,8 +396,8 @@ class CropMenuTests(CropRatioTests):
         self.assertEqual((self.now.height, self.line()), (3504, b"1 Crop 2.34:1 (trash: edit)"))
 
     def test_a_refused_text_says_why_once(self):
-        self.type("16:9")
-        self.assertEqual((self.now.height, self.line(), self.line()), (3024, b"Use 1.79:1 to 4:1", b"1 XPan 2.71:1 (trash: edit)"))
+        self.type("3:2")
+        self.assertEqual((self.now.height, self.line(), self.line()), (3024, b"Use 16:9 to 4:1", b"1 XPan 2.71:1 (trash: edit)"))
         self.event(self.TRASH)
         self.lib.crop_menu_store(U32(17), b"2:1")
         self.write(0xA0D4, 4)
@@ -595,7 +612,7 @@ class CropStoreTests(CropRatioTests):
             d[508:] = s.to_bytes(4, "little")
         # 8: selected, 12: first height, 14: its name, 72: the last height
         bad = [lambda d, at=at, v=v: resum(d, at, v) for at, v in (
-            (4, b"\1"), (8, b"\5"), (12, (4608).to_bytes(2, "little")), (12, (3025).to_bytes(2, "little")), (12, b"\0\0"),
+            (4, b"\1"), (8, b"\5"), (12, (4624).to_bytes(2, "little")), (12, (3025).to_bytes(2, "little")), (12, b"\0\0"),
             (60, b"\0\0"), (14, b"a\0b"), (14, b"a\x1f"), (14, b"a\x80"), (14, b"123456789"))]
         def stored():
             self.setUp()
@@ -655,7 +672,7 @@ class ReviewWithTheOption(review.ReviewFixTests):
 
     def test_the_band_is_the_photo_s_own(self):
         cam = self.cam
-        for height, flags in ((2048, 0x100101), (2736, 0x1), (4096, 0x100101), (4592, 0x100000)):
+        for height, flags in ((2048, 0x100101), (2736, 0x1), (4096, 0x100101), (4592, 0x100000), (4608, 0x100101), (4608, 0x100000)):
             start(cam.lib)
             self.assertEqual(cam.lib.crop_ratio_edit(U32(height), b""), 1)
             cam.shot(flags=flags)

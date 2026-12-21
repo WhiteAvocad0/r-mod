@@ -38,7 +38,7 @@ SYMBOLS = (*(h[3] for h in HOOKS), "crop_menu_event", "crop_menu_store", "crop_m
            "crop_store_step", "crop_store_api", "crop_icon_show", "crop_icon_draw", "menu_table_ready",
            "crop_ratio_key", "crop_ratio_active", "crop_ratio_row",
            "crop_ratio_height_ok", "crop_ratio_mark_shot", "crop_ratio_shot_height", "crop_ratio_defaults")
-MIN_HEIGHT, MAX_HEIGHT, STEP, XPAN_HEIGHT = 2048, 4592, 16, 3024
+MIN_HEIGHT, MAX_HEIGHT, STEP, XPAN_HEIGHT = 2048, 4608, 16, 3024
 PRESETS = ((3024, "XPan"), (2736, ""), (2048, ""), (4096, ""), (3424, ""))  # at the first start
 NAME_LETTERS = 8
 
@@ -64,7 +64,7 @@ def facts(choice: str) -> dict:
         raise ValueError(f"crop ratio facts need {FLAG} {CAMERA}")
     return {"choice": choice, "start": "8192x3024", "width": 8192, "presets": [list(p) for p in PRESETS],
             "control": "INFO on the aspect item of the Quick Control screen or the XPan row of the Cropping/aspect ratio menu page",
-            "edit": "X:Y and a name, trash on that row, 4:1 to 1.79:1",
+            "edit": "X:Y and a name, trash on that row, 4:1 to 16:9",
             "keyboard_type": KEYBOARD_TYPE, "kept_after_power_off": "B:/RMOD.CFG"}
 
 
