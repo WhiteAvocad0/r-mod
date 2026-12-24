@@ -106,7 +106,7 @@ uint32_t crop_ratio_edit(uint32_t height, const char *name); /* the preset in us
  * processed in the camera, 5 none of these (another task was in the settings). */
 uint32_t crop_ratio_why(void);
 uint32_t crop_ratio_selected(void);
-const char *crop_ratio_label(void); /* "XPan 2.71:1", of the preset in use; valid until the next call */
+const char *crop_ratio_label(void); /* "XPan 2.71:1" or "Wide 16:9", of the preset in use; valid until the next call */
 /* Worker task. start: once, with the presets of a valid file or the defaults. 0: try again. */
 uint32_t crop_ratio_settings_ok(const struct crop_settings *s);
 uint32_t crop_ratio_start(const struct crop_settings *s);

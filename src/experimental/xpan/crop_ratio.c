@@ -128,7 +128,7 @@ CODE static uint32_t hundredths(uint32_t height)
 
 CODE const char *crop_ratio_label(void)
 {
-    static const char unnamed[] DATA = "Crop", after[] DATA = ":1";
+    static const char unnamed[] DATA = "Crop", after[] DATA = ":1", stock[] DATA = "16:9";
     static char out[CROP_RATIO_LABEL_BYTES];
     volatile char *to = out; /* volatile: no memcpy is linked */
     const struct crop_settings *s = current();
@@ -139,12 +139,17 @@ CODE const char *crop_ratio_label(void)
     for (; at < CROP_RATIO_NAME_LETTERS && name[at]; ++at)
         to[at] = name[at];
     to[at++] = ' ';
-    to[at++] = (char)('0' + ones);
-    to[at++] = '.';
-    to[at++] = (char)('0' + (tens - ones * 10u));
-    to[at++] = (char)('0' + (value - tens * 10u));
-    for (uint32_t i = 0u; after[i]; ++i)
-        to[at++] = after[i];
+    if (p->height == XPAN_STOCK_LARGE_HEIGHT) { /* everyone knows it by this name, not as 1.78:1 */
+        for (uint32_t i = 0u; stock[i]; ++i)
+            to[at++] = stock[i];
+    } else {
+        to[at++] = (char)('0' + ones);
+        to[at++] = '.';
+        to[at++] = (char)('0' + (tens - ones * 10u));
+        to[at++] = (char)('0' + (value - tens * 10u));
+        for (uint32_t i = 0u; after[i]; ++i)
+            to[at++] = after[i];
+    }
     to[at] = '\0';
     return out;
 }

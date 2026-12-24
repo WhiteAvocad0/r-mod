@@ -29,7 +29,7 @@ HOOKS = ((0xE0B44620, 8, "2de9fc478146454e", HOOK_ENTRY),              # Quick C
 # the drawing of a dialog.
 CALLS = (0xE0B451F7, 0xE09AE493, 0xE0749023, 0xE07CA8B7, 0xE0BC5E6F, 0xE0BC5FDF, 0xE07C8329)
 # crop_store_api after its first word: the file calls, in order; None: the mod's own function.
-STORE_API = (0xE07E1E4B, None, 0xE07E2111, 0xE07E2D6F, 0xE07E207D, 0xE07E1F0B, 0xE07F068B, 0xE07E283F, 0xE07F0719, 0xE07E40EF)
+STORE_API = (None, 0xE07E4861, 0xE07E1E4B, None, 0xE07E2111, 0xE07E2D6F, 0xE07E207D, 0xE07E1F0B, 0xE07F068B, 0xE07E283F, 0xE07F0719, 0xE07E40EF)
 STORE_PATH = b"B:/RMOD.CFG\0"
 KEYBOARD_TYPE = 17  # belongs to no setting: Canon's store function only logs (crop_menu.h)
 SYMBOLS = (*(h[3] for h in HOOKS), "crop_menu_event", "crop_menu_store", "crop_menu_text", "crop_menu_parse",
