@@ -122,5 +122,35 @@ class XPanModelsAndLogsTests(unittest.TestCase):
         self.assertEqual(cohorts["PFV_GUIDE_RELEVANT_REJECT"]["reason"], "PFV_R_GUIDE_ORIENTATION_MISMATCH")
 
 
+class KuwaArgumentTests(unittest.TestCase):
+    """Synthetic records: the slot is filled as Canon's packer 0xE0124138 does."""
+
+    def _numeric(self, fmt: str, args: list[int]) -> dict:
+        return decode_ram_records(_pack_kuwa([_pack_record(1, 0x100, fmt, args)]))["records"][0]["numeric"]
+
+    def test_64bit_arguments_follow_without_padding(self):
+        # _pack_record packs downwards, so a 64-bit value is given as its high word, then its low word.
+        numeric = self._numeric(
+            "a=%d n=%lld b=%u x=%016llx", [5, 0xFFFFFFFF, 0xFFFFFFFE, 7, 0x01234567, 0x89ABCDEF])
+        self.assertEqual(numeric["status"], "decoded_scalar32_64")
+        a, n, b, x = numeric["arguments"]
+        self.assertEqual([i["record_argument_offset"] for i in (a, n, b, x)], [80, 72, 68, 60])
+        self.assertEqual((a["signed_i32"], b["raw_u32"]), (5, 7))
+        self.assertEqual((n["raw_u64"], n["signed_i64"]), (0xFFFFFFFFFFFFFFFE, -2))
+        self.assertEqual((x["raw_u64"], x["raw_hex"]), (0x0123456789ABCDEF, "0x123456789abcdef"))
+        self.assertNotIn("signed_i64", x)
+
+    def test_32bit_records_keep_their_status_and_fields(self):
+        numeric = self._numeric("a=%d b=%lx", [0xFFFFFFFF, 7])
+        self.assertEqual(numeric, {"status": "decoded_scalar32", "arguments": [
+            {"format": "%d", "record_argument_offset": 80, "raw_u32": 0xFFFFFFFF, "raw_hex": "0xffffffff",
+             "signed_i32": -1},
+            {"format": "%lx", "record_argument_offset": 76, "raw_u32": 7, "raw_hex": "0x7"}]})
+
+    def test_a_64bit_argument_needs_eight_free_bytes(self):
+        self.assertEqual(self._numeric("x" * 62 + "%ld", [])["status"], "decoded_scalar32")
+        self.assertEqual(self._numeric("x" * 62 + "%lld", [])["status"], "text_argument_overlap")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -14,24 +14,30 @@ _TOKEN = re.compile(r"%[# +0]*[0-9]{0,2}(?:ll|l)?[duxXoc]")
 
 
 def numeric_args(slot: bytes, text: str) -> dict:
-    """Decode backward-packed 32-bit scalar args per producer 0xe0124138."""
+    """Decode backward-packed 32-bit and 64-bit scalar args per producer 0xe0124138.
+
+    The producer rounds its va_list pointer up to 8 bytes for %ll, but stores the value low word first
+    in the next 8 bytes down, without padding in the record.
+    """
     matches = list(_TOKEN.finditer(text))
     if any(c == "%" and not any(m.start() <= i < m.end() for m in matches) for i, c in enumerate(text)):
         return {"status": "unhandled_format", "arguments": []}
     result = []
     cursor = RECORD_BYTES
     for m in matches:
-        if "ll" in m.group():
-            return {"status": "unhandled_64bit_alignment", "arguments": result}
-        cursor -= 4
+        bits = 64 if "ll" in m.group() else 32
+        cursor -= bits // 8
         if cursor < 11 + len(text.encode("ascii")) + 1:
             return {"status": "text_argument_overlap", "arguments": result}
-        value = struct.unpack_from("<I", slot, cursor)[0]
-        entry = {"format": m.group(), "record_argument_offset": cursor, "raw_u32": value, "raw_hex": hex(value)}
+        value = int.from_bytes(slot[cursor : cursor + bits // 8], "little")
+        entry = {"format": m.group(), "record_argument_offset": cursor, f"raw_u{bits}": value, "raw_hex": hex(value)}
         if m.group().endswith("d"):
-            entry["signed_i32"] = value - (1 << 32) if value & (1 << 31) else value
+            entry[f"signed_i{bits}"] = value - (1 << bits) if value & (1 << (bits - 1)) else value
         result.append(entry)
-    return {"status": "decoded_scalar32" if matches else "no_numeric_arguments", "arguments": result}
+    if not matches:
+        return {"status": "no_numeric_arguments", "arguments": result}
+    wide = any("ll" in m.group() for m in matches)
+    return {"status": "decoded_scalar32_64" if wide else "decoded_scalar32", "arguments": result}
 
 
 def decode_debug_ring(data: bytes, baseline: bytes) -> dict:
