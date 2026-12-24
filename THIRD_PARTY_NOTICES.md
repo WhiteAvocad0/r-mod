@@ -13,6 +13,15 @@ Portions of the boot entry prefix, footer marker, and whole-image XOR checksum t
 
 All original GPL-2.0-or-later copyright and license notices are preserved in the corresponding source files and [`LICENSE`](LICENSE).
 
+## Magic Lantern EOS R (GPL-2.0) and Canon Basic Examples
+
+The firmware-checked Canon Basic BootDisk enable/disable scripts and `B:/BOOTFLAG.TXT` result-file pattern in [`tools/cardprep/cbasic.py`](tools/cardprep/cbasic.py) are adapted from:
+
+- **[`simoneluconi/magiclantern-eosr`](https://github.com/simoneluconi/magiclantern-eosr)** (GNU General Public License, Version 2 — `tools/r6/bootflag-enable/extend.m`, `tools/r6/bootflag-disable/extend.m`, and `docs/r6/INSTALL.md`).
+- **[`lclevy/cbasic_examples`](https://github.com/lclevy/cbasic_examples)** (`Universal/extend_bootdisk.m`, `Universal/extend_fw_sign.m`, and `RP.160/extend_checksig.m` by Coon), which `simoneluconi/magiclantern-eosr` credits for the Canon Basic boot-flag and firmware-signature checksum conventions.
+
+EOS R5 firmware `2.2.1` target constants (`0xE0100000`, `0x10000` words, signature `0x22C94093`, BootInfo `0xE3FF8000`) come from this repository's [`config/target_contract.json`](config/target_contract.json) and BootInfo readback research rather than the R6 script's R6-specific signature.
+
 ## Clean-Room / Derived Build Inputs (No Bundled Canon or Font Binaries)
 
 - This repository bundles **no** Canon firmware pages, vector resource payloads, or proprietary font files (`.ttf`/`.otf`).

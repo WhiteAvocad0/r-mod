@@ -19,6 +19,7 @@ import os
 from pathlib import Path
 import json
 import queue
+import stat
 import subprocess
 import sys
 import threading
@@ -60,15 +61,55 @@ def verify_build(out: Path):
 
 
 def verify_bootdisk(rom_path: Path, expected_sha256: str) -> bool:
-    """On resume: verified BootDisk counts only if the readback ROM dump still matches and shows enabled."""
+    """On resume: verified BootDisk counts only if the saved BOOTFLAG.TXT or ROM dump still matches and shows enabled."""
+    p = Path(rom_path)
     try:
-        data = card._read_file(Path(rom_path), cbasic.ROM_BYTES)
+        st = os.lstat(p)
+    except OSError:
+        return False
+    if not stat.S_ISREG(st.st_mode):
+        return False
+    if st.st_size <= cbasic.MAX_BOOTFLAG_BYTES:
+        try:
+            res = cbasic.inspect_bootflag_file(p)
+        except (cbasic.CBasicError, OSError):
+            return False
+        return res.sha256 == expected_sha256 and res.outcome == "enabled"
+    try:
+        data = card._read_file(p, cbasic.ROM_BYTES)
     except (card.CardError, OSError):
         return False
     if hashlib.sha256(data).hexdigest() != expected_sha256:
         return False
     try:
         return cbasic.inspect_bootinfo(data).state == "enabled"
+    except (cbasic.CBasicError, ValueError):
+        return False
+
+
+def verify_bootdisk_disabled(rom_path: Path, expected_sha256: str) -> bool:
+    """On resume: confirmed disabled BootDisk counts only if its saved BOOTFLAG.TXT or ROM dump still matches."""
+    p = Path(rom_path)
+    try:
+        st = os.lstat(p)
+    except OSError:
+        return False
+    if not stat.S_ISREG(st.st_mode):
+        return False
+    if st.st_size <= cbasic.MAX_BOOTFLAG_BYTES:
+        try:
+            res = cbasic.inspect_bootflag_file(p)
+        except (cbasic.CBasicError, OSError):
+            return False
+        return res.sha256 == expected_sha256 and res.outcome == "disabled"
+    try:
+        data = card._read_file(p, cbasic.ROM_BYTES)
+    except (card.CardError, OSError):
+        return False
+    if hashlib.sha256(data).hexdigest() != expected_sha256:
+        return False
+    try:
+        return cbasic.inspect_bootinfo(data).state == "disabled"
     except (cbasic.CBasicError, ValueError):
         return False
 
@@ -275,6 +316,7 @@ class App:
         self.copying = False
         self.cbasic_busy: str | None = None
         self.cbasic_baselines: dict[str, tuple[Path, dict[str, str]]] = {}
+        self.cbasic_bootdisk_action: tuple[Path, str] | None = None
         self.prep = PrepState()
         self.shots = shots.ShotsState()
         self.utility: str | None = None  # a utility shown instead of the current setup step
@@ -285,6 +327,7 @@ class App:
             verify_build=verify_build,
             verify_bootdisk=verify_bootdisk,
             verify_bootdisk_untested=verify_bootdisk_untested,
+            verify_bootdisk_disabled=verify_bootdisk_disabled,
         )
         self.summary = self.wizard.build_summary
         self.words = Translator(self.wizard.saved.language)
@@ -741,6 +784,7 @@ class App:
                 self.words.configure(button, text=message('▾  {title}', title=phrase(title)))
 
         button.configure(command=toggle)
+        body.open = lambda: None if body.winfo_manager() else toggle()
         return body
 
     def _size_navigation(self, main, width, height):
@@ -1186,10 +1230,10 @@ class App:
         guide = self.ttk.Frame(setup)
         guide.pack(fill="x")
         if self.prep.supported:
-            self._text(guide, "Use your Mac’s built-in SD slot and a camera-formatted FAT32 SDHC card "
-                       "with at least 300 MiB free. Back up your photos first.")
+            self.bd_setup_note = self._text(guide, "Use your Mac’s built-in SD slot and a camera-formatted FAT32 SDHC card "
+                       "(up to 32 GB). Back up your photos first. No firmware copy is needed for this step.")
         else:
-            self._text(guide, "Preparing a fresh card requires a Mac with a built-in SD slot. You can check "
+            self.bd_setup_note = self._text(guide, "Preparing a fresh card requires a Mac with a built-in SD slot. You can check "
                        "a returned card or use a card already marked for scripts on this computer.")
         selector = self.ttk.Frame(guide)
         if self.prep.supported:
@@ -1200,16 +1244,28 @@ class App:
         self.words.widget(self.ttk.Button, guide, text="I’m returning with a card from the camera", style="Link.TButton",
                         command=lambda: self._bootdisk_page("verify")).pack(anchor="w", pady=(M, 0))
         existing = self._disclosure(guide, "My camera already starts from a card")
-        self.bd_verify_file_button = self._button(self._buttons(existing), "Check an existing firmware copy…",
+        self.bd_verify_file_button = self._button(self._buttons(existing), "Check BOOTFLAG.TXT or a firmware copy…",
                                                 self._verify_bootdisk_file)
         self.bootdisk_box = self.words.widget(self.ttk.Checkbutton, existing, variable=self.bootdisk_var, command=self._bootdisk_changed,
             text="I previously confirmed this setting by checking a firmware copy from this camera.")
         self.bootdisk_box.pack(anchor="w", pady=(M, 0))
-        advanced = self._disclosure(guide, "Other card options and recovery")
-        self.bd_stage_button = self._button(self._buttons(advanced), "Use a card already marked for scripts…",
-            lambda: self._stage_cbasic_folder("enable_bootdisk", self.bootdisk_guide_status))
-        self.bd_disable_button = self._button(self._buttons(advanced), "Prepare a disable card (hardware-untested)…",
+        self.bd_turn_off = self._disclosure(guide, "Turn card startup off (not tested on a camera yet)")
+        turn_off = self.bd_turn_off
+        self.bd_disable_note = self._text(
+            turn_off,
+            "Not tested on a camera yet. Turns BootDisk off again on an EOS R5 with firmware 2.2.1. "
+            "Mods will not start from any card until you turn card startup on again. Your photos and camera "
+            "settings are not the target of this step. The card script checks firmware 2.2.1 first and writes "
+            "BOOTFLAG.TXT so the app can confirm whether it is off.",
+        )
+        turn_off_btns = self._buttons(turn_off)
+        self.bd_disable_button = self._button(turn_off_btns, "Prepare card to turn card startup off (not tested)…",
             lambda: self._prepare_cbasic_card("disable_bootdisk", self.bootdisk_guide_status))
+        self.bd_disable_stage_button = self._button(turn_off_btns, "Use a card already marked for scripts (turn off)…",
+            lambda: self._stage_cbasic_folder("disable_bootdisk", self.bootdisk_guide_status))
+        advanced = self._disclosure(guide, "Other card options")
+        self.bd_stage_button = self._button(self._buttons(advanced), "Use a card already marked for scripts (turn on)…",
+            lambda: self._stage_cbasic_folder("enable_bootdisk", self.bootdisk_guide_status))
         camera = self.bd_pages["camera"]
         self.bd_camera_title = self._text(camera, "", "Subheading.TLabel")
         self._text(camera, "Disconnect AC power and use a fully charged battery.")
@@ -1218,14 +1274,21 @@ class App:
                      lambda: self._bootdisk_page("verify"), primary=True)
         verify = self.bd_pages["verify"]
         self._text(verify, "Back at your computer", "Subheading.TLabel")
-        self.bd_verify_note = self._text(verify, "Insert the returned card and choose its folder. The Assistant reads the files "
-                   "from the camera to check whether card startup is enabled.")
+        self.bd_verify_note = self._text(verify, "Insert the returned card and choose its folder. The Assistant reads BOOTFLAG.TXT "
+                   "from the camera to check the firmware signature and confirm whether card startup is on or off.")
         self.bd_verify_card_button = self._button(self._buttons(verify), "Check the returned card…",
                                                 self._verify_bootdisk_card, primary=True)
         self.bd_complete_note = self._text(self.bd_pages["complete"], "Camera startup is enabled. Continue to choose your features.")
+        self.words.widget(self.ttk.Button, self.bd_pages["complete"],
+                          text="Turn card startup off (not tested on a camera yet)", style="Link.TButton",
+                          command=self._open_bootdisk_turn_off).pack(anchor="w", pady=(M, 0))
         for page in ("camera", "verify", "complete"):
             self.words.widget(self.ttk.Button, self.bd_pages[page], text="Show setup and recovery options", style="Link.TButton",
                             command=lambda: self._bootdisk_page("setup")).pack(anchor="w", pady=(M, 0))
+        self._aside_note(BOOTDISK, "Bootable cards",
+                         "While BootDisk is on, a card with boot markers (EOS_DEVELOP/BOOTDISK) but no "
+                         "autoexec.bin can stop the camera from starting. Use a normal card without boot "
+                         "markers, or turn card startup off again.")
         self.bd_cbasic_busy = Busy(self, tab)
         self.bootdisk_guide_status = Callout(self, tab)
 
@@ -1237,6 +1300,10 @@ class App:
         self.bootdisk_guide_status.clear()
         self.refresh()
         self.panels[BOOTDISK][2].yview_moveto(0)
+
+    def _open_bootdisk_turn_off(self):
+        self._bootdisk_page("setup")
+        self.bd_turn_off.open()
 
     def _bootdisk_changed(self):
         self.wizard.saved.bootdisk_page = "auto"
@@ -1694,6 +1761,8 @@ class App:
         saved_copy.pack(anchor="w", pady=(M, 0))
         self.words.widget(self.ttk.Button, start, text="I’m returning with a card from the camera", style="Link.TButton",
                         command=lambda: self._rom_page("return")).pack(anchor="w")
+        self.words.widget(self.ttk.Button, start, text="Only turning BootDisk on or off? Go to Step 3",
+                        style="Link.TButton", command=lambda: self._sidebar_clicked(BOOTDISK)).pack(anchor="w")
         help_box = self.ttk.Frame(start)
         help_toggle = self.words.widget(self.ttk.Button, start, text="▸  Which SD card can I use?", style="Toggle.TButton")
         help_toggle.pack(anchor="w", pady=(M, 0))
@@ -1736,6 +1805,9 @@ class App:
         for page in (camera, returned, file):
             self._button(self._buttons(page, pady=(S, 0)), "Back to firmware copy options",
                          lambda: self._rom_page("prepare"))
+        self._aside_note(ROM, "Only turning BootDisk on or off?",
+                         "You don’t need a firmware copy just for BootDisk: go straight to Step 3 (Enable card "
+                         "startup) in the sidebar. Building R Mod still needs a verified firmware copy.")
         self.rom_cbasic_busy = Busy(self, tab)
         self.rom_guide_status = Callout(self, tab)
 
@@ -2217,6 +2289,17 @@ class App:
                 else "I understand this changes a permanent camera setting and there is no official way back."
             ),
         )
+        if self.prep.supported:
+            self.words.configure(
+                self.bd_setup_note,
+                text=(
+                    "Use your Mac’s built-in SD slot and a camera-formatted FAT32 SDHC card with at least "
+                    "300 MiB free. Back up your photos first."
+                    if test_mode
+                    else "Use your Mac’s built-in SD slot and a camera-formatted FAT32 SDHC card (up to 32 GB). "
+                         "Back up your photos first. No firmware copy is needed for this step."
+                ),
+            )
         self.words.configure(
             self.bd_verify_note,
             text=(
@@ -2224,8 +2307,8 @@ class App:
                 "removes the script files, and compares it with your earlier copy if you have one. It cannot "
                 "verify whether card startup is enabled on this camera."
                 if test_mode
-                else "Insert the returned card and choose its folder. The Assistant reads the files "
-                     "from the camera to check whether card startup is enabled."
+                else "Insert the returned card and choose its folder. The Assistant reads BOOTFLAG.TXT from the "
+                     "camera to check the firmware signature and confirm whether card startup is on or off."
             ),
         )
         self.words.configure(
@@ -2234,7 +2317,20 @@ class App:
         )
         self.words.configure(
             self.bd_verify_file_button,
-            text="Compare an existing firmware copy…" if test_mode else "Check an existing firmware copy…",
+            text="Compare an existing firmware copy…" if test_mode else "Check BOOTFLAG.TXT or a firmware copy…",
+        )
+        self.words.configure(
+            self.bd_disable_note,
+            text=(
+                "Not tested on a camera yet. Calls Canon’s DisableBootDisk() and SaveAllRomImageToFile() on an "
+                "untested camera; mods will not start if it turns card startup off, and the app cannot verify "
+                "whether it worked on your camera. Your photos and camera settings are not the target of this step."
+                if test_mode
+                else "Not tested on a camera yet. Turns BootDisk off again on an EOS R5 with firmware 2.2.1. "
+                     "Mods will not start from any card until you turn card startup on again. Your photos and "
+                     "camera settings are not the target of this step. The card script checks firmware 2.2.1 "
+                     "first and writes BOOTFLAG.TXT so the app can confirm whether it is off."
+            ),
         )
         self.words.configure(
             self.bd_complete_note,
@@ -2250,8 +2346,12 @@ class App:
         if page == "auto":
             page = "complete" if self.wizard.status(BOOTDISK).status == DONE else "setup"
         elif page.startswith("camera_"):
-            self.words.configure(self.bd_camera_title, text="At your camera · disable card startup" if page == "camera_disable" else
-                                 "At your camera · enable card startup")
+            self.words.configure(
+                self.bd_camera_title,
+                text="At your camera · turn card startup off (not tested on a camera yet)"
+                if page == "camera_disable"
+                else "At your camera · enable card startup",
+            )
             page = "camera"
         for name, frame in self.bd_pages.items():
             if name == page:
@@ -2274,6 +2374,7 @@ class App:
             self.bd_enable_button.pack_forget()
         self.bd_enable_button.configure(state="normal" if (ack and can_raw) else "disabled")
         self.bd_disable_button.configure(state="normal" if (ack and can_raw) else "disabled")
+        self.bd_disable_stage_button.configure(state="normal" if (ack and not busy) else "disabled")
         self.bd_stage_button.configure(state="normal" if (ack and not busy) else "disabled")
         self.bd_verify_card_button.configure(state="normal" if not busy else "disabled")
         self.bd_verify_file_button.configure(state="normal" if not busy else "disabled")
@@ -2287,12 +2388,17 @@ class App:
         else:
             callout.clear()
 
-    @staticmethod
-    def _cbasic_task_label(task: str) -> str:
+    def _cbasic_task_label(self, task: str) -> str:
+        if self.wizard.test_mode:
+            return {
+                "dump": "SaveAllRomImageToFile() (read-only ROM dump)",
+                "enable_bootdisk": "EnableBootDisk() + SaveAllRomImageToFile()",
+                "disable_bootdisk": "DisableBootDisk() + SaveAllRomImageToFile()",
+            }[task]
         return {
             "dump": "SaveAllRomImageToFile() (read-only ROM dump)",
-            "enable_bootdisk": "EnableBootDisk() + SaveAllRomImageToFile()",
-            "disable_bootdisk": "DisableBootDisk() + SaveAllRomImageToFile()",
+            "enable_bootdisk": "EOS R5 2.2.1 firmware check + EnableBootDisk() + BOOTFLAG.TXT readback",
+            "disable_bootdisk": "EOS R5 2.2.1 firmware check + DisableBootDisk() + BOOTFLAG.TXT readback (not tested on a camera yet)",
         }[task]
 
     def _default_card_initialdir(self) -> str:
@@ -2315,14 +2421,18 @@ class App:
             disable_prompt = (
                 "DisableBootDisk() has NEVER been run on real camera hardware, and on your camera it may not "
                 "exist, may do nothing, or may behave differently.\n\n"
+                "Mods will not start if card startup is turned off. Your photos and camera settings are not the "
+                "target of this step.\n\n"
                 "Only proceed if you accept the risk of testing this on your camera. Continue?"
                 if self.wizard.test_mode
-                else "DisableBootDisk() (0xE0B38D74) is the stock inverse in the R5 2.2.1 ROM, "
-                "but it has NEVER been run on real camera hardware yet.\n\n"
+                else "DisableBootDisk() (0xE0B38D74) has NOT been tested on a real camera yet.\n\n"
+                "Mods will not start from any card until you turn card startup on again. Your photos and camera "
+                "settings are not the target of this step. The card script checks for EOS R5 firmware 2.2.1 first "
+                "and writes BOOTFLAG.TXT so the app can confirm whether it is off.\n\n"
                 "Only proceed if you accept the risk of testing this on your camera. Continue?"
             )
             if not self.messagebox.askokcancel(
-                self.words.render("Disable BootDisk (hardware-untested)"),
+                self.words.render("Turn card startup off (not tested on a camera yet)"),
                 self.words.render(disable_prompt),
                 icon="warning",
             ):
@@ -2434,12 +2544,14 @@ class App:
             self._set_cbasic_status(status_callout, "Wait for the current card operation to finish.", WARNING)
             return
         if task == "disable_bootdisk" and not self.messagebox.askokcancel(
-            self.words.render("Disable BootDisk (hardware-untested)"),
+            self.words.render("Turn card startup off (not tested on a camera yet)"),
             self.words.render(
                 "DisableBootDisk() has NEVER been run on real camera hardware, and on your camera it may not "
                 "exist, may do nothing, or may behave differently. Continue?"
                 if self.wizard.test_mode
-                else "DisableBootDisk() (0xE0B38D74) has NEVER been run on real camera hardware yet. Continue?"
+                else "DisableBootDisk() (0xE0B38D74) has NOT been tested on a real camera yet. Mods will not "
+                "start until you turn card startup on again; your photos and camera settings are not the target "
+                "of this step. Continue?"
             ),
             icon="warning",
         ):
@@ -2510,13 +2622,23 @@ class App:
                 self._rom_page("camera")
                 self._set_cbasic_status(status_callout, joined("\n", list(prefix_lines) + staged.messages), SUCCESS)
                 return
+            if strict_target:
+                self.cbasic_bootdisk_action = (
+                    staged.card_root,
+                    "disable" if task == "disable_bootdisk" else "enable",
+                )
             self._bootdisk_page("camera_disable" if task == "disable_bootdisk" else "camera_enable")
             self._set_cbasic_status(status_callout, joined("\n", list(prefix_lines) + staged.messages), SUCCESS)
 
-        exact_size = not self.wizard.test_mode
+        strict_target = not self.wizard.test_mode
         self._background(
             lambda: cbasic.stage_script_files(
-                info.root, task, backup_dir, confirmed_warnings=info.warnings, exact_size=exact_size
+                info.root,
+                task,
+                backup_dir,
+                confirmed_warnings=info.warnings,
+                exact_size=strict_target,
+                strict_target=strict_target,
             ),
             done,
         )
@@ -2525,7 +2647,77 @@ class App:
         self._collect_from_returned_card("rom", self.rom_guide_status)
 
     def _verify_bootdisk_card(self):
-        self._collect_from_returned_card("bootdisk", self.bootdisk_guide_status)
+        if self.wizard.test_mode:
+            self._collect_from_returned_card("bootdisk", self.bootdisk_guide_status)
+        else:
+            self._collect_bootflag_from_card()
+
+    def _collect_bootflag_from_card(self):
+        status_callout = self.bootdisk_guide_status
+        if self._card_busy():
+            self._set_cbasic_status(status_callout, "Wait for the current card operation to finish.", WARNING)
+            return
+        folder = self.filedialog.askdirectory(
+            title=self.words.render("Choose the returned SD card folder"),
+            initialdir=self._default_card_initialdir(),
+        )
+        if not folder:
+            return
+        resolved = Path(folder).resolve()
+        expected_action = None
+        if self.cbasic_bootdisk_action and self.cbasic_bootdisk_action[0] == resolved:
+            expected_action = self.cbasic_bootdisk_action[1]
+        backup_dir = self.prep.backup_root / f"cbasic-bootflag-{datetime.now().strftime('%Y%m%d-%H%M%S')}"
+        self.cbasic_busy = "Reading BOOTFLAG.TXT from the card..."
+        self._set_cbasic_status(status_callout, self.cbasic_busy, INFO)
+        self.refresh()
+
+        def done(returned):
+            self.cbasic_busy = None
+            if isinstance(returned, Exception):
+                self._set_cbasic_status(status_callout, message(
+                    "Verification failed\n{returned}",
+                    returned=returned), DANGER)
+                self.refresh()
+                self.messagebox.showerror(self.words.render("BootDisk result check"), self.words.render(error_text(returned)))
+                return
+            if self.wizard.test_mode:
+                self.refresh()
+                return
+            self.cbasic_bootdisk_action = None
+            res = returned.result
+            text = joined("\n", returned.messages)
+            if res.outcome == "enabled":
+                self.wizard.saved.bootdisk_page = "auto"
+                self.wizard.set_bootdisk("verified", rom_path=returned.local_path, rom_sha256=returned.sha256, evidence="bootflag")
+                self._set_cbasic_status(status_callout, text, SUCCESS)
+                self.refresh()
+                self.messagebox.showinfo(self.words.render("Card startup enabled"), self.words.render(text))
+            elif res.outcome == "disabled":
+                self.wizard.saved.bootdisk_page = "setup"
+                self.wizard.set_bootdisk("disabled", rom_path=returned.local_path, rom_sha256=returned.sha256, evidence="bootflag")
+                self._set_cbasic_status(status_callout, text, SUCCESS)
+                self.refresh()
+                self.messagebox.showinfo(self.words.render("Card startup turned off"), self.words.render(text))
+            elif res.outcome == "mismatch":
+                self._set_cbasic_status(status_callout, text, DANGER)
+                self.refresh()
+                self.messagebox.showerror(self.words.render("Wrong camera firmware"), self.words.render(text))
+            else:
+                self._set_cbasic_status(status_callout, text, DANGER)
+                self.refresh()
+                self.messagebox.showerror(self.words.render("Card startup not confirmed"), self.words.render(text))
+
+        self._background(
+            lambda: cbasic.collect_bootflag_result(
+                resolved,
+                cbasic.DEFAULT_BOOTFLAG_ROOT,
+                expected_action=expected_action,
+                clean_scripts=True,
+                backup_dir=backup_dir,
+            ),
+            done,
+        )
 
     def _collect_from_returned_card(self, mode: str, status_callout: Callout):
         if self._card_busy():
@@ -2652,7 +2844,7 @@ class App:
             picked = self.filedialog.askopenfilename(title=self.words.render(
                 "Choose a firmware copy (e.g. gang101.bin)"
                 if test_mode
-                else "Choose a 64 MiB ROM dump (e.g. gang101.bin)"
+                else "Choose BOOTFLAG.TXT or a 64 MiB ROM dump"
             ))
             if not picked:
                 return
@@ -2679,13 +2871,14 @@ class App:
                 return
             if not result.ok:
                 self._set_cbasic_status(self.bootdisk_guide_status, message(
-                    "ROM refused\n{message}",
+                    "BootDisk check failed\n{message}" if result.facts.get("evidence") == "bootflag" else "ROM refused\n{message}",
                     message=phrase(result.message)), DANGER)
                 self.refresh()
                 return
-            self.wizard.saved.bootdisk_page = "auto"
+            evidence = result.facts.get("evidence", "rom")
             state_value = result.facts.get("boot_disk_state")
             if state_value == "unverified":
+                self.wizard.saved.bootdisk_page = "auto"
                 self.wizard.set_bootdisk("unverified", rom_path=target, rom_sha256=result.facts["rom_sha256"])
                 self._set_cbasic_status(
                     self.bootdisk_guide_status,
@@ -2693,25 +2886,31 @@ class App:
                     WARNING,
                 )
             elif state_value == "enabled":
-                self.wizard.set_bootdisk("verified", rom_path=target, rom_sha256=result.facts["rom_sha256"])
+                self.wizard.saved.bootdisk_page = "auto"
+                self.wizard.set_bootdisk("verified", rom_path=target, rom_sha256=result.facts["rom_sha256"], evidence=evidence)
                 self._set_cbasic_status(self.bootdisk_guide_status, message(
                     "BootDisk enabled\n{message}",
                     message=phrase(result.message)), SUCCESS)
             else:
-                self.wizard.set_bootdisk("disabled")
+                self.wizard.saved.bootdisk_page = "setup" if evidence == "bootflag" else "auto"
+                self.wizard.set_bootdisk("disabled", rom_path=target, rom_sha256=result.facts["rom_sha256"], evidence=evidence)
                 self._set_cbasic_status(
                     self.bootdisk_guide_status,
                     message(
+                        "BootDisk disabled\n{message}",
+                        message=phrase(result.message))
+                    if evidence == "bootflag"
+                    else message(
                         "BootDisk disabled\n{message} Enable BootDisk on the camera before running autoexec.bin.",
                         message=phrase(result.message)),
-                    WARNING,
+                    SUCCESS if evidence == "bootflag" else WARNING,
                 )
             self.refresh()
 
         self._background(
             (lambda: checks.check_bootinfo_untested(target, before_path=before_path))
             if test_mode
-            else (lambda: checks.check_bootinfo(target, before_path=before_path, profile=profile, options=options)),
+            else (lambda: checks.check_bootdisk_file(target, before_path=before_path, profile=profile, options=options)),
             done,
         )
 

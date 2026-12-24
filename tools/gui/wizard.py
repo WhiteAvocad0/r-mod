@@ -172,6 +172,7 @@ class Saved:
     bootdisk: str = "unknown"  # "unknown", "confirmed", "verified" (R5 readback), "unverified" (test mode), "disabled"
     bootdisk_rom_path: str | None = None
     bootdisk_rom_sha256: str | None = None
+    bootdisk_evidence: str = "rom"  # "rom" (64 MiB ROM dump) or "bootflag" (BOOTFLAG.TXT result file)
     profile: str | None = None
     options: dict = field(default_factory=dict)
     rom_path: str | None = None
@@ -211,6 +212,8 @@ class Saved:
             saved.current = CAMERA
         if saved.bootdisk not in ("unknown", "confirmed", "verified", "unverified", "disabled"):
             saved.bootdisk = "unknown"
+        if saved.bootdisk_evidence not in ("rom", "bootflag"):
+            saved.bootdisk_evidence = "rom"
         if not isinstance(saved.camera_model, str) or saved.camera_model not in CAMERA_MODELS:
             saved.camera_model = ""
         if not isinstance(saved.camera_firmware, str):
@@ -256,11 +259,18 @@ class Wizard:
         except OSError:
             pass  # progress is a convenience; the wizard works without it
 
-    def load(self, *, verify_build=None, verify_bootdisk=None, verify_bootdisk_untested=None) -> None:
+    def load(
+        self,
+        *,
+        verify_build=None,
+        verify_bootdisk=None,
+        verify_bootdisk_untested=None,
+        verify_bootdisk_disabled=None,
+    ) -> None:
         """Restore saved progress into the assistant state; everything re-checkable is checked again
         (ROM, WAVs and toolchain by the window's normal check loop; the build by ``verify_build``;
         verified BootDisk state by ``verify_bootdisk``; unverified test-mode BootDisk state by
-        ``verify_bootdisk_untested``)."""
+        ``verify_bootdisk_untested``; disabled BootDisk evidence by ``verify_bootdisk_disabled``)."""
         try:
             data = json.loads(self.state_file.read_text())
         except (OSError, ValueError):
@@ -273,21 +283,37 @@ class Wizard:
                 s.bootdisk = "unknown"
                 s.bootdisk_rom_path = None
                 s.bootdisk_rom_sha256 = None
+                s.bootdisk_evidence = "rom"
             elif verify_bootdisk is not None and not verify_bootdisk(Path(s.bootdisk_rom_path), s.bootdisk_rom_sha256):
                 s.bootdisk = "unknown"
                 s.bootdisk_rom_path = None
                 s.bootdisk_rom_sha256 = None
+                s.bootdisk_evidence = "rom"
         elif s.bootdisk == "unverified":
             if not self.test_mode or not s.bootdisk_rom_path or not s.bootdisk_rom_sha256:
                 s.bootdisk = "unknown"
                 s.bootdisk_rom_path = None
                 s.bootdisk_rom_sha256 = None
+                s.bootdisk_evidence = "rom"
             elif verify_bootdisk_untested is not None and not verify_bootdisk_untested(
                 Path(s.bootdisk_rom_path), s.bootdisk_rom_sha256
             ):
                 s.bootdisk = "unknown"
                 s.bootdisk_rom_path = None
                 s.bootdisk_rom_sha256 = None
+                s.bootdisk_evidence = "rom"
+        elif s.bootdisk == "disabled":
+            if self.test_mode:
+                s.bootdisk = "unknown"
+                s.bootdisk_rom_path = None
+                s.bootdisk_rom_sha256 = None
+                s.bootdisk_evidence = "rom"
+            elif s.bootdisk_rom_path and s.bootdisk_rom_sha256 and verify_bootdisk_disabled is not None:
+                if not verify_bootdisk_disabled(Path(s.bootdisk_rom_path), s.bootdisk_rom_sha256):
+                    s.bootdisk = "unknown"
+                    s.bootdisk_rom_path = None
+                    s.bootdisk_rom_sha256 = None
+                    s.bootdisk_evidence = "rom"
         if s.profile in a.manifest.profiles:
             a.set_profile(s.profile)
         for oid, value in (s.options or {}).items():
@@ -336,6 +362,7 @@ class Wizard:
             s.bootdisk = "unknown"
             s.bootdisk_rom_path = None
             s.bootdisk_rom_sha256 = None
+            s.bootdisk_evidence = "rom"
             s.bootdisk_page = "auto"
         if self.test_mode and s.mode == "update":
             s.mode = "full"
@@ -390,17 +417,26 @@ class Wizard:
         *,
         rom_path: Path | None = None,
         rom_sha256: str | None = None,
+        evidence: str = "rom",
     ) -> None:
         if value not in ("unknown", "confirmed", "verified", "unverified", "disabled"):
             raise ValueError(f"unknown BootDisk state {value!r}")
+        if evidence not in ("rom", "bootflag"):
+            raise ValueError(f"unknown BootDisk evidence {evidence!r}")
         if value in ("verified", "unverified"):
             if rom_path is None or not rom_sha256:
                 raise ValueError("Verified BootDisk state requires a readback ROM dump path and SHA-256")
             self.saved.bootdisk_rom_path = str(rom_path)
             self.saved.bootdisk_rom_sha256 = str(rom_sha256)
+            self.saved.bootdisk_evidence = evidence
+        elif value == "disabled" and rom_path is not None and rom_sha256:
+            self.saved.bootdisk_rom_path = str(rom_path)
+            self.saved.bootdisk_rom_sha256 = str(rom_sha256)
+            self.saved.bootdisk_evidence = evidence
         else:
             self.saved.bootdisk_rom_path = None
             self.saved.bootdisk_rom_sha256 = None
+            self.saved.bootdisk_evidence = "rom"
         self.saved.bootdisk = value
         self.save()
 
@@ -501,10 +537,14 @@ class Wizard:
                     return StepStatus(DONE, "Card startup marked done by you (not verified by the app).")
                 return StepStatus(NEEDS_ACTION, "Run this step, confirm it yourself, or skip this step.")
             if s.bootdisk == "verified":
+                if s.bootdisk_evidence == "bootflag":
+                    return StepStatus(DONE, "BootDisk is enabled (verified by BOOTFLAG.TXT readback: BootInfo +0x04 = 0xFFFFFFFF).")
                 return StepStatus(DONE, "BootDisk is enabled (verified by ROM readback: BootInfo +0x04 = 0xFFFFFFFF).")
             if s.bootdisk == "confirmed":
                 return StepStatus(DONE, "BootDisk is enabled, confirmed by you (not verified by the app).")
             if s.bootdisk == "disabled":
+                if s.bootdisk_evidence == "bootflag":
+                    return StepStatus(NEEDS_ACTION, "BootDisk is disabled (verified by BOOTFLAG.TXT readback: BootInfo +0x04 = 0x00000000). Mods will not start until you turn it on again.")
                 return StepStatus(NEEDS_ACTION, "BootDisk is disabled (verified by ROM readback: BootInfo +0x04 = 0x00000000). Enable it to run autoexec.bin.")
             return StepStatus(NEEDS_ACTION, "Continue once card startup is verified or you confirm a previous check.")
         if step_id == FEATURES:
@@ -759,6 +799,8 @@ _CAMERA_READY = Need("Camera", "Fully charged battery. Remove any other memory c
 _MAC = Need("Computer", "A Mac with a built-in SD card slot (USB card readers are not offered).")
 _SMALL_CARD = Need("SD card", "32 GB or smaller (SDHC, FAT32), formatted in the camera, with at least 300 MiB "
                    "free and no AUTOEXEC.BIN on it. Bigger SDXC cards are refused for this step.", SMALL_CARD)
+_SMALL_CARD_BOOTFLAG = Need("SD card", "32 GB or smaller (SDHC, FAT32), formatted in the camera, with at least 1 MiB "
+                            "free and no AUTOEXEC.BIN on it. Bigger SDXC cards are refused for this step.", SMALL_CARD)
 
 
 GUIDE = {
@@ -792,18 +834,19 @@ GUIDE = {
         "Basic refuses them. Keep your ROM dump private; gang2NN.bin is not needed.",
         (_SMALL_CARD, _MAC, _CAMERA_READY)),
     BOOTDISK: Guide(
-        "The BootDisk setting lets your R5 run the mod from an SD card when you turn it on. "
-        "It stays enabled even after you remove or format the card. There is no "
-        "official Canon uninstaller.",
+        "The BootDisk setting lets your R5 run a mod from an SD card when you turn it on. No firmware copy is "
+        "needed for this step. While BootDisk is on, a bootable card without autoexec.bin can stop the camera "
+        "from starting. You can also turn card startup off again (not tested on a camera yet).",
         CAMERA_CARD_CHECKLIST,
-        "EnableBootDisk() (0xE0B38D62) writes 0xFFFFFFFF to BootInfo +0x04 (file offset 0x3FF8004). The guided "
-        "script calls EnableBootDisk() followed by SaveAllRomImageToFile() so the returned gang1NN.bin lets the "
-        "app verify BootInfo +0x04, check loader invariants (+0x00 == 0, +0x0C/+0x10..+0x1F/+0x24 == 0xFFFFFFFF), "
-        "compare the first 48 bytes against an earlier dump, and immediately remove extend.m and script.req so a "
-        "stray SET cannot repeat a flash write. DisableBootDisk() (0xE0B38D74, writing 0x00000000) is the stock "
-        "inverse in the R5 2.2.1 ROM, but it has NOT been tested on hardware yet. The app itself never writes "
-        "camera flash or NVRAM: you run the card in the camera.",
-        (_SMALL_CARD, _MAC, _CAMERA_READY)),
+        "The R5 2.2.1 enable and disable scripts check the 256 KiB firmware signature at 0xE0100000 (0x10000 words, "
+        "expected 0x22C94093) first and write the result to B:/BOOTFLAG.TXT. On a mismatch they change nothing. "
+        "When the signature matches, they call EnableBootDisk() (0xE0B38D62, writing 0xFFFFFFFF to BootInfo +0x04 "
+        "at 0xE3FF8004) or DisableBootDisk() (0xE0B38D74, writing 0x00000000), then read back BootInfo (+0x00, "
+        "+0x04, +0x0C, +0x24) into BOOTFLAG.TXT so the app confirms the result without a 64 MiB ROM dump and "
+        "removes extend.m and script.req from the card. Neither the new BOOTFLAG.TXT script nor DisableBootDisk() "
+        "has been tested on camera hardware yet. The app itself never writes camera flash or NVRAM: you run the "
+        "card in the camera.",
+        (_SMALL_CARD_BOOTFLAG, _MAC, _CAMERA_READY)),
     FEATURES: Guide(
         "Tick only what you want. Each mod works on its own, except custom sounds, which is a separate "
         "build.",
@@ -875,14 +918,14 @@ TEST_MODE_GUIDE = {
     BOOTDISK: Guide(
         "A permanent setting inside the camera that lets it start a program from an SD card. There are no mods "
         "for your camera yet, turning it off is untested, and the app cannot verify whether it worked on your "
-        "camera.",
+        "camera. While BootDisk is on, a bootable card without autoexec.bin can stop the camera from starting.",
         CAMERA_CARD_CHECKLIST,
         "The card script calls Canon’s named EnableBootDisk() procedure followed by SaveAllRomImageToFile() "
-        "(no hardcoded R5 addresses). Whether EnableBootDisk() or DisableBootDisk() exists, changes only one "
-        "setting, or can be undone on your camera has not been tested on hardware; even on the EOS R5 (2.2.1), "
-        "DisableBootDisk() is hardware-untested. Because BootInfo’s location is known only for the EOS R5 "
-        "(2.2.1), the app never reads that offset on another camera: it saves the returned copy, removes "
-        "extend.m and script.req from the card, compares bytes against your Step 2 copy if present, and "
+        "(no hardcoded R5 addresses and no hardcoded B:/ path). Whether EnableBootDisk() or DisableBootDisk() "
+        "exists, changes only one setting, or can be undone on your camera has not been tested on hardware; even "
+        "on the EOS R5 (2.2.1), DisableBootDisk() is hardware-untested. Because BootInfo’s location is known only "
+        "for the EOS R5 (2.2.1), the app never reads that offset on another camera: it saves the returned copy, "
+        "removes extend.m and script.req from the card, compares bytes against your Step 2 copy if present, and "
         "records the result as unverified.",
         (_SMALL_CARD, _MAC, _CAMERA_READY)),
 }

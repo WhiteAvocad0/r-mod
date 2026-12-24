@@ -358,12 +358,40 @@ class WindowSmokeTests(WindowFixture):
         self.root = make_root()
         reopened = self.build("dark")
         self.assertTrue(reopened.bd_pages["camera"].winfo_manager())
-        self.assertIn("disable", reopened.bd_camera_title.cget("text"))
+        self.assertIn("turn card startup off", reopened.bd_camera_title.cget("text"))
+        self.assertIn("not tested", reopened.bd_camera_title.cget("text"))
         self.assertFalse(reopened.bd_pages["verify"].winfo_manager())
         self.assertTrue(reopened.next_button.instate(["disabled"]))
         reopened._bootdisk_page("verify")
         self.assertTrue(reopened.bd_pages["verify"].winfo_manager())
         self.assertFalse(reopened.bd_pages["setup"].winfo_manager())
+
+        # Step 2 offers a direct link to Step 3 for BootDisk-only users without copying firmware.
+        reopened.wizard.goto(w.ROM)
+        reopened.refresh()
+        start = reopened.rom_pages["prepare"]
+        jump = next(button for button in self._descendants(start)
+                    if button.winfo_class() == "TButton" and "Step 3" in button.cget("text"))
+        jump.invoke()
+        self.assertEqual(reopened.wizard.current, w.BOOTDISK)
+
+        # Resume verifier helpers accept valid BOOTFLAG.TXT files and reject mismatches/tampering.
+        from test_cbasic import make_bootflag_bytes
+        bf_en = self.work_dir / "bf_en.txt"
+        raw_en = make_bootflag_bytes(action="enable", boot_disk=0xFFFFFFFF)
+        bf_en.write_bytes(raw_en)
+        import hashlib
+        sha_en = hashlib.sha256(raw_en).hexdigest()
+        self.assertTrue(self.app_mod.verify_bootdisk(bf_en, sha_en))
+        self.assertFalse(self.app_mod.verify_bootdisk_disabled(bf_en, sha_en))
+        self.assertFalse(self.app_mod.verify_bootdisk(bf_en, "00" * 32))
+
+        bf_dis = self.work_dir / "bf_dis.txt"
+        raw_dis = make_bootflag_bytes(action="disable", boot_disk=0x00000000)
+        bf_dis.write_bytes(raw_dis)
+        sha_dis = hashlib.sha256(raw_dis).hexdigest()
+        self.assertTrue(self.app_mod.verify_bootdisk_disabled(bf_dis, sha_dis))
+        self.assertFalse(self.app_mod.verify_bootdisk(bf_dis, sha_dis))
 
     def test_returned_card_shortcut_and_resume(self):
         app = self.build("light")

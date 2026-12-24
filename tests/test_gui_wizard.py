@@ -211,6 +211,46 @@ class Gating(Base):
         w_incomplete.load()
         self.assertEqual(w_incomplete.saved.bootdisk, "unknown")
 
+    def test_bootdisk_confirmed_via_bootflag_without_step_2_rom_keeps_build_strict(self):
+        # User can go straight to Step 3 (BootDisk) without Step 2 (ROM), confirm via BOOTFLAG.TXT,
+        # and also turn it off again — while normal R Mod builds still strictly require a verified ROM.
+        self.w.set_camera("EOS R5", "2.2.1")
+        self.assertEqual(self.w.status(wz.ROM).status, wz.NEEDS_ACTION)
+        self.assertTrue(self.w.can_goto(wz.BOOTDISK))
+        self.assertTrue(self.w.goto(wz.BOOTDISK))
+
+        bf_en = self.tmp / "bootflag-enable.txt"
+        self.w.set_bootdisk("verified", rom_path=bf_en, rom_sha256="11" * 32, evidence="bootflag")
+        self.assertEqual(self.w.status(wz.BOOTDISK).status, wz.DONE)
+        self.assertIn("BOOTFLAG.TXT readback", self.w.status(wz.BOOTDISK).message)
+        self.assertEqual(self.w.status(wz.ROM).status, wz.NEEDS_ACTION)
+        self.assertEqual(self.w.status(wz.BUILD).status, wz.BLOCKED)
+        self.assertTrue(any("ROM" in b for b in self.a.blockers()))
+
+        # Resume re-checks saved BOOTFLAG.TXT evidence.
+        w_ok = wz.Wizard(AssistantState(), state_file=self.file)
+        w_ok.load(verify_bootdisk=lambda p, sha: (p == bf_en and sha == "11" * 32))
+        self.assertEqual((w_ok.saved.bootdisk, w_ok.saved.bootdisk_evidence), ("verified", "bootflag"))
+
+        w_bad = wz.Wizard(AssistantState(), state_file=self.file)
+        w_bad.load(verify_bootdisk=lambda _p, _sha: False)
+        self.assertEqual(w_bad.saved.bootdisk, "unknown")
+
+        # Turning off via BOOTFLAG.TXT records disabled state and re-checks on resume.
+        bf_dis = self.tmp / "bootflag-disable.txt"
+        self.w.set_bootdisk("disabled", rom_path=bf_dis, rom_sha256="22" * 32, evidence="bootflag")
+        self.assertEqual(self.w.status(wz.BOOTDISK).status, wz.NEEDS_ACTION)
+        self.assertIn("BOOTFLAG.TXT readback", self.w.status(wz.BOOTDISK).message)
+        self.assertIn("Mods will not start", self.w.status(wz.BOOTDISK).message)
+
+        w_dis_ok = wz.Wizard(AssistantState(), state_file=self.file)
+        w_dis_ok.load(verify_bootdisk_disabled=lambda p, sha: (p == bf_dis and sha == "22" * 32))
+        self.assertEqual((w_dis_ok.saved.bootdisk, w_dis_ok.saved.bootdisk_evidence), ("disabled", "bootflag"))
+
+        w_dis_bad = wz.Wizard(AssistantState(), state_file=self.file)
+        w_dis_bad.load(verify_bootdisk_disabled=lambda _p, _sha: False)
+        self.assertEqual(w_dis_bad.saved.bootdisk, "unknown")
+
 
 class Resume(Base):
     def test_progress_survives_and_is_rechecked(self):
@@ -549,6 +589,19 @@ class TestMode(Base):
             "Compare an existing firmware copy…",
             "Firmware copy saved (not checked)",
             "Firmware copy saved (not verified)",
+            wz.GUIDE[wz.BOOTDISK].why, wz.GUIDE[wz.BOOTDISK].details,
+            "BootDisk is enabled (verified by BOOTFLAG.TXT readback: BootInfo +0x04 = 0xFFFFFFFF).",
+            "BootDisk is disabled (verified by BOOTFLAG.TXT readback: BootInfo +0x04 = 0x00000000). Mods will not start until you turn it on again.",
+            "Turn card startup off (not tested on a camera yet)",
+            "Prepare card to turn card startup off (not tested)…",
+            "Use a card already marked for scripts (turn off)…",
+            "Only turning BootDisk on or off?",
+            "Only turning BootDisk on or off? Go to Step 3",
+            "Bootable cards",
+            "Wrong camera firmware",
+            "Card startup enabled",
+            "Card startup turned off",
+            "Card startup not confirmed",
         }
         for language in LANGUAGES:
             if language != "en":

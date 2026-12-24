@@ -147,6 +147,57 @@ def check_bootinfo_untested(path: Path, *, before_path: Path | None = None) -> C
     )
 
 
+def check_bootflag(path: Path, *, expected_action: str | None = None) -> CheckResult:
+    """Strictly verify an EOS R5 2.2.1 BOOTFLAG.TXT result file (no 64 MiB ROM dump required)."""
+    from cardprep import cbasic
+
+    try:
+        result = cbasic.inspect_bootflag_file(Path(path), expected_action=expected_action)
+    except (cbasic.CBasicError, OSError) as exc:
+        return CheckResult(False, message("BootDisk result refused: {exc}", exc=exc), {"evidence": "bootflag"})
+    confirmed = result.outcome in ("enabled", "disabled")
+    return CheckResult(
+        confirmed,
+        cbasic.describe_bootflag_result(result),
+        {
+            "evidence": "bootflag",
+            "action": result.action,
+            "outcome": result.outcome,
+            "boot_disk_state": result.outcome if confirmed else "unconfirmed",
+            "boot_disk_raw": result.boot_disk_raw,
+            "fw_signature": result.fw_signature,
+            "expected_signature": result.expected_signature,
+            "rom_sha256": result.sha256,
+        },
+    )
+
+
+def check_bootdisk_file(
+    path: Path,
+    *,
+    before_path: Path | None = None,
+    profile: str = "xpan-crop",
+    options: dict[str, str | None] | None = None,
+) -> CheckResult:
+    """Verify either an R5 2.2.1 BOOTFLAG.TXT result file or a 64 MiB gang1NN.bin ROM dump."""
+    import stat as stat_mod
+    from cardprep import cbasic
+
+    p = Path(path)
+    try:
+        st = os.lstat(p)
+    except OSError as exc:
+        return CheckResult(False, message("BootDisk result refused: {exc}", exc=exc), {"evidence": "bootflag"})
+    if stat_mod.S_ISLNK(st.st_mode):
+        return CheckResult(False, message("BootDisk result refused: {file} is a symbolic link.", file=p.name),
+                           {"evidence": "bootflag"})
+    if stat_mod.S_ISREG(st.st_mode) and (
+        st.st_size <= cbasic.MAX_BOOTFLAG_BYTES or p.suffix.lower() == ".txt"
+    ):
+        return check_bootflag(p)
+    return check_bootinfo(p, before_path=before_path, profile=profile, options=options)
+
+
 def check_wav(path: Path) -> CheckResult:
     """The builder's WAV admission: 48 kHz mono 16-bit PCM, one data chunk, at most 1 MiB."""
     from audio_profile import admit_pcm
