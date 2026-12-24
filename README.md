@@ -38,7 +38,7 @@ How each one works: [user guide](docs/usage.md). What was tested: [test history]
 ## Before you start
 
 - **This is experimental.** It can freeze the camera, show an error or lose files on the card. Use a spare card and back up your photos.
-- **One step is permanent.** The camera's BootDisk setting has to be turned on once. It stays on, also after you format or remove the card.
+- **One step stays on inside the camera.** The camera's BootDisk setting has to be turned on once and stays on after you format or remove the card. While BootDisk is on, a bootable card without `autoexec.bin` can stop the camera from starting. R Mod Assistant also includes a way to turn card startup off again on EOS R5 `2.2.1` (not tested on a camera yet).
 - **There is no ready-made mod to download.** You build it on your computer from a copy of your own camera's firmware, because Canon's files can't be shared.
 - **To go back to normal,** turn the camera off, take the card out and turn it on again. This worked on the test camera, but it can't be promised for every problem.
 
@@ -88,6 +88,6 @@ python3 -m unittest discover -s tests
 - [Large cards (SDXC)](docs/sdxc.md)
 - [Porting guide](docs/porting.md)
 
-## License
+## License and credits
 
-[GPL-2.0-or-later](LICENSE), without any warranty. See also the [third-party notices](THIRD_PARTY_NOTICES.md). R Mod is not made, supported or approved by Canon.
+[GPL-2.0-or-later](LICENSE), without any warranty. The Canon Basic firmware-signature check and `BOOTFLAG.TXT` pattern for BootDisk are adapted from the EOS R6 Magic Lantern project ([`simoneluconi/magiclantern-eosr`](https://github.com/simoneluconi/magiclantern-eosr), GPL-2.0), which builds on [`lclevy/cbasic_examples`](https://github.com/lclevy/cbasic_examples) (including Coon's signature check). See also the [third-party notices](THIRD_PARTY_NOTICES.md). R Mod is not made, supported or approved by Canon.

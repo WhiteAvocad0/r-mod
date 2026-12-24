@@ -21,7 +21,7 @@ import features
 from cardprep import cbasic
 from gui import checks, runner, state
 from test_audio_profile import build_wav_bytes
-from test_cbasic import make_synthetic_cbasic_rom
+from test_cbasic import make_bootflag_bytes, make_synthetic_cbasic_rom
 from test_contracts import make_synthetic_contract_and_rom
 
 
@@ -321,6 +321,58 @@ class CheckTests(unittest.TestCase):
             self.assertEqual(bd_diff.facts["changed_ranges"], 1)
             self.assertEqual(bd_diff.facts["first_diff_offset"], 0x400)
             self.assertIn("4 byte(s) changed in 1 region(s)", bd_diff.message)
+
+    def test_check_bootflag_and_check_bootdisk_file(self):
+        manifest, contract, fps, rom_en = make_synthetic_cbasic_rom(0xFFFFFFFF)
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            bf_en = tmp / "BOOTFLAG_EN.TXT"
+            bf_en.write_bytes(make_bootflag_bytes(action="enable", boot_disk=0xFFFFFFFF))
+            res_en = checks.check_bootflag(bf_en)
+            self.assertTrue(res_en.ok, res_en.message)
+            self.assertEqual((res_en.facts["evidence"], res_en.facts["boot_disk_state"]), ("bootflag", "enabled"))
+
+            bf_dis = tmp / "BOOTFLAG_DIS.TXT"
+            bf_dis.write_bytes(make_bootflag_bytes(action="disable", boot_disk=0x00000000))
+            res_dis = checks.check_bootdisk_file(bf_dis)
+            self.assertTrue(res_dis.ok, res_dis.message)
+            self.assertEqual((res_dis.facts["evidence"], res_dis.facts["boot_disk_state"]), ("bootflag", "disabled"))
+
+            bf_mis = tmp / "BOOTFLAG_MIS.TXT"
+            bf_mis.write_bytes(make_bootflag_bytes(action="enable", found_sig=0xE95FEB0E))
+            res_mis = checks.check_bootflag(bf_mis)
+            self.assertFalse(res_mis.ok)
+            self.assertEqual((res_mis.facts["evidence"], res_mis.facts["outcome"]), ("bootflag", "mismatch"))
+            self.assertIn("NOT changed", res_mis.message)
+
+            bf_unc = tmp / "BOOTFLAG_UNC.TXT"
+            bf_unc.write_bytes(make_bootflag_bytes(action="disable", boot_disk=0xFFFFFFFF))
+            res_unc = checks.check_bootflag(bf_unc)
+            self.assertFalse(res_unc.ok)
+            self.assertEqual(res_unc.facts["outcome"], "unconfirmed_disable")
+
+            bf_bad = tmp / "BOOTFLAG_BAD.TXT"
+            bf_bad.write_bytes(b"action: enable\nfw signature: 0x22c94093 (expected 0x22c94093)\nEnableBootDisk() called\n")
+            res_bad = checks.check_bootdisk_file(bf_bad)
+            self.assertFalse(res_bad.ok)
+            self.assertEqual(res_bad.facts["evidence"], "bootflag")
+            self.assertIn("BootInfo readback values are missing", res_bad.message)
+
+            res_missing = checks.check_bootdisk_file(tmp / "MISSING.TXT")
+            self.assertFalse(res_missing.ok)
+            self.assertEqual(res_missing.facts["evidence"], "bootflag")
+
+            # 64 MiB ROM dump still dispatches to strict check_bootinfo.
+            rom_path = tmp / "gang101.bin"
+            rom_path.write_bytes(bytes(rom_en))
+            real = build_mod.check_rom
+            with mock.patch.object(build_mod, "check_rom",
+                                   lambda p, **k: real(p, manifest=manifest, target_contract=contract, **k)), \
+                    mock.patch.object(cbasic, "WIZARD_FINGERPRINTS", fps):
+                res_rom = checks.check_bootdisk_file(rom_path, profile="shutter-feedback")
+            self.assertTrue(res_rom.ok, res_rom.message)
+            self.assertEqual(res_rom.facts["boot_disk_state"], "enabled")
+            self.assertNotIn("evidence", res_rom.facts)
 
 
 class RunnerTests(unittest.TestCase):

@@ -8,14 +8,22 @@ Research basis (EOS R5 firmware 2.2.1):
   and the user presses Playback then SET once.
 - SaveAllRomImageToFile() writes gang1NN.bin (0xE0000000..0xE4000000, 64 MiB)
   and gang2NN.bin to A:/ if CFexpress is mounted, otherwise B:/ (SD card).
-- EnableBootDisk() (0xE0B38D62) writes 0xFFFFFFFF to BootInfo +0x04 (file
-  offset 0x3FF8004); DisableBootDisk() (0xE0B38D74) writes 0x00000000.
+- EnableBootDisk() (0xE0B38D62) writes 0xFFFFFFFF to BootInfo +0x04 (VA
+  0xE3FF8004, file offset 0x3FF8004); DisableBootDisk() (0xE0B38D74) writes
+  0x00000000.
+- The R5 2.2.1 BootDisk enable/disable scripts verify the 256 KiB firmware
+  signature at 0xE0100000 (0x10000 u32 words summing to 0x22C94093, matching
+  config/target_contract.json) before changing anything, write B:/BOOTFLAG.TXT
+  with the found/expected values and result, and read back BootInfo directly
+  from 0xE3FF8000 (+0x00, +0x04, +0x0C, +0x24) so confirmation needs no 64 MiB
+  ROM dump. Pattern adapted from simoneluconi/magiclantern-eosr (GPL-2.0) and
+  lclevy/cbasic_examples (including Coon's signature checksum).
 
 Other EOS R cameras (test mode):
-- The card scripts contain no hardcoded addresses or raw memory writes; they
-  call only Canon's named event procedures (SaveAllRomImageToFile,
-  EnableBootDisk, DisableBootDisk). Behavior on cameras other than EOS R5 2.2.1
-  is hardware-untested.
+- Test-mode card scripts (UNTESTED_SCRIPTS) contain no hardcoded addresses or
+  raw memory pokes and do not hardcode B:/; they call only Canon's named event
+  procedures (SaveAllRomImageToFile, EnableBootDisk, DisableBootDisk). Behavior
+  on cameras other than EOS R5 2.2.1 is hardware-untested.
 - strict_target=False accepts regular firmware dumps between 1 MiB and 256 MiB
   as unchecked copies and never reads R5 2.2.1's BootInfo offset (0x3FF8004).
 """
@@ -49,24 +57,106 @@ MAX_UNTESTED_ROM_BYTES = 256 * 1024 * 1024  # 256 MiB (bounds reads while coveri
 _STREAM_CHUNK = 1024 * 1024
 _DIFF_SLICE = 4096
 ROM_BASE = 0xE0000000
+R5_MAIN_START = 0xE0100000
+R5_SIGNATURE_WORDS = 0x10000
+R5_FW_SIGNATURE = 0x22C94093  # sum of 0x10000 u32_le words at 0xE0100000 (config/target_contract.json)
 BOOTINFO_OFFSET = 0x3FF8000  # VA 0xE3FF8000
+R5_BOOTINFO_VA = ROM_BASE + BOOTINFO_OFFSET
 BOOTINFO_BYTES = 64
 BOOTINFO_LOADER_BYTES = 48
 MIN_FREE_BYTES = 300 * 1024 * 1024  # 300 MiB (two 64 MiB dumps plus margin)
+MIN_BOOTFLAG_FREE_BYTES = 1 * 1024 * 1024  # 1 MiB (for BOOTFLAG.TXT without a 64 MiB dump)
 MAX_SCRIPT_BYTES = 1024 * 1024
+MAX_BOOTFLAG_BYTES = 64 * 1024
 
 SCRIPT_REQ_NAME = "script.req"
 SCRIPT_REQ_BYTES = b"for DC_scriptdisk"  # 17 B, SHA-256 60e6a567...1767
 EXTEND_M_NAME = "extend.m"
+BOOTFLAG_FILE_NAME = "BOOTFLAG.TXT"
+
+
+def _r5_bootdisk_script(action: str, proc_name: str, summary: str) -> bytes:
+    """Build a firmware-checked EOS R5 2.2.1 BootDisk script writing B:/BOOTFLAG.TXT."""
+    return (
+        f"' {summary} on Canon EOS R5 firmware 2.2.1 only (Canon Basic).\n"
+        "' Checks the 256 KiB firmware signature at 0xE0100000 before changing anything,\n"
+        "' writes B:/BOOTFLAG.TXT with the result, and reads back BootInfo (0xE3FF8000).\n"
+        "' Adapted from simoneluconi/magiclantern-eosr (GPL-2.0) and lclevy/cbasic_examples.\n"
+        "\n"
+        f"dim expectedSig     = 0x{R5_FW_SIGNATURE:08X}\n"
+        f"dim sigLen          = 0x{R5_SIGNATURE_WORDS:X}\n"
+        f"dim pRomBaseAddress = 0x{R5_MAIN_START:08X}\n"
+        f"dim pBootInfo       = 0x{R5_BOOTINFO_VA:08X}\n"
+        "\n"
+        "private sub compute_signature()\n"
+        "  p = pRomBaseAddress\n"
+        "  c = 0\n"
+        "\n"
+        "  For i = 0 To (sigLen - 1)\n"
+        "    c = c + *p\n"
+        "    p = p + 4\n"
+        "  Next\n"
+        "\n"
+        "  compute_signature = c\n"
+        "end sub\n"
+        "\n"
+        "private sub Initialize()\n"
+        f'  fileName = "B:/{BOOTFLAG_FILE_NAME}"\n'
+        "  RemoveFile(fileName)\n"
+        "  f = OpenFileCREAT(fileName)\n"
+        "  CloseFile(f)\n"
+        "  f = OpenFileWR(fileName)\n"
+        "\n"
+        f'  WriteFileString(f, "action: {action}\\n")\n'
+        "  sign = compute_signature()\n"
+        '  WriteFileString(f, "fw signature: 0x%08x (expected 0x%08x)\\n", sign, expectedSig)\n'
+        "\n"
+        "  if sign = expectedSig Then\n"
+        f"    {proc_name}()\n"
+        f'    WriteFileString(f, "{proc_name}() called\\n")\n'
+        "    p = pBootInfo\n"
+        "    vMain = *p\n"
+        "    p = p + 4\n"
+        "    vBoot = *p\n"
+        "    p = p + 8\n"
+        "    vFirm = *p\n"
+        "    p = p + 24\n"
+        "    vAlt = *p\n"
+        '    WriteFileString(f, "bootinfo main_firm: 0x%08x\\n", vMain)\n'
+        '    WriteFileString(f, "bootinfo boot_disk: 0x%08x\\n", vBoot)\n'
+        '    WriteFileString(f, "bootinfo firmware: 0x%08x\\n", vFirm)\n'
+        '    WriteFileString(f, "bootinfo alt_path: 0x%08x\\n", vAlt)\n'
+        "  else\n"
+        '    WriteFileString(f, "signature mismatch, boot flag NOT changed\\n")\n'
+        "  end if\n"
+        "\n"
+        "  CloseFile(f)\n"
+        "end sub\n"
+    ).encode("ascii")
+
 
 DUMP_SCRIPT = b"private sub Initialize()\n  SaveAllRomImageToFile()\nend sub\n"
-ENABLE_BOOTDISK_SCRIPT = b"private sub Initialize()\n  EnableBootDisk()\n  SaveAllRomImageToFile()\nend sub\n"
-DISABLE_BOOTDISK_SCRIPT = b"private sub Initialize()\n  DisableBootDisk()\n  SaveAllRomImageToFile()\nend sub\n"
+ENABLE_BOOTDISK_SCRIPT = _r5_bootdisk_script("enable", "EnableBootDisk", "Enable BootDisk")
+DISABLE_BOOTDISK_SCRIPT = _r5_bootdisk_script("disable", "DisableBootDisk", "Disable BootDisk")
+
+# Address-free scripts for untested cameras (test mode): never dereference R5 ROM addresses or hardcode B:/.
+UNTESTED_ENABLE_BOOTDISK_SCRIPT = (
+    b"private sub Initialize()\n  EnableBootDisk()\n  SaveAllRomImageToFile()\nend sub\n"
+)
+UNTESTED_DISABLE_BOOTDISK_SCRIPT = (
+    b"private sub Initialize()\n  DisableBootDisk()\n  SaveAllRomImageToFile()\nend sub\n"
+)
 
 SCRIPTS = {
     "dump": DUMP_SCRIPT,
     "enable_bootdisk": ENABLE_BOOTDISK_SCRIPT,
     "disable_bootdisk": DISABLE_BOOTDISK_SCRIPT,
+}
+
+UNTESTED_SCRIPTS = {
+    "dump": DUMP_SCRIPT,
+    "enable_bootdisk": UNTESTED_ENABLE_BOOTDISK_SCRIPT,
+    "disable_bootdisk": UNTESTED_DISABLE_BOOTDISK_SCRIPT,
 }
 
 # Code regions outside the builder's contracts that establish BootInfo/IsScriptMode semantics for R5 2.2.1.
@@ -94,7 +184,11 @@ WIZARD_FINGERPRINTS = {
 }
 
 DEFAULT_DUMP_ROOT = Path.home() / ".r5-build-assistant" / "rom-dumps"
+DEFAULT_BOOTFLAG_ROOT = Path.home() / ".r5-build-assistant" / "bootflag-results"
 GANG1_RE = re.compile(r"^gang1([0-9]{2,3})\.bin$", re.IGNORECASE)
+_ACTION_RE = re.compile(r"^action:\s*(enable|disable)$")
+_SIG_RE = re.compile(r"^fw signature:\s*0x([0-9a-fA-F]{8})\s*\(expected\s*0x([0-9a-fA-F]{8})\)$")
+_BOOTINFO_LINE_RE = re.compile(r"^bootinfo\s+(main_firm|boot_disk|firmware|alt_path):\s*0x([0-9a-fA-F]{8})$")
 
 
 class CBasicError(Exception):
@@ -137,6 +231,31 @@ class ReturnedDump:
     sha256: str
     rom_summary: dict
     bootinfo: BootInfoFacts
+    cleaned_files: list[str]
+    messages: list[str]
+
+
+@dataclass(frozen=True)
+class BootFlagResult:
+    action: str  # "enable" or "disable"
+    outcome: str  # "enabled", "disabled", "mismatch", "unconfirmed_enable", "unconfirmed_disable"
+    fw_signature: int
+    expected_signature: int
+    called: bool
+    boot_disk_raw: int | None
+    main_firm_raw: int | None
+    firmware_raw: int | None
+    alt_path_raw: int | None
+    sha256: str
+    raw_text: str
+
+
+@dataclass(frozen=True)
+class ReturnedBootFlag:
+    card_file: Path
+    local_path: Path
+    sha256: str
+    result: BootFlagResult
     cleaned_files: list[str]
     messages: list[str]
 
@@ -256,12 +375,13 @@ def _copy_file_verified(
     expected_bytes: int,
     expected_sha256: str,
     limit: int,
+    suffix: str = ".bin",
 ) -> Path:
     """Atomically stream-copy src into dest_dir (mode 0600) and verify SHA-256 readback."""
     dest_dir = Path(dest_dir)
     dest_dir.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-    local_path = _unique_path(dest_dir, f"{stamp}-{stem}-{expected_sha256[:12]}.bin")
+    local_path = _unique_path(dest_dir, f"{stamp}-{stem}-{expected_sha256[:12]}{suffix}")
     temp = dest_dir / f".{local_path.name}.{secrets.token_hex(4)}.tmp"
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0)
     fd = os.open(temp, flags, 0o600)
@@ -564,6 +684,218 @@ def _write_card_file(root: Path, filename: str, content: bytes, backup_dir: Path
         file=target.name, size=len(content), digest=expected_sha[:12]))
 
 
+def parse_bootflag_result(
+    raw: bytes,
+    *,
+    expected_action: str | None = None,
+    expected_signature: int = R5_FW_SIGNATURE,
+) -> BootFlagResult:
+    """Strictly parse a B:/BOOTFLAG.TXT result file produced by an R5 2.2.1 BootDisk script.
+
+    Refuses empty, binary, truncated, contradictory, or invariant-failing files. A line saying
+    EnableBootDisk()/DisableBootDisk() was called is never enough on its own: all four BootInfo
+    readback words (+0x00, +0x04, +0x0C, +0x24) must be present and valid.
+    """
+    if not raw:
+        raise CBasicError("bootflag_invalid", "BOOTFLAG.TXT is empty; the camera script did not finish writing it.")
+    if len(raw) > MAX_BOOTFLAG_BYTES:
+        raise CBasicError("bootflag_invalid", message(
+            "BOOTFLAG.TXT is unexpectedly large ({size:,} bytes); refusing it.", size=len(raw)))
+    if b"\x00" in raw:
+        raise CBasicError("bootflag_invalid", "BOOTFLAG.TXT contains binary data and appears damaged.")
+    try:
+        text = raw.decode("ascii")
+    except UnicodeDecodeError as exc:
+        raise CBasicError("bootflag_invalid", "BOOTFLAG.TXT is not plain ASCII text and appears damaged.") from exc
+
+    normalized = text.replace("\r\n", "\n").replace("\r", "\n")
+    lines = normalized.split("\n")
+    while lines and lines[-1] == "":
+        lines.pop()
+    if len(lines) < 3 or any(line == "" for line in lines):
+        raise CBasicError("bootflag_invalid", "BOOTFLAG.TXT is incomplete or damaged.")
+
+    m_action = _ACTION_RE.fullmatch(lines[0].strip())
+    if not m_action:
+        raise CBasicError("bootflag_invalid", "BOOTFLAG.TXT is missing a valid action line.")
+    action = m_action.group(1)
+    if expected_action is not None and action != expected_action:
+        raise CBasicError(
+            "bootflag_action_mismatch",
+            message("BOOTFLAG.TXT is for '{found}', not '{expected}'. Run the newly prepared card in the camera first.",
+                    found=action, expected=expected_action),
+        )
+
+    m_sig = _SIG_RE.fullmatch(lines[1].strip())
+    if not m_sig:
+        raise CBasicError("bootflag_invalid", "BOOTFLAG.TXT is missing a valid firmware signature line.")
+    found_sig = int(m_sig.group(1), 16)
+    file_expected_sig = int(m_sig.group(2), 16)
+    if file_expected_sig != expected_signature:
+        raise CBasicError(
+            "bootflag_invalid",
+            message("BOOTFLAG.TXT checked for unexpected signature 0x{actual:08X} (expected 0x{expected:08X} for EOS R5 2.2.1).",
+                    actual=file_expected_sig, expected=expected_signature),
+        )
+
+    sha = _sha256(raw)
+    status_line = lines[2].strip()
+    if found_sig != expected_signature:
+        if len(lines) != 3 or status_line != "signature mismatch, boot flag NOT changed":
+            raise CBasicError("bootflag_invalid", "BOOTFLAG.TXT has contradictory lines after a firmware signature mismatch.")
+        return BootFlagResult(
+            action=action,
+            outcome="mismatch",
+            fw_signature=found_sig,
+            expected_signature=file_expected_sig,
+            called=False,
+            boot_disk_raw=None,
+            main_firm_raw=None,
+            firmware_raw=None,
+            alt_path_raw=None,
+            sha256=sha,
+            raw_text=normalized,
+        )
+
+    expected_call = "EnableBootDisk() called" if action == "enable" else "DisableBootDisk() called"
+    if status_line != expected_call:
+        raise CBasicError("bootflag_invalid", message(
+            "BOOTFLAG.TXT did not report '{expected}'; the file appears damaged.", expected=expected_call))
+    if len(lines) != 7:
+        raise CBasicError(
+            "bootflag_invalid",
+            "BOOTFLAG.TXT is incomplete: BootInfo readback values are missing, so the result cannot be confirmed.",
+        )
+
+    expected_fields = ("main_firm", "boot_disk", "firmware", "alt_path")
+    values: dict[str, int] = {}
+    for line, want_field in zip(lines[3:7], expected_fields):
+        m_bi = _BOOTINFO_LINE_RE.fullmatch(line.strip())
+        if not m_bi or m_bi.group(1) != want_field:
+            raise CBasicError("bootflag_invalid", message(
+                "BOOTFLAG.TXT is damaged: expected a 'bootinfo {field}' readback line.", field=want_field))
+        values[want_field] = int(m_bi.group(2), 16)
+
+    failures = []
+    if values["main_firm"] != 0x00000000:
+        failures.append(message("+0x00 main_firm is 0x{value:08X}, expected 0x00000000", value=values["main_firm"]))
+    if values["firmware"] != 0xFFFFFFFF:
+        failures.append(message("+0x0C firmware is 0x{value:08X}, expected 0xFFFFFFFF", value=values["firmware"]))
+    if values["alt_path"] != 0xFFFFFFFF:
+        failures.append(message("+0x24 alt_path is 0x{value:08X}, expected 0xFFFFFFFF", value=values["alt_path"]))
+    if failures:
+        raise CBasicError("bootinfo_invariant", message("Unexpected BootInfo invariants: {details}", details=joined("; ", failures)))
+
+    bd = values["boot_disk"]
+    if bd not in (0xFFFFFFFF, 0x00000000):
+        raise CBasicError(
+            "unexpected_bootdisk_value",
+            message("BootInfo +0x04 has unexpected value 0x{value:08X} (expected 0x00000000 or 0xFFFFFFFF).", value=bd),
+        )
+
+    if action == "enable":
+        outcome = "enabled" if bd == 0xFFFFFFFF else "unconfirmed_enable"
+    else:
+        outcome = "disabled" if bd == 0x00000000 else "unconfirmed_disable"
+
+    return BootFlagResult(
+        action=action,
+        outcome=outcome,
+        fw_signature=found_sig,
+        expected_signature=file_expected_sig,
+        called=True,
+        boot_disk_raw=bd,
+        main_firm_raw=values["main_firm"],
+        firmware_raw=values["firmware"],
+        alt_path_raw=values["alt_path"],
+        sha256=sha,
+        raw_text=normalized,
+    )
+
+
+def describe_bootflag_result(result: BootFlagResult) -> str:
+    """Plain-language summary of a parsed BOOTFLAG.TXT result."""
+    if result.outcome == "enabled":
+        return message(
+            "Firmware 2.2.1 confirmed (signature 0x{found:08X}). Card startup (BootDisk) is ON "
+            "(BootInfo +0x04 = 0xFFFFFFFF).",
+            found=result.fw_signature,
+        )
+    if result.outcome == "disabled":
+        return message(
+            "Firmware 2.2.1 confirmed (signature 0x{found:08X}). Card startup (BootDisk) is OFF "
+            "(BootInfo +0x04 = 0x00000000). Mods will not start until you turn it on again.",
+            found=result.fw_signature,
+        )
+    if result.outcome == "mismatch":
+        return message(
+            "Wrong camera firmware: found signature 0x{found:08X}, expected 0x{expected:08X} for EOS R5 2.2.1. "
+            "Card startup (BootDisk) was NOT changed.",
+            found=result.fw_signature,
+            expected=result.expected_signature,
+        )
+    if result.outcome == "unconfirmed_enable":
+        return message(
+            "EnableBootDisk() ran on firmware 2.2.1 (0x{found:08X}), but BootInfo +0x04 still reads 0x{value:08X}. "
+            "Card startup could NOT be confirmed as on.",
+            found=result.fw_signature,
+            value=result.boot_disk_raw,
+        )
+    return message(
+        "DisableBootDisk() ran on firmware 2.2.1 (0x{found:08X}), but BootInfo +0x04 still reads 0x{value:08X}. "
+        "Card startup could NOT be confirmed as off.",
+        found=result.fw_signature,
+        value=result.boot_disk_raw,
+    )
+
+
+def inspect_bootflag_file(
+    path: Path,
+    *,
+    expected_action: str | None = None,
+    expected_signature: int = R5_FW_SIGNATURE,
+) -> BootFlagResult:
+    """Read a regular non-symlink BOOTFLAG.TXT file and parse it strictly."""
+    p = Path(path)
+    st = os.lstat(p)
+    if stat.S_ISLNK(st.st_mode):
+        raise CBasicError("symlink_refused", message("{file} is a symbolic link; refusing it.", file=p.name))
+    if not stat.S_ISREG(st.st_mode):
+        raise CBasicError("bootflag_invalid", message("{file} is not a regular file.", file=p.name))
+    if st.st_size > MAX_BOOTFLAG_BYTES:
+        raise CBasicError("bootflag_invalid", message(
+            "BOOTFLAG.TXT is unexpectedly large ({size:,} bytes); refusing it.", size=st.st_size))
+    with _open_regular_readonly(p) as f:
+        raw = f.read(MAX_BOOTFLAG_BYTES + 1)
+    return parse_bootflag_result(raw, expected_action=expected_action, expected_signature=expected_signature)
+
+
+def _clear_stale_bootflag(root: Path, backup_dir: Path, messages: list[str]) -> list[str]:
+    """Back up and remove any existing BOOTFLAG.TXT before staging a new R5 BootDisk card."""
+    matches = sorted(p for p in root.iterdir() if p.name.casefold() == BOOTFLAG_FILE_NAME.casefold())
+    if len(matches) > 1:
+        raise CBasicError(
+            "ambiguous_file",
+            message("More than one {filename} spelling exists on the card: {names}",
+                    filename=BOOTFLAG_FILE_NAME, names=", ".join(p.name for p in matches)),
+        )
+    cleared: list[str] = []
+    for entry in matches:
+        st = os.lstat(entry)
+        if stat.S_ISLNK(st.st_mode):
+            raise CBasicError("symlink_refused", message("{file} on the card is a symbolic link; refusing it.", file=entry.name))
+        if not stat.S_ISREG(st.st_mode):
+            raise CBasicError("not_regular_file", message("{file} on the card is not a regular file.", file=entry.name))
+        if st.st_size <= MAX_SCRIPT_BYTES:
+            old = card._read_file(entry, limit=MAX_SCRIPT_BYTES)
+            backup = _write_backup(backup_dir, entry.name, old)
+            messages.append(message("Backed up previous {file} to {backup} and cleared it from the card.",
+                file=entry.name, backup=backup))
+        entry.unlink()
+        cleared.append(entry.name)
+    return cleared
+
+
 def stage_script_files(
     card_root: Path,
     task: str,
@@ -571,10 +903,15 @@ def stage_script_files(
     *,
     confirmed_warnings: Collection[str] = (),
     exact_size: bool = True,
+    strict_target: bool | None = None,
 ) -> StagedCard:
     """Back up any existing script files and atomically stage script.req + extend.m for task."""
     if task not in SCRIPTS:
         raise ValueError(f"unknown Canon Basic task {task!r}")
+    strict = exact_size if strict_target is None else bool(strict_target)
+    uses_bootflag_only = strict and task in ("enable_bootdisk", "disable_bootdisk")
+    script_bytes = SCRIPTS[task] if strict else UNTESTED_SCRIPTS[task]
+
     info = card.inspect_card(card_root)
     if info.errors:
         raise CBasicError("card_refused", joined(" ", info.errors))
@@ -592,7 +929,14 @@ def stage_script_files(
         free_bytes = shutil.disk_usage(info.root).free
     except OSError as exc:
         raise CBasicError("free_space_unknown", message("Could not check free space on {folder}: {error}", folder=info.root, error=exc)) from exc
-    if free_bytes < MIN_FREE_BYTES:
+    min_free = MIN_BOOTFLAG_FREE_BYTES if uses_bootflag_only else MIN_FREE_BYTES
+    if free_bytes < min_free:
+        if uses_bootflag_only:
+            raise CBasicError(
+                "insufficient_free_space",
+                message("Need at least 1 MiB free on the card for BOOTFLAG.TXT (only {free:.1f} MiB free).",
+                    free=free_bytes / (1024 * 1024)),
+            )
         raise CBasicError(
             "insufficient_free_space",
             message("Need at least 300 MiB free on the card for ROM dumps (only {free:.1f} MiB free).",
@@ -601,28 +945,82 @@ def stage_script_files(
 
     backup_dir = Path(backup_dir)
     backup_dir.mkdir(parents=True, exist_ok=True)
-    scan_limit = ROM_BYTES if exact_size else MAX_UNTESTED_ROM_BYTES
-    baseline_gang1 = {
-        p.name.casefold(): _stream_sha256(p, limit=scan_limit)[0]
-        for p in scan_gang1_files(info.root, exact_size=exact_size)
-    }
-
     messages: list[str] = []
+    baseline_gang1: dict[str, str] = {}
+    bootflag_cleared: list[str] = []
+    if uses_bootflag_only:
+        bootflag_cleared = _clear_stale_bootflag(info.root, backup_dir, messages)
+    else:
+        scan_limit = ROM_BYTES if exact_size else MAX_UNTESTED_ROM_BYTES
+        baseline_gang1 = {
+            p.name.casefold(): _stream_sha256(p, limit=scan_limit)[0]
+            for p in scan_gang1_files(info.root, exact_size=exact_size)
+        }
+
     _write_card_file(info.root, SCRIPT_REQ_NAME, SCRIPT_REQ_BYTES, backup_dir, messages)
-    _write_card_file(info.root, EXTEND_M_NAME, SCRIPTS[task], backup_dir, messages)
+    _write_card_file(info.root, EXTEND_M_NAME, script_bytes, backup_dir, messages)
 
     req_sha = _sha256(SCRIPT_REQ_BYTES)
-    ext_sha = _sha256(SCRIPTS[task])
+    ext_sha = _sha256(script_bytes)
     record = {
         "task": task,
+        "strict_target": strict,
         "card_root": str(info.root),
         "baseline_gang1": baseline_gang1,
+        "bootflag_cleared": bootflag_cleared,
         "script_req_sha256": req_sha,
         "extend_m_sha256": ext_sha,
     }
     (backup_dir / "cbasic-staged.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
     messages.append(card.eject_hint())
     return StagedCard(task, info.root, backup_dir, baseline_gang1, req_sha, ext_sha, messages)
+
+
+def collect_bootflag_result(
+    card_root: Path,
+    dest_dir: Path = DEFAULT_BOOTFLAG_ROOT,
+    *,
+    expected_action: str | None = None,
+    expected_signature: int = R5_FW_SIGNATURE,
+    clean_scripts: bool = True,
+    backup_dir: Path | None = None,
+) -> ReturnedBootFlag:
+    """Read and strictly validate BOOTFLAG.TXT from a returned R5 2.2.1 card, save a copy, and clean scripts."""
+    root = _check_card_dir(card_root)
+    matches = sorted(p for p in root.iterdir() if p.name.casefold() == BOOTFLAG_FILE_NAME.casefold())
+    if len(matches) > 1:
+        raise CBasicError(
+            "ambiguous_file",
+            message("More than one {filename} spelling exists on the card: {names}",
+                    filename=BOOTFLAG_FILE_NAME, names=", ".join(p.name for p in matches)),
+        )
+    if not matches:
+        raise CBasicError(
+            "no_bootflag_file",
+            "No BOOTFLAG.TXT result file was found on the card: the Canon Basic script did not run. "
+            "Check that the card is a FAT32 SDHC card (up to 32 GB) with the SCRIPT marker, any other "
+            "memory card was removed, and you pressed Playback then SET once and waited for the card light.",
+        )
+    chosen = matches[0]
+    result = inspect_bootflag_file(chosen, expected_action=expected_action, expected_signature=expected_signature)
+    raw_bytes = chosen.stat().st_size
+    local_path = _copy_file_verified(
+        chosen,
+        dest_dir,
+        f"bootflag-{result.action}",
+        expected_bytes=raw_bytes,
+        expected_sha256=result.sha256,
+        limit=MAX_BOOTFLAG_BYTES,
+        suffix=".txt",
+    )
+    cleaned = remove_script_files(root, backup_dir or dest_dir) if clean_scripts else []
+    messages = [
+        describe_bootflag_result(result),
+        message("Saved result copy to {path} (SHA-256 {digest}...).", path=local_path, digest=result.sha256[:12]),
+    ]
+    if cleaned:
+        messages.append(message("Removed Canon Basic script file(s) from the card: {files}.", files=", ".join(cleaned)))
+    return ReturnedBootFlag(chosen, local_path, result.sha256, result, cleaned, messages)
 
 
 def remove_script_files(card_root: Path, backup_dir: Path | None = None) -> list[str]:
