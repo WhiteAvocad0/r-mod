@@ -21,3 +21,7 @@ inputs/
 .DS_Store
 
 .worktrees/
+
+# Cloudflare Wrangler's local cache (holds the account ID) and local secrets
+.wrangler/
+.dev.vars*
