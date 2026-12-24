@@ -9,7 +9,7 @@ R Mod is made for the whole EOS R system, but each camera needs its own version.
 | Feature | What you get |
 | --- | --- |
 | **XPan crop** | A 2.71:1 panorama in live view, in playback and in the saved photo. The RAW file keeps the whole picture. It takes the place of Canon's 16:9. |
-| **Crop presets** | Five crops of your own, each with a ratio from 1.79:1 to 4:1 and a name. Choose and change them in the camera. |
+| **Crop presets** | Five crops of your own, each with a ratio from 16:9 to 4:1 and a name. Choose and change them in the camera. |
 | **Screenshots** | Press RATE to save a picture of the camera's screen. |
 | **Recording sounds** | A short sound when a movie starts and when it ends. |
 | **Shutter count** | The camera's total number of shots, in the Setup menu (English menus only). |

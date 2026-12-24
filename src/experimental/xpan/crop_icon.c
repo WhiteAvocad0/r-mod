@@ -132,7 +132,9 @@ CODE void crop_icon_show(uint32_t height, uint32_t hundredths)
         return; /* Canon's own picture stays */
     volatile uint32_t *entry = (volatile uint32_t *)(void *)table + MENU_TARGET_ID;
     uint32_t offset = MENU_TABLE_RESERVED;
-    if (height != XPAN_LARGE_HEIGHT) {
+    if (height == XPAN_STOCK_LARGE_HEIGHT) {
+        offset = MENU_SOURCE_TARGET_PREFIX - (uint32_t)(uintptr_t)table; /* Canon's own "16:9", as menu_table.c would */
+    } else if (height != XPAN_LARGE_HEIGHT) {
         uint32_t slot = 0u;
         while (slot < CROP_ICON_SLOTS && drawn[slot] != height)
             ++slot;

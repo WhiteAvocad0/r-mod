@@ -12,7 +12,7 @@
 #endif
 
 enum { SAY_RATIO, SAY_RANGE, SAY_BUSY, SAY_NOTHING };
-static const char hint[] DATA = " (trash: edit)", range[] DATA = "Use 1.79:1 to 4:1", busy[] DATA = "Busy (", again[] DATA = "), try again",
+static const char hint[] DATA = " (trash: edit)", range[] DATA = "Use 16:9 to 4:1", busy[] DATA = "Busy (", again[] DATA = "), try again",
                   nothing[] DATA = "Nothing typed";
 static uint32_t open, typed, say, why; /* open: 1 the keyboard was opened, 2 and the page was on top again since */
 static char text_in[CROP_MENU_TEXT_BYTES], line[CROP_MENU_LINE_BYTES];

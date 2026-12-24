@@ -6,7 +6,7 @@
  * THE PICTURE. Canon's vector picture 0x40000206 is one entry of a table of offsets. menu_native.c installs its own
  * table, with "XPan" in that entry. Canon asks for the table and the entry every time it draws the picture (E026AD98,
  * from the icon widget's draw E03F8BBE), and hands the address on, so another entry is another picture from the next
- * draw on. XPan's own 2.71:1 keeps the "XPan" picture.
+ * draw on. XPan's own 2.71:1 keeps the "XPan" picture, and 16:9 gets Canon's own picture back.
  *
  * SLOTS. A ratio is drawn once into a slot behind the table, and the entry then points at the slot. The entry changes
  * last, after the slot is cleaned out of the data cache, so a reader gets the old picture or the whole new one. Six

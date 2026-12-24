@@ -159,18 +159,40 @@ class CropRatioTests(unittest.TestCase):
                 rows = h * 15 // 64
                 self.assertEqual((g.preview[7], g.preview[9]), (rows // 8 - 1, rows & ~7))
                 self.assertEqual(h // 8 % 2, 0)  # the review band is centred in 682 rows
-                self.assertLessEqual(abs(float(self.lib.crop_ratio_label().split()[1][:-2]) - 8192 / h), 0.00501)
+                shown = self.lib.crop_ratio_label().split()[1].decode()
+                if h == 4608:
+                    self.assertEqual(shown, "16:9")
+                else:
+                    self.assertLessEqual(abs(float(shown[:-2]) - 8192 / h), 0.00501)
                 self.assertEqual(self.read(OWNER + 0x22B8), h)
                 rect = (U32 * 12)(8192, 4608, 8192, 4608, 5, 6, 8192, 4608, 8192, 5464)
-                self.assertEqual(self.lib.xpan_rect_project(1, 0, 7, rect), 1)
+                self.assertEqual(self.lib.xpan_rect_project(1, 0, 7, rect), 2 if h == 4608 else 1)
                 self.assertEqual(tuple(rect), (8192, h, 8192, h, 5, 6, 8192, h, 8192, 5464, 0, 0))
+                if h == 4608:
+                    continue  # played back by Canon: test_16_9_is_canon_s_own
                 self.assertEqual(self.box(7, 8192, h, 0, top), (1, (8192, h)))
                 self.assertEqual(self.box(7, 8192, h, 0, 0), (2, (8192, h)))
                 self.assertEqual(self.box(7, 8192, h, 0, top + 8)[0], 0)
 
+    def test_16_9_is_canon_s_own(self):
+        self.assertEqual(self.set(4608), 1)
+        g = self.now
+        self.assertEqual(tuple(g.jpeg), (8192, 8192, 4608, 0, 0, 512, 512, 512, 15, 8, 8, 8, 575, 1920, 15, 16, 1, 1, 4, 4))
+        for roi in (g.roi_a, g.roi_b):
+            self.assertEqual(tuple(roi), (8192, 1, 1, 1, 1, 0, 0, 1, 0, 428, 8192, 4608))
+        self.assertEqual(tuple(g.preview), (240, 240, 240, 7, 8, 8, 8, 134, 1920, 1080))
+        self.assertEqual([list(self.lib.crop_ratio_row(i)[:12]) for i in range(12)], [r["original"] for r in self.synthetic()])
+        self.assertEqual(self.read(OWNER + 0x22B8), 4608)
+        self.assertEqual(self.lib.crop_ratio_label(), b"Crop 16:9")
+        self.assertEqual((self.lib.crop_ratio_edit(U32(4608), b"Panorama"), self.lib.crop_ratio_label()), (1, b"Panorama 16:9"))
+        for top in (428, 0):
+            self.assertEqual(self.box(7, 8192, 4608, 0, top), (0, None))
+        self.assertEqual(self.set(3024), 1)  # and back
+        self.assertEqual((self.now.height, self.read(OWNER + 0x22B8)), (3024, 3024))
+
     def test_the_live_view_rows_are_centred_and_even(self):
         stock = [r["original"] for r in self.synthetic()]
-        for h in (2048, 2736, 3424, 4096, 4592):
+        for h in (2048, 2736, 3424, 4096, 4592, 4608):
             self.set(h)
             for i, o in enumerate(stock):
                 row = self.lib.crop_ratio_row(i)[:12]
@@ -205,7 +227,7 @@ class CropRatioTests(unittest.TestCase):
         self.assertEqual((self.now.height, self.lib.crop_ratio_shot_height()), (2048, 4096))
 
     def test_other_heights_are_refused(self):
-        for h in (2032, 2056, 3025, 4608, 5464, 0xFFFFFFFF):
+        for h in (2032, 2056, 3025, 4624, 5464, 0xFFFFFFFF):
             self.assertEqual(self.set(h), 0)
         self.assertEqual(self.now.height, 3024)
 
@@ -315,13 +337,13 @@ class CropMenuTests(CropRatioTests):
     def test_parse(self):
         for text, height in (("65:24", 3024), ("21:9", 3504), ("2.39:1", 3424), ("2.39", 3424), ("4:1", 2048), ("2/1", 4096),
                              ("1.85-1", 4432), ("235x100", 3488), (" 2 : 1 ", 4096), ("2.3333333", 3504), ("9999:5600", 4592),
-                             ("16:9", 0), ("3:2", 0), ("4.1:1", 0), ("1:2", 0), ("", 0), (":", 0), ("65:", 0), (":24", 0),
+                             ("16:9", 4608), ("1.78", 4608), ("1.77", 0), ("3:2", 0), ("4.1:1", 0), ("1:2", 0), ("", 0), (":", 0), ("65:", 0), (":24", 0),
                              ("65:24:1", 0), ("12345:1", 0), ("0:0", 0), ("1:0", 0), ("-2:1", 0), ("2..1", 0),
-                             ("2:1 2", 0), ("2.39 - Cine", 0), ("2:1 .", 0), ("16:9 Wide", 0)):
+                             ("2:1 2", 0), ("2.39 - Cine", 0), ("2:1 .", 0)):
             self.assertEqual(self.parse(text), (height, "") if height else None, text)
 
     def test_parse_names(self):
-        for text, want in (("21:9 Cinema", (3504, "Cinema")), ("2.39 Cinema", (3424, "Cinema")), ("2:1Two", (4096, "Two")),
+        for text, want in (("21:9 Cinema", (3504, "Cinema")), ("2.39 Cinema", (3424, "Cinema")), ("2:1Two", (4096, "Two")), ("16:9 Wide", (4608, "Wide")),
                            ("2.39 xpan", (3424, "xpan")), ("2 X", (4096, "X")), ("2 x 1 x", (4096, "x")),
                            ("Cinema", (0, "Cinema")), ("  My 2nd", (0, "My 2nd")), ("x2", (0, "x2"))):
             self.assertEqual(self.parse(text), want, text)
@@ -379,8 +401,8 @@ class CropMenuTests(CropRatioTests):
         self.assertEqual((self.now.height, self.line()), (3504, b"1 Crop 2.34:1 (trash: edit)"))
 
     def test_a_refused_text_says_why_once(self):
-        self.type("16:9")
-        self.assertEqual((self.now.height, self.line(), self.line()), (3024, b"Use 1.79:1 to 4:1", b"1 XPan 2.71:1 (trash: edit)"))
+        self.type("3:2")
+        self.assertEqual((self.now.height, self.line(), self.line()), (3024, b"Use 16:9 to 4:1", b"1 XPan 2.71:1 (trash: edit)"))
         self.event(self.TRASH)
         self.lib.crop_menu_store(U32(17), b"2:1")
         self.write(0xA0D4, 4)
@@ -443,12 +465,14 @@ class CropMenuTests(CropRatioTests):
 STORE_HOST = """
 #include <string.h>
 #include "crop_store.h"
-uint32_t s_idle = 1, s_have, s_len, s_busy_io, s_creates, s_removes, s_flushes, s_fail_create, s_fail_map, s_fail_write, s_fail_open, s_open_fds;
+uint32_t s_idle = 1, s_have, s_len, s_busy_io, s_creates, s_removes, s_flushes, s_fail_create, s_fail_map, s_fail_write, s_fail_open, s_open_fds, s_opens, s_screens = 1, s_mount = 1, s_mounts;
 uint8_t s_card[512]; extern const uint32_t *const crop_store_host_file;
 static void io(void) { if (!s_idle) ++s_busy_io; }
 static int name(const char *p) { return !strcmp(p, "B:/RMOD.CFG"); }
 static uint32_t f_idle(void) { return s_idle; }
-static int32_t f_open(const char *p, uint32_t m) { (void)m; io(); if (!name(p) || !s_have || s_fail_open) return -1; ++s_open_fds; return 3; }
+static uint32_t f_screens(void) { return s_screens; }
+static int32_t f_mount(const char *d) { io(); ++s_mounts; return strcmp(d, "B:/") ? 0 : (int32_t)s_mount; }
+static int32_t f_open(const char *p, uint32_t m) { (void)m; io(); ++s_opens; if (!name(p) || !s_have || s_fail_open) return -1; ++s_open_fds; return 3; }
 static void *f_uncached(void *b, uint32_t n) { (void)n; return b; }
 static int32_t f_read(int32_t fd, void *b, uint32_t n) { (void)fd; io(); uint32_t k = s_len < n ? s_len : n; memcpy(b, s_card, k); return (int32_t)k; }
 static int32_t f_close(int32_t fd) { (void)fd; io(); --s_open_fds; return 0; }
@@ -458,12 +482,13 @@ static int32_t f_map(uint32_t o[2], uint32_t va, uint32_t n, uint32_t a, uint32_
 static int32_t f_unmap(uint32_t va, uint32_t n, uint32_t a, uint32_t b) { (void)va; (void)n; (void)a; (void)b; return 0; }
 static int32_t f_write(int32_t fd, uint32_t u, uint32_t lo, uint32_t hi, uint32_t n) { (void)fd; (void)u; (void)lo; (void)hi; io(); if (s_fail_write) return -1; s_len = n; memcpy(s_card, crop_store_host_file, n); return (int32_t)n; }
 static int32_t f_flush(const char *d) { io(); ++s_flushes; return strcmp(d, "B:/"); }
-const struct crop_store_api crop_store_api = {f_idle, f_open, f_uncached, f_read, f_close, f_remove, f_create, f_map, f_write, f_unmap, f_flush};
+const struct crop_store_api crop_store_api = {f_idle, f_screens, f_mount, f_open, f_uncached, f_read, f_close, f_remove, f_create, f_map, f_write, f_unmap, f_flush};
 """
 
 
 class CropStoreTests(CropRatioTests):
     """The ratio after power-off. setUp loads a fresh library: a start of the camera; restart() starts it again."""
+    EARLY, LAST = 56, 250  # worker ticks of the first look at the card (1 s, then every 8th tick) and of the last
 
     def setUp(self):
         (self.dir / "host.c").write_text(HOST + STORE_HOST)
@@ -502,11 +527,59 @@ class CropStoreTests(CropRatioTests):
             self.assertEqual(self.presets, (selected, want))
             self.run_ticks(110)
             self.restart()
-            self.run_ticks(249)
+            self.run_ticks(self.EARLY - 1)
             self.assertEqual((self.now.height, self.lib.crop_ratio_next()), (3024, 0))
             self.run_ticks(1)
             self.assertEqual((self.presets, self.now.height), ((selected, want), want[selected][0]))
             self.lib.crop_ratio_next()
+
+    def test_the_camera_s_own_file_from_24_december_2026(self):
+        """16:9 on preset 5 "went back to XPan": the file was right, and XPan was on the screen until the load after 5 s."""
+        data = b"RMOD" + (2).to_bytes(4, "little") + cr.settings(4, ((3024, "XPan"), (2736, "Panaroma"), (2048, ""), (4096, ""), (4608, "WIDE")))
+        data = data.ljust(508, b"\0") + (0xE9D8937D).to_bytes(4, "little")
+        self.var("s_have").value, self.var("s_len").value = 1, 512
+        self.restart(lambda card: card.__setitem__(slice(None), data))
+        self.run_ticks(self.EARLY)
+        self.assertEqual((self.now.height, self.lib.crop_ratio_label(), self.presets[0]), (4608, b"WIDE 16:9", 4))
+
+    def test_the_first_look_waits_for_the_screens_and_the_card(self):
+        for name, late in (("s_screens", 100), ("s_mount", 100), ("s_idle", 100)):
+            self.setUp()
+            self.run_ticks(260)
+            self.use(4096)
+            self.run_ticks(110)
+            self.restart()
+            self.var(name).value = 0
+            self.run_ticks(late)
+            self.assertEqual((self.now.height, self.var("s_opens").value), (3024, 0), name)
+            self.assertLessEqual(self.var("s_mounts").value, 7)
+            self.var(name).value = 1
+            self.run_ticks(8)
+            self.assertEqual((self.now.height, self.var("s_opens").value), (4096, 1), name)
+
+    def test_a_card_that_is_not_quite_ready_is_read_again(self):
+        """The defaults may win only at the last look: a change after a wrong first one would overwrite the presets."""
+        for fault, value in (("s_fail_open", 1), ("s_len", 100), ("s_mount", 0)):
+            self.setUp()
+            self.run_ticks(260)
+            self.use(4096, "Two")
+            self.run_ticks(110)
+            self.restart()
+            right, self.var(fault).value = self.var(fault).value, value
+            self.run_ticks(self.LAST - 1)
+            self.assertEqual((self.now.height, self.lib.crop_ratio_next(), self.lib.crop_ratio_why()), (3024, 0, 1), fault)
+            self.assertLessEqual(self.var("s_opens").value, 1)
+            self.var(fault).value = right
+            self.run_ticks(1)
+            self.assertEqual((self.presets[1][0], self.now.height), ((4096, "Two"), 4096), fault)
+
+    def test_a_new_card_has_the_defaults_after_the_last_look(self):
+        self.run_ticks(self.LAST - 1)
+        self.assertEqual((self.lib.crop_ratio_next(), self.lib.crop_ratio_why()), (0, 1))
+        self.run_ticks(1)
+        self.assertEqual((self.presets, self.var("s_opens").value, self.var("s_creates").value), ((0, list(cr.PRESETS)), 2, 0))
+        self.run_ticks(2000)
+        self.assertEqual(self.var("s_opens").value, 2)
 
     def test_info_before_the_load_costs_nothing(self):
         """Seen on the camera, 17 December 2026: INFO right after the start, and the typed ratio was gone."""
@@ -514,7 +587,7 @@ class CropStoreTests(CropRatioTests):
         self.use(3504, "Cinema")
         self.run_ticks(110)
         self.restart()
-        self.run_ticks(100)
+        self.run_ticks(self.EARLY - 1)
         self.lib.crop_ratio_key(U32(INFO))
         self.run_ticks(400)
         self.assertEqual((self.presets, self.var("s_creates").value), ((0, [(3504, "Cinema"), *cr.PRESETS[1:]]), 0))
@@ -566,7 +639,7 @@ class CropStoreTests(CropRatioTests):
         self.run_ticks(110)
         self.restart()
         self.write(0x22364, 0x400001A6)
-        self.run_ticks(249)
+        self.run_ticks(self.EARLY - 1)
         self.assertEqual(self.read(0x22364), 0x400001A6)
         self.run_ticks(1)
         self.assertEqual((self.now.height, self.read(0x22364)), (4432, 0xFFFFFFFF))
@@ -595,7 +668,7 @@ class CropStoreTests(CropRatioTests):
             d[508:] = s.to_bytes(4, "little")
         # 8: selected, 12: first height, 14: its name, 72: the last height
         bad = [lambda d, at=at, v=v: resum(d, at, v) for at, v in (
-            (4, b"\1"), (8, b"\5"), (12, (4608).to_bytes(2, "little")), (12, (3025).to_bytes(2, "little")), (12, b"\0\0"),
+            (4, b"\1"), (8, b"\5"), (12, (4624).to_bytes(2, "little")), (12, (3025).to_bytes(2, "little")), (12, b"\0\0"),
             (60, b"\0\0"), (14, b"a\0b"), (14, b"a\x1f"), (14, b"a\x80"), (14, b"123456789"))]
         def stored():
             self.setUp()
@@ -655,7 +728,7 @@ class ReviewWithTheOption(review.ReviewFixTests):
 
     def test_the_band_is_the_photo_s_own(self):
         cam = self.cam
-        for height, flags in ((2048, 0x100101), (2736, 0x1), (4096, 0x100101), (4592, 0x100000)):
+        for height, flags in ((2048, 0x100101), (2736, 0x1), (4096, 0x100101), (4592, 0x100000), (4608, 0x100101), (4608, 0x100000)):
             start(cam.lib)
             self.assertEqual(cam.lib.crop_ratio_edit(U32(height), b""), 1)
             cam.shot(flags=flags)
@@ -692,6 +765,7 @@ def picture():
 class IconTests(CropRatioTests):
     """The XPan item's picture (crop_icon.h). Inherits the ratio tests: they must not care."""
     FIRST = 10944 + 1024  # the first slot's offset in the table's allocation
+    CANON = "Canon's own 16:9 picture, in the ROM"
     LIMITS = ((9, 12), (46, 146), (12, 12), (45, 130))  # commands and coordinates of Canon's "16:9"
 
     def setUp(self):
@@ -711,6 +785,8 @@ class IconTests(CropRatioTests):
     @property
     def shown(self):
         offset = self.table[518]
+        if offset == (0xE38F6148 - ctypes.addressof(self.table)) & 0xFFFFFFFF:
+            return offset, self.CANON
         return offset, bytes(self.memory[offset + 4:offset + 4 + self.table[offset // 4]])
 
     @staticmethod
@@ -775,9 +851,10 @@ class IconTests(CropRatioTests):
         for i, height in enumerate([*HEIGHTS, 2048, *HEIGHTS]):
             offset, data = self.shown
             self.assertEqual(self.set(height), 1)
-            if self.shown[0] != offset:
+            if self.shown[0] != offset and data != self.CANON:
                 self.assertEqual(bytes(self.memory[offset + 4:offset + 4 + len(data)]), data)
-            self.assertEqual(self.shown[1], picture() if height == 3024 else self.draw((819200 + height // 2) // height))
+            self.assertEqual(self.shown[1], self.CANON if height == 4608 else picture() if height == 3024 else
+                             self.draw((819200 + height // 2) // height))
             self.assertFalse(any(self.memory[self.FIRST + 6144:]))
 
     def test_without_the_table_nothing_is_written(self):

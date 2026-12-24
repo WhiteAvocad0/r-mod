@@ -279,11 +279,11 @@ python3 tools/build.py --profile xpan-crop \
   | `21:9` or `2.39` | new ratio, no name (shown as "Crop") |
   | `Cinema` | new name, same ratio |
 
-- **Limits.** Ratios from 1.79:1 to 4:1. `16:9` (1.78:1), `3:2` and narrower ones are refused. Canon's other ratios are still in the menu, but `16:9` is the one XPan replaces; `1.79` is the closest to it. A name starts with a letter and has up to 8 characters.
-- **Saved on the card.** The presets are kept in `RMOD.CFG` on the SD card and come back about 5 seconds after the start. Until then the ratio is 2.71:1 and can't be changed. Delete the file to get the first five back: 2.71, 2.99, 4.00, 2.00 and 2.39.
+- **Limits.** Ratios from `16:9` to 4:1. `3:2` and other narrower ones are refused; Canon's own are still in the menu. XPan takes the place of Canon's `16:9` there, so type `16:9` into a preset to get it back. A name starts with a letter and has up to 8 characters.
+- **Saved on the card.** The presets are kept in `RMOD.CFG` on the SD card and come back about a second after the start. Until then the ratio is 2.71:1 and can't be changed. Delete the file to get the first five back: 2.71, 2.99, 4.00, 2.00 and 2.39.
 - If a change is refused, the menu line says why, once. `Busy (n)` means that the camera is recording or still working on a photo, or that the presets are not read yet.
 
-**Evidence boundary:** checked on one R5 on 17 and 20 December 2026, with English menus: choosing, typing, names, refusals, power-off, and photos at 1.85, 2.00, 2.34, 2.39, 2.99 and 4.00. Not checked: other cameras, other languages, and processing a RAW in the camera after changing the ratio. Photos taken at another ratio show without the XPan bars in playback of a build without this option. Details: [xpan.md](xpan.md#34-ratio-set-in-the-camera---crop-ratio-camera).
+**Evidence boundary:** checked on one R5 on 17, 20 and 24 December 2026, with English menus: choosing, typing, names, refusals, power-off, and photos at 16:9, 1.85, 2.00, 2.34, 2.39, 2.99 and 4.00. Not checked: other cameras, other languages, and processing a RAW in the camera after changing the ratio. Photos taken at another ratio show without the XPan bars in playback of a build without this option. Details: [xpan.md](xpan.md#34-ratio-set-in-the-camera---crop-ratio-camera).
 
 ### Shutter count in the menu (`--shutter-count`)
 

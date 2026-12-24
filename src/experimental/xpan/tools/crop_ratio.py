@@ -29,7 +29,7 @@ HOOKS = ((0xE0B44620, 8, "2de9fc478146454e", HOOK_ENTRY),              # Quick C
 # the drawing of a dialog.
 CALLS = (0xE0B451F7, 0xE09AE493, 0xE0749023, 0xE07CA8B7, 0xE0BC5E6F, 0xE0BC5FDF, 0xE07C8329)
 # crop_store_api after its first word: the file calls, in order; None: the mod's own function.
-STORE_API = (0xE07E1E4B, None, 0xE07E2111, 0xE07E2D6F, 0xE07E207D, 0xE07E1F0B, 0xE07F068B, 0xE07E283F, 0xE07F0719, 0xE07E40EF)
+STORE_API = (None, 0xE07E4861, 0xE07E1E4B, None, 0xE07E2111, 0xE07E2D6F, 0xE07E207D, 0xE07E1F0B, 0xE07F068B, 0xE07E283F, 0xE07F0719, 0xE07E40EF)
 STORE_PATH = b"B:/RMOD.CFG\0"
 KEYBOARD_TYPE = 17  # belongs to no setting: Canon's store function only logs (crop_menu.h)
 SYMBOLS = (*(h[3] for h in HOOKS), "crop_menu_event", "crop_menu_store", "crop_menu_text", "crop_menu_parse",
@@ -38,7 +38,7 @@ SYMBOLS = (*(h[3] for h in HOOKS), "crop_menu_event", "crop_menu_store", "crop_m
            "crop_store_step", "crop_store_api", "crop_icon_show", "crop_icon_draw", "menu_table_ready",
            "crop_ratio_key", "crop_ratio_active", "crop_ratio_row",
            "crop_ratio_height_ok", "crop_ratio_mark_shot", "crop_ratio_shot_height", "crop_ratio_defaults")
-MIN_HEIGHT, MAX_HEIGHT, STEP, XPAN_HEIGHT = 2048, 4592, 16, 3024
+MIN_HEIGHT, MAX_HEIGHT, STEP, XPAN_HEIGHT = 2048, 4608, 16, 3024
 PRESETS = ((3024, "XPan"), (2736, ""), (2048, ""), (4096, ""), (3424, ""))  # at the first start
 NAME_LETTERS = 8
 
@@ -64,7 +64,7 @@ def facts(choice: str) -> dict:
         raise ValueError(f"crop ratio facts need {FLAG} {CAMERA}")
     return {"choice": choice, "start": "8192x3024", "width": 8192, "presets": [list(p) for p in PRESETS],
             "control": "INFO on the aspect item of the Quick Control screen or the XPan row of the Cropping/aspect ratio menu page",
-            "edit": "X:Y and a name, trash on that row, 4:1 to 1.79:1",
+            "edit": "X:Y and a name, trash on that row, 4:1 to 16:9",
             "keyboard_type": KEYBOARD_TYPE, "kept_after_power_off": "B:/RMOD.CFG"}
 
 

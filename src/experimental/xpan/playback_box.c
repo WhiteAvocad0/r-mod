@@ -27,10 +27,10 @@ uint32_t playback_box_kind(const struct playback_box_facts *facts)
         return PB_BOX_UNKNOWN;
 #if defined(R5_CROP_RATIO) && R5_CROP_RATIO
     /* Any height the camera can set (crop_ratio.h), from the file itself: never the current setting. The top is
-     * exact: centred in a RAW, 0 in a cropped JPEG. Canon's own 16:9 (4608) is not one of the heights. */
+     * exact: centred in a RAW, 0 in a cropped JPEG. A 16:9 photo (4608) is shown by Canon, also one taken here. */
     const uint32_t height = facts->words[2];
     if (facts->words[0] != playback_box_profile.raw[0] || facts->words[1] != playback_box_profile.raw[1] ||
-        facts->words[3] || !crop_ratio_height_ok(height))
+        facts->words[3] || height == XPAN_STOCK_LARGE_HEIGHT || !crop_ratio_height_ok(height))
         return PB_BOX_UNKNOWN;
     return facts->words[4] == (XPAN_LARGE_FULL_HEIGHT - height) / 2u ? PB_BOX_RAW_L
                                                                       : facts->words[4] ? PB_BOX_UNKNOWN : PB_BOX_JPEG_L;

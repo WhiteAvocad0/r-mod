@@ -5,11 +5,13 @@
 /* Opt-in --crop-ratio camera: the ratio of the XPan crop, chosen in the camera.
  *
  * WHAT CHANGES. The crop keeps the sensor's full width (8192) and its centre; only the height changes. A height is a
- * multiple of 16 from 2048 (4.00:1) to 4592 (1.78:1). 16 keeps every derived number whole: the encoder's 8-row strips,
+ * multiple of 16 from 2048 (4.00:1) to 4608 (16:9). 16 keeps every derived number whole: the encoder's 8-row strips,
  * Canon's quarter-size copy, a top that is 4 modulo 8 as in Canon's own crops, and an even live view and review band.
- * 4608 is Canon's own 16:9. Everything derived from a height is in one struct crop_geometry, made before it is used:
- * the JPEG encoder's record, the two ROI records, the preview encoder's record, the live view rows, the review band and
- * the label. The crop's hooks take their numbers from crop_ratio_active().
+ * 4608 is Canon's own 16:9, which XPan replaces in the menu: every number made for it is Canon's, and playback of such a
+ * photo is left to Canon (playback_box.c), because nothing in the file tells the two apart.
+ * Everything derived from a height is in one struct crop_geometry, made before it is used: the JPEG encoder's record,
+ * the two ROI records, the preview encoder's record, the live view rows, the review band and the label. The crop's
+ * hooks take their numbers from crop_ratio_active().
  *
  * ONE SWITCH. The hooks run at different moments of a photo (develop, encode, preview, file), so a photo must never see
  * two heights: the encoder would read rows the crop never filled. change() therefore changes one pointer, and only
@@ -44,7 +46,7 @@
  * screen from the start, before the presets are read from the card, so change() itself makes all three forget: the next
  * refresh of the screen draws the button again (seen on the camera, 20 December 2026: "XPan" stayed). */
 #define CROP_RATIO_MIN_HEIGHT 2048u
-#define CROP_RATIO_MAX_HEIGHT 4592u
+#define CROP_RATIO_MAX_HEIGHT 4608u
 #define CROP_RATIO_STEP 16u
 #define CROP_RATIO_ROWS 12u
 #define CROP_RATIO_NAME_BYTES 10u /* 8 letters, then zeros */
@@ -104,7 +106,7 @@ uint32_t crop_ratio_edit(uint32_t height, const char *name); /* the preset in us
  * processed in the camera, 5 none of these (another task was in the settings). */
 uint32_t crop_ratio_why(void);
 uint32_t crop_ratio_selected(void);
-const char *crop_ratio_label(void); /* "XPan 2.71:1", of the preset in use; valid until the next call */
+const char *crop_ratio_label(void); /* "XPan 2.71:1" or "Wide 16:9", of the preset in use; valid until the next call */
 /* Worker task. start: once, with the presets of a valid file or the defaults. 0: try again. */
 uint32_t crop_ratio_settings_ok(const struct crop_settings *s);
 uint32_t crop_ratio_start(const struct crop_settings *s);

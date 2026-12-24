@@ -3,6 +3,7 @@
 #include "crop_ratio.h"
 #ifdef OBSERVER_FIRMWARE
 #include "hw_jpeg_inject.h"
+#include "menu_native.h"
 #include "root_native.h"
 #if defined(R5_SCREENSHOT) && R5_SCREENSHOT
 #include "one_press.h"
@@ -21,7 +22,7 @@ static uint32_t file[CROP_STORE_BYTES / 4u] __attribute__((aligned(64)));
 #ifdef CROP_RATIO_HOST
 const uint32_t *const crop_store_host_file = file;
 #endif
-static uint32_t ticks, loaded, started, valid, changed_tick;
+static uint32_t ticks, looked, loaded, started, valid, changed_tick;
 static struct crop_settings seen, saved, now_set; /* the newest, the stored and the just read presets */
 
 CODE static uint32_t same(const struct crop_settings *a, const struct crop_settings *b)
@@ -86,10 +87,16 @@ CODE void crop_store_step(void)
 {
     uint32_t now = ++ticks;
     if (!loaded) {
-        if (now < CROP_STORE_BOOT_TICKS || !A.idle())
+        uint32_t last = now >= CROP_STORE_BOOT_TICKS;
+        if (!last && (looked || now < CROP_STORE_EARLY_TICKS || (now & (CROP_STORE_EARLY_EVERY - 1u)) || !A.screens()))
             return;
-        loaded = 1u;
+        if (!A.idle() || (!last && A.mount(drive) != 1))
+            return;
+        looked = 1u;
         load();
+        if (!valid && !last)
+            return; /* no file, or the card was not quite ready: the last look decides */
+        loaded = 1u;
         if (!valid)
             copy(&saved, &crop_ratio_defaults); /* no file means this */
     }
@@ -123,13 +130,18 @@ CODE static uint32_t native_idle(void)
     return root_mod_active() && !(word(CROP_RATIO_JOB_MAIN) | word(CROP_RATIO_JOB_SUB) | word(CROP_RATIO_REC_STATE) |
                                   word(CROP_RATIO_DEVELOP));
 }
+CODE static uint32_t native_screens(void)
+{
+    return menu_table_ready() && word(CROP_RATIO_GUI_OWNER);
+}
 CODE static void *native_uncached(void *buffer, uint32_t bytes)
 {
     ((void (*)(void *, uint32_t))INJECT_DCACHE_INVALIDATE)(buffer, bytes);
     return (void *)((uintptr_t)buffer | INJECT_UNCACHED_ALIAS);
 }
 const struct crop_store_api crop_store_api DATA = {
-    native_idle, (int32_t (*)(const char *, uint32_t))INJECT_FIO_OPEN, native_uncached,
+    native_idle, native_screens, (int32_t (*)(const char *))CROP_STORE_FIO_MOUNT,
+    (int32_t (*)(const char *, uint32_t))INJECT_FIO_OPEN, native_uncached,
     (int32_t (*)(int32_t, void *, uint32_t))INJECT_FIO_READ, (int32_t (*)(int32_t))INJECT_FIO_CLOSE,
     (int32_t (*)(const char *))INJECT_FIO_REMOVE, (int32_t (*)(const char *))INJECT_FIO_CREATE,
     (int32_t (*)(uint32_t *, uint32_t, uint32_t, uint32_t, uint32_t))INJECT_MAP_CPU_BUFFER,
