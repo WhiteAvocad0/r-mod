@@ -2,7 +2,7 @@
 
 This page keeps the test history: what ran on a camera, which version, and what is still open. All of it is about the original Canon EOS R5 on firmware `2.2.1`. For a short overview, see the [README](../README.md).
 
-Newer checks are with each feature: [XPan and its review, previews and crop presets](xpan.md), [screenshots](screenshot.md), [shutter count and extras without XPan](usage.md), [large cards](sdxc.md).
+Newer checks are with each feature: [XPan and its review, previews and crop presets](xpan.md), [screenshots](screenshot.md), [shutter count and extras without XPan](usage.md), [large cards](sdxc.md). The Magic Lantern port has [its own page](magic-lantern.md).
 
 ## Cameras and profiles
 
