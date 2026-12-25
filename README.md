@@ -19,6 +19,12 @@ You choose which ones to include. Your own sounds are a separate build and can't
 
 How each one works: [user guide](docs/usage.md). What was tested: [test history](docs/evidence.md). What may come next: [ideas and research](docs/research.md) and the [open issues](https://github.com/WhiteAvocad0/r-mod/issues).
 
+## Coming next: Magic Lantern
+
+We are now building **Magic Lantern for the EOS R5**, with R Mod's features in its menu, so you can switch each one on and off in the camera. XPan, record sounds, the shutter count, shutter angle and recorded LUTs already work on our test camera. There is no download yet.
+
+[What works, what was tested and what is in work](docs/magic-lantern.md). It is based on [simoneluconi's Magic Lantern for the EOS R6](https://github.com/simoneluconi/magiclantern-eosr).
+
 ## Which cameras work
 
 | Camera | Status |
