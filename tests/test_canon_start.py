@@ -371,7 +371,8 @@ class HandoffSourceTests(unittest.TestCase):
     def test_only_a_wrong_firmware_leads_to_canon(self):
         for text in self.sources:
             entry = text.split(".section .resident")[0]
-            self.assertEqual(entry.count("canon_start\n"), 1)
+            self.assertEqual(entry.count(" bne canon_start\n"), 1)
+            self.assertEqual(entry.count(" canon_start\n"), 2)  # the other one: Canon's code differs, no dump (test_no_dump.py)
             self.assertIn(" ldr r3, =FW_SIGNATURE\n cmp r2, r3\n bne canon_start\n", entry)
             self.assertEqual(entry.split("ldr r0, =FW_MAIN_START")[0].count("bne stage0_fail"), 2)
 
