@@ -12,38 +12,48 @@ This is an unofficial port. The Magic Lantern team, simoneluconi and Canon did n
 
 ## Works on the camera
 
-Tested on 24 and 25 December 2026. "Works" means the owner saw it, and the files or logs from the card agree.
+Tested from 24 to 26 December 2026. "Works" means the owner saw it, and the files or logs from the card agree.
 
 | Feature | Notes |
 | --- | --- |
 | Start, menu, clean shutdown | The Trash button opens the menu. |
 | XPan crop and your five presets | R Mod's own code, now with a switch in the menu. |
 | Record sounds | With a volume from 1 to 10. |
+| Shutter sound | For the electronic shutter, which is silent on the R5. Choose from five sounds of our own or add your own WAV files. The mechanical shutter gets no extra sound. |
 | Shutter count | All shots, and the mechanical shutter on its own. |
-| Screen file | A picture of the camera's screen, without the photo behind it. |
+| Screenshot | A JPEG saved with your photos, also when you shoot RAW only. A plain picture of the screen without the photo behind it works too. |
 | Zebra and histogram | In movie mode. |
 | Shutter angle | Checked at 180° only. |
 | Recorded LUT | A look saved into the clip while you shoot Canon Log 3. Eight looks tested in 4K. |
-| Photo taken by Magic Lantern | One photo, or a half-second silent burst of 8. The first step towards pre-shooting. |
+| Pre-shoot | See below. |
+| Live Photo from a burst | See below. A newer version replaces it. |
+| Playing a Live Photo in the camera | A LIVE sign shows in playback. Hold SET and the photo moves in place. The version tested shows about 5 or 6 of its 8 pictures, so it is not smooth yet. |
 
-## In work
+## Pre-shoot
 
-| Feature | State |
-| --- | --- |
-| JPEG screenshot | R Mod's version needs a JPEG photo on the card, so it refuses when you shoot RAW only. With a crop on, a screenshot taken in live view has a black picture behind the text. Both are being fixed. |
-| Pre-shoot | A silent burst starts at the half-press, so you also have the photos from just before the full press. Every photo is saved; the times can be set. Not on a camera yet. |
-| Live Photo | See below. The camera part is not on a camera yet. |
-| Playing a Live Photo in the camera | Hold SET on the photo in playback, and Canon's own player shows its clip. Being looked into. |
+For the electronic shutter in High-speed continuous+. Hold the shutter button halfway and the camera takes a silent burst, about 15 photos a second. Press fully and you keep the photos from the last half second before the press as well. If you never press fully, nothing is saved.
+
+The photos keep the quality you chose. Canon's white border stays hidden until the full press.
 
 ## Live Photos for the iPhone
 
-What we know after tests with photos and clips from the R5, a Mac and an iPhone on 25 December 2026:
+The camera writes one `.pvt` file next to your photo. AirDrop that file from a Mac and it arrives on the iPhone as **one Live Photo**. Two separate files arrive as a photo and a video instead.
 
-- A photo and a clip from the R5 can be joined into a real Live Photo. It works in the Photos app on the Mac.
-- Sent by AirDrop as two files, they arrive as a photo and a separate video. Packed as one `.pvt` file, they arrive as **one Live Photo, with sound**.
-- The full-size JPEG inside a RAW photo can be used, and the clip does not have to be converted. So the camera should be able to make the `.pvt` file by itself. That is the plan: an ON/OFF switch, your photo saved in the format you chose, and the `.pvt` as an extra file.
-- The clip shows what happens **after** the photo and starts about 1 to 2 seconds late, because the camera first has to save the photo. An iPhone also records the moment before.
+- **Tested on 26 December:** made in the camera from a Pre-shoot burst, with about half a second of movement from before the press.
+- **New, not working on a camera yet:** a Live Photo from one normal photo in Single shooting, with 1 to 3 seconds of movement from before the press. The moving part comes from the live view picture and is 640×426. Its first camera test failed because it could not get enough memory. A fix is built and has only run in our simulator.
+- Live Photo and Pre-shoot are separate switches. Turning one on turns the other off.
+- RAW and C-RAW photos only, and no sound.
 - `.pvt` is Apple's own private format, so a future update could change it.
+
+## Known problems
+
+- Switching the camera off while a burst is still being saved: Magic Lantern then writes its settings at the same moment. Seen in the simulator, not solved. Let the burst finish first.
+- A screenshot in live view with a crop on had a black picture behind the text. A fix is built, but the camera has not clearly confirmed it.
+
+## Coming next
+
+- Playback opens on the photo you pressed for, and you choose among the earlier ones.
+- Smoother playing of Live Photos in the camera.
 
 ## Not tested on a camera yet
 

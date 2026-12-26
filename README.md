@@ -21,7 +21,7 @@ How each one works: [user guide](docs/usage.md). What was tested: [test history]
 
 ## Coming next: Magic Lantern
 
-We are now building **Magic Lantern for the EOS R5**, with R Mod's features in its menu, so you can switch each one on and off in the camera. XPan, record sounds, the shutter count, shutter angle and recorded LUTs already work on our test camera. There is no download yet.
+We are now building **Magic Lantern for the EOS R5**, with R Mod's features in its menu, so you can switch each one on and off in the camera. XPan, screenshots, a shutter sound for the electronic shutter, recorded LUTs and pre-shooting already work on our test camera. There is no download yet.
 
 [What works, what was tested and what is in work](docs/magic-lantern.md). It is based on [simoneluconi's Magic Lantern for the EOS R6](https://github.com/simoneluconi/magiclantern-eosr).
 
