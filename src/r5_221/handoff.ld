@@ -1,8 +1,12 @@
 ENTRY(_start)
 SECTIONS {
  . = @AUTOEXEC_BASE@;
- .entry : { KEEP(*(.entry)) }
+ /* The start part runs where the boot loader has put autoexec.bin, before the resident part is copied to its place. C code that
+  * runs that early has to lie here with its constants (.entry_text, .entry_rodata), or it would be called where nothing is yet.
+  * The ASSERT below makes sure of it for canon_start.c. */
+ .entry : { KEEP(*(.entry)) *(.entry_text) *(.entry_rodata) }
  _resident_load = ALIGN(LOADADDR(.entry)+SIZEOF(.entry),16);
+ ASSERT(canon_start_prepare >= ADDR(.entry) && canon_start_prepare < _resident_load && canon_start_known >= ADDR(.entry) && canon_start_known < _resident_load, "canon_start.c has to run before anything is copied")
  .resident @RESIDENT_BASE@ : AT(_resident_load) { _resident_start = .; *(.resident) *(.resident_text) *(.resident_rodata) *(.resident_data) . = ALIGN(16); _resident_data_end = .; }
  .bss (NOLOAD) : { _bss_start = .; *(.bss .bss.*) . = ALIGN(16); . += @STACK_BYTES@; _private_stack_top = .; _reserved_end = .; }
  .footer (_resident_load+SIZEOF(.resident)) : AT(_resident_load+SIZEOF(.resident)) { KEEP(*(.footer)) }
