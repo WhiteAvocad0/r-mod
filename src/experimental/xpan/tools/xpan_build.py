@@ -39,9 +39,11 @@ from contracts import (
     patch_startup,
     validate_layout,
     validate_write_buffer,
+    validate_xpan_target_contract_consistency,
 )
 from image_format import finalize_image, inspect_image
 from input_files import hash_regular_file, read_regular_file
+import no_dump
 from toolchain import POLICY_PATH, admit_toolchain, controlled_environment
 
 FORBIDDEN_AUDIO_SYMBOLS = (
@@ -336,10 +338,18 @@ def _worker_limitation(indicator_on: bool, screenshot_on: bool, count_on: bool, 
     return f"{name} runs {', '.join(steps)} then boot_mmu_tick; shutter audio disabled"
 
 
+def _camera_regions(
+    target_contract: dict, xpan_contract: dict, indicator_on: bool, screenshot_on: bool, count_on: bool
+) -> list[dict]:
+    """The parts of Canon's code that the camera compares, for the extras that this build has."""
+    selected = zip(no_dump.EXTRAS, (indicator_on, screenshot_on, count_on))
+    return no_dump.regions(target_contract, xpan_contract, tuple(name for name, on in selected if on))
+
+
 class XPanRomAdmission(NamedTuple):
-    rom_caller_path: str
-    rom_resolved: Path
-    rom_bytes: bytes
+    rom_caller_path: str | None  # these three are None in a build without a ROM dump
+    rom_resolved: Path | None
+    rom_bytes: bytes | None
     hooks: list[dict]
     startup: bytes
     rom_provenance: dict
@@ -349,7 +359,7 @@ class XPanRomAdmission(NamedTuple):
 
 
 def admit_xpan_rom(
-    rom_path: Path,
+    rom_path: Path | None,
     *,
     indicator: str | None,
     stop_indicator: str | None,
@@ -371,7 +381,8 @@ def admit_xpan_rom(
     crop=False (--profile extras) admits a build without the XPan crop: it needs a
     cue or the screenshot, keeps only the runtime hooks and the extras' own hooks (of
     xpan_hooks too), and neither checks nor derives the framing rows, the menu vector
-    or the playback route words."""
+    or the playback route words. Only that build may also come without a dump
+    (rom_path None): the camera then checks the same code itself (tools/no_dump.py)."""
     if type(crop) is not bool:
         raise ValueError("crop must be bool")
     indicator = ri.admit_choice(indicator, "start")
@@ -388,9 +399,12 @@ def admit_xpan_rom(
     optional_extensions = _optional_extensions(indicator_on, screenshot_on, count_on, crop, ratio_on)
     if not crop and not optional_extensions:
         raise ValueError(NO_EXTRA_MESSAGE)
-    rom_caller_path = str(rom_path)
-    rom_resolved = Path(rom_path).resolve(strict=True)
-    rom_bytes = read_regular_file(rom_resolved, exact_bytes=manifest["dump_bytes"])
+    if rom_path is None and crop:
+        raise ValueError("the XPan crop needs a ROM dump")
+    if rom_path is not None:
+        rom_caller_path = str(rom_path)
+        rom_resolved = Path(rom_path).resolve(strict=True)
+        rom_bytes = read_regular_file(rom_resolved, exact_bytes=manifest["dump_bytes"])
 
     loaded_contract, loaded_hooks, _ = feature_contract.load_hooks(optional_extensions=optional_extensions, crop=crop)
     if xpan_hooks is None:
@@ -412,6 +426,20 @@ def admit_xpan_rom(
         raise ValueError(f"screenshot hook inventory disagrees with --screenshot {screenshot}")
     shc.check_hooks(hooks_to_check, selected=count_on, crop=crop)
     cr.check_hooks(hooks_to_check, selected=ratio_on)
+
+    if rom_path is None:
+        validate_xpan_target_contract_consistency(
+            manifest, target_contract, xpan_contract, hooks=hooks_to_check, record_indicator=indicator_on,
+            screenshot=screenshot_on, shutter_count=count_on,
+            guard_pages=[int(v, 16) for v in loaded_contract["source_guard_pages"]],
+        )
+        provenance = no_dump.admission(
+            target_contract, _camera_regions(target_contract, xpan_contract, indicator_on, screenshot_on, count_on)
+        )
+        return XPanRomAdmission(
+            None, None, None, hooks_to_check, no_dump.stand_in(manifest), {**provenance, "xpan_crop": False},
+            None, None, None,
+        )
 
     startup, rom_provenance = admit_xpan_rom_with_provenance(
         rom_bytes,
@@ -462,7 +490,7 @@ def admit_xpan_rom(
 
 def build_xpan_image(
     *,
-    rom_path: Path,
+    rom_path: Path | None,
     toolchain_dir: Path,
     output_dir: Path,
     validate_output_dir: Callable[[Path], Path],
@@ -536,13 +564,18 @@ def build_xpan_image(
         crop=crop,
     )
     actual_rom_sha256 = rom_provenance["sha256"]
+    from_camera = rom_path is None
+    if from_camera:
+        camera_checksums = no_dump.load_checksums()
+        camera_regions = _camera_regions(target_contract, xpan_contract, indicator_on, screenshot_on, count_on)
 
     # Create output directory only after all inputs and derived resources validate cleanly.
     out = validate_output_dir(output_dir)
 
     boot_va = 0xE0100000
     boot_off = boot_va - manifest["rom_base"]
-    (out / "target-page.bin").write_bytes(rom_bytes[boot_off : boot_off + 4096])
+    # The camera's own page is copied over it before use (feature_pages.c), so it may be empty.
+    (out / "target-page.bin").write_bytes(bytes(4096) if from_camera else rom_bytes[boot_off : boot_off + 4096])
     if crop:
         frame_row_profile.write_generated(out / "frame-row", row_profile)
         (out / "menu-vector.bin").write_bytes(vector_bytes)
@@ -555,6 +588,7 @@ def build_xpan_image(
         rom_base=manifest["rom_base"],
         optional_extensions=optional_extensions,
         **({} if crop else {"crop": False}),
+        **({"page_checksums": no_dump.page_checksums(camera_checksums)} if from_camera else {}),
     )
 
     profile = "crop-only" if crop else "extras-only"
@@ -586,8 +620,10 @@ def build_xpan_image(
         configuration["crop_ratio"] = ratio_facts
     if not crop:  # absent with the crop, for the same reason
         configuration["xpan_crop"] = False
+    if from_camera:
+        configuration["startup_from_camera"] = True
 
-    tracked = _tracked_input_paths()
+    tracked = [*_tracked_input_paths(), *(no_dump.INPUTS if from_camera else ())]
     fingerprint = lambda: {str(p): hash_regular_file(p) for p in tracked}
     inputs = fingerprint()
     commands: list[dict] = []
@@ -601,7 +637,7 @@ def build_xpan_image(
     source_digest = hashlib.sha256(manifest_bytes).hexdigest()
 
     body = (
-        f"R5.221 HANDOFF: CANON_INIT_RETURNED\nROM_SHA256={actual_rom_sha256}\nSOURCE_SHA256={source_digest}\n"
+        f"R5.221 HANDOFF: CANON_INIT_RETURNED\nROM_SHA256={actual_rom_sha256 or no_dump.IDENTITY}\nSOURCE_SHA256={source_digest}\n"
     ).encode("ascii")
     (out / "expected-R5BOOT.TXT").write_bytes(body)
     (out / "witness-template.bin").write_bytes(body)
@@ -631,6 +667,8 @@ def build_xpan_image(
     observer = manifest["observer"]
     sw = manifest["shutter_worker"]
     with (out / "firmware.inc").open("a") as f:
+        if from_camera:
+            f.write(no_dump.DEFINE)
         for name, value in witness["bindings"].items():
             f.write(".equ WITNESS_" + name.upper() + ", " + hex(value) + "\n")
         for prefix, section in (
@@ -720,6 +758,8 @@ def build_xpan_image(
         (out / "capture-cue-bindings.c").write_text(sc.capture_cue_bindings(screenshot_facts))
 
     (out / "startup.bin").write_bytes(startup)
+    if from_camera:
+        (out / "startup-facts.inc").write_text(no_dump.facts(camera_regions, camera_checksums, startup, manifest))
     linker = (XPAN_RESIDENT_DIR / "handoff.ld").read_text()
     for key, value in {
         "AUTOEXEC_BASE": manifest["autoexec_base"],
@@ -748,6 +788,7 @@ def build_xpan_image(
         (XPAN_RESIDENT_DIR / "boot_mmu.c", "boot_mmu.o"),
         *((XPAN_SRC_DIR / f"{name}.c", f"{name}.o") for name in resident_modules),
         (out / "sound-worker-bindings.c", "sound-worker-bindings.o"),
+        *([(no_dump.SOURCES[1], "startup_copy.o")] if from_camera else []),
         *((XPAN_SRC_DIR / f"{name}.c", f"{name}.o") for name in c_modules),
         *([(XPAN_ROW_DIR / "frame_row.c", "frame-row.o")] if crop else []),
     ]
@@ -809,6 +850,9 @@ def build_xpan_image(
     )
     patched = patch_startup(startup, symbols["copied_startup"], symbols, manifest=manifest)
     (out / "startup.bin").write_bytes(patched)
+    if from_camera:
+        no_dump.check_linked(symbols, manifest)
+        (out / "startup-facts.inc").write_text(no_dump.facts(camera_regions, camera_checksums, patched, manifest))
 
     final = compile_link()
     if final != symbols:
@@ -848,7 +892,7 @@ def build_xpan_image(
         raise ValueError("build inputs changed") from exc
     if current_inputs != inputs:
         raise ValueError("build inputs changed")
-    if hash_regular_file(rom_resolved, exact_bytes=rom_provenance["bytes"]) != actual_rom_sha256:
+    if not from_camera and hash_regular_file(rom_resolved, exact_bytes=rom_provenance["bytes"]) != actual_rom_sha256:
         raise ValueError("selected ROM changed during build")
 
     data = finalize_image(raw)
@@ -992,7 +1036,7 @@ def build_xpan_image(
     autoexec_path.write_bytes(data)
 
     caller_input_hashes = {
-        "rom": {
+        "rom": None if from_camera else {
             "caller_input_path": rom_caller_path,
             "resolved_path": str(rom_resolved),
             "bytes": rom_provenance["bytes"],

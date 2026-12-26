@@ -144,18 +144,26 @@ def load_hooks(
 
 def generate(
     out: Path,
-    rom: bytes,
+    rom: bytes | None,
     *,
     actual_rom_sha256: str | None = None,
     hooks_override: list[dict] | None = None,
     rom_base: int = 0xE0000000,
     optional_extensions: tuple[str, ...] = (),
     crop: bool = True,
+    page_checksums: dict[int, int] | None = None,
 ) -> dict:
-    """Validate hook windows on pre-admitted ROM bytes and generate feature headers."""
+    """Validate hook windows on pre-admitted ROM bytes and generate feature headers.
+
+    rom None is a build without a ROM dump: page_checksums has the checksum of each page, and the camera compares
+    the pages, hook windows included, before it uses them (tools/no_dump.py)."""
     contract, loaded_hooks, extension_facts = load_hooks(optional_extensions=optional_extensions, crop=crop)
     hooks = list(hooks_override) if hooks_override is not None else loaded_hooks
-    if actual_rom_sha256 is None:
+    if rom is None:
+        page_checksum = page_checksums.__getitem__
+    else:
+        page_checksum = lambda va: checksum(rom[va - rom_base : va - rom_base + 4096])
+    if rom is not None and actual_rom_sha256 is None:
         actual_rom_sha256 = hashlib.sha256(rom).hexdigest()
 
     if not crop:
@@ -190,7 +198,7 @@ def generate(
             raise ValueError("feature window size")
         if (address & 2) and len(before) < 10:
             raise ValueError("unaligned far literal")
-        if rom[address - rom_base : address - rom_base + len(before)] != before:
+        if rom is not None and rom[address - rom_base : address - rom_base + len(before)] != before:
             raise ValueError("source hook bytes differ")
 
     previous_end = 0
@@ -224,10 +232,10 @@ def generate(
         symbol = "boot_shadow_page" if i == 0 else f"feature_extra_pages[{i - 1}]"
         lines.append("{" + hex(va) + "u,(uint32_t)(uintptr_t)" + symbol + "},")
     lines += ["};", "const uint32_t feature_source_checksums[FEATURE_PAGE_COUNT] DATA = {"]
-    lines.append(",".join(hex(checksum(rom[va - rom_base : va - rom_base + 4096])) + "u" for va in pages))
+    lines.append(",".join(hex(page_checksum(va)) + "u" for va in pages))
     lines += ["};", "const struct feature_witness feature_witnesses[FEATURE_WITNESS_COUNT] DATA = {"]
     for va in witnesses:
-        lines.append("{" + hex(va) + "u," + hex(checksum(rom[va - rom_base : va - rom_base + 4096])) + "u},")
+        lines.append("{" + hex(va) + "u," + hex(page_checksum(va)) + "u},")
     lines += ["};"]
     (out / "feature-targets.h").write_text("\n".join(lines) + "\n")
 
@@ -236,7 +244,7 @@ def generate(
         "rom_sha256": actual_rom_sha256,
         "hooks": hooks,
         "pages": pages,
-        "source_page_sha256": {
+        "source_page_sha256": None if rom is None else {
             hex(va): hashlib.sha256(rom[va - rom_base : va - rom_base + 4096]).hexdigest()
             for va in sorted(set(pages) | set(witnesses))
         },

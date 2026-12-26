@@ -13,6 +13,9 @@ flowchart TD
     D -->|"ROM mismatch"| Y["Another Firmware: Nothing of R Mod Runs, CamIF Programs Loaded Again, Core 0 Starts Canon at 0xE0100001 (canon_start.c)"]
     Y -->|"Boot loader not recognised"| X
     D -->|"Guard passed: secondary cores"| E["Secondary Cores Poll RAM Slot 0xDFFC4FA0 for 0xE0100001"]
+    D -->|"Primary core, image built without a dump"| Z["Compare Canon's Code Regions with Their Checksums, Copy the Startup Block from ROM (startup_copy.c)"]
+    Z -->|"Equal"| F
+    Z -->|"Different"| Y
     D -->|"Guard passed: primary core"| F["Copy Resident to 0x001994B0 + BSS + 4096B Stack; Signal 0xDFFC4FA0"]
     F --> G["Patched Startup Copy + create_wrapper: CamIF 0xE0005B79 / 0xE000D077, Shrink UserPool >= 524304B Free, Call 0xE027DC79"]
     G --> H["init_wrapper Calls Original Canon Init Thumb 0xE010021F"]
