@@ -52,6 +52,29 @@ check_image:
  mrc p15, 0, r0, c0, c0, 5
  ands r0, r0, #15
  bne secondary_wait
+.ifdef FW_STARTUP_FROM_CAMERA
+ /* Built without a ROM dump: the image has no Canon code. Compare this camera's code, then put its startup block into
+  * the loaded image, from where it is copied with the rest. Nothing else is written, so a difference starts Canon. */
+ /* C code needs the stack at a multiple of 8. r9 keeps the place where the boot loader had it. */
+ mov r9, sp
+ bic r0, r9, #7
+ mov sp, r0
+ /* r0 = the block in the loaded image, r1 = Canon's ROM, r2 = the table to compare with */
+ ldr r0, =_resident_load_offset
+ add r0, r8, r0
+ ldr r1, =copied_startup
+ add r0, r0, r1
+ ldr r1, =_resident_start
+ sub r0, r0, r1
+ ldr r1, =FW_ROM_BASE
+ adrl r2, startup_facts
+ blx startup_from_camera
+ mov sp, r9
+ /* 0: Canon's code is not the expected one. The resident part is not installed and nothing is hooked yet, so Canon can still
+  * start. startup_from_camera has written at most into the startup block of the loaded file, and nobody runs that now. */
+ cmp r0, #0
+ beq canon_start
+.endif
  ldr r0, =_resident_load_offset
  add r0, r8, r0
  ldr r1, =_resident_start
@@ -143,6 +166,12 @@ canon_start:
  dmb sy
  bx r0
 .ltorg
+.ifdef FW_STARTUP_FROM_CAMERA
+.balign 4
+/* The table for startup_from_camera, written by tools/no_dump.py in each build: which regions to compare, and the branches */
+startup_facts:
+.include "startup-facts.inc"
+.endif
 
 .section .resident,"ax",%progbits
 .thumb

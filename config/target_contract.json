@@ -14,6 +14,7 @@
   "code_fingerprints": [
     {
       "name": "main_signature_window",
+      "purpose": "first 256 KiB of Canon's main program, the part whose sum the builder also uses as the firmware's signature: tells one firmware from another",
       "address": 3759144960,
       "bytes": 262144,
       "sha256": "5f0ccc3c2b313f29c98f9bae8d28b20670752ed3c7620989f7dc9623b01ebd80",
@@ -21,6 +22,7 @@
     },
     {
       "name": "startup_4k",
+      "purpose": "Canon's startup block. R Mod runs a copy of it in which seven branches lead to R Mod",
       "address": 3759144960,
       "bytes": 4096,
       "sha256": "2768bc9087e4911c8c611306106d8fd2b9a638d390476fe512910ae9e458fc53",
@@ -28,6 +30,7 @@
     },
     {
       "name": "camif_fixup",
+      "purpose": "boot loader: prepares the CamIF processor; called at the start as Canon's own startup does",
       "address": 3758119800,
       "bytes": 64,
       "sha256": "dadc436ddee88961c88a9c164e12d0aaa075e8176082161924bfe09d95d63e32",
@@ -35,6 +38,7 @@
     },
     {
       "name": "camif_status",
+      "purpose": "boot loader: says whether the CamIF processor is ready; the start waits for it",
       "address": 3758149750,
       "bytes": 28,
       "sha256": "a244579bd48dfee44e4f74ccf7707f3767354b15e8bc8356aa0ebc7ca00f3a48",
@@ -42,6 +46,7 @@
     },
     {
       "name": "init_factory",
+      "purpose": "creates Canon's init task; called with R Mod's own init function in place of Canon's",
       "address": 3760708728,
       "bytes": 64,
       "sha256": "d26a3bf811b823a7b4536fe260b311db3037889df6a92218b9c2552b4be3d201",
@@ -49,6 +54,7 @@
     },
     {
       "name": "canon_init",
+      "purpose": "Canon's init function; R Mod's own one runs it and then starts R Mod's task",
       "address": 3759145502,
       "bytes": 64,
       "sha256": "8fe6dd50c8e8b9270bb77f0873297b70efe88baeac02caba973efd6d3e604e65",
@@ -56,6 +62,7 @@
     },
     {
       "name": "cache_clean",
+      "purpose": "writes a range of the data cache back to memory; called for the code that R Mod puts in place",
       "address": 3766521408,
       "bytes": 40,
       "sha256": "a4d2d9e2137a09964265172120567f1c18fb6796d9c1be21e14e0bfac00d605a",
@@ -63,6 +70,7 @@
     },
     {
       "name": "cache_invalidate",
+      "purpose": "gives up a range of the instruction and data cache; called for the code that R Mod puts in place",
       "address": 3766521620,
       "bytes": 44,
       "sha256": "fa189b8383785d10dbab64e2d175fa84b9e2c80a64180da7cf80b57ef280fd93",
@@ -70,6 +78,7 @@
     },
     {
       "name": "bzero",
+      "purpose": "fills memory with zeros; the startup block calls it through R Mod",
       "address": 3766530284,
       "bytes": 78,
       "sha256": "a80dedbaf7c5a73d59c71b771e348e7607e5b7fca998cf9dcf153421a2eaceb9",
@@ -77,6 +86,7 @@
     },
     {
       "name": "witness_create",
+      "purpose": "creates a file; for the status file R5BOOT.TXT",
       "address": 3766361866,
       "bytes": 64,
       "sha256": "02a7100706bfcd36ee6fbde3c5985093d075ebbb99f469b8ed32dc9049850329",
@@ -84,6 +94,7 @@
     },
     {
       "name": "witness_write",
+      "purpose": "writes to a file; for the status file R5BOOT.TXT",
       "address": 3766363640,
       "bytes": 64,
       "sha256": "f6f0e4fe10a5358ba0647ebeed83988e0bc50e725369f05d7ee6108210b3b4c2",
@@ -91,6 +102,7 @@
     },
     {
       "name": "witness_close",
+      "purpose": "closes a file; for the status file R5BOOT.TXT",
       "address": 3766365550,
       "bytes": 64,
       "sha256": "356dde417dcccb2be209c4cbf3996acf5d50022046f9d181b876b3f60f0826a1",
@@ -98,6 +110,7 @@
     },
     {
       "name": "witness_flush",
+      "purpose": "writes everything out to the card; for the status file R5BOOT.TXT",
       "address": 3766370542,
       "bytes": 64,
       "sha256": "900d5b241ff771fbff4feef14accbcca749fe12592c377e4a35150b0f0ecff77",
@@ -105,6 +118,7 @@
     },
     {
       "name": "witness_mount_check",
+      "purpose": "says whether the card can be used; asked before a file is created",
       "address": 3766372448,
       "bytes": 64,
       "sha256": "1580f11599a0557b38cd1d77793d1c044cbaeb43924e636ddc23415bea4a6033",
@@ -112,6 +126,7 @@
     },
     {
       "name": "witness_sleep",
+      "purpose": "waits a number of milliseconds; for the pauses between two tries",
       "address": 3766425346,
       "bytes": 62,
       "sha256": "a05f04c9809d233d3e4a211f8bf58a848e4ec6a7a96518526b5687b370cc74d7",
@@ -119,6 +134,7 @@
     },
     {
       "name": "witness_to_uncached",
+      "purpose": "gives the address of a buffer past the cache, as the file functions need it",
       "address": 3763216352,
       "bytes": 52,
       "sha256": "ef24b3b09577315db4288511ab2fffb57192abfc59a74ccae85bf28afb4a7d4c",
@@ -126,6 +142,7 @@
     },
     {
       "name": "audio_state_query",
+      "purpose": "says whether Canon's audio is ready; asked before a sound",
       "address": 3766424794,
       "bytes": 20,
       "sha256": "7f4948c3a5a3771fd2e46a87f7b73fa4455e220fbe05b805fc7e943b28fbdc61",
@@ -133,6 +150,7 @@
     },
     {
       "name": "audio_beep_start",
+      "purpose": "plays a sound of Canon's; called with the sounds of the image",
       "address": 3767212400,
       "bytes": 64,
       "sha256": "b79fef6ca744e85f4ad572daeb73df4e98c02fa4635ee6afc25683ac9cf6fef9",
@@ -140,6 +158,7 @@
     },
     {
       "name": "observer_register_slave",
+      "purpose": "asks for a call at each change of a property; this is how R Mod notices a photo",
       "address": 3766427594,
       "bytes": 64,
       "sha256": "f72cfd3e49330e57db78010a429e31ceaad38001aa913aaa0a6b06148ed8b94b",
@@ -147,6 +166,7 @@
     },
     {
       "name": "observer_ack",
+      "purpose": "answers such a call",
       "address": 3766429044,
       "bytes": 64,
       "sha256": "e264587f3f3eff37d1ed68f3f869367ba2588676e1e152ac4a3afdeb087504ee",
@@ -154,6 +174,7 @@
     },
     {
       "name": "observer_debug",
+      "purpose": "writes a line to Canon's log",
       "address": 3766526676,
       "bytes": 64,
       "sha256": "4ad2660dd8d91f3f82260efc18246631b7694ada4d9c2ca47dacde6951993ad7",
@@ -161,6 +182,7 @@
     },
     {
       "name": "shutter_create_task",
+      "purpose": "creates a task; for the task that plays the shutter sound",
       "address": 3762809204,
       "bytes": 64,
       "sha256": "c82105c25754bdbd2e140f1f41d69c7b34d9c273039b2ea85c5aacecf30deec4",
@@ -168,6 +190,7 @@
     },
     {
       "name": "shutter_start_task",
+      "purpose": "starts a task; for the task that plays the shutter sound",
       "address": 3762809502,
       "bytes": 64,
       "sha256": "495575cc666d9d239cd4c1218536ae17c8c2d2985af0368a17444b1e70831f44",
@@ -175,6 +198,7 @@
     },
     {
       "name": "shutter_delete_task",
+      "purpose": "deletes a task; for the task that plays the shutter sound",
       "address": 3762809336,
       "bytes": 46,
       "sha256": "39bb1f2b86ca2dad03acd492390d994cf68335d404c83c7da12fb5a1078b0a11",
@@ -182,6 +206,7 @@
     },
     {
       "name": "counter_getter",
+      "purpose": "reads Canon's release counter; R Mod reads the same place itself, to tell a real photo",
       "address": 3765905782,
       "bytes": 18,
       "sha256": "4100aac565b38dfc48375365dbf826d06903cdba4fa55b25e35bd47e1403e30e",
