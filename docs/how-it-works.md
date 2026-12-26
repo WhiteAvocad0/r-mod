@@ -10,7 +10,8 @@ flowchart TD
     B --> C["ML Image Check: Footer 0xE12FFF13 and Whole-Image 32-bit LE XOR == 0"]
     C -->|"Checks pass"| D["R5 2.2.1 ROM Guard at 0xE0100000: u32 Sum == 0x22C94093 over 65536 Words"]
     C -->|"Checks fail"| X["Guard Failure: WFI Park; Camera Startup May Hang"]
-    D -->|"ROM mismatch"| X
+    D -->|"ROM mismatch"| Y["Another Firmware: Nothing of R Mod Runs, CamIF Programs Loaded Again, Core 0 Starts Canon at 0xE0100001 (canon_start.c)"]
+    Y -->|"Boot loader not recognised"| X
     D -->|"Guard passed: secondary cores"| E["Secondary Cores Poll RAM Slot 0xDFFC4FA0 for 0xE0100001"]
     D -->|"Guard passed: primary core"| F["Copy Resident to 0x001994B0 + BSS + 4096B Stack; Signal 0xDFFC4FA0"]
     F --> G["Patched Startup Copy + create_wrapper: CamIF 0xE0005B79 / 0xE000D077, Shrink UserPool >= 524304B Free, Call 0xE027DC79"]

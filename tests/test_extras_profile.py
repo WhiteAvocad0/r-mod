@@ -304,7 +304,8 @@ class MockBuild(unittest.TestCase):
                 if Path(c[0]).name == "arm-none-eabi-gcc" and "-c" in c]
 
     def test_each_selection_compiles_the_runtime_and_its_extras_only(self):
-        runtime = {"observer.c", "observer-bindings.c", "sound_worker.c", "sound_boot.c", "boot_mmu.c", "root_plan.c",
+        runtime = {"observer.c", "observer-bindings.c", "sound_worker.c", "sound_boot.c", "canon_start.c",
+                   "boot_mmu.c", "root_plan.c",
                    "root_profile.c", "root_native.c", "sound-worker-bindings.c", "multi_plan.c", "code_patch.c",
                    "boot_policy.c", "feature_pages.c", "export_refresh.c", "export_refresh_native.c", "target_page.S",
                    "root_switch.S", "menu_hooks.S", "export_refresh_hook.S", "handoff.S", "footer.S"}

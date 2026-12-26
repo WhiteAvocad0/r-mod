@@ -507,6 +507,8 @@ def build_image(
                 "sound_worker.c",
                 "sound_boot.h",
                 "sound_boot.c",
+                "canon_start.h",
+                "canon_start.c",
             )
         ]
         + [
@@ -715,6 +717,7 @@ def build_image(
         (out / "observer-bindings.c", "observer-bindings.o"),
         (SRC_DIR / "sound_worker.c", "sound_worker.o"),
         (SRC_DIR / "sound_boot.c", "sound_boot.o"),
+        (SRC_DIR / "canon_start.c", "canon_start.o"),
         (out / "sound-worker-bindings.c", "sound-worker-bindings.o"),
     ]
     for source_file, object_name in c_sources:

@@ -45,7 +45,8 @@ check_image:
  bne 2b
  ldr r3, =FW_SIGNATURE
  cmp r2, r3
- bne stage0_fail
+ /* R Mod cannot start on this camera: go back to Canon instead of waiting for ever. */
+ bne canon_start
  mrc p15, 0, r0, c0, c0, 5
  ands r0, r0, #15
  bne secondary_wait
@@ -96,6 +97,39 @@ secondary_wait:
 stage0_fail:
  wfi
  b stage0_fail
+/* Another firmware than the one this image is for: nothing of ours is copied or hooked, core 0 starts Canon as the
+ * boot loader does. canon_start.c finds the second core's slot and has the loader copy the CamIF programs again, which it
+ * erased when it read autoexec.bin. When the loader is not known well enough for that, the camera stops as before. */
+canon_start:
+ /* Core 0 only: two cores that both started Canon's main program would destroy each other's data. The low four bits of MPIDR
+  * are the number of the core. */
+ mrc p15, 0, r0, c0, c0, 5
+ ands r0, r0, #15
+ bne stage0_fail
+ /* C code needs the stack at a multiple of 8. r9 keeps the place where the boot loader had it. */
+ mov r9, sp
+ bic r0, r9, #7
+ mov sp, r0
+ /* canon_start_prepare(Canon's ROM, start of its main program, the second core's slot on 2.2.1, this file) gives the place for
+  * the start address of the second core, or 0 when Canon must not be started. */
+ ldr r0, =FW_ROM_BASE
+ ldr r1, =FW_MAIN_START
+ ldr r2, =FW_SECONDARY_SLOT
+ mov r3, r8
+ blx canon_start_prepare
+ mov sp, r9
+ /* 0: the boot loader is not known well enough. Canon's program would then lack its start address for the second core or the
+  * CamIF programs, and could leave lens and sensor hardware half started. */
+ cmp r0, #0
+ beq stage0_fail
+ /* The boot loader's own hand-over: Canon's start address into the slot, then the jump. + 1 is the Thumb bit. The barrier keeps
+  * the order, as in the boot loader: otherwise the second core could see a later write of Canon's code before it sees the new
+  * address, and run autoexec.bin again. When it sees them depends on memory and caches, set up as the boot loader left them. */
+ mov r1, r0
+ ldr r0, =(FW_MAIN_START+1)
+ str r0, [r1]
+ dmb sy
+ bx r0
 .ltorg
 
 .section .resident,"ax",%progbits
