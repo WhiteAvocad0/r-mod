@@ -50,7 +50,11 @@ def legacy_parser():
             "--shutter-count)"
         ),
     )
-    ap.add_argument("--rom", type=Path, required=True, help="Path to user's 64 MiB Canon EOS R5 2.2.1 ROM dump")
+    ap.add_argument(
+        "--rom", type=Path, required=False,
+        help="Path to user's 64 MiB Canon EOS R5 2.2.1 ROM dump. Needed for --profile xpan-crop. Without it the camera "
+             "itself checks Canon's code at each start",
+    )
     ap.add_argument("--startup-wav", type=Path, required=False, help="Path to 48 kHz mono 16-bit PCM WAVE startup clip")
     ap.add_argument("--shutter-wav", type=Path, required=False, help="Path to 48 kHz mono 16-bit PCM WAVE shutter clip")
     ap.add_argument("--toolchain", type=Path, required=True, help="Directory containing arm-none-eabi GCC 15.2.1 binaries")
@@ -105,7 +109,7 @@ def legacy_parser():
 
 def legacy_cli(argv):
     """Hand-written reference for build.py main()'s argument handling: the pre-manifest rules (main at
-    commit 0754c4a) plus the extras profile.
+    commit 0754c4a) plus the extras profile and builds without a ROM dump.
 
     Returns ("exit", code, stderr) or ("build", kwargs)."""
     ap = legacy_parser()
@@ -116,6 +120,8 @@ def legacy_cli(argv):
             if args.profile == "xpan-crop":
                 if args.startup_wav is not None or args.shutter_wav is not None:
                     ap.error("--profile xpan-crop is silent and forbids --startup-wav / --shutter-wav")
+                if args.rom is None:
+                    ap.error("the following arguments are required for --profile xpan-crop: --rom")
             elif args.profile == "extras":
                 if args.startup_wav is not None or args.shutter_wav is not None:
                     ap.error("--profile extras forbids --startup-wav / --shutter-wav")
@@ -453,8 +459,8 @@ class ValidationEquivalenceTests(unittest.TestCase):
         # Accepted: shutter-feedback with both WAVs (implicit or explicit profile, no screenshot),
         # xpan-crop without WAVs for each of the five start x three stop x two screenshot
         # spellings, and extras for the same spellings except the four with every option
-        # absent or off; all else refused.
-        self.assertEqual(seen["build"], 2 + 5 * 3 * 2 + (5 * 3 * 2 - 2 * 2 * 1))
+        # absent or off; all else refused. Only xpan-crop needs --rom.
+        self.assertEqual(seen["build"], 2 * (2 + (5 * 3 * 2 - 2 * 2 * 1)) + 5 * 3 * 2)
         self.assertEqual(seen["exit"], 5 * 2 * 2 * 6 * 4 * 3 * 3 * 4 - seen["build"])
 
     def test_help_text_is_unchanged(self):

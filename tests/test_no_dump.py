@@ -1,9 +1,10 @@
 """Builds without a ROM dump: the copy in the camera (src/r5_221/startup_copy.c) on an invented ROM, the committed
-checksums and the call in both handoff.S. No ROM and no ARM toolchain needed."""
+checksums, and mock builds of shutter-feedback and extras. No ROM and no ARM toolchain needed."""
 import contextlib
 import ctypes
 import io
 import json
+import os
 from pathlib import Path
 import random
 import re
@@ -21,12 +22,18 @@ for _path in (ROOT / "tools", XPAN / "tools", ROOT / "tests"):
     if str(_path) not in sys.path:
         sys.path.insert(0, str(_path))
 
+import build as build_mod  # noqa: E402
 import feature_contract  # noqa: E402
 import no_dump  # noqa: E402
+import screenshot as sc  # noqa: E402
 import xpan_build  # noqa: E402
 from contracts import MANIFEST, TARGET_CONTRACT, XPAN_TARGET_CONTRACT  # noqa: E402
 from host_cc import find_host_cc  # noqa: E402
 from test_canon_start import code_of  # noqa: E402
+from test_audio_profile import build_wav_bytes  # noqa: E402
+from test_build_cli import write_e2e_mock_toolchain  # noqa: E402
+from test_contracts import make_synthetic_contract_and_rom  # noqa: E402
+from test_extras_profile import write_crop_off_mock_toolchain  # noqa: E402
 
 BASE, STARTUP = MANIFEST["rom_base"], MANIFEST["main_start"] - MANIFEST["rom_base"]
 # Regions of a made-up ROM: a page, the startup block, one that begins and ends inside a word, and the last bytes of the ROM
@@ -181,6 +188,95 @@ class CommittedChecksums(unittest.TestCase):
         for at in (base - 4, base + 0x40, MANIFEST["resident_base"]):
             with self.assertRaisesRegex(ValueError, "outside the start part"):
                 no_dump.check_linked({"startup_from_camera": at, "_resident_load_offset": 0x40})
+
+
+def link_the_copy(bin_dir):
+    """Let the mock toolchains of the other tests link startup_from_camera too."""
+    for driver in bin_dir.glob("_mock*driver.py"):
+        text = driver.read_text()
+        assert text.count('"_resident_load_offset": load_offset,') == 1
+        driver.write_text(text.replace('"_resident_load_offset": load_offset,', '"_resident_load_offset": load_offset, '
+                                       '"startup_from_camera": MANIFEST["autoexec_base"] + 0x20,'))
+
+
+class MockBuilds(unittest.TestCase):
+    """Whole builds without a dump, with tools of the compiler that only pretend."""
+
+    def setUp(self):
+        """An empty folder for each test."""
+        tmp = tempfile.TemporaryDirectory(prefix="r5-no-dump-")
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.out = self.root / "out"
+        (self.root / "tc").mkdir()
+
+    def build(self, **kwargs):
+        """A build with these options."""
+        with mock.patch.dict(os.environ, {}, clear=True):
+            return build_mod.build_image(rom_path=None, toolchain_dir=self.root / "tc", output_dir=self.out, **kwargs)
+
+    def check_output(self, record):
+        """What every build without a dump has to have."""
+        self.assertIsNone(record["caller_input_hashes"]["rom"])
+        self.assertIsNone(record["rom_admission"]["sha256"])
+        self.assertIs(record["configuration"]["startup_from_camera"], True)
+        block = bytearray((self.out / "startup.bin").read_bytes())
+        for p in MANIFEST["patches"]:
+            self.assertNotEqual(block[p["offset"] : p["offset"] + 4].hex(), p["expected"])
+            block[p["offset"] : p["offset"] + 4] = bytes(4)
+        self.assertEqual(block, bytes(4096), "startup.bin may hold our branches only")
+        self.assertIn(b"ROM_SHA256=" + b"0" * 64 + b"\n", (self.out / "witness-template.bin").read_bytes())
+        self.assertIn(no_dump.DEFINE, (self.out / "firmware.inc").read_text())
+        self.assertEqual((self.out / "build.log").read_text().count('startup_copy.c"'), 1)
+        rows = (self.out / "startup-facts.inc").read_text().splitlines()
+        self.assertEqual(len(rows), 1 + record["rom_admission"]["camera_checked_regions"] + len(MANIFEST["patches"]))
+        self.assertIn("tools/no_dump.py", record["inputs"])
+
+    def test_shutter_feedback(self):
+        write_e2e_mock_toolchain(self.root / "tc", MANIFEST)
+        link_the_copy(self.root / "tc")
+        (self.root / "a.wav").write_bytes(build_wav_bytes(struct.pack("<16h", *range(16))))
+        record = self.build(startup_wav=self.root / "a.wav", shutter_wav=self.root / "a.wav")
+        self.check_output(record)
+        self.assertEqual(record["rom_admission"]["camera_checked_regions"], len(TARGET_CONTRACT["code_fingerprints"]))
+
+    def test_extras(self):
+        write_crop_off_mock_toolchain(self.root / "tc", MANIFEST)
+        link_the_copy(self.root / "tc")
+        with mock.patch.object(sc, "verify_linked", lambda *a, **k: {"trigger": "rate"}):
+            record = self.build(profile="extras", screenshot="rate")
+        self.check_output(record)
+        self.assertEqual((self.out / "target-page.bin").read_bytes(), bytes(4096))
+        self.assertIsNone(json.loads((self.out / "feature-contract.json").read_text())["source_page_sha256"])
+        targets = (self.out / "feature-targets.h").read_text()
+        page = no_dump.page_checksums(no_dump.load_checksums())[0xE04A8000]
+        self.assertIn(hex(page) + "u", targets)
+
+    def test_a_dump_build_has_nothing_of_it(self):
+        manifest, contract, rom = make_synthetic_contract_and_rom()
+        write_e2e_mock_toolchain(self.root / "tc", manifest)
+        (self.root / "a.wav").write_bytes(build_wav_bytes(struct.pack("<16h", *range(16))))
+        (self.root / "rom.bin").write_bytes(bytes(rom))
+        with mock.patch.dict(os.environ, {}, clear=True):
+            record = build_mod.build_image(
+                rom_path=self.root / "rom.bin", startup_wav=self.root / "a.wav", shutter_wav=self.root / "a.wav",
+                toolchain_dir=self.root / "tc", output_dir=self.out, manifest=manifest, target_contract=contract)
+        self.assertNotIn("startup_from_camera", record["configuration"])
+        self.assertNotIn(no_dump.DEFINE, (self.out / "firmware.inc").read_text())
+        self.assertFalse((self.out / "startup-facts.inc").exists())
+        self.assertNotIn("startup_copy", (self.out / "build.log").read_text())
+
+    def test_the_crop_still_needs_a_dump(self):
+        with self.assertRaisesRegex(ValueError, "required for --profile xpan-crop: --rom"):
+            self.build(profile="xpan-crop")
+        with self.assertRaisesRegex(ValueError, "the XPan crop needs a ROM dump"):
+            xpan_build.admit_xpan_rom(None, indicator=None, stop_indicator=None)
+        proc = subprocess.run(
+            [sys.executable, str(ROOT / "tools" / "build.py"), "--profile", "xpan-crop", "--toolchain", "t",
+             "--output", str(self.out)], capture_output=True, text=True)
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("required for --profile xpan-crop: --rom", proc.stderr)
+        self.assertFalse(self.out.exists())
 
 
 class HandoffSource(unittest.TestCase):
