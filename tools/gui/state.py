@@ -20,6 +20,7 @@ if str(TOOLS_DIR) not in sys.path:
 from messages import joined, message, phrase
 
 import features
+import firmware_tables
 from gui import bundle
 
 UNCHECKED, CHECKING, OK, FAILED = "unchecked", "checking", "ok", "failed"
@@ -88,6 +89,8 @@ class AssistantState:
         self.manifest = features.load() if manifest is None else manifest
         self.profile = self.manifest.default_profile
         self.options = {oid: o.default for oid, o in self.manifest.options.items()}
+        self.firmware = firmware_tables.ALL  # or one version: the camera that a build without a dump is for
+        self._starts_on: tuple[tuple, dict] | None = None
         self.rom_path: Path | None = None
         self.strict_rom: bool = True
         self.rom = Check()
@@ -116,6 +119,28 @@ class AssistantState:
         if not enabled and value != option.default:
             raise ValueError(reason)
         self.options[option_id] = value
+
+    @staticmethod
+    def firmware_values() -> tuple[str, ...]:
+        """What can be chosen: a new firmware file in config/firmware is in here by itself."""
+        return (firmware_tables.ALL, *firmware_tables.firmwares())
+
+    def set_firmware(self, value: str) -> None:
+        """Which firmware the next build is for: a version, or all."""
+        if value not in self.firmware_values():
+            raise ValueError(f"unknown firmware {value!r}")
+        self.firmware = value
+
+    def starts_on(self) -> tuple[dict, str]:
+        """The firmwares that the next build starts on (Choice.record), by the builder's own rules, or none and the reason."""
+        key = (self.firmware, self.profile, tuple(self.options.items()))
+        if self._starts_on is None or self._starts_on[0] != key:
+            try:
+                self._starts_on = key, firmware_tables.Choice(self.firmware, self.options, crop=self.profile == "xpan-crop").record()
+            except (ValueError, OSError) as exc:  # not kept: a file that was put right counts at once
+                self._starts_on = None
+                return {**firmware_tables.ONLY_HOME, "starts_on": []}, message("The firmware choice was refused: {reason}", reason=exc)
+        return self._starts_on[1], ""
 
     def input_policy(self, input_id: str) -> str:
         return dict(self.manifest.profiles[self.profile].inputs)[input_id]
@@ -273,6 +298,9 @@ class AssistantState:
         reasons: list[str] = []
         if self.building:
             reasons.append("A build is already running.")
+        refused = self.starts_on()[1]
+        if refused:
+            reasons.append(refused)
         for view in self.input_views():
             if view.policy != "required":
                 continue
@@ -307,6 +335,8 @@ class AssistantState:
         if self.blockers():
             raise ValueError("selection is not ready to build")
         argv = ["--profile", self.profile]
+        if self.firmware != firmware_tables.ALL:
+            argv += [firmware_tables.FLAG, self.firmware]
         for input_id, spec in self.manifest.inputs.items():
             if self.input_policy(input_id) == "required":
                 argv += [spec.flag, str(self.input_paths[input_id])]
