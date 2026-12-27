@@ -19,6 +19,7 @@ sys.path.insert(0, str(ROOT / "tests"))
 
 import build as build_mod
 import features
+import firmware_tables
 import record_indicator as ri
 from test_contracts import make_synthetic_contract_and_rom
 from test_xpan_contracts import make_synthetic_xpan_contract_and_rom
@@ -57,6 +58,11 @@ def legacy_parser():
     )
     ap.add_argument("--startup-wav", type=Path, required=False, help="Path to 48 kHz mono 16-bit PCM WAVE startup clip")
     ap.add_argument("--shutter-wav", type=Path, required=False, help="Path to 48 kHz mono 16-bit PCM WAVE shutter clip")
+    ap.add_argument(
+        "--firmware", choices=("all", *firmware_tables.firmwares()), default=None,
+        help="Firmware of the camera that the image is for; it then works on 2.2.1 too. Without this option: all of them on which "
+             "the chosen options work. The camera finds out by itself which one it has. Only 2.2.1 with --rom",
+    )
     ap.add_argument("--toolchain", type=Path, required=True, help="Directory containing arm-none-eabi GCC 15.2.1 binaries")
     ap.add_argument("--output", type=Path, required=True, help="New output directory for autoexec.bin and build artifacts")
     ap.add_argument(
@@ -152,7 +158,7 @@ def legacy_cli(argv):
         rom_path=args.rom, startup_wav=args.startup_wav, shutter_wav=args.shutter_wav,
         toolchain_dir=args.toolchain, output_dir=args.output, profile=args.profile,
         record_indicator=args.record_indicator, record_stop_indicator=args.record_stop_indicator,
-        screenshot=args.screenshot, shutter_count=args.shutter_count, crop_ratio=args.crop_ratio,
+        screenshot=args.screenshot, shutter_count=args.shutter_count, crop_ratio=args.crop_ratio, firmware=None,
     ))
 
 
