@@ -70,6 +70,16 @@ A version is **one new file**, `config/firmware/r5/VERSION.json`. No other file 
 > [!WARNING]
 > **None of these cameras is supported, and an image for the EOS R5 must never be used on them.** Each needs a port and camera tests of its own: other addresses and, on the R3, R6 Mark II, R7, R8, R10, R50 and R50 V, also other start code, because their boot loaders hand over to Canon's firmware in another way. The way back to Canon's firmware is not found there either, so the screen could stay dark until the battery is taken out. The boot loaders of the R5 C, R6 and R6 Mark III have not been compared, and the EOS R1 and R5 Mark II have not been examined at all.
 
+### Which models have a waveform unit
+
+The [diagrams of `--scopes`](usage.md#waveform-rgb-parade-and-vectorscope---scopes) are counted by a unit of the camera's processor, not by R Mod. A model without this unit cannot have them this way; there they would have to be counted by software. The table was read in the firmware of each model and **not tried on a camera**. It shows only where a port of the diagrams could make sense; `--scopes` works on the EOS R5 with firmware 2.2.1 alone.
+
+| Waveform unit | Models |
+| --- | --- |
+| Driver found, like on the EOS R5 | R5 C, R3, R6, R6 Mark III |
+| **Assumed missing:** Canon's functions for the unit are empty there and only report an error | R6 Mark II, R7, R8, R10, R50, R50 V |
+| Not known | all others, among them R1 and R5 Mark II |
+
 ---
 
 ## 3. Contribution Boundaries

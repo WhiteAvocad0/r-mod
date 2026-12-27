@@ -29,7 +29,7 @@
       "cli_help": "Path to 48 kHz mono 16-bit PCM WAVE shutter clip"
     }
   },
-  "profile_cli_help": "Build profile: shutter-feedback (default, requires two WAVs), xpan-crop (no WAVs; silent unless --record-indicator or --record-stop-indicator) or extras (no WAVs, no XPan crop; needs at least one of --record-indicator, --record-stop-indicator, --screenshot, --shutter-count, --marker-lines, --marker-frame, --false-color)",
+  "profile_cli_help": "Build profile: shutter-feedback (default, requires two WAVs), xpan-crop (no WAVs; silent unless --record-indicator or --record-stop-indicator) or extras (no WAVs, no XPan crop; needs at least one of --record-indicator, --record-stop-indicator, --screenshot, --shutter-count, --marker-lines, --marker-frame, --false-color, --scopes)",
   "profile_exclusivity": "Choose either XPan or custom startup and shutter sounds.",
   "profiles": [
     {
@@ -56,8 +56,8 @@
     },
     {
       "id": "extras",
-      "label": "Screenshot, recording sounds, shutter count, framing lines and false color (no XPan)",
-      "description": "Adds the extras you pick (the one-press screenshot, a sound when recording starts, a sound when it stops, the shutter count in the Setup menu, framing lines and exposure colours over the live picture) without the XPan crop. Canon's 16:9 option stays as it is. Pick at least one extra.",
+      "label": "Screenshot, recording sounds, shutter count, framing lines, false color and waveform or vectorscope (no XPan)",
+      "description": "Adds the extras you pick (the one-press screenshot, a sound when recording starts, a sound when it stops, the shutter count in the Setup menu, framing lines, exposure colours and a waveform or vectorscope over the live picture) without the XPan crop. Canon's 16:9 option stays as it is. Pick at least one extra.",
       "status": "private-lab-verified",
       "status_detail": "On the developer's R5, a build with the screenshot, both recording sounds and the shutter count ran without XPan: the start ding, RATE in playback and the shutter count worked. The shutter count also ran alone. The other extras on their own, and the stop sound without XPan, are unconfirmed.",
       "requires_option": true,
@@ -182,7 +182,7 @@
       "id": "marker_lines",
       "flag": "--marker-lines",
       "label": "Framing lines over the live picture",
-      "description": "Shows yellow lines over the live picture, on the rear screen and in the viewfinder: a small cross on the middle, a grid of thirds, or both. For photos and movies, also while you record. The lines are never in the photo or the movie. They are software only: R Mod calculates them, and Canon's code draws them together with the AF frames. Not shown while a photo is magnified, in playback or over HDMI; a magnified movie keeps its lines. Always on: there is no switch for them in the camera.",
+      "description": "Shows yellow lines over the live picture, on the rear screen and in the viewfinder: a small cross on the middle, a grid of thirds, or both. For photos and movies, also while you record. The lines are never in the photo or the movie. They are software only: R Mod calculates them, and Canon's code draws them together with the AF frames. Not shown while a photo is magnified, in playback or over HDMI; a magnified movie keeps its lines. Always on, unless the build has the waveform too (--scopes): then an entry of the Setup menu switches them.",
       "profiles": ["extras"],
       "unavailable_reason": "The framing lines need a build without XPan and without custom sounds (use extras).",
       "default": "off",
@@ -198,7 +198,7 @@
       "id": "marker_frame",
       "flag": "--marker-frame",
       "label": "Edges of another aspect ratio",
-      "description": "Shows with two yellow lines which part of the live picture you would keep for another aspect ratio, for example 2.39:1 for cinema or 9:16 for phones. For photos and movies, also while you record. Nothing is cropped, and the lines are never in the photo or the movie. They are software only: R Mod calculates them, and Canon's code draws them together with the AF frames. No lines when the picture has the chosen ratio already. Always on: there is no switch for them in the camera.",
+      "description": "Shows with two yellow lines which part of the live picture you would keep for another aspect ratio, for example 2.39:1 for cinema or 9:16 for phones. For photos and movies, also while you record. Nothing is cropped, and the lines are never in the photo or the movie. They are software only: R Mod calculates them, and Canon's code draws them together with the AF frames. No lines when the picture has the chosen ratio already. Always on, unless the build has the waveform too (--scopes): then an entry of the Setup menu switches them.",
       "profiles": ["extras"],
       "unavailable_reason": "The lines of another aspect ratio need a build without XPan and without custom sounds (use extras).",
       "default": "off",
@@ -241,6 +241,21 @@
       "choices": [
         {"value": "off", "label": "Off (no key)", "status": null},
         {"value": "on", "label": "On", "status": "hardware-untested"}
+      ]
+    },
+    {
+      "id": "scopes",
+      "flag": "--scopes",
+      "label": "Waveform, RGB parade and vectorscope over the live picture",
+      "description": "Shows a diagram on the rear screen in movie mode, also while you record. You choose it in the camera: in the Setup menu, the entry Manual/software URL is now called Scope: Waveform, and SET on it goes on to RGB parade, Vectorscope and Off. Waveform: how bright each part of the picture is, from left to right as in the picture, dark below, bright above. RGB parade: the same for red, green and blue, side by side. Vectorscope: which colours the picture has and how strong they are, gray is in the middle; boxes with letters show where the colours of a 75 % colour bar have to be, and a line the hue of skin. Waveform and parade have lines at 0, 25, 50, 75 and 100 percent. When no diagram is possible, the name of the entry says why. Works with Canon's hardware: the EOS R5 has the waveform unit of Canon's cinema cameras but no menu for it; the unit counts the picture and writes the diagram, R Mod opens it, adds the lines and puts the diagram on the screen. Canon's INFO button takes it away on the page without displays. With framing lines in the same build, the entry Certification Logo Display becomes their switch, Markers: On. Both choices are kept in RMODTOOL.CFG on the SD card. Canon's own two screens, the web address and the logos, cannot be opened while R Mod runs. Firmware 2.2.1 only. Not in 8K MP4 and in 4K at 100p and 120p, not in the viewfinder, not for photos. Never in the movie, not on HDMI.",
+      "profiles": ["extras"],
+      "unavailable_reason": "The waveform and the vectorscope need a build without XPan and without custom sounds (use extras).",
+      "not_with": {"option": "shutter_count", "reason": "Both need the entry Manual/software URL of Canon's Setup menu. Choose one of them."},
+      "default": "off",
+      "cli_help": "extras only: opt-in waveform, RGB parade and vectorscope over the live picture in movie mode, chosen in the camera's Setup menu and counted by the camera's own waveform unit, on firmware 2.2.1 (default off; not together with --shutter-count)",
+      "choices": [
+        {"value": "off", "label": "Off (no diagram)", "status": null},
+        {"value": "on", "label": "All three, chosen in the Setup menu", "status": "hardware-untested", "status_detail": "On an EOS R5 with firmware 2.2.1 the waveform and an earlier vectorscope without lines were seen over the live picture. The lines and the RGB parade were not seen on a camera yet. Recording and how long it runs are not measured yet."}
       ]
     }
   ]

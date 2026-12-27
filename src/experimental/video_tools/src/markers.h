@@ -12,6 +12,8 @@
  *   R5_MARKER_LINES  sum of MARKERS_CENTER (a cross on the middle) and MARKERS_GRID (thirds); 0: none
  *   R5_MARKER_FRAME  the ratio, width : height in thousandths, whose edges are shown (2390 is 2.39:1); 0: none
  *
+ * They are there all the time. In an image with --scopes too, an entry of Canon's menu switches them (video_menu.h).
+ *
  * How they get onto the screen: Canon has a layer for the AF frames. Its task DrawFrame walks through a table of ten
  * objects and draws each one. markers_hook.S stands in front of that loop and hands it a longer table: our lines first,
  * then Canon's ten, so that an AF frame lies on top of a line. Canon's own code does all of the drawing.

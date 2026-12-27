@@ -333,6 +333,12 @@ class WindowSmokeTests(WindowFixture):
         self.assertEqual(app.state.options["record_indicator"], "off")
         tick(option("record_indicator"), True, app._tick_option, "record_indicator")
         self.assertEqual(app.state.options["record_indicator"], "chirp2", "ticking again keeps the last choice")
+        # The diagrams and the shutter count need the same entry of Canon's menu: ticking one unticks the other.
+        tick(option("shutter_count"), True, app._tick_option, "shutter_count")
+        tick(option("scopes"), True, app._tick_option, "scopes")
+        self.assertEqual((app.state.options["scopes"], app.state.options["shutter_count"]), ("on", "off"))
+        tick(option("shutter_count"), True, app._tick_option, "shutter_count")
+        self.assertEqual((app.state.options["scopes"], app.state.options["shutter_count"]), ("off", "total"))
         # The key to the false colors does nothing without them: ticking it ticks both, and it goes with them.
         tick(option("false_color_key"), True, app._tick_option, "false_color_key")
         self.assertEqual((app.state.options["false_color_key"], app.state.options["false_color"]), ("on", "lcd"))

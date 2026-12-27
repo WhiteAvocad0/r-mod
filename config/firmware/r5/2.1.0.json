@@ -10,7 +10,8 @@
   "boot_loader": "0.31",
   "started_on_camera": false,
   "not_yet": {
-    "false_color_key": "Canon's code for the windows of its GUI has not been compared on this firmware yet"
+    "false_color_key": "Canon's code for the windows of its GUI has not been compared on this firmware yet",
+    "scopes": "Canon's code for the waveform unit has not been compared on this firmware yet"
   },
   "numbers": {
     "SHUTTER_CONTEXT_COUNT": {"number": "0x00001A14", "what": "distance of the release counter behind the start of the object that SHUTTER_CONTEXT points to"},
@@ -62,7 +63,7 @@
     "HOOK_DEVELOP_END": {"number": "0xE0546170", "what": "hook inject_develop_end_entry: INDEV_DevelopEnd"},
     "HOOK_RECORDING_STATE": {"number": "0xE07BF1AC", "what": "hook rec_state_entry: GUI_SetRecordingState"},
     "MEMCPY": {"number": "0xE0801C10", "what": "copies memory; ARM code, so without the Thumb bit"},
-    "HOOK_MENU_TEXT": {"number": "0xE0B52340", "what": "hook q_label_entry and shutter_label_entry: Canon's function that returns a menu text"},
+    "HOOK_MENU_TEXT": {"number": "0xE0B52340", "what": "hook q_label_entry, shutter_label_entry and video_menu_text_entry: Canon's function that returns a menu text"},
     "HOOK_JPEG_ENCODE": {"number": "0xE0CBA5F4", "what": "hook inject_encode_entry: the hardware JPEG encoder starts"},
     "HOOK_ROOT_PEER_CALL_1": {"number": "0xE0168A71", "what": "first function that Canon calls at HOOK_ROOT_PEER"},
     "LEVEL_UNIT_SET_RANGE": {"number": "0xE01F3C27", "what": "levels of a range (display, range, mode, direction, c, width, from, to)"},
@@ -380,5 +381,5 @@
       "false_color_page_e06b2000": {"address": "0xE06BC000", "checksum": "0xACC1FD34", "purpose": "the question whether a display is on"}
     }
   },
-  "crc32": "0x83D7BA31"
+  "crc32": "0x56C76A70"
 }

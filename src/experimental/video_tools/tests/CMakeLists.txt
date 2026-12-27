@@ -48,6 +48,12 @@ set_source_files_properties(support/canon_memory.cpp PROPERTIES COMPILE_OPTIONS 
 video_tools_options(video_tools_frame)
 target_link_libraries(video_tools_frame PUBLIC GTest::gmock_main)
 
+# And the large mock of the waveform unit
+add_library(video_tools_mocks STATIC support/scopes_canon.cpp)
+video_tools_options(video_tools_mocks)
+target_precompile_headers(video_tools_mocks REUSE_FROM video_tools_frame)
+target_link_libraries(video_tools_mocks PUBLIC video_tools_frame)
+
 # One test program.
 #   video_tools_test(<name> CODE <C files of src>... [TEST <file>] [ACCESS <C files of access/>...] [DEFINES <option>...])
 # The test file is test_<name>.cpp unless TEST names another one, so that one file can test the code of several images. DEFINES are the options of
@@ -67,7 +73,7 @@ function(video_tools_test name)
   target_compile_definitions(${name} PRIVATE ${ARG_DEFINES})
   video_tools_options(${name})
   target_precompile_headers(${name} REUSE_FROM video_tools_frame)
-  target_link_libraries(${name} PRIVATE video_tools_frame)
+  target_link_libraries(${name} PRIVATE video_tools_mocks)
   if(CMAKE_C_COMPILER_ID STREQUAL "GNU")
     add_custom_command(TARGET ${name} POST_BUILD VERBATIM
                        COMMAND "${CMAKE_COMMAND}" "-DFOLDER=${CMAKE_CURRENT_BINARY_DIR}/CMakeFiles/${name}.dir" -P "${CMAKE_CURRENT_SOURCE_DIR}/forget_counts.cmake")
@@ -85,6 +91,8 @@ foreach(lines_frame "3;2390" "1;0" "2;0" "0;2390" "0;1850" "0;1000" "0;800" "3;5
 endforeach()
 
 video_tools_test(markers CODE markers.c markers_plan.c DEFINES R5_MARKERS=1 R5_MARKER_LINES=1 R5_MARKER_FRAME=2390)
+video_tools_test(markers_with_menu TEST test_markers.cpp CODE markers.c markers_plan.c
+  DEFINES R5_MARKERS=1 R5_MARKER_LINES=1 R5_MARKER_FRAME=2390 R5_SCOPES=1)
 
 # ---- false color ----
 video_tools_test(level_ranges_driver CODE level_ranges_driver.c)
@@ -95,8 +103,28 @@ foreach(displays 1 2 3)
 endforeach()
 video_tools_test(false_color_key CODE false_color_key.c live_dialog.c live_dialog_items.c DEFINES R5_FALSE_COLOR=3 R5_FALSE_COLOR_KEY=1)
 
+# ---- waveform and vectorscope ----
+video_tools_test(waveform_driver CODE waveform_driver.c)
+video_tools_test(unit_closes CODE waveform_driver.c)
+video_tools_test(unit_stops CODE scopes.c waveform_driver.c)
+video_tools_test(waveform_open_driver CODE waveform_open_driver.c)
+video_tools_test(memory_right_driver CODE memory_right_driver.c)
+video_tools_test(scopes_plan CODE scopes_plan.c)
+video_tools_test(waveform_layer_driver CODE waveform_layer_driver.c)
+video_tools_test(scopes_lines CODE scopes_lines.c scopes_plan.c)
+video_tools_test(unknown_letter ACCESS scopes_lines.c)
+video_tools_test(scopes CODE scopes.c)
+video_tools_test(scopes_view CODE scopes_view.c)
+set(SCOPES_CAMERA scopes.c scopes_view.c scopes_plan.c scopes_lines.c waveform_driver.c waveform_layer_driver.c waveform_open_driver.c)
+video_tools_test(scopes_camera CODE ${SCOPES_CAMERA})
+
 # ---- dialogs over the live picture ----
 video_tools_test(live_dialog CODE live_dialog.c)
 video_tools_test(live_dialog_items CODE live_dialog_items.c)
 video_tools_test(live_table ACCESS live_table.c)
-video_tools_test(live_table_608 ACCESS live_table_608.c) # a firmware with fewer dialogs
+video_tools_test(live_table_608 ACCESS live_table_608.c DEFINES R5_SCOPES=1) # a firmware with fewer dialogs
+
+# ---- menu and settings ----
+video_tools_test(video_choice CODE video_choice.c)
+video_tools_test(video_menu CODE video_menu.c)
+video_tools_test(video_menu_markers TEST test_video_menu.cpp CODE video_menu.c DEFINES R5_MARKERS=1)

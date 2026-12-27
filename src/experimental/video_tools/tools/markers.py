@@ -77,11 +77,13 @@ def check_hooks(hooks: list[dict], *, selected: bool) -> None:
         raise ValueError(f"marker hook inventory disagrees with {' and '.join(FLAGS.values())}")
 
 
-def check_object(undefined: str, disassembly: str) -> None:
-    """markers.o alone: its imports (no function of a C library), and no movt, so that each address in it is a loaded word."""
+def check_object(undefined: str, disassembly: str, *, menu: bool = False) -> None:
+    """markers.o alone: its imports (no function of a C library), and no movt, so that each address in it is a loaded word.
+
+    menu: the image has the switch in Canon's menu (tools/video_menu.py), which the lines ask."""
     imports = {line.split()[-1] for line in undefined.splitlines() if line.strip()}
     imports = {name for name in imports if not name.startswith("canon_")}  # canon_names.h: the linker puts the numbers in
-    if imports != IMPORTS:
+    if imports != IMPORTS | ({"video_choice"} if menu else set()):
         raise ValueError("markers: unexpected imports: " + ", ".join(sorted(imports)))
     if re.search(r"\bmovt\b", disassembly):
         raise ValueError("markers: a movt constant in markers.o")

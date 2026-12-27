@@ -90,7 +90,8 @@ class StateTests(unittest.TestCase):
         view, stop_view, shot_view, count_view, ratio_view, *marker_views = s.option_views()
         self.assertEqual((view.id, stop_view.id, shot_view.id, count_view.id, ratio_view.id),
                          ("record_indicator", "record_stop_indicator", "screenshot", "shutter_count", "crop_ratio"))
-        self.assertEqual([(v.id, v.enabled) for v in marker_views], [("marker_lines", False), ("marker_frame", False), ("false_color", False), ("false_color_key", False)])
+        self.assertEqual([(v.id, v.enabled) for v in marker_views], [("marker_lines", False), ("marker_frame", False), ("false_color", False), ("false_color_key", False),
+                                                                   ("scopes", False)])
         self.assertTrue(shot_view.enabled)
         self.assertEqual(shot_view.value, "off")
         self.assertTrue(stop_view.enabled)
@@ -104,7 +105,7 @@ class StateTests(unittest.TestCase):
         s.set_profile("shutter-feedback")
         for view in s.option_views():
             self.assertFalse(view.enabled)
-            self.assertIn("extras" if view.id.startswith("marker_") or view.id in ("false_color", "false_color_key") else "xpan-crop", view.reason)
+            self.assertIn("extras" if view.id.startswith("marker_") or view.id in ("false_color", "false_color_key", "scopes") else "xpan-crop", view.reason)
             self.assertEqual(view.value, "off")
         with self.assertRaisesRegex(ValueError, "xpan-crop"):
             s.set_option("record_indicator", "ding")

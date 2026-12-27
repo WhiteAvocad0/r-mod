@@ -153,7 +153,8 @@ def summarize(output_dir: Path) -> BuildSummary:
         markers = record.get("markers") or {}
         options.update(marker_lines=markers.get("lines", "off"), marker_frame=markers.get("frame", "off"),
                        false_color=(record.get("false_color") or {}).get("displays", "off"),
-                       false_color_key=(record.get("false_color_key") or {}).get("choice", "off"))
+                       false_color_key=(record.get("false_color_key") or {}).get("choice", "off"),
+                       scopes=(record.get("scopes") or {}).get("choice", "off"))
     if profile == "xpan-crop":
         options["crop_ratio"] = (record.get("crop_ratio") or {}).get("choice", "off")
     caller_hashes = record.get("caller_input_hashes") or {}

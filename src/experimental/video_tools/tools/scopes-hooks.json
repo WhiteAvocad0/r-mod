@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "role": "Canon's waveform unit over the live picture, and its two entries in Canon's menu (opt-in --scopes)",
+  "hooks": [
+    {
+      "role": "open_waveform_unit",
+      "va": 3768279640,
+      "length": 8,
+      "original_bytes": "4464c4648465c465",
+      "destination_symbol": "scopes_open_entry",
+      "resume_thumb": 3768279649
+    },
+    {
+      "role": "memory_lists_address",
+      "va": 3767398000,
+      "length": 4,
+      "original_bytes": "4ce2d4e0",
+      "destination_symbol": "scopes_lists"
+    },
+    {
+      "role": "menu_text",
+      "va": 3770012204,
+      "length": 8,
+      "original_bytes": "70b5044601210e20",
+      "destination_symbol": "video_menu_text_entry",
+      "resume_thumb": 3770012213
+    },
+    {
+      "role": "menu_start",
+      "va": 3768784248,
+      "length": 8,
+      "original_bytes": "70b50d46594c0146",
+      "destination_symbol": "video_menu_start_entry",
+      "resume_thumb": 3768784257
+    }
+  ],
+  "source_guard_pages": [
+    "0xe0455000",
+    "0xe07c8000",
+    "0xe07ca000",
+    "0xe07df000",
+    "0xe07e0000",
+    "0xe07e1000",
+    "0xe07e2000",
+    "0xe07e4000",
+    "0xe07f0000",
+    "0xe09d0000",
+    "0xe09ed000",
+    "0xe0a21000",
+    "0xe0a3c000",
+    "0xe0a56000",
+    "0xe0b2f000",
+    "0xe0b40000",
+    "0xe0d4e000",
+    "0xe1cfd000"
+  ]
+}
