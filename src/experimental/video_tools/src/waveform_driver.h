@@ -14,7 +14,7 @@
  * Where the unit cannot be used this way:
  *   8K MP4, 4K at 100p and 120p   Canon runs the live view through a path with two outputs at the same time, and this path never connects the
  *                                 unit. In all other movie modes, 8K RAW too, it has one output, and the unit is opened together with it.
- *                                 The unit could count a copy of the live picture from memory instead; that needs code of its own.
+ *                                 With --scopes-fast-modes other parts count a small copy of the live picture there (single_pass_diagram.h).
  *   photo mode                    two of the four hardware blocks on the way to the diagram have no power in the live view. A block without
  *                                 power must not be touched, because that stops the camera. So the unit stays closed.
  *

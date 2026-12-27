@@ -924,7 +924,7 @@ class VideoTools(unittest.TestCase):
     """The options that show or set something over the live picture, on the firmwares of the repository."""
     OPTIONS = ("marker_lines", "marker_frame", "false_color", "false_color_key", "scopes", "video_menu", "quick_row",
                "histogram", "cie_diagram", "playback_scopes")
-    GROUPS = ("markers", "false color", "false color key", "scopes", "video menu", "quick row", "CIE diagram")
+    GROUPS = ("markers", "false color", "false color key", "scopes", "video menu", "quick row", "CIE diagram", "diagrams in 8K MP4 and 4K 100p/120p")
     WITH_THEM = [f for f in ft.known() if ft.order(f.firmware) >= (1, 8, 1)]
 
     def test_1_8_1_and_newer_have_all_of_them(self):
@@ -956,6 +956,7 @@ class VideoTools(unittest.TestCase):
         folder = SRC.parent / "experimental" / "video_tools"
         text = "".join(p.read_text(encoding="utf-8") for part in ("src", "inc") for p in (folder / part).glob("*.[chS]"))
         used = {n.name for n in canon_names.NAMES.values() if n.kind != "fixed" and re.search(rf"\bCANON_{n.name}\b", text)}
+        used -= {part.switch for part in ft.PARTS.values()}  # the builder puts these in, no file
         self.assertGreater(len(used), 100)
         for f in self.WITH_THEM:
             with self.subTest(firmware=f.title):

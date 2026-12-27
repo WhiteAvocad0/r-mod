@@ -14,6 +14,11 @@
 #include "scopes_trace.h"
 #include "video_settings.h"
 #endif
+#ifdef R5_SINGLE_PASS
+#include "single_pass.h"
+#include "single_pass_diagram.h"
+#define P single_pass_diagram_state
+#endif
 #ifdef OBSERVER_FIRMWARE
 #define CODE __attribute__((section(".resident_text")))
 #else
@@ -308,8 +313,20 @@ CODE static uint32_t row_has_reason(const uint32_t *words)
 CODE static void log_note(void)
 {
     const uint32_t answered = __atomic_load_n(&scopes_opening.answered, __ATOMIC_ACQUIRE);
+#ifdef R5_SINGLE_PASS
+    const uint32_t counted = P.here || P.open ? P.result << 8 | P.open << 16 : 0u; /* a part can be held in another movie mode too */
+    const uint32_t words[SCOPES_LOG_WORDS] = {S.state | counted,
+                                              P.here ? P.why : S.why,
+                                              P.here ? P.place : scopes_opening.refused,
+                                              P.here ? P.found : scopes_opening.value,
+                                              answered,
+                                              waveform_last_opening(),
+                                              S.elsewhere != 0u,
+                                              S.longest};
+#else
     const uint32_t words[SCOPES_LOG_WORDS] = {S.state, S.why, scopes_opening.refused, scopes_opening.value, answered, waveform_last_opening(),
                                               S.elsewhere != 0u, S.longest};
+#endif
     BARRIER();
     if (scopes_opening.asked != answered || waveform_last_opening() != S.opening)
         return; /* the hook is at work on the other core, or a new live view has begun since opening_ended(): the words may not belong together,
@@ -353,6 +370,95 @@ CODE static uint32_t scope_now(uint32_t view)
 #endif
 }
 
+#ifdef R5_SINGLE_PASS
+/* A map that is on neither display, as in waveform_write_next() */
+CODE static uint32_t free_map(void)
+{
+    uint32_t map = (S.writing + 1u) % SCOPES_MAPS;
+    while (map == S.last[0] || map == S.last[1])
+        map = (map + 1u) % SCOPES_MAPS;
+    return map;
+}
+
+/* Another diagram, or none: the old one goes away before the plan of the new one says where it stands */
+CODE static void small_plan(uint32_t scope)
+{
+    waveform_layer_hide();
+    S.scope = scope;
+    if (!scope)
+        return;
+    (void)scopes_plan_make(SCOPES_DIAGRAM(scope), SCOPES_SPOT_COLUMNS, SCOPES_SPOT_LINES, &S.plan); /* the places and colours are those of this size */
+    scopes_look(&S.plan, SCOPES_DIAGRAM(scope), FINDER(scope));
+}
+
+/* A reader of the camera that has not answered for a long time: nothing is retried then, and the menu says what helps. In a live view with one output the
+ * diagram does without it, so there the sentence would be wrong */
+CODE static void held_note(uint32_t path)
+{
+    if (P.held >= SINGLE_PASS_HELD_LONG && path >= PATH_TWO_PICTURES) {
+        if (P.here)
+            S.trouble = SCOPES_HELD;
+    } else if (S.trouble == SCOPES_HELD) {
+        S.trouble = path < PATH_TWO_PICTURES ? SCOPES_NOTHING : SCOPES_FAULTY; /* until the next diagram */
+    }
+}
+
+/* 1: a diagram of the processor has the maps and the layer (counted.c). Nothing of them may be touched then */
+CODE static uint32_t processor_has_maps(void)
+{
+#ifdef R5_COUNTED
+    return counted_state.kind != 0u;
+#else
+    return 0u;
+#endif
+}
+
+/* With two outputs of the live view Canon never opens its unit. Then the diagram comes from counts of a small live picture, one now and one then.
+ * 1: so it is now, and all of this tick is done. The step also runs when it is not so: it gives back what a count may still hold. On a firmware on which
+ * Canon's numbers for it are not known, nothing of this happens, and these modes have no diagram, as in an image without the option. */
+CODE static uint32_t small_picture(uint32_t scope, const struct waveform_live *live)
+{
+    if (!single_pass_is_known())
+        return 0u;
+    const uint32_t path = scopes_api.read(CANON_LIVE_PATH), here = !live->open && path == PATH_TWO_PICTURES && !processor_has_maps();
+    const uint32_t recording = scopes_api.read(CANON_RECORDING_STATE), begins = here && !P.here;
+    const uint32_t fresh = begins || scope != S.scope || recording != S.wait;
+    if (here)
+        (void)opening_ended(live);
+    if (!here) {
+        if (P.here)
+            waveform_layer_hide();
+        P.here = 0u;
+        (void)single_pass_diagram_step(0u, 1u, &S.plan, 0);
+        held_note(path);
+        return 0u;
+    }
+    P.here = 1u;
+    S.wait = recording; /* nobody else needs this word while the unit is closed */
+    if (begins) {
+        single_pass_diagram_begin();
+        S.trouble = SCOPES_NOTHING; /* that of the live view before */
+        S.closed = 0u;
+    }
+    if (begins || scope != S.scope)
+        small_plan(scope);
+    const uint32_t map = free_map(), news = single_pass_diagram_step(scope, fresh, &S.plan, scopes_api.map(map));
+    if (news == SINGLE_PASS_MAP) {
+        S.writing = map;
+        const uint32_t took = single_pass_diagram_longest();
+        S.longest = took > S.longest ? took : S.longest;
+        show(map);
+    } else if (news == SINGLE_PASS_LATE) {
+        waveform_layer_hide();
+        S.trouble = SCOPES_FAULTY;
+    }
+    held_note(path);
+    S.expected = scope && !S.trouble; /* for canon_histogram.c */
+    log_changes();
+    return 1u;
+}
+#endif
+
 CODE void scopes_step(void)
 {
     if (!scopes_api.active())
@@ -360,6 +466,10 @@ CODE void scopes_step(void)
     const uint32_t view = scopes_view(), scope = scope_now(view);
     struct waveform_live live;
     waveform_look(&live);
+#ifdef R5_SINGLE_PASS
+    if (small_picture(scope, &live))
+        return;
+#endif
     watch_closed(scope, &live);
     const uint32_t ended = opening_ended(&live);
     log_changes(); /* after it, so that a row never has the fault of the live view before */

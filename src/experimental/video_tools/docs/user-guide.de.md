@@ -1,4 +1,4 @@
-<!-- en: 43c7591a -->
+<!-- en: a4e7e8c8 -->
 
 # Videowerkzeuge: Benutzerhandbuch
 
@@ -74,6 +74,7 @@ Waveform, RGB-Parade, Vektorskop, Histogramm, CIE-Diagramm, Falschfarben und Mar
 | [16.2 Waveform: von der Hardware gemessen, nicht vom Prozessor](#162-waveform-von-der-hardware-gemessen-nicht-vom-prozessor) | Messwerte, Schritte und Last beider Verfahren |
 | [16.3 Vektorskop: von der Hardware gemessen, nicht vom Prozessor](#163-vektorskop-von-der-hardware-gemessen-nicht-vom-prozessor) | Derselbe Vergleich für die Farbe |
 | [16.4 Histogramm, CIE-Diagramm und Wiedergabe: vom Prozessor gezählt](#164-histogramm-cie-diagramm-und-wiedergabe-vom-prozessor-gezählt) | Was gezählt wird und wie oft |
+| [16.5 8K MP4 und 4K mit 100p und 120p](#165-8k-mp4-und-4k-mit-100p-und-120p) | Was in diesen Modi anders ist |
 | [17. Fehlersuche](#17-fehlersuche) | Beobachtungen und ihre Ursachen |
 | [17.1 Kein Diagramm](#171-kein-diagramm) | Was der Reihe nach zu prüfen ist |
 | [17.2 Das Diagramm verschwindet während der Aufnahme](#172-das-diagramm-verschwindet-während-der-aufnahme) | Puffer oder Wärme |
@@ -89,7 +90,7 @@ Waveform, RGB-Parade, Vektorskop, Histogramm, CIE-Diagramm, Falschfarben und Mar
 
 Die Abbildungen der Menüs in diesem Handbuch sind schematisch. Die Namen auf dem Kamerabildschirm sind englisch; ihre Bedeutung steht beim ersten Mal in Klammern.
 
-Die Werkzeuge benötigen die Firmware `1.8.1` oder neuer. An einer Kamera wurde bisher nur `2.2.1` verwendet. Ein automatischer Test an einer Kamera hat außerdem das Histogramm, das CIE-Diagramm und die Diagramme bei der Wiedergabe über dem Startbild eines Clips gezeigt. Nur am PC und noch nicht an einer Kamera getestet sind die Diagramme über Fotos und angehaltenen Clips, die Skala in Nits, die Zebrapegel in der Waveform, die Menüseiten für Falschfarben und Markierungen, das Tippen auf ein Diagramm, die Wahl der Taste mit ihrem Hinweis und das Bedienfeld während der Aufnahme. Ein Image enthält die Werkzeuge, die [beim Erstellen gewählt](#23-optionen-beim-erstellen-des-images) wurden. Wie es erstellt wird und welche Werkzeuge an einer Kamera getestet wurden, steht in der [ausführlichen Anleitung (Englisch)](../../../../docs/usage.md#extras-without-xpan---profile-extras).
+Die Werkzeuge benötigen die Firmware `1.8.1` oder neuer. An einer Kamera wurde bisher nur `2.2.1` verwendet. Ein automatischer Test an einer Kamera hat außerdem das Histogramm, das CIE-Diagramm, die Diagramme bei der Wiedergabe über dem Startbild eines Clips sowie die in 8K MP4 und in 4K mit 120p gezeigt. Nur am PC und noch nicht an einer Kamera getestet sind die Diagramme über Fotos und angehaltenen Clips, die Skala in Nits, die Zebrapegel in der Waveform, die Menüseiten für Falschfarben und Markierungen, das Tippen auf ein Diagramm, die Wahl der Taste mit ihrem Hinweis, das Bedienfeld während der Aufnahme sowie die Diagramme in 4K mit 100p. Ein Image enthält die Werkzeuge, die [beim Erstellen gewählt](#23-optionen-beim-erstellen-des-images) wurden. Wie es erstellt wird und welche Werkzeuge an einer Kamera getestet wurden, steht in der [ausführlichen Anleitung (Englisch)](../../../../docs/usage.md#extras-without-xpan---profile-extras).
 
 <!-- en: 3a0d3280 -->
 
@@ -112,7 +113,7 @@ Die Werkzeuge benötigen die Firmware `1.8.1` oder neuer. An einer Kamera wurde 
 
 Es ist immer nur ein Diagramm zu sehen. Falschfarben und Markierungen können gleichzeitig mit dem Diagramm eingeschaltet sein.
 
-<!-- en: a58aad2e -->
+<!-- en: 2ef53d00 -->
 
 ## 2. Werkzeuge ein- und ausschalten
 
@@ -156,13 +157,16 @@ Der Rahmen des [Spots](#9-spot), die Linie von [Select Line](#35-select-line) un
 | [Histogramm](#6-histogramm) | `--histogram` | `--video-menu` |
 | [CIE-Diagramm](#7-cie-diagramm) | `--cie-diagram` | `--video-menu` |
 | [Diagramme bei der Wiedergabe](#12-diagramme-bei-der-wiedergabe) | `--playback-scopes` | `--video-menu` |
+| [Diagramme in 8K MP4 und 4K mit 100p und 120p](#165-8k-mp4-und-4k-mit-100p-und-120p) | `--scopes-fast-modes` | `--video-menu` |
 | [Falschfarben](#8-falschfarben) | `--false-color` | |
 | Legende der Falschfarben | `--false-color-key` | `--false-color` |
 | [Markierungen](#10-markierungen) | `--marker-lines` oder `--marker-frame` | |
 
+`--scopes-fast-modes` lässt sich wie die übrigen Werkzeuge für die Firmware `1.8.1` oder neuer erstellen. An einer Kamera lief die Option mit `2.2.1`; für die älteren Versionen ist sie vorbereitet, lief dort aber noch an keiner Kamera.
+
 Menüzeilen und Tasten eines Werkzeugs, das nicht im Image ist, fehlen. Falschfarben und Markierungen funktionieren auch ohne die Menüseiten, behalten dann aber die Anzeigen und Linien, die beim Erstellen gewählt wurden. Dieses Handbuch beschreibt ein Image mit allen Optionen. Die Befehle stehen in der [ausführlichen Anleitung (Englisch)](../../../../docs/usage.md#extras-without-xpan---profile-extras).
 
-<!-- en: 44d655c8 -->
+<!-- en: 70b4682f -->
 
 ## 3. Waveform
 
@@ -173,7 +177,7 @@ Menüzeilen und Tasten eines Werkzeugs, das nicht im Image ist, fehlen. Falschfa
 ### 3.1 Was gemessen wird
 
 - **Signal:** das Livebild, wie die Kamera es für ihre Anzeigen aufbereitet, in 10 Bit und mit der Kurve des Bildes: Bildstil, Canon Log, Canon Log 3 oder HDR PQ. Die aufgenommene Datei wird nicht gelesen.
-- **Jeder Punkt zählt.** Die Waveform-Einheit der Kamera zählt alle 2048 x 1080 Punkte des Livebilds, oder 4096 x 2160, wenn es diese Größe hat.
+- **Jeder Punkt zählt.** Die Waveform-Einheit der Kamera zählt alle 2048 x 1080 Punkte des Livebilds, oder 4096 x 2160, wenn es diese Größe hat. In 8K MP4 und in 4K mit 100p und 120p ist es eine [kleine Kopie mit weniger Spalten](#165-8k-mp4-und-4k-mit-100p-und-120p).
 - **Waagerechte Achse:** die Position im Bild von links nach rechts, in 512 Spalten.
 - **Senkrechte Achse:** Luma (Y') in 128 Zeilen. Eine Zeile entspricht 8 Codewerten bei 10 Bit, also 0,8 %.
 - **Helligkeit der Signalspur:** die Zahl der Punkte mit diesem Pegel in dieser Spalte.
@@ -993,7 +997,7 @@ Während eines Clips öffnet Canon kein Menü. Die Taste `Menu` zeigt dann die S
 - Das Bedienfeld schließt sich nach 8 Sekunden ohne Eingabe von selbst.
 - Auf dem Bildschirm behalten die Kameratasten und Berührungen neben dem Bedienfeld Canons Funktion, außer auf einem Diagramm, das [auf Tippen reagiert](#154-auf-ein-diagramm-tippen).
 
-<!-- en: 7530156a -->
+<!-- en: 6517807b -->
 
 ## 16. Grenzen
 
@@ -1002,7 +1006,7 @@ Während eines Clips öffnet Canon kein Menü. Die Taste `Menu` zeigt dann die S
 | Situation | Verhalten |
 | --- | --- |
 | Fotomodus | Kein Diagramm und keine Falschfarben über dem Livebild. Markierungen und die [Diagramme bei der Wiedergabe](#12-diagramme-bei-der-wiedergabe) funktionieren. |
-| 8K MP4, 4K mit 100p und 120p | Keine Waveform, keine Parade, kein Vektorskop. Alle anderen Movie-Modi haben sie, auch 8K RAW. Histogramm und CIE-Diagramm funktionierten im Test an einer Kamera in 8K MP4. In 4K mit 120p funktionierte das Histogramm in Bereitschaft, das CIE-Diagramm erschien nicht. 4K mit 100p wurde nicht getestet. |
+| 8K MP4, 4K mit 100p und 120p | Waveform, Parade und Vektorskop nur mit der [Option für diese Modi](#165-8k-mp4-und-4k-mit-100p-und-120p). Alle anderen Movie-Modi haben sie ohne diese Option, auch 8K RAW. Histogramm und CIE-Diagramm funktionierten im Test an einer Kamera in 8K MP4. In 4K mit 120p funktionierte das Histogramm in Bereitschaft, das CIE-Diagramm erschien nicht. 4K mit 100p wurde nicht getestet. |
 | HLG | Kein CIE-Diagramm, keine Skala in Nits. |
 | Externer Monitor an HDMI | Kein Diagramm. Keine Falschfarben auf dem externen Monitor. |
 | Kamera warnt vor Überhitzung | Das Diagramm setzt aus, bis die Kamera abgekühlt ist. |
@@ -1018,7 +1022,7 @@ Während eines Clips öffnet Canon kein Menü. Die Taste `Menu` zeigt dann die S
 
 ### 16.2 Waveform: von der Hardware gemessen, nicht vom Prozessor
 
-Über dem Livebild übernimmt die Waveform-Einheit der Kamera das Zählen. Die Alternative wäre, dass der Prozessor die Punkte einer verkleinerten Kopie des Livebilds zählt. Diese Werkzeuge tun das für die Waveform nicht; der Vergleich zeigt, was die Wahl bedeutet. Die Angaben gelten für eine EOS R5 mit Firmware `2.2.1`.
+Über dem Livebild übernimmt die Waveform-Einheit der Kamera das Zählen. Die Alternative wäre, dass der Prozessor die Punkte einer verkleinerten Kopie des Livebilds zählt. Diese Werkzeuge tun das für die Waveform nicht; der Vergleich zeigt, was die Wahl bedeutet. Die Angaben gelten für eine EOS R5 mit Firmware `2.2.1` in allen Movie-Modi außer 8K MP4 und 4K mit 100p und 120p: Dort zählt die Hardware eine [kleine Kopie](#165-8k-mp4-und-4k-mit-100p-und-120p).
 
 | | Waveform-Einheit (diese Werkzeuge) | Prozessor |
 | --- | --- | --- |
@@ -1053,7 +1057,29 @@ Beide lösen gleich fein auf: Aus demselben Bild ergaben beide dasselbe Diagramm
 
 Der Prozessor arbeitet in kurzen Abschnitten von etwa 8 ms, während der Aufnahme 4 ms, damit die Tasten schnell reagieren und das Livebild flüssig bleibt. Er zählt höchstens 300 Zeilen, über das Bild verteilt. Die Waveform-Einheit ruht währenddessen. Bei der Wiedergabe haben die Diagramme dieselben Schritte in der Höhe wie über dem Livebild, aber es werden weniger Punkte gezählt; feine Linien und sehr kleine Spitzlichter sind daher weniger sicher zu erkennen. An einer Kamera brauchte ein Histogramm etwa 3 ms Prozessorzeit, eine CIE-Messung insgesamt etwa 0,2 Sekunden.
 
-<!-- en: 58cbc270 -->
+### 16.5 8K MP4 und 4K mit 100p und 120p
+
+In diesen Modi läuft das Livebild nicht durch die Waveform-Einheit. Mit der [Option](#23-optionen-beim-erstellen-des-images) `--scopes-fast-modes` zählt die Kamera stattdessen eine kleine Kopie davon. Waveform, RGB-Parade, Vektorskop, Spot und `Select Line` funktionieren dann auch hier, in Bereitschaft und während der Aufnahme. Waveform, Parade und Vektorskop waren an einer Kamera in 8K MP4 und in 4K mit 120p zu sehen. Spot und `Select Line` in diesen Modi sowie 4K mit 100p wurden nur am PC getestet.
+
+| | 8K MP4, 4K mit 100p und 120p | Alle anderen Movie-Modi |
+| --- | --- | --- |
+| Option beim Erstellen | `--scopes-fast-modes` | `--scopes` |
+| Firmware | `1.8.1` oder neuer | `1.8.1` oder neuer |
+| Quelle | Kopie mit 640 x 360 Punkten, bei 17:9 640 x 338, 8 Bit | Livebild, 2048 x 1080 oder 4096 x 2160, 10 Bit |
+| Spalten der Waveform | 256, bei `Select Line` 512 | 512 |
+| Neue Diagramme | Etwa 12 pro Sekunde | Bis zu etwa 25 pro Sekunde |
+
+Neu einzustellen gibt es nichts. Größe, Position, Gain, Deckkraft, Skala und Schnellleiste funktionieren wie in den anderen Modi. In der Praxis ist Folgendes anders:
+
+- **Bewegung:** Die Signalspur bewegt sich in kleinen Schritten und ist etwas gröber.
+- **Kleine Spitzlichter:** Eine dünne helle Kante oder ein kleines Licht kann im Diagramm fehlen. Die Aufnahme ist davon nicht betroffen. Prüfen Sie solche Stellen zusätzlich mit Canons Zebra.
+- **`Gain`:** `4x` zeigt die Signalspur doppelt so hoch wie `2x`, macht aber kaum feinere Pegel sichtbar, weil die Kopie nur 8 Bit hat.
+- **`Select Line`:** Das Diagramm zeigt die Zeile der Kopie, die Ihrer am nächsten liegt. Benachbarte Nummern können dieselbe Spur ergeben.
+- **`Persistence`:** Frühere Spuren bleiben länger sichtbar, mit `Long` bis zu etwa 2,5 Sekunden.
+- **Pausen:** Livebild und Aufnahme haben Vorrang. Benötigt die Kamera eine der Einheiten selbst, zum Beispiel am Anfang eines Clips, steht das Diagramm eine Sekunde lang still und verschwindet dann. Es kommt von selbst zurück, meist innerhalb von etwa drei Sekunden, nachdem die Einheit wieder frei ist.
+- **Weniger Spalten:** Dauert das Zählen zu lange, hat die Waveform nur 160 Spalten, bis das Livebild neu beginnt, zum Beispiel nach einem Aufruf des Menüs.
+
+<!-- en: 401ef0ff -->
 
 ## 17. Fehlersuche
 
@@ -1065,15 +1091,16 @@ Prüfen Sie in dieser Reihenfolge:
 2. `WFM: LCD` ist eingeschaltet, wenn Sie den Bildschirm verwenden, `WFM: VF`, wenn Sie den Sucher verwenden.
 3. Auf dem Bildschirm der Kamera: Mit der INFO-Taste ist eine Seite mit Anzeigen gewählt.
 4. An der HDMI-Buchse steckt kein Kabel.
-5. Der Movie-Modus ist weder 8K MP4 noch 4K mit 100p oder 120p. Für das CIE-Diagramm ist es nicht HLG.
+5. In 8K MP4 und in 4K mit 100p und 120p: Das Image enthält die [Option für diese Modi](#165-8k-mp4-und-4k-mit-100p-und-120p). Für das CIE-Diagramm darf HLG nicht eingestellt sein.
 6. Das Bild ist nicht vergrößert, und die Schnelleinstellung ist geschlossen.
 7. Es wird keine Überhitzungswarnung angezeigt.
 8. Bei der [Wiedergabe](#12-diagramme-bei-der-wiedergabe): Der Clip ist angehalten, das Bild ist nicht vergrößert, und mit der INFO-Taste ist nicht die Seite mit dem Histogramm gewählt.
 9. Nach einem Fehler versucht die Kamera von selbst, das Diagramm erneut zu starten, nach 2 Sekunden, dann nach 5, dann alle 10. Bei Histogramm und CIE-Diagramm versucht sie es alle 5 Sekunden.
+10. In 8K MP4 und in 4K mit 100p und 120p: Fehlt das Diagramm nach etwa zehn Sekunden immer noch, beenden Sie die Aufnahme und schalten Sie die Kamera aus und wieder ein. Der [mögliche Grund](#175-graue-zeilen-und-fehlende-einträge).
 
 ### 17.2 Das Diagramm verschwindet während der Aufnahme
 
-Der Aufnahmepuffer war zu mehr als drei Vierteln voll, oder die Kamera hat vor Überhitzung gewarnt. Die Aufnahme läuft weiter. War der Puffer der Grund, kommt das Diagramm nach dem Clip zurück.
+Der Aufnahmepuffer war zu mehr als drei Vierteln voll, oder die Kamera hat vor Überhitzung gewarnt. Die Aufnahme läuft weiter. War der Puffer der Grund, kommt das Diagramm nach dem Clip zurück. In 8K MP4 und in 4K mit 100p und 120p kann es außerdem für einige Sekunden [aussetzen](#165-8k-mp4-und-4k-mit-100p-und-120p), zum Beispiel am Anfang eines Clips. Es kommt dann noch während der Aufnahme zurück.
 
 ### 17.3 Unerwartete Messwerte
 
@@ -1099,6 +1126,7 @@ Der Aufnahmepuffer war zu mehr als drei Vierteln voll, oder die Kamera hat vor �
 ### 17.5 Graue Zeilen und fehlende Einträge
 
 - SET auf einer grauen Zeile zeigt den Grund. Die Zeile `Select Line` ist nur verfügbar, wenn bei `Type` der Typ `Select Line` gewählt ist. `Y Position` benötigt `Gain` `2x` oder `4x`. Die Größe des Vektorskops lässt sich nur bei `Gain` `1x` oder `2x` ändern. `Position` hat bei `Fullscreen` keine Wirkung. `Gain`, `Attack` und `Persistence` wirken nicht auf Histogramm und CIE-Diagramm. Die Zahlen einer eigenen Markierung hängen von ihrer `Size Method` und `Position Method` ab.
+- In [8K MP4 und in 4K mit 100p und 120p](#165-8k-mp4-und-4k-mit-100p-und-120p) können die Zeilen `WFM: LCD` und `WFM: VF` grau sein und `Switch the camera off and on to use this function.` melden (Kamera aus- und wieder einschalten, um diese Funktion zu nutzen). Das kann vorkommen, wenn Waveform, Parade oder Vektorskop gewählt ist: Eine Einheit der Kamera hat dann drei Sekunden lang nicht geantwortet. Schalten Sie die Kamera aus und wieder ein. Bis dahin funktionieren die Diagramme in allen anderen Movie-Modi weiter. In einem Image mit den Diagrammen bei der Wiedergabe sind die Zeilen nicht grau und melden nichts; es fehlt nur das Diagramm. Bisher kam das nur in Tests am PC vor.
 - Zeilen und Tasten eines Werkzeugs, das [nicht im Image](#23-optionen-beim-erstellen-des-images) ist, fehlen.
 - Der Eintrag `Assistance Functions` erscheint einige Sekunden nach dem Start. Heißt der Eintrag weiterhin Battery info., hat das Image keine Menüseiten oder wurde nicht gestartet.
 

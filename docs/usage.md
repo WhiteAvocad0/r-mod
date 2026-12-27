@@ -29,6 +29,7 @@
 | [Histogram as a diagram (`--histogram`)](#histogram-as-a-diagram---histogram) | How many points are dark or bright, larger than Canon shows it |
 | [CIE diagram (`--cie-diagram`)](#cie-diagram---cie-diagram) | Which colors the picture has, measured once |
 | [Diagrams in playback (`--playback-scopes`)](#diagrams-in-playback---playback-scopes) | The same diagrams over a photo or a clip that stands |
+| [Diagrams in 8K MP4 and fast 4K (`--scopes-fast-modes`)](#diagrams-in-8k-mp4-and-fast-4k---scopes-fast-modes) | The same diagrams in the movie modes that have none without it |
 | [7. Disclaimer, Known Limits, and Recovery](#7-disclaimer-known-limits-and-recovery) | What is not proven, and the way back to a plain Canon camera |
 
 ---
@@ -80,6 +81,7 @@ A build of `shutter-feedback` or `extras` without `--rom` works on each firmware
 
 - **`--firmware VERSION`** makes an image for that version (and `2.2.1`) only. `--firmware 2.2.1` makes the image without any table, with the same bytes as before there was a choice. With `--rom` it is always `2.2.1`.
 - **An option that does not work on a version** leaves that version out; the build goes on and names it with the reason. If you asked for exactly that version, the build stops.
+- **An option that only adds to others can be left out alone.** That is [`--scopes-fast-modes`](#diagrams-in-8k-mp4-and-fast-4k---scopes-fast-modes). It works on the same versions as the other video tools. Should a number that only it needs ever be missing for a version, the build goes on, also when you asked for exactly that version, and names it with the reason. There the image has all your other options, and 8K MP4 and 4K at 100p and 120p have no diagram, as without this option. In an image for several versions the camera decides that at each start, by the table of its version.
 - **`xpan-crop` works on `2.2.1` only**, with or without a dump. Only that version has the known framing table, menu symbol and crop pages. Even with `--firmware all`, an XPan image contains no tables for other versions.
 - **BootDisk has to be on already.** The checked card of R Mod Assistant that turns it on is for `2.2.1`; on another version it changes nothing.
 - **Never change your camera's firmware to make a build fit.**
@@ -90,7 +92,7 @@ A build of `shutter-feedback` or `extras` without `--rom` works on each firmware
 | `2.2.0`, `2.1.0`, `2.0.0`, `1.9.0`, `1.8.1` | yes | yes | no: prepared, not run on a camera yet |
 | `1.7.0` and older versions with a file | yes, but for a few options that the build names | no: the video tools need firmware `1.8.1` or newer | no: prepared, not run on a camera yet |
 
-The video tools are `--scopes`, `--video-menu`, `--quick-row`, `--false-color`, `--false-color-key`, `--marker-lines` and `--marker-frame`.
+The video tools are `--scopes`, `--video-menu`, `--quick-row`, `--false-color`, `--false-color-key`, `--marker-lines`, `--marker-frame`, `--histogram`, `--cie-diagram`, `--playback-scopes` and `--scopes-fast-modes`.
 
 How it works: the sources use names for Canon's addresses. The linker puts in the numbers of `2.2.1`, and behind the image stand a list of all places with such a number and one table of differences for each version. At the start the camera picks its table and adds the differences to the loaded file, before anything is copied. The code is the same on every version, and nothing of the tables stays in memory: only the finished program is copied to its place. On `2.2.1` no table is read at all.
 
@@ -421,7 +423,7 @@ python3 tools/build.py --profile extras \
 
 The options set the yellow lines that you see at the start. In a build with the [page for the video tools](#page-for-the-video-tools---video-menu) every line can be chosen and changed in the camera, on the page [Markers](#markers): also dots, single lines through the middle, 16 ratios, dark masks, a safe area and three frames of your own.
 
-**Evidence boundary:** on an EOS R5 with `2.2.1` the lines were shown in 16 movie modes, in standby and while recording, by an automatic test, and a person saw them over the live picture. Each aspect ratio of photos and the other choices have run in host tests only.
+**Evidence boundary:** on an EOS R5 with `2.2.1` the lines were shown in 16 movie modes, in standby and while recording, by an automatic test, and a person saw them over the live picture. Each aspect ratio of photos and the other choices have run in host tests only. [Test results](../src/experimental/video_tools/docs/tested.md).
 
 ### False color (`--false-color`)
 
@@ -455,7 +457,7 @@ Everything between them stays as it is.
 - Not with the XPan crop, and not with custom sounds.
 - It needs firmware `1.8.1` or newer ([versions](#firmware-versions)).
 
-**Evidence boundary:** on an EOS R5 with `2.2.1` the colors were on in 16 movie modes, in standby and while recording, by an automatic test. Their levels were not compared with a gray card.
+**Evidence boundary:** on an EOS R5 with `2.2.1` the colors were on in 16 movie modes, in standby and while recording, by an automatic test. Their levels were not compared with a gray card. [Test results](../src/experimental/video_tools/docs/tested.md).
 
 ### Key to the colors (`--false-color-key`)
 
@@ -517,7 +519,7 @@ A bright place in the diagram means that many points of the picture are like tha
 - **Canon's INFO button hides the diagram.** It is there on each page of displays, and away on the page without any. That page has to be switched on in Canon's menu for the INFO button.
 - **Only in movie mode, on the rear screen,** in standby and while you record. It goes away in the menus, in Quick Control, in playback, and while the picture is magnified. In the viewfinder only with the [pages for the video tools](#page-for-the-video-tools---video-menu).
 - **Never in the movie, and not on HDMI.** With a display on the cable the unit stays closed.
-- **Not in 8K MP4, and not in 4K at 100p and 120p.** Canon runs the live view there through a path with two outputs at the same time, and this path never connects the waveform unit. In all other movie modes, 8K RAW too, it has one output, and the unit is opened together with it. The unit itself is not the limit: it could count a copy of the live picture from memory instead, which needs code of its own.
+- **Not in 8K MP4, and not in 4K at 100p and 120p.** Canon runs the live view there through a path with two outputs at the same time, and this path never connects the waveform unit. In all other movie modes, 8K RAW too, it has one output, and the unit is opened together with it. The option [`--scopes-fast-modes`](#diagrams-in-8k-mp4-and-fast-4k---scopes-fast-modes) adds a second way for these modes.
 - **Not in photo mode.** Two of the four hardware blocks that the diagrams need have no power in the photo live view. A block without power must not be touched, because that stops the camera, so R Mod leaves the unit closed.
 - **The recording comes first.** When the camera's recording buffer is more than three quarters full, the unit stops until the clip has ended. It also stops while the camera warns of heat.
 - After a fault the diagram goes away and comes back by itself, after 2, 5 and then every 10 seconds.
@@ -525,7 +527,7 @@ A bright place in the diagram means that many points of the picture are like tha
 - It needs firmware `1.8.1` or newer. On all versions but `2.2.1` it is prepared, not run on a camera yet. A build for an older version is refused with that reason; a build without `--firmware` leaves the older ones out.
 - Not with the XPan crop, and not with custom sounds.
 
-**Evidence boundary:** on an EOS R5 with `2.2.1` an automatic test showed the waveform, the RGB parade and the vectorscope in 14 movie modes, in standby and while recording. The longest clip was 4 minutes, with an earlier state of the code. A person saw the waveform and the vectorscope over the live picture. Nobody has compared the values with a known signal on a camera.
+**Evidence boundary:** on an EOS R5 with `2.2.1` an automatic test showed the waveform, the RGB parade and the vectorscope in 14 movie modes, in standby and while recording. The longest clip was 4 minutes, with an earlier state of the code. A person saw the waveform and the vectorscope over the live picture. Nobody has compared the values with a known signal on a camera. [Test results](../src/experimental/video_tools/docs/tested.md).
 
 ### Page for the video tools (`--video-menu`)
 
@@ -691,7 +693,7 @@ The first value of each row counts until another is chosen, except `WFM: VF`, `S
 - The pages are English in every language of the camera.
 - Not with the XPan crop, and not with custom sounds.
 
-**Evidence boundary:** on an EOS R5 with `2.2.1` the pages opened, values were chosen there, and the diagram was seen over the live picture in both sizes, without gaps: on the rear screen it begins 4 points after a multiple of 16, because at other places a diagram in size `Normal` had narrow vertical gaps. `Fullscreen` was used by a person as well. The line with both names, the page `Trace and Lines`, `Canon Histogram` and the diagram in the viewfinder have run in host tests only. An automatic test could not change the tab with the main dial; this is repaired since, and the camera has not run the repair yet.
+**Evidence boundary:** on an EOS R5 with `2.2.1` the pages opened, values were chosen there, and the diagram was seen over the live picture in both sizes, without gaps: on the rear screen it begins 4 points after a multiple of 16, because at other places a diagram in size `Normal` had narrow vertical gaps. `Fullscreen` was used by a person as well. The line with both names, the page `Trace and Lines`, `Canon Histogram` and the diagram in the viewfinder have run in host tests only. An automatic test could not change the tab with the main dial; this is repaired since, and the camera has not run the repair yet. [Test results](../src/experimental/video_tools/docs/tested.md).
 
 ### Quick row (`--quick-row`)
 
@@ -749,7 +751,7 @@ Canon opens no menu during a clip. So the button `Menu` of the row then opens th
 - **Software only:** Canon's own window system draws the buttons, as it draws its histogram. The buttons are never in your recording.
 - The words are English in every language of the camera.
 
-**Evidence boundary:** the row worked on an EOS R5 with `2.2.1`, with the buttons in Canon's look. The row for the number of the line, the tap on the diagram, the hint and the panel have run in host tests only. SET as the button and the joystick passed an automatic test on a camera; Magnify as the button is not proven, because that step of the test had a fault of its own.
+**Evidence boundary:** the row worked on an EOS R5 with `2.2.1`, with the buttons in Canon's look. The row for the number of the line, the tap on the diagram, the hint and the panel have run in host tests only. SET as the button and the joystick passed an automatic test on a camera; Magnify as the button is not proven, because that step of the test had a fault of its own. [Test results](../src/experimental/video_tools/docs/tested.md).
 
 ### Histogram as a diagram (`--histogram`)
 
@@ -770,7 +772,7 @@ python3 tools/build.py --profile extras \
 - When Canon counts nothing for half a second, the diagram goes, and it comes back by itself with the next numbers.
 - **Never in your recording,** and in movie mode only, as the other diagrams.
 
-**Evidence boundary:** on an EOS R5 with `2.2.1` an automatic test showed it in five movie modes, among them 8K MP4 and 4K at 120p; with Canon Log 3 and HDR PQ in standby only. While recording in 4K at 120p the test could not read a whole diagram, so that is open.
+**Evidence boundary:** on an EOS R5 with `2.2.1` an automatic test showed it in five movie modes, among them 8K MP4 and 4K at 120p; with Canon Log 3 and HDR PQ in standby only. While recording in 4K at 120p the test could not read a whole diagram, so that is open. [Test results](../src/experimental/video_tools/docs/tested.md).
 
 ### CIE diagram (`--cie-diagram`)
 
@@ -792,7 +794,7 @@ python3 tools/build.py --profile extras \
 - When the picture cannot be read, the diagram stays away and the next try comes after 5 seconds, for as long as it is chosen.
 - **Never in your recording,** and in movie mode only, as the other diagrams.
 
-**Evidence boundary:** on an EOS R5 with `2.2.1` an automatic test measured it on the rear screen in Full HD and in 8K MP4: about 0.6 seconds in standby and 1.0 while recording. With Canon Log 3 and HDR PQ it was measured in standby only. In 4K at 120p no measurement was finished; this is repaired since, and the camera has not run the repair yet. The viewfinder was not checked, and the colors were not compared with a reference.
+**Evidence boundary:** on an EOS R5 with `2.2.1` an automatic test measured it on the rear screen in Full HD and in 8K MP4: about 0.6 seconds in standby and 1.0 while recording. With Canon Log 3 and HDR PQ it was measured in standby only. In 4K at 120p no measurement was finished; this is repaired since, and the camera has not run the repair yet. The viewfinder was not checked, and the colors were not compared with a reference. [Test results](../src/experimental/video_tools/docs/tested.md).
 
 ### Diagrams in playback (`--playback-scopes`)
 
@@ -815,7 +817,39 @@ python3 tools/build.py --profile extras \
 - When an image cannot be read, the diagram stays away. The next image is tried at once, and the same one again and again for as long as it is there.
 - **Nothing in your photos and clips is changed.**
 
-**Evidence boundary:** on an EOS R5 with `2.2.1` an automatic test showed all five diagrams over the start image of a clip, there after 0.4 to 0.9 seconds, and a new one with the next image. Photos, a paused clip and the viewfinder were not tested.
+**Evidence boundary:** on an EOS R5 with `2.2.1` an automatic test showed all five diagrams over the start image of a clip, there after 0.4 to 0.9 seconds, and a new one with the next image. Photos, a paused clip and the viewfinder were not tested. [Test results](../src/experimental/video_tools/docs/tested.md).
+
+### Diagrams in 8K MP4 and fast 4K (`--scopes-fast-modes`)
+
+Shows the waveform, the RGB parade and the vectorscope in 8K MP4 and in 4K at 100p and 120p too, in standby and while you record. Without it these modes have no diagram. An option of [`extras`](#extras-without-xpan---profile-extras), off by default. It can be built for the same [firmware versions](#firmware-versions) as the other video tools, `1.8.1` and newer. It has run on a camera with `2.2.1`; for the others it is prepared, not run on a camera yet. It needs the [pages in the menu](#page-for-the-video-tools---video-menu):
+
+```sh
+python3 tools/build.py --profile extras \
+  --toolchain /path/to/arm-none-eabi-15.2.1/bin \
+  --firmware 2.2.1 --scopes on --video-menu on --scopes-fast-modes on \
+  --output build/r5-video-tools-fast
+```
+
+There is nothing to set for it: the diagram comes by itself in these modes, with the choices of the pages in the menu and of the [quick row](#quick-row---quick-row). In all other movie modes everything stays as it is without the option.
+
+#### What is different from the other movie modes
+
+- **It moves in small steps.** A new diagram comes about twelve times a second, not with each picture.
+- **It is a little coarser.** What is counted is Canon's small live picture with 640 x 360 points (640 x 338 in the 17:9 modes), in 256 columns. When that takes the camera too long, there are 160 columns until the next live view.
+- **`Select Line`** takes the line of the small picture that lies nearest to yours. So neighboring numbers can show the same trace.
+- **It can pause.** When Canon needs one of the parts, for example at the start of a clip, the diagram of before stays for a second and then goes away. It comes back by itself, after three seconds at the latest when the parts are free again.
+- **Not in HDR movies** in these modes, because Canon uses one of the parts there.
+
+#### How it works
+
+- **Works with Canon's hardware.** In these modes the live view runs through a path with two outputs that never reaches the waveform unit. So R Mod borrows memory from Canon, copies one small live picture into it with the camera's copy engine, and lets a memory reader, the counter of the waveform unit and a writer make the diagram of it. These parts are free in these modes. The processor adds only the red trace of a spot and the trace of a single line, and spreads the columns to the usual size.
+- **The recording and the live view come first.** Before each count, and again between its steps, R Mod reads about a hundred words of Canon's and of the hardware. When one of them says that a part is needed, nothing is started, or the count gives everything back at once.
+- **What can get lost comes back by itself.** A part that never says that it is ready, or says it too late, ends the count after some milliseconds; it is given back at one of the next steps, and only then a new count begins. After five counts in a row that were refused there is a pause of three seconds.
+- **One thing does not:** a memory reader that neither finishes a picture nor confirms that it has stopped. It may still be at work, so R Mod does not touch it again. The borrowed memory goes back to Canon, and the diagrams of all other movie modes go on as usual, because they do not use this reader. In 8K MP4 and fast 4K there is no diagram until the camera has been switched off and on: after three seconds the rows `WFM: LCD` and `WFM: VF` are gray there and say `Switch the camera off and on to use this function.` The histogram and the CIE diagram can still be chosen there. In an image with `--playback-scopes` the two rows stay free and say nothing, because they also switch the diagram in playback. This was made to happen in host tests; whether it can happen in a camera is not known.
+- **The parts have power only while they are needed.** R Mod enters itself as a user of the parts before it reads or writes the first of their registers, and takes itself out after the last one. It does so only while the live view is open, so in playback and in the menu nothing is switched on. When the camera is switched off in the middle of a count, the count is still closed in the usual way.
+- For developers: Canon's log gets the reason of a pause in the row `R5SC` ([meaning](addresses.md#18-diagrams-in-8k-mp4-and-fast-4k-opt-in---scopes-fast-modes)).
+
+**Evidence boundary:** on an EOS R5 with `2.2.1` an automatic test showed the three diagrams in 8K MP4 and in 4K at 120p, in standby and in clips of 15 seconds, with 9 to 12 new ones a second. Signals of the hardware that are lost, late or repeated were tried in host tests only. 4K at 100p was not run, and no other firmware. For the firmwares from `2.2.0` down to `1.8.1` one more thing is only likely, not proven: how many users Canon's live view has for each of the parts. If a version has fewer than R Mod expects, each count is refused there and these modes have no diagram. Canon's histogram can then be away for up to three seconds, because it makes room for a diagram that does not come (`Canon Histogram` on `Hide with Scope`, the default); after that it comes back by itself. If a version has more, this one check lets a count begin too easily; all other checks before and during a count still apply. [Test results](../src/experimental/video_tools/docs/tested.md).
 
 ---
 

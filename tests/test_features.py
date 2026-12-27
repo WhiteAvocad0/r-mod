@@ -176,6 +176,15 @@ def legacy_parser():
         ),
     )
     ap.add_argument(
+        "--scopes-fast-modes",
+        choices=("off", "on"),
+        default=None,
+        help=(
+            "extras only: opt-in diagrams of --scopes in 8K MP4 and in 4K at 100p and 120p too, counted from single small live "
+            "pictures by free hardware of the camera, on firmware 1.8.1 and newer (default off; needs --video-menu)"
+        ),
+    )
+    ap.add_argument(
         "--histogram",
         choices=("off", "on"),
         default=None,
@@ -226,7 +235,7 @@ def legacy_cli(argv):
                 if all(v in (None, "off") for v in (args.record_indicator, args.record_stop_indicator, args.screenshot,
                                                     args.shutter_count, args.marker_lines, args.marker_frame, args.false_color,
                                                     args.false_color_key, args.scopes, args.video_menu, args.quick_row,
-                                                    args.histogram, args.cie_diagram, args.playback_scopes)):
+                                                    args.scopes_fast_modes, args.histogram, args.cie_diagram, args.playback_scopes)):
                     ap.error(NO_EXTRA)
                 if args.scopes == "on" and args.shutter_count in ("total", "both") and args.video_menu != "on":
                     ap.error("--scopes cannot be combined with --shutter-count: Both need the entry Manual/software URL of Canon's "
@@ -237,6 +246,8 @@ def legacy_cli(argv):
                     ap.error("--video-menu needs --scopes: The pages set the waveform, RGB parade and vectorscope. Choose them too.")
                 if args.quick_row == "on" and args.video_menu != "on":
                     ap.error("--quick-row needs --video-menu: The row changes the settings of the pages in the menu. Choose them too.")
+                if args.scopes_fast_modes == "on" and args.video_menu != "on":
+                    ap.error("--scopes-fast-modes needs --video-menu: The diagrams take their settings from the pages in the menu. Choose them too.")
                 if args.histogram == "on" and args.video_menu != "on":
                     ap.error("--histogram needs --video-menu: The histogram is chosen on the pages in the menu. Choose them too.")
                 if args.cie_diagram == "on" and args.video_menu != "on":
@@ -270,6 +281,7 @@ def legacy_cli(argv):
         screenshot=args.screenshot, shutter_count=args.shutter_count, crop_ratio=args.crop_ratio, firmware=None,
         marker_lines=args.marker_lines, marker_frame=args.marker_frame, false_color=args.false_color,
         false_color_key=args.false_color_key, scopes=args.scopes, video_menu=args.video_menu, quick_row=args.quick_row,
+        scopes_fast_modes=args.scopes_fast_modes,
         histogram=args.histogram, cie_diagram=args.cie_diagram, playback_scopes=args.playback_scopes,
     ))
 
@@ -406,6 +418,10 @@ class ManifestLoadingTests(unittest.TestCase):
         self.assertEqual((row.values, row.default, row.profiles, row.needs), (("off", "on"), "off", ("extras",), "video_menu"))
         self.assertEqual(row.choice("on").status, "hardware-untested")
         self.assertIn("Software only", row.description)
+        fast = m.options["scopes_fast_modes"]
+        self.assertEqual((fast.values, fast.default, fast.profiles, fast.needs), (("off", "on"), "off", ("extras",), "video_menu"))
+        self.assertEqual(fast.choice("on").status, "hardware-untested")
+        self.assertIn("Works with Canon's hardware", fast.description)
         histogram = m.options["histogram"]
         self.assertEqual((histogram.values, histogram.default, histogram.profiles, histogram.needs), (("off", "on"), "off", ("extras",), "video_menu"))
         self.assertEqual(histogram.choice("on").status, "hardware-untested")
@@ -431,7 +447,7 @@ class ManifestLoadingTests(unittest.TestCase):
         self.assertFalse(m.profiles["shutter-feedback"].requires_option)
         self.assertEqual([o.id for o in m.options_for("extras")],
                          [o.id for o in m.options_for("xpan-crop") if o.id != "crop_ratio"] + ["marker_lines", "marker_frame", "false_color", "false_color_key", "scopes", "video_menu",
-                          "quick_row", "histogram", "cie_diagram", "playback_scopes"])
+                          "quick_row", "scopes_fast_modes", "histogram", "cie_diagram", "playback_scopes"])
         self.assertEqual(m.options["screenshot"].profiles, ("xpan-crop", "extras"))
         for option in m.options.values():
             self.assertNotIn("XPan profile only", option.unavailable_reason)

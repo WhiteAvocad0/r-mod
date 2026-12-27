@@ -292,7 +292,7 @@ The pages `scopes_code_fingerprints` in `config/xpan_target_contract.json` are a
 | `WAVEFORM_LAYER_COLOUR`, `WAVEFORM_LAYER_OPACITY`, `WAVEFORM_LAYER_SHOW` | `0xE07E11EF`, `0xE07E120B`, `0xE07E11F3` | ROM Thumb entries (odd) | Its layer on the display. Not 0: refused. |
 | `DISPLAY_LAYER_ON`, `DISPLAY_LAYER_OFF` | `0xE07DFD47`, `0xE07E0129` | ROM Thumb entries (odd) | Show and hide layers of the rear screen for one caller; R Mod uses number 998. |
 | `INFO_PAGE`, `INFO_PAGES` | `0x000229F4`, `0x00173690` | Fixed RAM slots | The page that INFO has chosen, and what each page shows. Read only. |
-| `LIVE_PATH` | `0x00006898` | Fixed RAM slot | How the live view is open: 0 and 1 with one picture; 2 and 3 with two outputs at the same time (8K MP4, 4K at 100p and 120p), a path that never connects the unit; 4 closed. Read only. |
+| `LIVE_PATH` | `0x00006898` | Fixed RAM slot | How the live view is open: 0 and 1 with one picture; 2 and 3 with two outputs at the same time (8K MP4, 4K at 100p and 120p), a path that never connects the unit ([section 17](#17-diagrams-in-8k-mp4-and-fast-4k-opt-in---scopes-fast-modes)); 4 closed. Read only. |
 
 The choice in Canon's Setup menu:
 
@@ -377,3 +377,36 @@ Canon's words are read, none is written. With `--cie-diagram` and `--playback-sc
 | `PLAYBACK_BLOCK`, `PLAYBACK_DRAWN` | `0x0014062C`, `0x0014081C` | Words in Canon's memory, read | `--playback-scopes`: size of the block into which a photo is drawn, and x, y, width and height of the photo in it, without the black sides. |
 
 **The row in Canon's log**, written at each change: `R5CD K=kind W=why V=value`. `K` is 0 for none, 1 for the histogram, 2 for the CIE diagram, 3 for a diagram of the waveform unit in playback. `W` is 0 nothing, 1 the waveform unit still writes, 2 the display may not read the maps, 3 no numbers or not whole ones, 4 no new numbers, 5 the layer refused, 6 no copy of the picture, 7 colors coded in a way that is not known, 8 the copy unit not ready or refused. `V` is what stands in `HISTOGRAM_COUNT`.
+
+## 18. Diagrams in 8K MP4 and Fast 4K (opt-in `--scopes-fast-modes`)
+
+The pages `scopes_fast_modes_code_fingerprints` in `config/xpan_target_contract.json` are admitted only when the option is selected. There is no hook, and nothing of Canon's program is changed. The files `single_pass_*.c` count one small live picture: memory, reader, port, cutter, scaler, counter, writer, memory. What each register gets stands in `single_pass_canon.h`; all numbers are in `config/canon_names.tsv`.
+
+They are known for the same versions as those of the other video tools, `1.8.1` and newer; the file of each version in `config/firmware/r5` has its own. For a version whose file lacks one of them, the builder puts 0 in place of `FAST_MODES_KNOWN` in the table of the image. Then `scopes.c` does nothing of this section, so that none of the numbers is used there; a page that has not been compared on that version is replaced in the list of the start by one that has.
+
+| Name | Address / Value | Type | Role |
+| --- | --- | --- | --- |
+| `LIVE_PATH` | `0x00006898` | Fixed RAM slot, read | 2: this way is used. In every other state only what a count still holds is given back. |
+| `LIVE_RING` | `0x00018144` | Fixed RAM slot, read | The record with four small live pictures; the one two before the next is surely whole. |
+| `AREA_ASK`, `AREA_ADDRESS`, `AREA_SIZE`, `AREA_RETURN` | `0xE07E796B`, `0xE07E7A61`, `0xE07E7A69`, `0xE07E79C9` | ROM Thumb entries (odd) | Borrow part `0x1C` of Canon's work memory and give it back. Canon answers later, on a task of its own. |
+| `MEMORY_COPY`, `MAP_CPU_BUFFER`, `UNMAP_CPU_BUFFER` | `0xE03BED35`, `0xE07F068B`, `0xE07F0719` | ROM Thumb entries (odd) | The copy engine, and a buffer of the processor for it. Directly before each order the words `MEMORY_RIGHTS_...` are asked whether the engine may use the memory: Canon takes that right away when it closes the live view. |
+| `MEMORY_CONFIG`, `MEMORY_CONFIG_LOCK` | `0x00004F48`, `0x00004F50` | Fixed RAM slots | While a count holds the semaphore, Canon does not load other lists of memory users. |
+| `UNIT_USERS`, `UNIT_USERS_ADD`, `UNIT_USERS_REMOVE`, `MOVIE_UNITS` | RAM slot; `0xE08937AB`, `0xE08937D9`; `0xE172EA38` | RAM, read; ROM Thumb entries (odd); ROM data | One user more for each unit, from before the first register that is read or written until after the last one: during a count, and for a moment in each look before one. Without it no register is used, and it goes in only while the live view is open. Both functions wait for a lock, so they are called from a task with the interrupts on. |
+| `READER_PREPARE`, `READER_ADDRESS`, `READER_SIZES`, `READER_MODE`, `READER_FORMAT`, `READER_RESET`, `READER_START`, `READER_AFTER_END`, `READER_STOP`, `READER_CONTROL_OFF` | `0xE07F2B9F` to `0xE07F4D95` | ROM Thumb entries (odd) | Memory reader `0x56`, only through Canon's own functions. |
+| `READER_END_RECEIVER_SET`, `READER_RECEIVERS_REMOVE`, `WRITER_RECEIVER_SET`, `WRITER_RECEIVER_REMOVE`, `COUNTER_RECEIVER_SET` | `0xE07F33AB`, `0xE07F358F`, `0xE06F44FB`, `0xE06F45DD`, `0xE0A3C3DD` | ROM Thumb entries (odd) | Who is told when a part has finished. The receiver at the counter stays between two counts; when Canon opens the waveform unit, Canon's own takes its place. |
+| `PORT_REGISTERS`, `PORT_READERS`, `PORT_TRIGGER`, `PORT_PULSE` | `0xD2466200`, `0xD246B22C`, `0xD246B174`, `0xD2466024` | Registers, written | Picture port 1, and which reader feeds it. |
+| `ENGINE_REGISTERS`, `CUTTER_REGISTERS`, `SCALER_REGISTERS`, `COUNTER_REGISTERS`, `WRITER_2_REGISTERS` | `0xD2730000`, `0xD2737C00`, `0xD2731800`, `0xD2736400`, `0xD2738C00` | Registers, written | The four units between port and memory. |
+
+The names `LIVE_READY_1` to `LIVE_READY_3`, `LIVE_ENTRY`, `LIVE_READER_STATE`, `LIVE_READER_ENDS`, `LIVE_PORT_USE`, `MEMORY_RIGHTS_...`, `READER_HOLD` and the others of this option are only read: a count begins only when each of them says that Canon does not need the part (`single_pass_look.c`).
+
+**What differs between versions beside the addresses:** the last part of Canon's work memory that shares the memory of area `0x1C` is 224 on `2.2.1` and `2.2.0`, and 223 on the older ones (`MEMORY_AREA_LAST_REGION`).
+
+**One number is only likely on the older versions:** `ENGINE_USERS_LIVE_VIEW` in `single_pass_canon.h`, how many users each unit has at least while Canon's live view runs. It was read on `2.2.1`, and Canon's code of the others gives good reasons for the same numbers, but no proof. If a version has fewer users than that, each count is refused there and these modes have no diagram; Canon's histogram, which makes room for the diagram, comes back after three seconds (`CANON_HISTOGRAM_WAIT`). If a version has more, the number is too low, and this one check can let the opening of the units go on although live view does not hold them all; the other checks of the look still apply, and the units with the registers of a count have R Mod's own user.
+
+**In Canon's log** the row `R5SC` ([section 14](#14-waveform-and-vectorscope-opt-in---scopes)) has another meaning for `W`, `R` and `V` while the live view has two outputs, and more in `S`. `T` is also the longest time for which a count had the interrupts off.
+
+| Word | Meaning |
+| --- | --- |
+| `S` | in an image with this option a hexadecimal number, in every movie mode. Lowest byte: the state as in section 14. The byte above it: the result of the last count, `enum pass_result` in `single_pass_machine.h`. From bit 16 on: what is still open, bits `PASS_OPEN_...` in the same file; 0: nothing. `04140302`, for example: a count that got stuck (`3`), because the reader has not answered (`0x10`), and its receiver (`0x400`) and our user of the power (`4`) stay with it |
+| `W` | 0 the last count was good. `0x100` and more: the look before a count said no, the lower bits are `enum pass_why` in `single_pass_look.h`. `0x200` and more: a count was refused, the lower bits are `enum pass_refused` in `single_pass_machine.h`, and from bit 16 on `enum pass_why`. `0x300` and more: a border of the borrowed memory has changed |
+| `R`, `V` | which word of the look said no, and what it held |

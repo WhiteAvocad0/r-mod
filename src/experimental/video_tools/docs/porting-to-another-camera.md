@@ -94,7 +94,7 @@ At a hook, R Mod takes the place of a few bytes of Canon's, and compares them fi
 | Not there | What it means for a port |
 | --- | --- |
 | 8K, 4K at 100p and 120p, 17:9 | leave out what is only for them. The live view has one picture in every mode, `LIVE_PATH` is 0 or 1 |
-| a live view with two outputs | a driver for the diagrams in 8K and 4K at 100p and 120p has nothing to do there |
+| a live view with two outputs, and the word `LIVE_PORT_USE` that Canon keeps for it | the option `--scopes-fast-modes` has nothing to do there, so leave it out: `FAST_MODES_KNOWN` and `MEMORY_AREA_LAST_REGION` stay `OPEN`. The list keeps its other addresses, for a port to a similar camera that has such a live view |
 | `AUDIO_ICU_CACHE` and `AUDIO_AK_PARAMETERS` | the EOS R5 has two ways to give out sound, the EOS R6 one, with `AUDIO_VAIF_PARAMETERS`. `src/r5_221/audio.S` asks for these words before it plays a sound, so this question has to go for the R6. The video tools do not need them |
 
 HDR movie is a case of its own: nobody has looked at a diagram there, on either camera.
@@ -124,11 +124,11 @@ Canon's block of settings is 4 bytes shorter from about `+0xF00` on. The entries
 
 | File | Found |
 | --- | --- |
-| `config/firmware/r6/1.9.0.json` | 263 of 276 numbers, 90 of 268 places of regions, 0 of 377 checksums |
+| `config/firmware/r6/1.9.0.json` | 328 of 344 numbers, 105 of 283 places of regions, 0 of 423 checksums |
 | `config/boot_loader/r6/0.21.json` | 9 of 9 numbers, 2 of 7 places of regions, 0 of 7 checksums |
 | `config/camera/r6.json` | the number of the model; its place is expected where the R5 has it, and has to be read in a dump |
 
-- **All numbers that the video tools need are there,** but for the bytes at the hooks, the branches of the start and the checksum over Canon's lists of memory users. These come from your own dump.
+- **All numbers that the video tools need on this camera are there,** but for the bytes at the hooks, the branches of the start and the checksum over Canon's lists of memory users. These come from your own dump.
 - **All places of the regions that the video tools compare are there,** and nearly all of the start code. Open are those of the other options, and 150 of the 158 regions that each build of `extras` compares, most of them for the page tables and the XPan crop. A port first finds out which of these it needs.
 - **No checksum is there.** They are made from a dump of your own camera ([next chapter](#7-the-three-files-with-the-addresses)).
 - **Not there at all:** code for the R6, a build for it, a test on one. The way back to Canon's firmware does not work there yet: see [step b](#step-b-boot-loader-and-way-back).
@@ -282,7 +282,7 @@ They need neither a dump nor a camera, and no result of them says that a port wo
 | one of the three files | `python3 -m unittest tests.test_firmware_tables tests.test_canon_names`, and `python3 tools/firmware_tables.py --check` when they have no `status` any more |
 | start code or way back | `python3 -m unittest tests.test_canon_start tests.test_start_message tests.test_no_dump` |
 | framing lines, false color | `python3 -m unittest tests.test_markers tests.test_false_color tests.test_false_color_key` |
-| waveform unit, menu, quick row | `python3 -m unittest tests.test_scopes tests.test_counted tests.test_video_menu tests.test_video_page tests.test_quick_row` and the [unit tests in C++](../tests/README.md) |
+| waveform unit, menu, quick row | `python3 -m unittest tests.test_scopes tests.test_single_pass tests.test_counted tests.test_video_menu tests.test_video_page tests.test_quick_row` and the [unit tests in C++](../tests/README.md) |
 | anything, before a request | all tests: `python3 -m unittest discover -s tests` |
 
 **The images for the EOS R5 have to stay as they are.** Build one before and one after your change and compare them. Only these may differ: the checksum of the tools, which the image has in its log in one long and several short places, and every checksum that is made over it. In every image that is the one at its end. An image with tables for several firmwares also has two at the end of the start part, and the ones in the head and at the end of its table of firmwares.

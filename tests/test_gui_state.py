@@ -91,7 +91,7 @@ class StateTests(unittest.TestCase):
         self.assertEqual((view.id, stop_view.id, shot_view.id, count_view.id, ratio_view.id),
                          ("record_indicator", "record_stop_indicator", "screenshot", "shutter_count", "crop_ratio"))
         self.assertEqual([(v.id, v.enabled) for v in marker_views], [("marker_lines", False), ("marker_frame", False), ("false_color", False), ("false_color_key", False),
-                                                                   ("scopes", False), ("video_menu", False), ("quick_row", False), ("histogram", False), ("cie_diagram", False), ("playback_scopes", False)])
+                                                                   ("scopes", False), ("video_menu", False), ("quick_row", False), ("scopes_fast_modes", False), ("histogram", False), ("cie_diagram", False), ("playback_scopes", False)])
         self.assertTrue(shot_view.enabled)
         self.assertEqual(shot_view.value, "off")
         self.assertTrue(stop_view.enabled)
@@ -105,7 +105,7 @@ class StateTests(unittest.TestCase):
         s.set_profile("shutter-feedback")
         for view in s.option_views():
             self.assertFalse(view.enabled)
-            self.assertIn("extras" if view.id.startswith("marker_") or view.id in ("false_color", "false_color_key", "scopes", "video_menu", "quick_row", "histogram", "cie_diagram", "playback_scopes") else "xpan-crop", view.reason)
+            self.assertIn("extras" if view.id.startswith("marker_") or view.id in ("false_color", "false_color_key", "scopes", "video_menu", "quick_row", "scopes_fast_modes", "histogram", "cie_diagram", "playback_scopes") else "xpan-crop", view.reason)
             self.assertEqual(view.value, "off")
         with self.assertRaisesRegex(ValueError, "xpan-crop"):
             s.set_option("record_indicator", "ding")
@@ -486,10 +486,12 @@ class RunnerTests(unittest.TestCase):
             self.assertFalse(runner.summarize(out).sha256_matches_build_json)
             # Without a dump, for several firmwares: the file says which ones and that nobody has tried them.
             record["caller_input_hashes"]["rom"] = None
-            record["firmware"] = {"starts_on": ["2.2.1", "1.0.1"], "has_run_on_a_camera": ["2.2.1"], "left_out": {"1.0.0": "why"}}
+            record["firmware"] = {"starts_on": ["2.2.1", "1.0.1"], "has_run_on_a_camera": ["2.2.1"], "left_out": {"1.0.0": "why"},
+                                  "without": {"scopes_fast_modes": {"1.0.1": "not compared"}}}
             (out / "build.json").write_text(json.dumps(record))
             text = runner.contents_text(runner.summarize(out), features.load())
             for needle in ("starts on firmware 2.2.1, 1.0.1", "Nobody has tried 1.0.1 yet", "Left out: 1.0.0 (why)",
+                           "On firmware 1.0.1 it works without the diagrams in 8K MP4 and in 4K at 100p and 120p (not compared)",
                            "Built without a firmware copy"):
                 self.assertIn(needle, text)
             self.assertNotIn("keep the ROM private", text)

@@ -313,10 +313,22 @@ CODE const char *video_row_grey(uint32_t setting)
 #ifndef R5_PLAYBACK
     static const char movies[] DATA = "Not available in photo mode.";
 #endif
+#if defined(R5_SINGLE_PASS) && !defined(R5_PLAYBACK)
+    static const char held[] DATA = "Switch the camera off and on to use this function.";
+#endif
     static const char gain[] DATA = "Set Gain to 2x or 4x to use this function.";
     static const char type[] DATA = "Set Type to Select Line to use this function.";
     static const char size[] DATA = "Set Size to Normal or 2x to use this function.";
     static const char vector_gain[] DATA = "Set Gain to 1x or 2x to use this function.";
+#if defined(R5_SINGLE_PASS) && !defined(R5_PLAYBACK) /* with diagrams in playback these rows switch that one too, and it needs no unit */
+#ifdef VIDEO_COUNTED_KINDS
+    const uint32_t of_unit = video_setting_chosen(VIDEO_SET_SCOPE_KIND) <= VIDEO_KIND_VECTOR; /* the processor's need no unit */
+#else
+    const uint32_t of_unit = 1u;
+#endif
+    if (of_unit && setting <= VIDEO_SET_SCOPE_FINDER && scopes_state.hindered == SCOPES_HELD)
+        return held;
+#endif
 #ifdef VIDEO_COUNTED_KINDS
     const char *const counted = counted_grey(setting);
     if (counted)

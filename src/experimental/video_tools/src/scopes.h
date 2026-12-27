@@ -28,7 +28,7 @@
  * On the screen: the diagram is away in Canon's menu, in playback, in Quick Control, while the picture is magnified, and on the
  * INFO page without displays. So Canon's INFO button takes it away and brings it back, in Canon's order of the pages.
  *
- * Not in 8K MP4, in 4K at 100p and 120p and in photo mode; waveform_driver.h says why.
+ * Not in photo mode, and in 8K MP4 and in 4K at 100p and 120p only with --scopes-fast-modes (single_pass_diagram.h); waveform_driver.h says why.
  *
  * Changed in the camera: two places in Canon's program as the processor sees it (scopes-hooks.json), one word of Canon's
  * parameters of the live view, the unit, its layer. After power off all is as before; only the choice stays, in a file on the card. */
@@ -138,6 +138,9 @@ enum scopes_hindrance {
     SCOPES_HOT,    /* the camera warns of heat */
     SCOPES_WIDE,   /* 8K MP4, 4K at 100p or 120p */
     SCOPES_FAULTY, /* a fault, or an opening that was refused; the row in Canon's log says which */
+#ifdef R5_SINGLE_PASS
+    SCOPES_HELD, /* 8K MP4, 4K at 100p or 120p: a memory reader of the camera has not answered for three seconds, so no count can begin */
+#endif
     SCOPES_HINDRANCES
 };
 /* 1: this pointer of Canon's can be followed for so many bytes. It is 0 until Canon has made the object. */
@@ -160,6 +163,10 @@ enum scopes_why {
 /* One row in Canon's log at each change, once a second at most. It says why there is no diagram. A reason that is over within that
  * second is written all the same, and after it what is true then:
  *   R5SC S=state W=why R=refused V=value A=asked G=given     the first two of scopes_state, the others of scopes_opening */
+#ifdef R5_SINGLE_PASS
+/* In an image with the diagrams in 8K, S is a hexadecimal number: its lowest byte is that state, the byte above it the result of the last count (enum
+ * pass_result), and from bit 16 on stands what that count still has open (PASS_OPEN_... of single_pass_machine.h) */
+#endif
 #define SCOPES_LOG_WORDS 8u
 struct scopes_state {
     uint32_t state, why;

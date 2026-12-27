@@ -330,6 +330,30 @@ class Words(unittest.TestCase):
         flags = {flag for path in (MODULE / "tools").glob("*.py") for flag in re.findall(r'^FLAGS? = .*$', path.read_text(encoding="utf-8"), re.M)}
         self.assertEqual(named, set(re.findall(r'"(--[\w-]+)"', " ".join(flags))))
 
+    def test_the_numbers_of_the_fast_modes(self):
+        """Chapter 16.5, 8K MP4 and 4K at 100p and 120p: size of the copy, columns, diagrams a second and pauses, as the C files have them."""
+        c = "\n".join((MODULE / name).read_text(encoding="utf-8") for name in (
+            "inc/single_pass_canon.h", "src/single_pass_marks.c", "src/single_pass_diagram.c", "src/single_pass_diagram.h", "src/scopes_trace.h", "src/video_rows.c"))
+        part = TEXT[TEXT.index("### 16.5 "):TEXT.index("## 17. ")]
+
+        def number(name):
+            return int(re.search(rf"^#define {name} (\d+)u", c, re.M)[1])
+
+        for lines in ("LINES_16_9", "LINES_17_9"):
+            self.assertIn(f"{number('LIVE_PICTURE_WIDTH')} x {number(lines)}", part)
+        every, second = number("SINGLE_PASS_EVERY"), number("SINGLE_PASS_STALE")  # ticks
+        self.assertEqual(second, 50)
+        self.assertIn(f"About {second // every} a second", part)
+        self.assertEqual(number("SINGLE_PASS_PAUSE") / second, 3)
+        self.assertEqual(number("SINGLE_PASS_HELD_LONG") / second, 3)
+        most = int(re.search(r"Long: each time by an eighth, gone after (\d+) at most", c)[1])
+        self.assertIn(f"about {round(most * every / second, 1)} seconds", part)
+        self.assertRegex(c, r"one_line \? SINGLE_PASS_ONE_COPY : S\.narrow \? SINGLE_PASS_FOUR_COPIES : SINGLE_PASS_COLUMNS_256")
+        self.assertIn(f"| 256, for `Select Line` {number('CELLS')} |", part)  # single_pass_line_write()
+        said = re.search(r'held\[\] DATA = "([^"]+)"', c)[1]
+        for text in (TEXT, *(path.read_text(encoding="utf-8") for path in OTHERS.values())):
+            self.assertIn(f"`{said}`", text)
+
     def levels(self, gamma, clip, zero, whole):
         """The six ranges of false color in percent of the scale: (first, last)."""
         ranges = (cam.Range * 6)()

@@ -8,7 +8,8 @@ copied. The tables are in memory only until Canon starts.
 
 A firmware is one file in config/firmware/r5/, a boot loader one in config/boot_loader/r5/. Nothing else has to change for a new
 one: builder and app look into these folders. A number that a firmware's file does not have yet leaves the firmware out of
-the builds that need the number, and the build says so.
+the builds that need the number, and the build says so. An option that is only a part of others (PARTS) is left out alone: the image still
+starts on that firmware and has everything else.
 
 Before the tables go behind the image, the build links it once more for each firmware with that firmware's numbers, and compares
 every word with what the camera will make from the tables."""
@@ -25,7 +26,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import canon_names
-from contracts import validate_layout
+from contracts import TARGET_CONTRACT, XPAN_TARGET_CONTRACT, validate_layout
 from image_format import FOOTER_MAGIC, PLACEHOLDER, finalize_image
 import no_dump
 
@@ -52,6 +53,19 @@ HEAD, ROW = struct.Struct("<8I"), struct.Struct("<6I")  # struct firmware_table 
 RESIDENT_BASE = "canon_resident_base"
 IN_FIRMWARE_JSON = {"signature": "FIRMWARE_SUM", "user_start": "FREE_MEMORY_START", "user_length": "FREE_MEMORY_BYTES",
                     "objects_start": "OBJECTS_START", "resident_base": "RESIDENT_BASE"}
+
+
+@dataclass(frozen=True)
+class Part:
+    """An option without which the rest of an image still works. On a firmware on which it does not work yet the camera puts another number
+    in place of its switch, and then the C code does nothing of the option and uses none of its numbers."""
+    switch: str  # its name in canon_names.tsv; the number there says that the option works
+    what: str  # for the user, in message()
+    files: str  # its sources begin with this
+    define: str  # what the other sources have for it stands between #ifdef with this and #else or #endif
+
+
+PARTS = {"scopes_fast_modes": Part("FAST_MODES_KNOWN", "the diagrams in 8K MP4 and in 4K at 100p and 120p", "single_pass", "R5_SINGLE_PASS")}
 # In the linker's list: a word with an address, and jumps whose distance is the same on every firmware
 WORD, NEAR = "R_ARM_ABS32", {"R_ARM_THM_CALL", "R_ARM_THM_JUMP24", "R_ARM_THM_JUMP19", "R_ARM_THM_JUMP11", "R_ARM_THM_JUMP8",
                              "R_ARM_CALL", "R_ARM_JUMP24", "R_ARM_REL32", "R_ARM_V4BX", "R_ARM_NONE"}
@@ -62,6 +76,8 @@ NO_ADDRESS = frozenset((
     10_000, 30_000, 99_999, 100_000, 1_000_000,  # powers of ten to write numbers, waiting times, the highest screenshot number
     0x80010,  # minimum_user_left in config/firmware.json
     4832, 38_400, 0x120000,  # hw_jpeg_inject.h: bytes of a row, of a strip and of the memory for the screenshot
+    # single_pass_*.c and .h: bytes of a map and of a piece of it, times in microseconds, bits and values of registers of the waveform unit
+    81_920, 5120, 5000, 200_000, 0x1FFF, 0x10001, 0xA0000, 0xD0001, 0xE0000,
     0xC8FC, 0x521D,  # tone_gen.c: factors of the sine
     0x157C,  # one_press.c: a value in the block that Canon's Resize gets, seen on a camera
     # instructions of the processor, whole or a part; the last one is also the mark of a finished image
@@ -368,6 +384,28 @@ def firmwares() -> list[str]:
     return sorted({HOME, *(p.stem for p in (FIRMWARE_DIR / CAMERA).glob("*.json"))}, key=order, reverse=True)
 
 
+def part_symbols(option: str) -> tuple[set[str], set[str]]:
+    """What only this one of PARTS needs of a firmware, as the linker knows it: its numbers, and its compared pages. What another source or
+    another option needs too is not among them: without that the firmware cannot be in the image at all."""
+    part = PARTS[option]
+    used, block = re.compile(r"\bCANON_([A-Z0-9_]+)"), re.compile(rf"^#ifdef {part.define}\n(.*?)^#(?=else\b|endif\b)", re.M | re.S)
+    own: set[str] = set()
+    others: set[str] = set()
+    for path in sorted((ROOT / "src").rglob("*.[chS]")):
+        if path == canon_names.HEADER or "tests" in path.relative_to(ROOT).parts:
+            continue
+        text = path.read_text(encoding="utf-8")
+        whole = path.name.startswith(part.files)
+        own.update(used.findall(text if whole else "".join(block.findall(text))))
+        others.update(used.findall("" if whole else block.sub("#", text)))
+    names = [canon_names.NAMES[n] for n in (own - others) & set(canon_names.NAMES)]
+    mine = f"{option}_code_fingerprints"
+    lists = {**{"": TARGET_CONTRACT["code_fingerprints"]}, **{n: v for n, v in XPAN_TARGET_CONTRACT.items() if n.endswith("code_fingerprints")}}
+    pages = {no_dump.key(r) for r in lists[mine]} - {no_dump.key(r) for n, v in lists.items() if n != mine for r in v}
+    return ({s for n in names if n.kind != "fixed" for s in (byte_symbols(n) if n.kind == "bytes" else [n.symbol])},
+            {code_symbol(address, size) for address, size in pages if size == 4096})
+
+
 class Choice:
     """The firmwares of one build. A firmware that the user named has to work, of all firmwares those come in that do."""
 
@@ -381,6 +419,8 @@ class Choice:
         if self.wanted not in (ALL, *names):
             raise ValueError(f"{FLAG}: no numbers for {self.wanted}; there are numbers for {', '.join(names)}")
         self.chosen = [f for f in available if self.wanted in (ALL, f.firmware)]
+        self.parts = [option for option in PARTS if options.get(option) not in (None, "off")]
+        self.without: dict[str, dict[str, str]] = {option: {} for option in self.parts}  # firmware: why, for each of these options
         self.first_page: tuple[int, int] | None = None  # a region that every firmware compares, see compares()
         self.more_code: dict[str, list[tuple[int, int]]] = {}  # by title
         if crop:
@@ -392,7 +432,9 @@ class Choice:
                                    f"These are only known for {HOME}. Choose {HOME} for XPan or build without the crop.")
         for f in self.chosen:
             for option, why in f.not_yet.items():
-                if options.get(option) not in (None, "off"):
+                if option in self.parts:
+                    self.without[option][f.firmware] = why
+                elif options.get(option) not in (None, "off"):
                     self.leave_out(f.firmware, f"{option}: {why}")
 
     def leave_out(self, firmware: str, why: str) -> None:
@@ -401,6 +443,26 @@ class Choice:
             raise ValueError(f"these options do not work on firmware {firmware} yet: {why}")
         self.left_out.setdefault(firmware, why)
         self.chosen = [f for f in self.chosen if f.firmware != firmware]
+
+    def part_numbers(self, firmware: Firmware, values: dict[str, int], used: list[str]) -> dict[str, int]:
+        """For the options of PARTS: their switches. One that does not work on this firmware also gets a number for each name in used that has
+        none in values: 0 for a number that nothing uses then, and in place of a page that cannot be compared one that is right there."""
+        out = {}
+        for option in self.parts:
+            switch = canon_names.NAMES[PARTS[option].switch]
+            numbers_, pages = part_symbols(option)
+            pages |= {s.replace("canon_code_", "canon_sum_") for s in pages}
+            if lacking := sorted(s for s in used if s not in values and s in numbers_ | pages and s != switch.symbol):
+                self.without[option].setdefault(firmware.firmware, f"no number yet for {', '.join(lacking)}")
+            if firmware.firmware not in self.without[option]:
+                out[switch.symbol] = switch.number
+                continue
+            page = min((place for (_, size), place in firmware.code.items() if size == 4096), default=None)
+            out[switch.symbol] = 0
+            out.update({s: 0 for s in lacking if s in numbers_})
+            if page:
+                out.update({s: page[s.startswith("canon_sum_")] for s in lacking if s in pages})
+        return out
 
     def __bool__(self) -> bool:
         """Is there any firmware beside 2.2.1? Without one the image gets no tables."""
@@ -436,7 +498,9 @@ class Choice:
         """For build.json and for what the build prints."""
         starts = dict.fromkeys([HOME, *(f.firmware for f in self.chosen)])
         ran = [HOME, *dict.fromkeys(f.firmware for f in self.chosen if f.started_on_camera)]
-        return {"wanted": self.wanted, "starts_on": list(starts), "has_run_on_a_camera": ran, "left_out": self.left_out}
+        without = {option: {f: why for f, why in reasons.items() if f in starts} for option, reasons in self.without.items()}
+        return {"wanted": self.wanted, "starts_on": list(starts), "has_run_on_a_camera": ran, "left_out": self.left_out,
+                **({"without": without} if any(without.values()) else {})}
 
 
 ONLY_HOME = {"wanted": HOME, "starts_on": [HOME], "has_run_on_a_camera": [HOME], "left_out": {}}
@@ -450,6 +514,10 @@ def message(record: dict) -> str:
     if never:
         lines.append(f"Only {', '.join(record['has_run_on_a_camera'])} has ever run on a camera. Nobody has tried {', '.join(never)} yet: "
                      "the numbers were compared with Canon's code on a PC only.")
+    for option, reasons in record.get("without", {}).items():
+        for why in dict.fromkeys(reasons.values()):
+            lines.append(f"On firmware {', '.join(f for f in reasons if reasons[f] == why)} it works without {PARTS[option].what} ({why}). "
+                         "Everything else of it is there too.")
     lines += [f"Left out: {firmware} ({why})" for firmware, why in record["left_out"].items()]
     return "\n".join(lines)
 
@@ -794,6 +862,7 @@ def attach(run, out: Path, objects: list[Path], script: str, raw: bytes, symbols
     rows = []
     for f in list(choice.chosen):
         values = {**numbers(f.numbers, f.code), **choice.more_numbers(f.code, f.title)}
+        values.update(choice.part_numbers(f, values, used))
         missing = sorted(s for s in used if s not in values)
         why = in_words(missing) if missing else check_sizes(values, home, used) or check_hooks(hooks, values, capacity)
         if why:

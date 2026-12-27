@@ -21,7 +21,8 @@
     "quick_row": "the video tools need firmware 1.8.1 or newer",
     "histogram": "the video tools need firmware 1.8.1 or newer",
     "cie_diagram": "the video tools need firmware 1.8.1 or newer",
-    "playback_scopes": "the video tools need firmware 1.8.1 or newer"
+    "playback_scopes": "the video tools need firmware 1.8.1 or newer",
+    "scopes_fast_modes": "Canon's code for counting a live picture from memory has not been compared on this firmware yet"
   },
   "numbers": {
     "SHUTTER_CONTEXT_COUNT": {"number": "0x00001A08", "what": "distance of the release counter behind the start of the object that SHUTTER_CONTEXT points to"},
@@ -363,5 +364,5 @@
       "shutter_count_mechanical_english": {"address": "0xE35B057C", "checksum": "0x12E5CAE1", "purpose": "the menu text \"Certification Logo Display\", in place of which the shutter's movements are shown"}
     }
   },
-  "crc32": "0xCA0C51AC"
+  "crc32": "0x0EE3B2E3"
 }

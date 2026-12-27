@@ -157,6 +157,7 @@ def summarize(output_dir: Path) -> BuildSummary:
                        scopes=(record.get("scopes") or {}).get("choice", "off"),
                        video_menu=(record.get("video_menu") or {}).get("choice", "off"),
                        quick_row=(record.get("quick_row") or {}).get("choice", "off"),
+                       scopes_fast_modes=(record.get("scopes_fast_modes") or {}).get("choice", "off"),
                        histogram=(record.get("histogram") or {}).get("choice", "off"),
                        cie_diagram=(record.get("cie_diagram") or {}).get("choice", "off"),
                        playback_scopes=(record.get("playback_scopes") or {}).get("choice", "off"))
