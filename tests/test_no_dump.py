@@ -221,6 +221,12 @@ class CommittedChecksums(unittest.TestCase):
         self.assertEqual(len({r["name"] for r in rows}), len(rows))
         self.assertEqual(len({(r["address"], r["bytes"]) for r in rows}), len(rows))
 
+    def test_the_names_of_the_sources_stand_at_their_region(self):
+        holds = {r["name"]: r["holds"] for g in no_dump.described().values() for r in g.values() if "holds" in r}
+        self.assertEqual(holds["witness_sleep"], ["SLEEP_MS"])
+        self.assertIn("SLEEP_MS", holds["xpan_page_e07f1000"])
+        self.assertEqual(holds["shutter_count_total_english"], ["TEXT_MANUAL_URL"])
+
     def test_a_region_without_a_purpose_or_with_a_name_twice_stops_the_tool(self):
         for change, message in (({"purpose": " "}, "witness_sleep in code_fingerprints: no purpose"),
                                 ({"name": "bzero"}, "bzero: two regions with this name")):
