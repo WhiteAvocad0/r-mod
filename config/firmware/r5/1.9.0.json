@@ -9,7 +9,12 @@
   "program_crc32": "0xCA56D589",
   "boot_loader": "any",
   "started_on_camera": false,
-  "not_yet": {},
+  "not_yet": {
+    "marker_lines": "Canon's layer for the AF frames has not been compared on this firmware yet",
+    "marker_frame": "Canon's layer for the AF frames has not been compared on this firmware yet",
+    "false_color": "Canon's code for the level ranges of the display has not been compared on this firmware yet",
+    "false_color_key": "Canon's code for the windows of its GUI has not been compared on this firmware yet"
+  },
   "numbers": {
     "SHUTTER_CONTEXT_COUNT": {"number": "0x00001A14", "what": "distance of the release counter behind the start of the object that SHUTTER_CONTEXT points to"},
     "FREE_MEMORY_BYTES": {"number": "0x00112D70", "what": "length of Canon's free memory"},
@@ -365,5 +370,5 @@
       "shutter_count_mechanical_english": {"address": "0xE35B0610", "checksum": "0x12E5CAE1", "purpose": "the menu text \"Certification Logo Display\", in place of which the shutter's movements are shown"}
     }
   },
-  "crc32": "0x1608FF2E"
+  "crc32": "0x4A2F8AC8"
 }

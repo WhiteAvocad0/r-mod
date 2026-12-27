@@ -77,11 +77,11 @@
         {"name": "xpan_page_e0172000", "address": "0xE0172000", "bytes": 4096, "checksum": "0x4421FA73", "purpose": "JPEG: the two places from which Canon starts the encoding of the photo"},
         {"name": "xpan_page_e017b000", "address": "0xE017B000", "bytes": 4096, "checksum": "0xE63DAEE8", "purpose": "crop of the photo: hook where Canon chooses the cropped area"},
         {"name": "xpan_page_e0181000", "address": "0xE0181000", "bytes": 4096, "checksum": "0x83B468C9", "purpose": "thumbnail in the photo file: the engine of Canon's second set of steps"},
-        {"name": "xpan_page_e0190000", "address": "0xE0190000", "bytes": 4096, "checksum": "0xCA1D1A8E", "purpose": "picture review after the shot; the sources name no single function in it"},
+        {"name": "xpan_page_e0190000", "address": "0xE0190000", "bytes": 4096, "checksum": "0xCA1D1A8E", "purpose": "picture review after the shot; the sources name no single function in it", "also": {"false color": "what Canon does for each picture on the rear screen: the zebra, the level unit on or off, and the record of the picture"}},
         {"name": "xpan_page_e0191000", "address": "0xE0191000", "bytes": 4096, "checksum": "0x7E3632F3", "purpose": "picture review after the shot; the sources name no single function in it"},
         {"name": "xpan_page_e01bc000", "address": "0xE01BC000", "bytes": 4096, "checksum": "0x01F86CFB", "purpose": "picture review after the shot; the sources name no single function in it"},
         {"name": "xpan_page_e01be000", "address": "0xE01BE000", "bytes": 4096, "checksum": "0xD60850CC", "purpose": "picture review after the shot; the sources name no single function in it"},
-        {"name": "xpan_page_e026a000", "address": "0xE026A000", "bytes": 4096, "checksum": "0x1C359E50", "purpose": "menu: gives an icon of the menu (E026AF46), and registers who gives it"},
+        {"name": "xpan_page_e026a000", "address": "0xE026A000", "bytes": 4096, "checksum": "0x1C359E50", "purpose": "menu: gives an icon of the menu (E026AF46), and registers who gives it", "also": {"false color key": "looks a dialog up by its number"}},
         {"name": "xpan_page_e02a5000", "address": "0xE02A5000", "bytes": 4096, "checksum": "0x9EC475D7", "purpose": "log export: the one place for which R Mod renews the log report", "holds": ["LOG_COPY_CALLER"]},
         {"name": "xpan_page_e02a7000", "address": "0xE02A7000", "bytes": 4096, "checksum": "0xE5571B89", "purpose": "log export: hook where Canon copies the log", "holds": ["HOOK_LOG_COPY"]},
         {"name": "xpan_page_e02b4000", "address": "0xE02B4000", "bytes": 4096, "checksum": "0x454BBA82", "purpose": "live view: a place from which Canon asks for the frame's position, and the function that goes on with it"},
@@ -157,7 +157,7 @@
         {"name": "xpan_page_e0797000", "address": "0xE0797000", "bytes": 4096, "checksum": "0x18B4C000", "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs"},
         {"name": "xpan_page_e07c3000", "address": "0xE07C3000", "bytes": 4096, "checksum": "0xAFCC974A", "purpose": "live view: the hooks where Canon computes and publishes the frame, and the place that copies a menu text"},
         {"name": "xpan_page_e07c4000", "address": "0xE07C4000", "bytes": 4096, "checksum": "0xE33B0B05", "purpose": "live view: the hooks where Canon renews the frame"},
-        {"name": "xpan_page_e07c5000", "address": "0xE07C5000", "bytes": 4096, "checksum": "0x0AF51C3C", "purpose": "sets and reads the two words that say a picture is being developed", "holds": ["SET_GUI_DEVELOP_BUSY", "GET_GUI_DEVELOP_BUSY", "SET_INDEV_BUSY", "GET_INDEV_BUSY"]},
+        {"name": "xpan_page_e07c5000", "address": "0xE07C5000", "bytes": 4096, "checksum": "0x0AF51C3C", "purpose": "sets and reads the two words that say a picture is being developed", "holds": ["SET_GUI_DEVELOP_BUSY", "GET_GUI_DEVELOP_BUSY", "SET_INDEV_BUSY", "GET_INDEV_BUSY"], "also": {"false color key": "which display the GUI is on"}},
         {"name": "xpan_page_e07cb000", "address": "0xE07CB000", "bytes": 4096, "checksum": "0x2370356B", "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs"},
         {"name": "xpan_page_e07cc000", "address": "0xE07CC000", "bytes": 4096, "checksum": "0xDD70913F", "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs"},
         {"name": "xpan_page_e07d0000", "address": "0xE07D0000", "bytes": 4096, "checksum": "0xC9D323BD", "purpose": "crop of the photo: hook where the GUI collects the settings of the photo"},
@@ -275,7 +275,7 @@
       "regions": [
         {"name": "shutter_count_page_e0387000", "address": "0xE0387000", "bytes": 4096, "checksum": "0x0DB4D4D2", "purpose": "runs while Canon reads a property; the sources name no single function in it"},
         {"name": "shutter_count_page_e05bc000", "address": "0xE05BC000", "bytes": 4096, "checksum": "0x0996D822", "purpose": "looks a property up and answers (E05BC1DC); runs while Canon reads one"},
-        {"name": "shutter_count_page_e07e6000", "address": "0xE07E6000", "bytes": 4096, "checksum": "0x7A7CB912", "purpose": "sends a message to a task (E07E6D2E); runs while Canon reads a property"},
+        {"name": "shutter_count_page_e07e6000", "address": "0xE07E6000", "bytes": 4096, "checksum": "0x7A7CB912", "purpose": "sends a message to a task (E07E6D2E); runs while Canon reads a property", "holds": ["QUEUE_COUNT"], "also": {"false color key": "how many messages are in a queue; Canon keeps its free timers for the GUI in one"}},
         {"name": "shutter_count_page_e07ef000", "address": "0xE07EF000", "bytes": 4096, "checksum": "0xBC6B5704", "purpose": "the queue of messages to a task (E07EF414); runs while Canon reads a property"},
         {"name": "shutter_count_page_e07f2000", "address": "0xE07F2000", "bytes": 4096, "checksum": "0x770E7D19", "purpose": "reads a property (E07F265E): this is how R Mod gets the counters", "holds": ["PROPERTY_ACKNOWLEDGE", "PROPERTY_GET"]},
         {"name": "shutter_count_page_e0804000", "address": "0xE0804000", "bytes": 4096, "checksum": "0x9B7BB6CB", "purpose": "runs while Canon reads a property; the sources name no single function in it"},
@@ -288,6 +288,40 @@
         {"name": "shutter_count_mechanical_string_offset", "address": "0xE35022B0", "bytes": 4, "checksum": "0x000B0778", "purpose": "where the English text for item 0x0899 lies, \"Certification Logo Display\""},
         {"name": "shutter_count_total_english", "address": "0xE368A9D9", "bytes": 20, "checksum": "0x7FC1575C", "purpose": "the menu text \"Manual/software URL\", in place of which the count of all photos is shown", "holds": ["TEXT_MANUAL_URL"]},
         {"name": "shutter_count_mechanical_english", "address": "0xE35B07BC", "bytes": 27, "checksum": "0x12E5CAE1", "purpose": "the menu text \"Certification Logo Display\", in place of which the shutter's movements are shown", "holds": ["TEXT_CERTIFICATION_LOGO"]}
+      ]
+    },
+    {
+      "needed_by": "markers",
+      "why": "What --marker-lines and --marker-frame need. They add lines to the layer on which Canon draws the AF frames.",
+      "regions": [
+        {"name": "markers_page_e0493000", "address": "0xE0493000", "bytes": 4096, "checksum": "0x0A7CDC4F", "purpose": "the loop of the task DrawFrame, which draws the AF frames; R Mod's hook is in it", "holds": ["HOOK_DRAW_FRAME"]},
+        {"name": "markers_draw_frame_shapes", "address": "0xE04A1994", "bytes": 564, "checksum": "0xC9DA9A45", "purpose": "what that loop calls to clear the layer and to draw a line or a rectangle", "holds": ["DRAW_FRAME_CLEAR"]},
+        {"name": "markers_draw_frame_palettes", "address": "0xE20C9DD0", "bytes": 1024, "checksum": "0x7EF01CBD", "purpose": "the four palettes of the layer, from which the lines take their yellow"}
+      ]
+    },
+    {
+      "needed_by": "false color",
+      "why": "What --false-color needs. It gives the display's level unit, which paints the zebra, six more ranges.",
+      "regions": [
+        {"name": "false_color_page_e01bd000", "address": "0xE01BD000", "bytes": 4096, "checksum": "0x553BCFCD", "purpose": "who switches the level unit: once for each picture, by the zebra, and the highlight alert of playback"},
+        {"name": "false_color_page_e01c5000", "address": "0xE01C5000", "bytes": 4096, "checksum": "0x57434EDF", "purpose": "the same as on the rear screen for each picture in the viewfinder"},
+        {"name": "false_color_page_e01f4000", "address": "0xE01F4000", "bytes": 4096, "checksum": "0xDED41227", "purpose": "Canon's functions for a range of the level unit: levels, colour, on and off", "holds": ["LEVEL_UNIT_SET_RANGE", "LEVEL_UNIT_RANGE_ON", "LEVEL_UNIT_SET_COLOUR"]},
+        {"name": "false_color_page_e0214000", "address": "0xE0214000", "bytes": 4096, "checksum": "0xBD5E68AA", "purpose": "how these functions write the registers of the unit"},
+        {"name": "false_color_page_e06b2000", "address": "0xE06B2000", "bytes": 4096, "checksum": "0xB1CD391D", "purpose": "the question whether a display is on"}
+      ]
+    },
+    {
+      "needed_by": "false color key",
+      "why": "What --false-color-key needs. It shows six fields with words as a dialog of Canon's window system.",
+      "regions": [
+        {"name": "false_color_key_page_e0792000", "address": "0xE0792000", "bytes": 4096, "checksum": "0xF68EB832", "purpose": "puts a dialog on a display", "holds": ["DIALOG_PLACE"], "also": {"crop ratio": "runs first in the refresh of the Quick Control screen (E07923A8)"}},
+        {"name": "false_color_key_page_e07b9000", "address": "0xE07B9000", "bytes": 4096, "checksum": "0x10511010", "purpose": "how Canon's windows look up a colour in the table of 512"},
+        {"name": "false_color_key_page_e07c8000", "address": "0xE07C8000", "bytes": 4096, "checksum": "0xD6627FD5", "purpose": "draws a dialog, deletes one", "holds": ["DIALOG_DRAW", "DIALOG_DELETE"], "also": {"crop ratio": "draws a dialog (E07C8328)"}},
+        {"name": "false_color_key_page_e07c9000", "address": "0xE07C9000", "bytes": 4096, "checksum": "0xA47B7FB9", "purpose": "makes a dialog and shows it", "holds": ["DIALOG_CREATE", "DIALOG_SHOW"]},
+        {"name": "false_color_key_page_e07ca000", "address": "0xE07CA000", "bytes": 4096, "checksum": "0x64885260", "purpose": "lets a dialog pass on the keys that it does not take", "holds": ["DIALOG_PASS_KEYS"], "also": {"crop ratio": "gives the focus id of a dialog (E07CA8B6)"}},
+        {"name": "false_color_key_page_e0a0d000", "address": "0xE0A0D000", "bytes": 4096, "checksum": "0x54D06BB4", "purpose": "a call on Canon's GUI task after a time", "holds": ["GUI_TIMER"]},
+        {"name": "false_color_key_page_e0e37000", "address": "0xE0E37000", "bytes": 4096, "checksum": "0xDF849797", "purpose": "Canon's table of dialogs, first part", "holds": ["DIALOGS"]},
+        {"name": "false_color_key_page_e0e38000", "address": "0xE0E38000", "bytes": 4096, "checksum": "0x9E0FFEFB", "purpose": "Canon's table of dialogs, second part"}
       ]
     },
     {
@@ -308,10 +342,7 @@
         {"name": "crop_ratio_page_e06a0000", "address": "0xE06A0000", "bytes": 4096, "checksum": "0xDEA2ECCD", "purpose": "part of the dialog and on-screen keyboard code behind the ratio typed in the menu; the sources name no single function in it"},
         {"name": "crop_ratio_page_e0748000", "address": "0xE0748000", "bytes": 4096, "checksum": "0x12B819D7", "purpose": "part of the dialog and on-screen keyboard code behind the ratio typed in the menu; the sources name no single function in it"},
         {"name": "crop_ratio_page_e0749000", "address": "0xE0749000", "bytes": 4096, "checksum": "0x6A45C304", "purpose": "gives the dialog of a handle (E0749022)"},
-        {"name": "crop_ratio_page_e0792000", "address": "0xE0792000", "bytes": 4096, "checksum": "0xF68EB832", "purpose": "runs first in the refresh of the Quick Control screen (E07923A8)"},
         {"name": "crop_ratio_page_e07b1000", "address": "0xE07B1000", "bytes": 4096, "checksum": "0x9D64FEA3", "purpose": "sets a property of a widget (E07B1B9C); for the picture with the ratio"},
-        {"name": "crop_ratio_page_e07c8000", "address": "0xE07C8000", "bytes": 4096, "checksum": "0xD6627FD5", "purpose": "draws a dialog (E07C8328)"},
-        {"name": "crop_ratio_page_e07ca000", "address": "0xE07CA000", "bytes": 4096, "checksum": "0x64885260", "purpose": "gives the focus id of a dialog (E07CA8B6)"},
         {"name": "crop_ratio_page_e07e8000", "address": "0xE07E8000", "bytes": 4096, "checksum": "0xB27C3270", "purpose": "runs first in the refresh of the Quick Control screen (E07E8BFE)"},
         {"name": "crop_ratio_page_e09ae000", "address": "0xE09AE000", "bytes": 4096, "checksum": "0xE496E750", "purpose": "opens Canon's on-screen keyboard (E09AE492)"},
         {"name": "crop_ratio_page_e09b0000", "address": "0xE09B0000", "bytes": 4096, "checksum": "0x647929E9", "purpose": "part of the dialog and on-screen keyboard code behind the ratio typed in the menu; the sources name no single function in it"},

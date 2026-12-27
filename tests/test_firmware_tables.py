@@ -30,11 +30,14 @@ import firmware_tables as ft  # noqa: E402
 import image_format  # noqa: E402
 import no_dump  # noqa: E402
 import crop_ratio  # noqa: E402
+import false_color  # noqa: E402
+import false_color_key  # noqa: E402
+import markers  # noqa: E402
 import record_indicator  # noqa: E402
 import screenshot  # noqa: E402
 import shutter_count  # noqa: E402
 import xpan_build  # noqa: E402
-from contracts import MANIFEST  # noqa: E402
+from contracts import MANIFEST, XPAN_TARGET_CONTRACT  # noqa: E402
 from host_cc import find_host_cc  # noqa: E402
 from test_canon_start import code_of  # noqa: E402
 
@@ -491,11 +494,13 @@ class Files(unittest.TestCase):
         for f in found:
             with self.subTest(firmware=f.title):
                 number = lambda name: int(f.numbers[name], 16)
-                # Every region of every non-crop build, including the pages shared with the crop ratio.
-                extras = tuple(name for name in no_dump.EXTRAS if name != "crop_ratio")
-                regions = no_dump.regions(no_dump.TARGET_CONTRACT, no_dump.XPAN_TARGET_CONTRACT, extras)
-                self.assertEqual(set(f.code), {no_dump.key(e) for e in regions})
-                self.assertEqual(set(no_dump.load_checksums()) - set(f.code), {
+                # Every region of a build without the crop, but for those of a video tool that does not work there yet
+                compared = lambda names: {no_dump.key(e) for e in no_dump.regions(no_dump.TARGET_CONTRACT, no_dump.XPAN_TARGET_CONTRACT, names)}
+                no_crop = tuple(name for name in no_dump.EXTRAS if name != "crop_ratio")
+                missing = {"marker_lines": "markers"}
+                missing = {missing.get(option, option) for option in f.not_yet} - {"record_indicator", "screenshot", "shutter_count"}
+                self.assertEqual(set(f.code), compared(tuple(name for name in no_crop if name not in missing)))
+                self.assertEqual(set(no_dump.load_checksums()) - compared(no_crop), {
                     key for name in ("crop_resources", "crop_ratio_code_fingerprints")
                     for key in no_dump.described()[no_dump.GROUPS[name][0]]
                 })
@@ -843,7 +848,8 @@ class CalledNames(unittest.TestCase):
 
     def names_in(self, paths):
         """The functions and places of Canon that these sources name, also through the macros of any header."""
-        headers = [p for folder in (SRC, self.XPAN, self.XPAN / "resident") for p in folder.glob("*.h") if p != canon_names.HEADER]
+        folders = (SRC, self.XPAN, self.XPAN / "resident", xpan_build.VIDEO_SRC_DIR, xpan_build.VIDEO_INC_DIR)
+        headers = [p for folder in folders for p in folder.glob("*.h") if p != canon_names.HEADER]
         macros = {}
         for path in (*headers, *paths):
             for name, body in self.DEFINE.findall(self.text(path)):
@@ -857,7 +863,7 @@ class CalledNames(unittest.TestCase):
 
     def modules(self, c_modules, asm_modules):
         """Their files."""
-        return [*(self.XPAN / f"{name}.c" for name in c_modules), *(self.XPAN / name for name, _ in asm_modules)]
+        return [xpan_build._option_source(name) for name in (*(f"{name}.c" for name in c_modules), *(name for name, _ in asm_modules))]
 
     def outside(self, names, regions, firmwares):
         """Those of the names that lie in no region: name and version."""
@@ -873,10 +879,15 @@ class CalledNames(unittest.TestCase):
         runtime = every + self.modules(sum(xpan_build._modules(False)[:2], ()), xpan_build._modules(False)[2])
         crop = every + self.modules(sum(xpan_build._modules(True)[:2], ()), xpan_build._modules(True)[2])
         optional = {m.__name__: self.modules(m.C_MODULES, m.ASM_MODULES) for m in (record_indicator, screenshot, shutter_count, crop_ratio)}
+        # Each video tool: one of its options, its files, and the lists of regions that an image with it compares.
+        video = (("marker_lines", self.modules(markers.C_MODULES, markers.ASM_MODULES), ("markers",)),
+                 ("false_color", self.modules(false_color.C_MODULES, ()), ("false_color",)),
+                 ("false_color_key", self.modules(false_color_key.C_MODULES, ()), ("false_color", "false_color_key")))
         found, contracts, seen, missing = ft.known(), (no_dump.TARGET_CONTRACT, no_dump.XPAN_TARGET_CONTRACT), set(), set()
         for paths, regions, firmwares in (
                 (runtime, no_dump.regions(*contracts), found),
                 *((optional[o], no_dump.regions(*contracts, (o,)), found) for o in optional if o != "crop_ratio"),
+                *((paths, no_dump.regions(*contracts, compared), [f for f in found if o not in f.not_yet]) for o, paths, compared in video),
                 (crop + optional["crop_ratio"], no_dump.regions(*contracts, ("crop_ratio",), crop=True), ())):  # the crop: 2.2.1 only
             names = self.names_in(paths)
             self.assertTrue(names)

@@ -11,7 +11,7 @@ APP_NAME = os.environ["R5_APP_NAME"]
 BUNDLE_ID = os.environ["R5_APP_BUNDLE_ID"]
 VERSION = os.environ["R5_APP_VERSION"]
 COMMIT = os.environ["R5_APP_COMMIT"]
-SEARCH = [TREE / "tools", TREE / "src" / "experimental" / "xpan" / "tools"]
+SEARCH = [TREE / "tools", *(TREE / "src" / "experimental" / name / "tools" for name in ("xpan", "video_tools"))]
 
 
 def tree_modules():

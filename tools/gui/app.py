@@ -138,12 +138,32 @@ OPTION_TEXT = {
     "record_stop_indicator": ("Sound when recording stops", "A short sound when a video ends."),
     "shutter_count": ("Shutter count in the menu", "See how many photos your camera has taken, in the Setup menu. "
                       "Works when the camera’s menus are in English."),
+    "marker_lines": ("Framing lines", "A cross in the middle or a grid over the live picture, for photos and video. "
+                     "Never in your recording. Software only."),
+    "marker_frame": ("Frame of another shape", "Lines that show what fits into 2.39:1, 9:16 and others. "
+                     "Never in your recording. Software only."),
+    "false_color": ("False color", "Colours over the live picture show the exposure of a video. Switched by Canon’s menu item Zebra. "
+                    "Made by the camera’s own zebra hardware. Never in your recording."),
+    "false_color_key": ("Key to the false colors", "Six small fields over the live picture say what each colour means. "
+                        "Comes and goes with the false color. Never in your recording."),
     "crop_ratio": ("Change the ratio in the camera", "Five crop shapes with your own names. Press INFO at XPan to "
                    "switch, or the trash button in the menu to change one. Needs XPan."),
 }
-OPTION_ORDER = ("crop_ratio", "screenshot", "record_indicator", "record_stop_indicator", "shutter_count")
+OPTION_ORDER = ("crop_ratio", "screenshot", "record_indicator", "record_stop_indicator", "shutter_count",
+                "marker_lines", "marker_frame", "false_color", "false_color_key")
 CHOICE_TEXT = {"ding": "Ding", "chirp2": "Chirp", "2k150loud": "Beep", "dong": "Dong", "rate": "On",
                "total": "Total", "both": "Total + mechanical"}
+# The same for a choice whose value means something else at another option
+OPTION_CHOICE_TEXT = {("marker_lines", "both"): "Center + grid", ("marker_lines", "center"): "Center", ("marker_lines", "grid"): "Grid",
+                      ("false_color", "lcd"): "Screen", ("false_color", "vf"): "Viewfinder",
+                      ("false_color", "both"): "Screen + viewfinder", ("false_color_key", "on"): "On"}
+
+
+def choice_text(option_id, choice):
+    """What the menu of an option says for one of its choices."""
+    return OPTION_CHOICE_TEXT.get((option_id, choice.value)) or CHOICE_TEXT.get(choice.value, choice.label)
+
+
 STATUS_SHORT = {"private-lab-verified": "Tested", "hardware-untested": "Not tested yet",
                 "experimental": "Not tested yet"}
 
@@ -1908,7 +1928,7 @@ class App:
             choices = [c for c in option.choices if c.value != option.default]
             combo = None
             if len(choices) > 1:
-                width = max(8, max(len(self.words.render(CHOICE_TEXT.get(c.value, c.label))) for c in choices))
+                width = max(8, max(len(self.words.render(choice_text(option_id, c))) for c in choices))
                 combo = ttk.Combobox(head, state="readonly", width=width)
                 combo.pack(side="left", padx=(S, 0))
                 combo.bind("<<ComboboxSelected>>", lambda _e, oid=option_id: self._choose_option(oid))
@@ -1966,10 +1986,11 @@ class App:
 
     def _apply_ticks(self, xpan, custom, extras):
         """Turn the ticked rows into a build: custom sounds alone; XPan with any extras; the extras alone;
-        or nothing yet. ``extras`` maps each ticked extra to its choice. An extra of the crop goes with it."""
+        or nothing yet. ``extras`` maps each ticked extra to its choice. An extra that the
+        build can't have goes with it: those of the crop without XPan, the framing lines with XPan."""
         s, manifest = self.state, self.state.manifest
-        if not xpan:
-            extras = {oid: v for oid, v in extras.items() if EXTRAS in manifest.options[oid].profiles}
+        build = XPAN if xpan else EXTRAS
+        extras = {oid: v for oid, v in extras.items() if build in manifest.options[oid].profiles}
         self.wizard.saved.no_mods = not (custom or xpan or extras)
         if custom:
             s.set_profile(CUSTOM_SOUNDS)
@@ -2005,9 +2026,14 @@ class App:
         xpan, _custom, extras = self._current_ticks()
         if on:
             extras[option_id] = self._preferred_choice(option_id)
-            xpan = xpan or EXTRAS not in self.state.manifest.options[option_id].profiles
+            needed = self.state.manifest.options[option_id].needs
+            if needed and needed not in extras:  # without it this extra would do nothing
+                extras[needed] = self._preferred_choice(needed)
+            builds = self.state.manifest.options[option_id].profiles
+            xpan = XPAN in builds and (xpan or EXTRAS not in builds)
         else:
             extras.pop(option_id, None)
+            extras = {oid: v for oid, v in extras.items() if self.state.manifest.options[oid].needs != option_id}
         self._apply_ticks(xpan, False, extras)
 
     def _choose_option(self, option_id):
@@ -2080,7 +2106,7 @@ class App:
             shown = s.options[option_id] if on else self._preferred_choice(option_id)
             choice = next(c for c in choices if c.value == shown)
             if combo is not None:
-                combo.configure(values=[self.words.render(CHOICE_TEXT.get(c.value, c.label)) for c in choices],
+                combo.configure(values=[self.words.render(choice_text(option_id, c)) for c in choices],
                                 state="readonly")
                 combo.current(choices.index(choice))
             # Without XPan the extras are another build: a choice counts as tested only if that build is too.
@@ -2191,7 +2217,7 @@ class App:
                 option = manifest.options[option_id]
                 if s.profile in option.profiles and s.options[option_id] != option.default:
                     choice = next(c for c in option.choices if c.value == s.options[option_id])
-                    rows.append((OPTION_TEXT.get(option_id, (option.label,))[0], CHOICE_TEXT.get(choice.value, choice.label)))
+                    rows.append((OPTION_TEXT.get(option_id, (option.label,))[0], choice_text(option_id, choice)))
             rows.append(("Firmware of the camera", "All supported versions" if s.firmware == ALL_FIRMWARES else s.firmware))
             for view in s.input_views():
                 if view.enabled:

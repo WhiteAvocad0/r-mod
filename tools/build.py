@@ -21,9 +21,10 @@ TOOLS_DIR = Path(__file__).resolve().parent
 ROOT = TOOLS_DIR.parent
 SRC_DIR = ROOT / "src" / "r5_221"
 XPAN_TOOLS_DIR = ROOT / "src" / "experimental" / "xpan" / "tools"
+VIDEO_TOOLS_DIR = ROOT / "src" / "experimental" / "video_tools" / "tools"
 CONFIG_DIR = ROOT / "config"
 
-for _path in (TOOLS_DIR, XPAN_TOOLS_DIR):
+for _path in (TOOLS_DIR, VIDEO_TOOLS_DIR, XPAN_TOOLS_DIR):
     if str(_path) not in sys.path:
         sys.path.insert(0, str(_path))
 
@@ -56,6 +57,9 @@ import record_indicator as ri
 import screenshot as sc
 import shutter_count as shc
 import crop_ratio as cr
+import markers as mk
+import false_color as fc
+import false_color_key as fk
 from toolchain import POLICY_PATH, admit_toolchain, controlled_environment
 
 PROVENANCE_FILENAMES = ("conversion.json", "pcm-facts.json")
@@ -66,6 +70,10 @@ RECORD_STOP_INDICATOR = FEATURES.options["record_stop_indicator"]
 SCREENSHOT = FEATURES.options["screenshot"]
 SHUTTER_COUNT = FEATURES.options["shutter_count"]
 CROP_RATIO = FEATURES.options["crop_ratio"]
+MARKER_LINES = FEATURES.options["marker_lines"]
+MARKER_FRAME = FEATURES.options["marker_frame"]
+FALSE_COLOR = FEATURES.options["false_color"]
+FALSE_COLOR_KEY = FEATURES.options["false_color_key"]
 # Option id (also the build_image parameter it fills) -> its owner module and choice catalog.
 OPTION_CATALOGS = {
     "record_indicator": (ri, "CHOICES"),
@@ -73,6 +81,10 @@ OPTION_CATALOGS = {
     "screenshot": (sc, "CHOICES"),
     "shutter_count": (shc, "CHOICES"),
     "crop_ratio": (cr, "CHOICES"),
+    "marker_lines": (mk, "CHOICES"),
+    "marker_frame": (mk, "FRAME_CHOICES"),
+    "false_color": (fc, "CHOICES"),
+    "false_color_key": (fk, "CHOICES"),
 }
 
 
@@ -138,6 +150,11 @@ def _requires_option_message(v: features.Violation) -> str:
     return f"--profile {v.profile} needs at least one of {flags} set to a value other than off"
 
 
+def _pair_message(v: features.Violation) -> str:
+    one, other = (FEATURES.options[o] for o in v.subjects)
+    return f"{one.flag} needs {other.flag}: {one.needs_reason}"
+
+
 def _api_message(v: features.Violation) -> str:
     """build_image's wording for one violation."""
     profile = v.profile
@@ -148,6 +165,8 @@ def _api_message(v: features.Violation) -> str:
         return f"Unsupported build profile: {profile!r}"
     if v.kind == features.PROFILE_REQUIRES_OPTION:
         return _requires_option_message(v)
+    if v.kind == features.OPTION_NEEDS_OPTION:
+        return _pair_message(v)
     if v.kind == features.FORBIDDEN_INPUT:
         return f"--profile {profile} forbids {' and '.join(_flags(FEATURES.profiles[profile].inputs_with('forbidden')))}"
     return f"{profile} profile requires {' and '.join(_flags(FEATURES.profiles[profile].inputs_with('required')))}"
@@ -184,6 +203,8 @@ def cli_selection_error(args: argparse.Namespace) -> str | None:
         return f"the following arguments are required for --profile {args.profile}: {', '.join(_flags(v.subjects))}"
     if v.kind == features.PROFILE_REQUIRES_OPTION:
         return _requires_option_message(v)
+    if v.kind == features.OPTION_NEEDS_OPTION:
+        return _pair_message(v)
     raise ValueError(f"unexpected selection violation {v.kind}")
 
 
@@ -351,6 +372,10 @@ def check_rom(
     screenshot: str | None = None,
     shutter_count: str | None = None,
     crop_ratio: str | None = None,
+    marker_lines: str | None = None,
+    marker_frame: str | None = None,
+    false_color: str | None = None,
+    false_color_key: str | None = None,
     manifest: dict = M,
     target_contract: dict = TARGET_CONTRACT,
     xpan_contract: dict = XPAN_TARGET_CONTRACT,
@@ -363,7 +388,9 @@ def check_rom(
     # WAV inputs are not part of a ROM check; every other selection rule applies.
     options = {
         "record_indicator": record_indicator, "record_stop_indicator": record_stop_indicator, "screenshot": screenshot,
-        "shutter_count": shutter_count, "crop_ratio": crop_ratio,
+        "shutter_count": shutter_count, "crop_ratio": crop_ratio, "marker_lines": marker_lines, "marker_frame": marker_frame,
+        "false_color": false_color,
+        "false_color_key": false_color_key,
     }
     violations = [
         v
@@ -382,6 +409,10 @@ def check_rom(
             screenshot=screenshot,
             shutter_count=shutter_count,
             crop_ratio=crop_ratio,
+            marker_lines=marker_lines,
+            marker_frame=marker_frame,
+            false_color=false_color,
+            false_color_key=false_color_key,
             manifest=manifest,
             target_contract=target_contract,
             xpan_contract=xpan_contract,
@@ -401,6 +432,10 @@ def check_rom(
         "screenshot": sc.admit_choice(screenshot) if profile in XPAN_BUILD_PROFILES else None,
         "shutter_count": shc.admit_choice(shutter_count) if profile in XPAN_BUILD_PROFILES else None,
         "crop_ratio": cr.admit_choice(crop_ratio) if profile in CROP_RATIO.profiles else None,
+        **dict(zip(("marker_lines", "marker_frame"),
+                   mk.admit(marker_lines, marker_frame) if profile in MARKER_LINES.profiles else (None, None))),
+        "false_color": fc.admit(false_color) if profile in FALSE_COLOR.profiles else None,
+        "false_color_key": fk.admit(false_color_key) if profile in FALSE_COLOR_KEY.profiles else None,
         "target": provenance["target"],
         "resolved_path": str(rom_resolved),
         "bytes": provenance["bytes"],
@@ -433,6 +468,10 @@ def build_image(
     screenshot: str | None = None,
     shutter_count: str | None = None,
     crop_ratio: str | None = None,
+    marker_lines: str | None = None,
+    marker_frame: str | None = None,
+    false_color: str | None = None,
+    false_color_key: str | None = None,
     firmware: str | None = None,
 ) -> dict:
     """Execute an offline build for shutter-feedback (default), xpan-crop or extras (xpan-crop's extras, no crop).
@@ -445,6 +484,8 @@ def build_image(
         options={
             "record_indicator": record_indicator, "record_stop_indicator": record_stop_indicator,
             "screenshot": screenshot, "shutter_count": shutter_count, "crop_ratio": crop_ratio,
+            "marker_lines": marker_lines, "marker_frame": marker_frame, "false_color": false_color,
+            "false_color_key": false_color_key,
         },
     )
     if error:
@@ -453,7 +494,9 @@ def build_image(
         raise ValueError(firmware_tables.NEEDS_NO_ROM)
     choice = firmware_tables.Choice(firmware_tables.HOME if rom_path is not None else firmware, {
         "record_indicator": record_indicator, "record_stop_indicator": record_stop_indicator, "screenshot": screenshot,
-        "shutter_count": shutter_count, "crop_ratio": crop_ratio,
+        "shutter_count": shutter_count, "crop_ratio": crop_ratio, "marker_lines": marker_lines, "marker_frame": marker_frame,
+        "false_color": false_color,
+        "false_color_key": false_color_key,
     }, crop=profile == "xpan-crop")
     canon_names.check_header()
     if profile in XPAN_BUILD_PROFILES:
@@ -477,6 +520,10 @@ def build_image(
             screenshot=screenshot,
             shutter_count=shutter_count,
             crop_ratio=crop_ratio,
+            marker_lines=marker_lines,
+            marker_frame=marker_frame,
+            false_color=false_color,
+            false_color_key=false_color_key,
             choice=choice,
             **({} if XPAN_BUILD_PROFILES[profile] else {"crop": False}),
         )
@@ -1102,6 +1149,10 @@ def main(argv: list[str] | None = None) -> int:
         screenshot=args.screenshot,
         shutter_count=args.shutter_count,
         crop_ratio=args.crop_ratio,
+        marker_lines=args.marker_lines,
+        marker_frame=args.marker_frame,
+        false_color=args.false_color,
+        false_color_key=args.false_color_key,
         firmware=args.firmware,
     )
     print(firmware_tables.message(record["firmware"]), file=sys.stderr)
@@ -1129,6 +1180,12 @@ def main(argv: list[str] | None = None) -> int:
                    if args.profile in SHUTTER_COUNT.profiles else {}),
                 **({"crop_ratio": (record.get("crop_ratio") or {}).get("choice", "off")}
                    if args.profile in CROP_RATIO.profiles else {}),
+                **({f"marker_{key}": (record.get("markers") or {}).get(key, "off") for key in ("lines", "frame")}
+                   if args.profile in MARKER_LINES.profiles else {}),
+                **({"false_color": (record.get("false_color") or {}).get("displays", "off")}
+                   if args.profile in FALSE_COLOR.profiles else {}),
+                **({"false_color_key": (record.get("false_color_key") or {}).get("choice", "off")}
+                   if args.profile in FALSE_COLOR_KEY.profiles else {}),
             }
         )
     )

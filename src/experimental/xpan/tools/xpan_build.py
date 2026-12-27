@@ -7,16 +7,23 @@ from pathlib import Path
 import re
 import struct
 import subprocess
+import sys
 from typing import Callable, NamedTuple
 
 XPAN_TOOLS_DIR = Path(__file__).resolve().parent
 XPAN_SRC_DIR = XPAN_TOOLS_DIR.parent
 XPAN_RESIDENT_DIR = XPAN_SRC_DIR / "resident"
 XPAN_ROW_DIR = XPAN_SRC_DIR / "frame-row"
+VIDEO_DIR = XPAN_SRC_DIR.parent / "video_tools"  # the video tools of --profile extras
+VIDEO_SRC_DIR = VIDEO_DIR / "src"
+VIDEO_INC_DIR = VIDEO_DIR / "inc"  # their border to all other code
+VIDEO_TOOLS_DIR = VIDEO_DIR / "tools"
 REPO_ROOT = XPAN_SRC_DIR.parents[2]
 R5_221_SRC_DIR = REPO_ROOT / "src" / "r5_221"
 TOOLS_DIR = REPO_ROOT / "tools"
 CONFIG_DIR = REPO_ROOT / "config"
+if str(VIDEO_TOOLS_DIR) not in sys.path:
+    sys.path.append(str(VIDEO_TOOLS_DIR))
 
 import feature_contract
 import frame_native_profile
@@ -28,6 +35,9 @@ import q_label_profile
 import record_indicator as ri
 import screenshot as sc
 import shutter_count as shc
+import markers as mk
+import false_color as fc
+import false_color_key as fk
 import crop_ratio as cr
 
 from contracts import (
@@ -273,6 +283,10 @@ def _tracked_input_paths() -> list[Path]:
     paths.extend(XPAN_SRC_DIR / n for n in sc.SOURCE_NAMES)
     paths.extend(XPAN_SRC_DIR / n for n in shc.SOURCE_NAMES)
     paths.extend(XPAN_SRC_DIR / n for n in cr.SOURCE_NAMES)
+    paths.extend(_video_file(n) for n in mk.SOURCE_NAMES)
+    paths.extend(_video_file(n) for n in fc.SOURCE_NAMES)
+    paths.extend(_video_file(n) for n in fk.SOURCE_NAMES)
+    paths.append(VIDEO_INC_DIR / "video_tools.h")
     paths.extend(
         CONFIG_DIR / n
         for n in (
@@ -308,33 +322,56 @@ def _tracked_input_paths() -> list[Path]:
             *cr.TOOL_NAMES,
         )
     )
+    paths.extend(VIDEO_TOOLS_DIR / n for n in (*mk.TOOL_NAMES, *fc.TOOL_NAMES, *fk.TOOL_NAMES))
     paths.append(TOOLS_DIR / "audio_profile.py")
     paths.extend(canon_names.INPUTS)
     return paths
 
 
+def _video_file(name: str) -> Path:
+    """A file of the video tools: the headers of their border lie in inc, all else in src."""
+    border = VIDEO_INC_DIR / name
+    return border if border.is_file() else VIDEO_SRC_DIR / name
+
+
+def _option_source(name: str) -> Path:
+    """A source file of an option: those of the video tools lie in a folder of their own."""
+    video = VIDEO_SRC_DIR / name
+    return video if video.is_file() else XPAN_SRC_DIR / name
+
+
 def _optional_extensions(
-    indicator_on: bool, screenshot_on: bool, count_on: bool = False, crop: bool = True, ratio_on: bool = False
+    indicator_on: bool, screenshot_on: bool, count_on: bool = False, crop: bool = True, ratio_on: bool = False,
+    markers_on: bool = False, colors_on: bool = False, key_on: bool = False,
 ) -> tuple[str, ...]:
-    """Opt-in hook extensions in their fixed order (record indicator, screenshot, shutter count, crop ratio)."""
+    """Opt-in hook extensions in their fixed order (record indicator, screenshot, shutter count, crop ratio, markers,
+    false color, its key)."""
     return (
         *((ri.HOOK_EXTENSION,) if indicator_on else ()), *((sc.HOOK_EXTENSION,) if screenshot_on else ()),
         *(shc.extensions(crop) if count_on else ()), *((cr.HOOK_EXTENSION,) if ratio_on else ()),
+        *((mk.HOOK_EXTENSION,) if markers_on else ()),
+        *((fc.GUARD_EXTENSION,) if colors_on else ()),
+        *((fk.GUARD_EXTENSION,) if key_on else ()),
     )
 
 
 NO_EXTRA_MESSAGE = (
     "a build without the XPan crop needs at least one of --record-indicator, --record-stop-indicator, --screenshot, "
-    "--shutter-count"
+    "--shutter-count, --marker-lines, --marker-frame, --false-color"
 )
 
 
-def _worker_limitation(indicator_on: bool, screenshot_on: bool, count_on: bool, crop: bool, ratio_on: bool = False) -> str:
+def _worker_limitation(
+    indicator_on: bool, screenshot_on: bool, count_on: bool, crop: bool, ratio_on: bool = False, markers_on: bool = False,
+    colors_on: bool = False, key_on: bool = False,
+) -> str:
     """What the resident worker runs each tick, for the build record."""
     name = "XPan worker" if crop else "Extras worker (no XPan crop)"
     steps = [
         *(["rec_tone_step"] if indicator_on else []), *(["combo_observe_step"] if screenshot_on else []),
         *(["shutter_count_step"] if count_on else []), *(["crop_store_step"] if ratio_on else []),
+        *(["markers_step"] if markers_on else []), *(["false_color_step"] if colors_on else []),
+        *(["false_color_key_step"] if key_on else []),
     ]
     if not steps:
         return "Headless XPan worker runs boot_mmu_tick only; shutter audio disabled"
@@ -343,10 +380,10 @@ def _worker_limitation(indicator_on: bool, screenshot_on: bool, count_on: bool, 
 
 def _camera_regions(
     target_contract: dict, xpan_contract: dict, indicator_on: bool, screenshot_on: bool, count_on: bool,
-    ratio_on: bool = False, crop: bool = False,
+    ratio_on: bool = False, crop: bool = False, markers_on: bool = False, colors_on: bool = False, key_on: bool = False,
 ) -> list[dict]:
     """The parts of Canon's ROM that the camera compares, for the crop and the extras that this build has."""
-    selected = zip(no_dump.EXTRAS, (indicator_on, screenshot_on, count_on, ratio_on), strict=True)
+    selected = zip(no_dump.EXTRAS, (indicator_on, screenshot_on, count_on, markers_on, colors_on, key_on, ratio_on), strict=True)
     return no_dump.regions(target_contract, xpan_contract, tuple(name for name, on in selected if on), crop)
 
 
@@ -412,6 +449,10 @@ def admit_xpan_rom(
     screenshot: str | None = None,
     shutter_count: str | None = None,
     crop_ratio: str | None = None,
+    marker_lines: str | None = None,
+    marker_frame: str | None = None,
+    false_color: str | None = None,
+    false_color_key: str | None = None,
     manifest: dict = M,
     target_contract: dict = TARGET_CONTRACT,
     xpan_contract: dict = XPAN_TARGET_CONTRACT,
@@ -445,7 +486,20 @@ def admit_xpan_rom(
     ratio_on = cr.enabled(crop_ratio)
     if ratio_on and not crop:
         raise ValueError(f"{cr.FLAG} needs the XPan crop")
-    optional_extensions = _optional_extensions(indicator_on, screenshot_on, count_on, crop, ratio_on)
+    marker_lines, marker_frame = mk.admit(marker_lines, marker_frame)
+    markers_on = mk.enabled(marker_lines, marker_frame)
+    if markers_on and crop:
+        raise ValueError(f"{' and '.join(mk.FLAGS.values())} need a build without the XPan crop")
+    false_color = fc.admit(false_color)
+    colors_on = fc.enabled(false_color)
+    if colors_on and crop:
+        raise ValueError(f"{fc.FLAG} needs a build without the XPan crop")
+    false_color_key = fk.admit(false_color_key)
+    key_on = fk.enabled(false_color_key)
+    if key_on and not colors_on:
+        raise ValueError(f"{fk.FLAG} needs {fc.FLAG}")
+    optional_extensions = _optional_extensions(
+        indicator_on, screenshot_on, count_on, crop, ratio_on, markers_on, colors_on, key_on)
     if not crop and not optional_extensions:
         raise ValueError(NO_EXTRA_MESSAGE)
     if rom_path is not None:
@@ -473,15 +527,17 @@ def admit_xpan_rom(
         raise ValueError(f"screenshot hook inventory disagrees with --screenshot {screenshot}")
     shc.check_hooks(hooks_to_check, selected=count_on, crop=crop)
     cr.check_hooks(hooks_to_check, selected=ratio_on)
+    mk.check_hooks(hooks_to_check, selected=markers_on)
 
     if rom_path is None:
         validate_xpan_target_contract_consistency(
             manifest, target_contract, xpan_contract, hooks=hooks_to_check, record_indicator=indicator_on,
-            screenshot=screenshot_on, shutter_count=count_on, crop_ratio=ratio_on,
+            screenshot=screenshot_on, shutter_count=count_on, crop_ratio=ratio_on, markers=markers_on,
+            false_color=colors_on, false_color_key=key_on,
             guard_pages=[int(v, 16) for v in loaded_contract["source_guard_pages"]],
         )
         camera_regions = _camera_regions(
-            target_contract, xpan_contract, indicator_on, screenshot_on, count_on, ratio_on, crop
+            target_contract, xpan_contract, indicator_on, screenshot_on, count_on, ratio_on, crop, markers_on, colors_on, key_on
         )
         provenance = no_dump.admission(target_contract, camera_regions)
         if not crop:
@@ -514,6 +570,9 @@ def admit_xpan_rom(
         screenshot=screenshot_on,
         **({"shutter_count": True} if count_on else {}),
         **({"crop_ratio": True} if ratio_on else {}),
+        **({"markers": True} if markers_on else {}),
+        **({"false_color": True} if colors_on else {}),
+        **({"false_color_key": True} if key_on else {}),
         guard_pages=[int(v, 16) for v in loaded_contract["source_guard_pages"]],
         **({} if crop else {"crop": False}),
     )
@@ -570,6 +629,10 @@ def build_xpan_image(
     screenshot: str | None = None,
     shutter_count: str | None = None,
     crop_ratio: str | None = None,
+    marker_lines: str | None = None,
+    marker_frame: str | None = None,
+    false_color: str | None = None,
+    false_color_key: str | None = None,
     crop: bool = True,
     choice: firmware_tables.Choice | None = None,
 ) -> dict:
@@ -582,6 +645,10 @@ def build_xpan_image(
     shutter_count "total" or "both" links the lifetime counters in the Setup menu
     (tools/shutter_count.py); "off" (the default) links none of it. crop_ratio "camera"
     lets the user change the crop's ratio in the camera (tools/crop_ratio.py).
+    marker_lines and marker_frame put framing lines over the live picture (tools/markers.py),
+    only without the crop; with both "off" (the default) none of it is linked. false_color puts
+    exposure colours over the live picture of a movie (tools/false_color.py), also without the crop,
+    false_color_key a key to them (tools/false_color_key.py), on firmware 2.2.1.
 
     crop=False (--profile extras) builds the same runtime and the selected extras
     without the XPan crop: no crop module, hook, framing row or menu vector, compiled
@@ -600,13 +667,29 @@ def build_xpan_image(
     ratio_on = cr.enabled(crop_ratio)
     if ratio_on and not crop:
         raise ValueError(f"{cr.FLAG} needs the XPan crop")
-    optional_extensions = _optional_extensions(indicator_on, screenshot_on, count_on, crop, ratio_on)
+    marker_lines, marker_frame = mk.admit(marker_lines, marker_frame)
+    markers_on = mk.enabled(marker_lines, marker_frame)
+    if markers_on and crop:
+        raise ValueError(f"{' and '.join(mk.FLAGS.values())} need a build without the XPan crop")
+    false_color = fc.admit(false_color)
+    colors_on = fc.enabled(false_color)
+    if colors_on and crop:
+        raise ValueError(f"{fc.FLAG} needs a build without the XPan crop")
+    false_color_key = fk.admit(false_color_key)
+    key_on = fk.enabled(false_color_key)
+    if key_on and not colors_on:
+        raise ValueError(f"{fk.FLAG} needs {fc.FLAG}")
+    optional_extensions = _optional_extensions(
+        indicator_on, screenshot_on, count_on, crop, ratio_on, markers_on, colors_on, key_on)
     if not crop and not optional_extensions:
         raise ValueError(NO_EXTRA_MESSAGE)
     indicator_facts = ri.facts(indicator, stop_indicator) if indicator_on else None
     screenshot_facts = sc.facts(screenshot) if screenshot_on else None
     count_facts = shc.facts(shutter_count) if count_on else None
     ratio_facts = cr.facts(crop_ratio) if ratio_on else None
+    marker_facts = mk.facts(marker_lines, marker_frame) if markers_on else None
+    color_facts = fc.facts(false_color) if colors_on else None
+    key_facts = fk.facts(false_color_key) if key_on else None
     env = controlled_environment()
     _check_profile_headers_sync()
     _, toolchain_admission = admit_toolchain(toolchain_dir, policy_path=policy_path)
@@ -621,6 +704,10 @@ def build_xpan_image(
         screenshot=screenshot,
         shutter_count=shutter_count,
         crop_ratio=crop_ratio,
+        marker_lines=marker_lines,
+        marker_frame=marker_frame,
+        false_color=false_color,
+        false_color_key=false_color_key,
         manifest=manifest,
         target_contract=target_contract,
         xpan_contract=xpan_contract,
@@ -635,7 +722,7 @@ def build_xpan_image(
     if from_camera:
         camera_checksums = no_dump.load_checksums()
         camera_regions = _camera_regions(
-            target_contract, xpan_contract, indicator_on, screenshot_on, count_on, ratio_on, crop
+            target_contract, xpan_contract, indicator_on, screenshot_on, count_on, ratio_on, crop, markers_on, colors_on, key_on
         )
         row_objects = _row_table_objects(ratio_on) if crop else ()
 
@@ -700,6 +787,12 @@ def build_xpan_image(
         configuration["shutter_count"] = count_facts
     if ratio_on:
         configuration["crop_ratio"] = ratio_facts
+    if markers_on:
+        configuration["markers"] = marker_facts
+    if colors_on:
+        configuration["false_color"] = color_facts
+    if key_on:
+        configuration["false_color_key"] = key_facts
     if not crop:  # absent with the crop, for the same reason
         configuration["xpan_crop"] = False
     if from_camera:
@@ -855,6 +948,9 @@ def build_xpan_image(
         *([ri.DEFINE] if indicator_on else []), *([sc.DEFINE] if screenshot_on else []),
         *([shc.define(shutter_count)] if count_on else []),
         *([cr.DEFINE] if ratio_on else []),
+        *mk.defines(marker_lines, marker_frame),
+        *fc.defines(false_color),
+        *fk.defines(false_color_key),
         *feature_contract.defines(hooks_to_check),
         *([] if crop else [CROP_OFF_DEFINE]),
     ]
@@ -876,8 +972,12 @@ def build_xpan_image(
         *([(XPAN_ROW_DIR / "frame_row.c", "frame-row.o")] if crop else []),
     ]
     option_modules = [*(ri.C_MODULES if indicator_on else ()), *(sc.C_MODULES if screenshot_on else ()),
-                      *(shc.C_MODULES if count_on else ()), *(cr.C_MODULES if ratio_on else ())]
-    c_sources += [(XPAN_SRC_DIR / f"{name}.c", f"{name}.o") for name in dict.fromkeys(option_modules)]
+                      *(shc.C_MODULES if count_on else ()), *(cr.C_MODULES if ratio_on else ()),
+                      *(mk.C_MODULES if markers_on else ()),
+                      *(fc.C_MODULES if colors_on else ()),
+                      *(fk.C_MODULES if key_on else ())]
+    video_include = ["-I", VIDEO_SRC_DIR, "-I", VIDEO_INC_DIR] if any((VIDEO_SRC_DIR / f"{name}.c").is_file() for name in option_modules) else []
+    c_sources += [(_option_source(f"{name}.c"), f"{name}.o") for name in dict.fromkeys(option_modules)]
     if indicator_on or screenshot_on:
         c_sources.append((out / "rec-tone-bindings.c", "rec-tone-bindings.o"))
     if screenshot_on:
@@ -890,7 +990,7 @@ def build_xpan_image(
             "-fno-unwind-tables", "-fno-asynchronous-unwind-tables", "-fno-stack-protector", "-fno-common",
             "-fstack-usage", "-Wall", "-Wextra", "-Werror", "-DOBSERVER_FIRMWARE",
             *(arg for include in first_includes for arg in ("-I", include)),
-            "-I", out, *row_include, "-I", XPAN_RESIDENT_DIR, "-I", R5_221_SRC_DIR, "-I", XPAN_SRC_DIR,
+            "-I", out, *row_include, "-I", XPAN_RESIDENT_DIR, "-I", R5_221_SRC_DIR, "-I", XPAN_SRC_DIR, *video_include,
             source_file, "-o", object_path,
         )
 
@@ -914,13 +1014,14 @@ def build_xpan_image(
     for source_name, object_name in (
         *asm_modules, *(ri.ASM_MODULES if indicator_on else ()), *(sc.ASM_MODULES if screenshot_on else ()),
         *(shc.ASM_MODULES if count_on and not crop else ()), *(cr.ASM_MODULES if ratio_on else ()),
+        *(mk.ASM_MODULES if markers_on else ()),
     ):
         run(
             "gcc", "-c", *for_assembler, "-x", "assembler-with-cpp", "-DR5_CROP_ONLY=1", *indicator_defines, "-mcpu=cortex-a9",
             "-marm",
             "-ffreestanding", "-nostdlib",
-            "-I", out, "-I", XPAN_RESIDENT_DIR, "-I", R5_221_SRC_DIR, "-I", XPAN_SRC_DIR,
-            XPAN_SRC_DIR / source_name, "-o", out / object_name,
+            "-I", out, "-I", XPAN_RESIDENT_DIR, "-I", R5_221_SRC_DIR, "-I", XPAN_SRC_DIR, *video_include,
+            _option_source(source_name), "-o", out / object_name,
         )
         objects.append(out / object_name)
 
@@ -928,7 +1029,7 @@ def build_xpan_image(
         run(
             "gcc", "-c", *for_assembler, "-x", "assembler-with-cpp", "-DR5_CROP_ONLY=1", *indicator_defines, "-mcpu=cortex-a9",
             "-marm", "-ffreestanding", "-nostdlib", "-Wa,--fatal-warnings",
-            "-I", out, "-I", XPAN_RESIDENT_DIR, "-I", R5_221_SRC_DIR, "-I", XPAN_SRC_DIR,
+            "-I", out, "-I", XPAN_RESIDENT_DIR, "-I", R5_221_SRC_DIR, "-I", XPAN_SRC_DIR, *video_include,
             XPAN_RESIDENT_DIR / "handoff.S", "-o", out / "handoff.o",
         )
         run(
@@ -1050,7 +1151,7 @@ def build_xpan_image(
         row.split()[3]: int(row.split()[1], 16)
         for row in run("nm", "-S", "--defined-only", out / "handoff.elf").splitlines()
         if len(row.split()) == 4
-    } if screenshot_on or count_on else {}
+    } if screenshot_on or count_on or markers_on or colors_on else {}
     if screenshot_on:
         screenshot_record = sc.verify_linked(
             data,
@@ -1101,6 +1202,54 @@ def build_xpan_image(
         retained = [n for n in cr.SYMBOLS if n in symbols]
         if retained:
             raise ValueError("crop ratio retained without opt-in: " + ", ".join(retained))
+    if markers_on:
+        mk.check_object(run("nm", "-u", out / "markers.o"), run("objdump", "-d", out / "markers.o"))
+        marker_record = mk.verify_linked(
+            data,
+            symbols,
+            sizes,
+            marker_facts,
+            feature["hooks"],
+            minimum_user_left=manifest["minimum_user_left"],
+            remaining_user_bytes=layout["remaining_user_bytes"],
+        )
+    else:
+        marker_record = None
+        retained = [n for n in mk.SYMBOLS if n in symbols]
+        if retained:
+            raise ValueError("markers retained without opt-in: " + ", ".join(retained))
+    if colors_on:
+        for name in fc.C_MODULES:
+            fc.check_object(name, run("nm", "-u", out / f"{name}.o"), run("objdump", "-d", out / f"{name}.o"))
+        color_record = fc.verify_linked(
+            data,
+            symbols,
+            sizes,
+            color_facts,
+            minimum_user_left=manifest["minimum_user_left"],
+            remaining_user_bytes=layout["remaining_user_bytes"],
+        )
+    else:
+        color_record = None
+        retained = [n for n in fc.SYMBOLS if n in symbols]
+        if retained:
+            raise ValueError("false color retained without opt-in: " + ", ".join(retained))
+    if key_on:
+        for name in fk.C_MODULES:
+            fk.check_object(name, run("nm", "-u", out / f"{name}.o"), run("objdump", "-d", out / f"{name}.o"))
+        key_record = fk.verify_linked(
+            data,
+            symbols,
+            sizes,
+            key_facts,
+            minimum_user_left=manifest["minimum_user_left"],
+            remaining_user_bytes=layout["remaining_user_bytes"],
+        )
+    else:
+        key_record = None
+        retained = [n for n in fk.SYMBOLS if n in symbols]
+        if retained:
+            raise ValueError("colour key retained without opt-in: " + ", ".join(retained))
 
     loc = lambda name: symbols["_resident_load_offset"] + symbols[name] - symbols["_resident_start"]
     props_expected = struct.pack(f"<{len(observer['properties'])}I", *observer["properties"])
@@ -1222,6 +1371,9 @@ def build_xpan_image(
         "screenshot": screenshot_record,
         "shutter_count": count_record,
         "crop_ratio": ratio_record,
+        "markers": marker_record,
+        "false_color": color_record,
+        "false_color_key": key_record,
         "shutter_feedback": shutter_feedback_record,
         "configuration": configuration,
         "host_build_ok": True,
@@ -1259,7 +1411,7 @@ def build_xpan_image(
                 "Canonical registration can assert on request OOM",
                 "Stock logging/ACK internals have no proven nonblocking bound",
                 "8-byte MechaCounter second word is outside FIRST_U32 prefix",
-                _worker_limitation(indicator_on, screenshot_on, count_on, crop, ratio_on),
+                _worker_limitation(indicator_on, screenshot_on, count_on, crop, ratio_on, markers_on, colors_on, key_on),
             ],
         },
     }

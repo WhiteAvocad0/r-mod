@@ -13,6 +13,9 @@
 #if defined(R5_CROP_RATIO) && R5_CROP_RATIO
 #include "crop_store.h"
 #endif
+#if (defined(R5_MARKERS) && R5_MARKERS) || defined(R5_FALSE_COLOR)
+#include "video_tools.h"
+#endif
 
 _Static_assert(sizeof(unsigned) == 4, "stock scalar ABI is u32");
 _Static_assert(sizeof(int) == 4, "stock signed scalar ABI is i32");
@@ -253,6 +256,18 @@ CODE void sound_worker_entry(void *arg)
 #if defined(R5_CROP_RATIO) && R5_CROP_RATIO
         /* --crop-ratio: load the stored ratio once, save a changed one while Canon is idle. */
         crop_store_step();
+#endif
+#if defined(R5_MARKERS) && R5_MARKERS
+        /* --marker-lines, --marker-frame: look where the live picture is, and plan the lines anew when it has moved. */
+        markers_step();
+#endif
+#ifdef R5_FALSE_COLOR
+        /* --false-color: give the display's level unit the colours while Canon's zebra is on, and take them out after it. */
+        false_color_step();
+#endif
+#ifdef R5_FALSE_COLOR_KEY
+        /* --false-color-key: the key to these colours, while they are on the display. */
+        false_color_key_step();
 #endif
         boot_mmu_tick();
         if (sound_worker_api.sleep_ms) {

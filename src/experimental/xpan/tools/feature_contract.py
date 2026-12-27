@@ -8,6 +8,7 @@ import struct
 TOOLS_DIR = Path(__file__).resolve().parent
 XPAN_SRC = TOOLS_DIR.parent
 REPO_ROOT = XPAN_SRC.parents[2]
+VIDEO_TOOLS_DIR = XPAN_SRC.parent / "video_tools" / "tools"
 
 
 SCREENSHOT_EXTENSION = "screenshot-hooks.json"  # tools/screenshot.py HOOK_EXTENSION
@@ -46,6 +47,12 @@ def _check_window(address: int, before: bytes) -> None:
         raise ValueError("unaligned far literal")
 
 
+def extension_path(name: str) -> Path:
+    """The file of a hook extension: here, or with the video tools."""
+    video = VIDEO_TOOLS_DIR / name
+    return video if video.is_file() else TOOLS_DIR / name
+
+
 def runtime_hooks(hooks: list[dict]) -> list[dict]:
     """The runtime hooks of a base hook list, in its order; fails closed on any drift."""
     kept = [h for h in hooks if h["destination"] in RUNTIME_DESTINATIONS]
@@ -62,7 +69,7 @@ def without_crop(hooks: list[dict], optional_extensions: tuple[str, ...] = ()) -
     owns, in their order. Used for a caller-supplied list (xpan_hooks)."""
     owned = set(RUNTIME_DESTINATIONS)
     for name in optional_extensions:
-        owned.update(h["destination_symbol"] for h in json.loads((TOOLS_DIR / name).read_text())["hooks"])
+        owned.update(h["destination_symbol"] for h in json.loads(extension_path(name).read_text())["hooks"])
     kept = [h for h in hooks if h["destination"] in owned]
     runtime_hooks(kept)
     return kept
@@ -127,7 +134,7 @@ def load_hooks(
     guard_pages = list(contract["source_guard_pages"])
 
     for name in extensions:
-        selected = TOOLS_DIR / name
+        selected = extension_path(name)
         raw = selected.read_bytes()
         extension = json.loads(raw)
         if type(extension.get("schema")) is not int or extension["schema"] != 1:
@@ -191,7 +198,8 @@ def generate(
 
     if not crop:
         runtime_hooks(hooks)
-        if not optional_extensions or len(hooks) == len(RUNTIME_HOOKS):
+        # The false color has guard pages but no hook of its own; every other extra brings one
+        if not optional_extensions or len(hooks) == len(RUNTIME_HOOKS) and "false-color-guards.json" not in optional_extensions:
             raise ValueError("a build without the XPan crop needs an optional hook extension")
     pages = sorted({int(h["va"], 16) & ~4095 for h in hooks})
     witnesses = sorted({int(v, 16) for v in contract["source_guard_pages"]})

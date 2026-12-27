@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "role": "colour key guard pages (opt-in --false-color-key)",
+  "hooks": [],
+  "source_guard_pages": [
+    "0xe026a000",
+    "0xe0792000",
+    "0xe07b9000",
+    "0xe07c5000",
+    "0xe07c8000",
+    "0xe07c9000",
+    "0xe07ca000",
+    "0xe07e6000",
+    "0xe0a0d000",
+    "0xe0e37000",
+    "0xe0e38000"
+  ]
+}
