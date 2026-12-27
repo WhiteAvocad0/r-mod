@@ -1,13 +1,16 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* The key to the colours of false color (false_color_key.c, with the real live_dialog.c and live_dialog_items.c): what it shows, its six places in
  * Canon's table of colours, and when it is there. That each refusal of the window system is asked again stands in test_live_dialog.cpp.
- *
+ * Built for an image without the pages in the menu and for one with them, where a row switches the key.
  * Real: these three C files. Mocks: Canon's window system, its table of colours, and which displays have the colours.
  * Limits: each of the six places in use, the addresses at which Canon's table can lie (it has 512 words), the numbers of the displays. */
 #include "support/dialog_words.h"
 #include "support/false_colours.h"
 #include "support/level_unit.h"
 #include "support/live_dialog_canon.h"
+#ifdef R5_VIDEO_MENU
+#include "support/chosen_settings.h"
+#endif
 
 extern "C" {
 #include "false_color_key.h"
@@ -285,6 +288,19 @@ TEST_F(FalseColorKey, WhenCanonWritesItsTableAgainTheColoursGoInAgain)
     EXPECT_EQ(in_places(), expected_colours());
     EXPECT_TRUE(there());
 }
+
+#ifdef R5_VIDEO_MENU
+TEST_F(FalseColorKey, TheRowInTheMenuSwitchesIt)
+{
+    const std::pair<uint32_t, bool> values[] = {{9u, false}, {VIDEO_ON, true}, {VIDEO_OFF, false}, {VIDEO_ON, true}}; /* 9: not known yet */
+    for (const auto &[value, shown] : values) {
+        chosen.value[VIDEO_SET_COLOUR_KEY] = value;
+        tick(20u);
+        EXPECT_EQ(there(), shown) << value;
+    }
+    chosen = ChosenSettings();
+}
+#endif
 
 } // namespace
 

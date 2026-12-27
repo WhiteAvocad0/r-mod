@@ -7,6 +7,9 @@
 #include "support/scopes_canon.h"
 
 #include <gtest/gtest-spi.h>
+#ifdef R5_VIDEO_MENU
+#include "support/chosen_settings.h"
+#endif
 
 struct scopes_state scopes_state;
 
@@ -32,6 +35,9 @@ protected:
         m[RECORDER + 0x28u] = MAIN;
         m[CANON_DVCTRL] = CONTROL;
         info_page(0u, 1u, 5u);
+#ifdef R5_VIDEO_MENU
+        chosen = ChosenSettings();
+#endif
     }
     void TearDown() override { EXPECT_TRUE(canon_memory().written.empty()); } /* it only reads */
 
@@ -91,7 +97,9 @@ TEST_F(ScopesView, OverSomethingElseThanThePlainPictureTheUnitMayOpenButNothingI
     expect_while(CANON_LIVE_VIEW_MAGNIFICATION, 5u, SCOPES_MAY_OPEN);
     expect_while(CANON_LIVE_VIEW_MAGNIFICATION, 0u, SCOPES_MAY_OPEN);
     expect_while(CANON_DISPLAY_DEVICE, 2u, SCOPES_MAY_OPEN);
+#ifndef R5_VIDEO_MENU
     expect_while(CANON_DISPLAY_DEVICE, FINDER, SCOPES_MAY_OPEN);
+#endif
 }
 
 TEST_F(ScopesView, TheInfoPageWithoutDisplaysShowsNothing)
@@ -233,7 +241,11 @@ TEST_F(ScopesView, ARecordAtTheEdgeOfTheMemoryIsReadOnlyWhenAllOfItLiesInIt)
         m[at + 0x2304u] = 100u;
         return clip_needs_all();
     });
+#ifdef R5_VIDEO_MENU
+    constexpr uint32_t PICTURES = 36u; /* the record of the viewfinder follows that of the rear screen */
+#else
     constexpr uint32_t PICTURES = 0u;
+#endif
     expect_places(CANON_PICTURE_ON_DISPLAY + PICTURES + 0x10u, [&m](uint32_t at) {
         m[CANON_DVCTRL] = at;
         m[at + CANON_PICTURE_ON_DISPLAY + 0xCu] = 3u;
@@ -330,5 +342,51 @@ TEST_F(ScopesView, TheSignalIsThatOfThePictureOnTheDisplay)
     canon_memory()[CANON_DVCTRL] = 0u;
     EXPECT_EQ(scopes_signal(), static_cast<uint32_t>(SCOPES_SIGNAL_NORMAL));
 }
+
+#ifdef R5_VIDEO_MENU
+/* ---- two displays ---- */
+
+TEST_F(ScopesView, EachDisplayHasItsOwnSwitch)
+{
+    for (uint32_t display : {REAR, FINDER})
+        for (uint32_t rear : {VIDEO_ON, VIDEO_OFF})
+            for (uint32_t finder : {VIDEO_ON, VIDEO_OFF}) {
+                canon_memory()[CANON_DISPLAY_DEVICE] = display;
+                chosen.value[VIDEO_SET_SCOPE_REAR] = rear;
+                chosen.value[VIDEO_SET_SCOPE_FINDER] = finder;
+                const bool on = (display == FINDER ? finder : rear) == VIDEO_ON;
+                EXPECT_EQ(scopes_view(), !on ? SCOPES_MAY_OPEN : display == FINDER ? SEEN | SCOPES_ON_FINDER : SEEN);
+            }
+}
+
+TEST_F(ScopesView, ThePagesOfInfoAreThoseOfTheRearScreen)
+{
+    canon_memory()[CANON_DISPLAY_DEVICE] = FINDER;
+    info_page(0u, 1u, 0u);
+    EXPECT_EQ(scopes_view(), SEEN | SCOPES_ON_FINDER);
+}
+
+/* Canon can go to the other display at any moment: one answer counts for the whole tick */
+TEST_F(ScopesView, TheDisplayIsReadOnceInATick)
+{
+    int reads = 0;
+    canon_memory().before_read = [&reads](uint32_t address) {
+        if (address == CANON_DISPLAY_DEVICE && ++reads > 1)
+            canon_memory()[address] = FINDER;
+    };
+    EXPECT_EQ(scopes_view(), SEEN);
+    EXPECT_EQ(reads, 1);
+    EXPECT_EQ(scopes_state.display, REAR);
+}
+
+TEST_F(ScopesView, EachDisplayHasTheSignalOfItsOwnPicture)
+{
+    canon_memory()[CONTROL + CANON_PICTURE_ON_DISPLAY + 0xCu] = 2u;
+    canon_memory()[CONTROL + CANON_PICTURE_ON_DISPLAY + 36u + 0xCu] = 3u;
+    EXPECT_EQ(scopes_signal(), static_cast<uint32_t>(SCOPES_SIGNAL_LOG));
+    scopes_state.display = FINDER;
+    EXPECT_EQ(scopes_signal(), static_cast<uint32_t>(SCOPES_SIGNAL_PQ));
+}
+#endif
 
 } // namespace

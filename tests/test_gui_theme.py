@@ -344,6 +344,12 @@ class WindowSmokeTests(WindowFixture):
         self.assertEqual((app.state.options["false_color_key"], app.state.options["false_color"]), ("on", "lcd"))
         tick(option("false_color"), False, app._tick_option, "false_color")
         self.assertEqual((app.state.options["false_color_key"], app.state.options["false_color"]), ("off", "off"))
+        # The page for the video tools does nothing without the diagrams. It has room for the shutter count beside them, until it goes.
+        self.assertEqual(app.state.options["shutter_count"], "total")
+        tick(option("video_menu"), True, app._tick_option, "video_menu")
+        self.assertEqual([app.state.options[o] for o in ("video_menu", "scopes", "shutter_count")], ["on", "on", "total"])
+        tick(option("video_menu"), False, app._tick_option, "video_menu")
+        self.assertEqual([app.state.options[o] for o in ("video_menu", "scopes", "shutter_count")], ["off", "on", "off"])
         # Custom sounds unticks every other mod, and the other way round.
         tick(profile("shutter-feedback"), True, app._tick_profile, "shutter-feedback")
         self.assertEqual(app.state.profile, "shutter-feedback")

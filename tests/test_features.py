@@ -152,8 +152,17 @@ def legacy_parser():
         default=None,
         help=(
             "extras only: opt-in waveform, RGB parade and vectorscope over the live picture in movie mode, chosen in the camera's "
-            "Setup menu and counted by the camera's own waveform unit, on firmware 2.2.1 (default off; not together with "
-            "--shutter-count)"
+            "Setup menu and counted by the camera's own waveform unit, on firmware 2.2.1 (default off; with "
+            "--shutter-count only when --video-menu is on too)"
+        ),
+    )
+    ap.add_argument(
+        "--video-menu",
+        choices=("off", "on"),
+        default=None,
+        help=(
+            "extras only: opt-in pages in Canon's Setup menu for the settings of the video tools, behind Battery info., on firmware "
+            "2.2.1 (default off; needs --scopes; with it --shutter-count is possible too)"
         ),
     )
     return ap
@@ -179,13 +188,15 @@ def legacy_cli(argv):
                     ap.error("--crop-ratio requires --profile xpan-crop")
                 if all(v in (None, "off") for v in (args.record_indicator, args.record_stop_indicator, args.screenshot,
                                                     args.shutter_count, args.marker_lines, args.marker_frame, args.false_color,
-                                                    args.false_color_key, args.scopes)):
+                                                    args.false_color_key, args.scopes, args.video_menu)):
                     ap.error(NO_EXTRA)
-                if args.scopes == "on" and args.shutter_count in ("total", "both"):
+                if args.scopes == "on" and args.shutter_count in ("total", "both") and args.video_menu != "on":
                     ap.error("--scopes cannot be combined with --shutter-count: Both need the entry Manual/software URL of Canon's "
-                             "Setup menu. Choose one of them.")
+                             "Setup menu. Choose one of them, or add the page for the video tools.")
                 if args.false_color_key == "on" and args.false_color in (None, "off"):
                     ap.error("--false-color-key needs --false-color: The key explains the colours of false color. Choose false color too.")
+                if args.video_menu == "on" and args.scopes != "on":
+                    ap.error("--video-menu needs --scopes: The page sets the waveform, RGB parade and vectorscope. Choose them too.")
             else:
                 if args.record_indicator is not None:
                     ap.error("--record-indicator requires --profile xpan-crop or extras")
@@ -212,7 +223,7 @@ def legacy_cli(argv):
         record_indicator=args.record_indicator, record_stop_indicator=args.record_stop_indicator,
         screenshot=args.screenshot, shutter_count=args.shutter_count, crop_ratio=args.crop_ratio, firmware=None,
         marker_lines=args.marker_lines, marker_frame=args.marker_frame, false_color=args.false_color,
-        false_color_key=args.false_color_key, scopes=args.scopes,
+        false_color_key=args.false_color_key, scopes=args.scopes, video_menu=args.video_menu,
     ))
 
 
@@ -340,6 +351,10 @@ class ManifestLoadingTests(unittest.TestCase):
         self.assertEqual((scopes.values, scopes.default, scopes.profiles), (("off", "on"), "off", ("extras",)))
         self.assertEqual({scopes.choice(v).status for v in scopes.values[1:]}, {"hardware-untested"})
         self.assertIn("Works with Canon's hardware", scopes.description)
+        menu = m.options["video_menu"]
+        self.assertEqual((menu.values, menu.default, menu.profiles, menu.needs), (("off", "on"), "off", ("extras",), "scopes"))
+        self.assertEqual(menu.choice("on").status, "hardware-untested")
+        self.assertIn("Software only", menu.description)
         self.assertIn("earlier versions", m.status_levels["private-lab-verified"].text)
         self.assertIn("still needs a camera test", m.public_build_note)
         self.assertEqual(m.profiles["xpan-crop"].inputs_with("forbidden"), ("startup_wav", "shutter_wav"))
@@ -352,7 +367,7 @@ class ManifestLoadingTests(unittest.TestCase):
         self.assertFalse(m.profiles["xpan-crop"].requires_option)
         self.assertFalse(m.profiles["shutter-feedback"].requires_option)
         self.assertEqual([o.id for o in m.options_for("extras")],
-                         [o.id for o in m.options_for("xpan-crop") if o.id != "crop_ratio"] + ["marker_lines", "marker_frame", "false_color", "false_color_key", "scopes"])
+                         [o.id for o in m.options_for("xpan-crop") if o.id != "crop_ratio"] + ["marker_lines", "marker_frame", "false_color", "false_color_key", "scopes", "video_menu"])
         self.assertEqual(m.options["screenshot"].profiles, ("xpan-crop", "extras"))
         for option in m.options.values():
             self.assertNotIn("XPan profile only", option.unavailable_reason)
@@ -489,8 +504,13 @@ class ConflictRuleTests(unittest.TestCase):
         self.assertEqual(found(scopes="on", shutter_count="off") + found(scopes="off", shutter_count="both"), [])
         self.assertTrue(self.m.exclude("scopes", "shutter_count") and self.m.exclude("shutter_count", "scopes"))
         self.assertFalse(self.m.exclude("scopes", "marker_lines"))
+        # A third one can make room for both
+        self.assertEqual(found(scopes="on", shutter_count="both", video_menu="on"), [])
+        self.assertFalse(self.m.exclude("scopes", "shutter_count", {"video_menu"}) or self.m.exclude("shutter_count", "scopes", {"video_menu"}))
+        self.assertTrue(self.m.exclude("scopes", "shutter_count", {"marker_lines"}))
         for wrong in ("shutter_count", {"option": "nothing", "reason": "x"}, {"option": "scopes", "reason": "x"},
-                      {"option": "shutter_count"}):
+                      {"option": "shutter_count"}, {"option": "shutter_count", "reason": "x", "unless": "nothing"},
+                      {"option": "shutter_count", "reason": "x", "unless": 1}):
             raw = copy.deepcopy(RAW)
             next(o for o in raw["options"] if o["id"] == "scopes")["not_with"] = wrong
             with self.assertRaises(features.FeatureManifestError):

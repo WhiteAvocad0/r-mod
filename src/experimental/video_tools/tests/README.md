@@ -66,7 +66,7 @@ The job `video-tools-clang-tidy` writes the findings of clang-tidy into its summ
 2. Add one line to `CMakeLists.txt`, in the chapter of the feature. `DEFINES` are the options of the image that has this file:
 
    ```cmake
-   video_tools_test(NAME CODE NAME.c DEFINES R5_MARKERS=1)
+   video_tools_test(NAME CODE NAME.c DEFINES R5_VIDEO_MENU=1)
    ```
 3. For Canon's memory include `support/canon_memory.h`: `canon_memory()[ADDRESS] = 5u;`. For Canon's functions include the mock of their table from `support/` and make it a member of the test class: the table leads to the mock as long as it exists.
 4. Functions of other files of the video tools: name these files after `CODE` too, or define the functions in the test.
@@ -77,8 +77,8 @@ The job `video-tools-clang-tidy` writes the findings of clang-tidy into its summ
 
 ## Mocks and access files
 
-- `support/NAME_canon.h`: the mocks of Canon's functions, one header for each `inc/NAME_canon.h`, with the same name. It stands for exactly the table of functions that is declared there. For two tables the mock comes with a small model of the camera and has the name of that: `level_unit.h` (`false_color_canon.h`) and `canon_unit.h`, a waveform unit that Canon can close at any moment, beside the plain mock in `scopes_canon.h`.
-- the other headers in `support/`: Canon's memory (`canon_memory.h`), small models of what stands behind the functions and the words and colours that several tests expect.
+- `support/NAME_canon.h`: the mocks of Canon's functions, one header for each `inc/NAME_canon.h`, with the same name. It stands for exactly the table of functions that is declared there. For three tables the mock comes with a small model of the camera and has the name of that: `level_unit.h` (`false_color_canon.h`), `number_screen.h` (`video_number_canon.h`), and `canon_unit.h`, a waveform unit that Canon can close at any moment, beside the plain mock in `scopes_canon.h`.
+- the other headers in `support/`: Canon's memory (`canon_memory.h`), small models of what stands behind the functions, such as Canon's menu pages or a finger on the screen, and the words and colours that several tests expect.
 - `support/*.cpp`: what is compiled once for all programs, because that is faster: the precompiled header with GoogleTest and gmock, Canon's memory, and the mock of the waveform unit. `CMakeLists.txt` links them to each program by itself.
 - `access/`: small C files that include a C file of the video tools, to reach what is `static` in it. Such a file stands after `ACCESS` in `CMakeLists.txt`, and the C file then not after `CODE`.
 

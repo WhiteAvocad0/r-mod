@@ -7,7 +7,7 @@
  *   waveform_driver.c         the open unit: takes it over from Canon, sets it, gives it the memory for the next map, stops it
  *   waveform_layer_driver.c   the layer: shows a finished map over the live picture, and hides it
  *
- * They decide nothing about the diagram: scopes.c says when something is done, and the numbers come from scopes_plan.c. All
+ * They decide nothing about the diagram: scopes.c says when something is done, and the numbers come from scopes_plan.c and scopes_look.c. All
  * of it goes through Canon's own functions. A call for a closed unit stops the camera. waveform_driver.c asks and calls in one piece, on the core
  * of the task that closes it, so that this cannot happen.
  *
@@ -23,6 +23,16 @@
 #define R5_WAVEFORM_DRIVER_H
 #include "scopes.h"
 #include "video_menu.h"
+
+/* With --video-menu there are two displays, and more than the diagram is chosen. "scope" then is one number for all of that: the diagram, the
+ * display, and how often a setting has changed. So another choice of any kind is another scope, and the diagram begins anew with it. */
+#ifdef R5_VIDEO_MENU
+#define SCOPES_DIAGRAM(scope) ((scope) & VIDEO_SCOPE)
+#define SCOPES_LAST scopes_state.last[scopes_state.plan.layer[0]] /* the map that was shown last on the display of the plan */
+#else
+#define SCOPES_DIAGRAM(scope) (scope)
+#define SCOPES_LAST scopes_state.last
+#endif
 
 /* What the camera does now. The words are read one after the other, so two of them can be of different moments. */
 struct waveform_live {

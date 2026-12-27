@@ -19,6 +19,7 @@ import struct
 import canon_names
 from contracts import thumb_branch
 import video_menu
+import video_page
 
 OFF = "off"
 FLAG = "--scopes"
@@ -29,7 +30,8 @@ DRIVERS = ("memory_right_driver", "waveform_driver", "waveform_layer_driver", "w
 UNIT_MODULES = (*DRIVERS, "scopes", "scopes_lines", "scopes_plan", "scopes_view")
 C_MODULES = (*UNIT_MODULES, *video_menu.C_MODULES)
 ASM_MODULES = (("waveform_open_hook.S", "waveform-open-hook.o"), ("memory_right_hook.S", "memory-right-hook.o"), *video_menu.ASM_MODULES)
-SOURCE_NAMES = ("scopes.h", "scopes_canon.h", "waveform_driver.h", "this_core.h", *(f"{name}.c" for name in UNIT_MODULES), "waveform_open_hook.S", "memory_right_hook.S",
+SOURCE_NAMES = ("scopes.h", "scopes_canon.h", "waveform_driver.h", "this_core.h", "scopes_marks.h", "scopes_marks_canon.h", "scopes_trace.h", *(f"{name}.c" for name in (*UNIT_MODULES, "scopes_look", "scopes_marks", "scopes_trace")),
+                "waveform_open_hook.S", "memory_right_hook.S",
                 *video_menu.SOURCE_NAMES)
 TOOL_NAMES = ("scopes.py", "video_menu.py", HOOK_EXTENSION)
 
@@ -43,8 +45,9 @@ LISTS_LOAD = (0xE08DED30, 8, "8a460521862059a2")
 LISTS_TEXT = LISTS_LOAD[0] + 0x16C  # what the last of these instructions puts into r2
 SYMBOLS = (HOOK_ENTRY, LISTS, LOAD_ENTRY, "scopes_list_of_window_2", "scopes_canons_list", "scopes_may_open", "scopes_lists_prepare", "scopes_step", "scopes_view", "scopes_plan_make", "scopes_matrix",
            "scopes_lines_draw",
-           "scopes_api", "scopes_state", "scopes_opening", *video_menu.SYMBOLS)
+           "scopes_api", "scopes_state", "scopes_opening", *video_menu.SYMBOLS, *video_menu.ENTRY_SYMBOLS)
 STATE_BYTES = 376   # struct scopes_state
+PAGE_STATE_BYTES = 428  # with --video-menu
 OPENING_BYTES = 28  # struct scopes_opening
 LISTS_BYTES = 844
 # The hook runs on Canon's display task, whose stack is not ours: with all that it calls it may take so many bytes of it
@@ -63,10 +66,19 @@ IMPORTS = {
     "waveform_layer_driver": {"scopes_api", "scopes_state", "waveform_same_picture"},
     "waveform_open_driver": {"scopes_api", "scopes_pointer_ok", "video_choice_state"},
 }
+PAGE_MODULES = ("scopes_look", "scopes_marks", "scopes_trace")  # only with --video-menu: how the diagram looks is chosen there
+PAGE_IMPORTS = {  # what more each object takes then
+    "scopes": {"scopes_look", "scopes_trace_run", "video_setting_is", "video_setting_used", "video_settings_state"},
+    "scopes_look": {"video_line_number", "video_setting_used", "video_settings_state"},
+    "scopes_marks": {"scopes_api", "scopes_pointer_ok", "scopes_state", "video_settings_state"},
+    "scopes_trace": {"scopes_api"},
+    "scopes_view": {"video_setting_is"},
+}
 # Canon's functions in the order of struct scopes_api, behind our eight
 CALLS = tuple(canon_names.NAMES[name].number for name in (
     "TASK_TO_CORE", "WAVEFORM_ON_DONE", "WAVEFORM_AREA", "WAVEFORM_LEVELS", "COUNTER_MATRIX", "WAVEFORM_SPOT", "WAVEFORM_LINE", "WAVEFORM_START",
     "WAVEFORM_LAYER_COLOUR", "WAVEFORM_LAYER_OPACITY", "WAVEFORM_LAYER_SHOW", "DISPLAY_LAYER_ON", "DISPLAY_LAYER_OFF"))
+PAGE_CALLS = tuple(canon_names.NAMES[name].number for name in ("FINDER_LAYER_ON", "FINDER_LAYER_OFF"))  # and behind them with --video-menu
 
 
 def admit(choice: str | None) -> str:
@@ -86,14 +98,19 @@ def defines(choice: str) -> list[str]:
     return ["-DR5_SCOPES=1"] if enabled(choice) else []
 
 
-def facts(choice: str) -> dict:
+def c_modules(page: bool) -> tuple[str, ...]:
+    """page: the image has --video-menu, whose files take the place of the two entries."""
+    return (*UNIT_MODULES, *((*PAGE_MODULES, *video_page.C_MODULES) if page else video_menu.C_MODULES))
+
+
+def facts(choice: str, *, page: bool = False) -> dict:
     """What build.json says about the diagrams."""
     choice = admit(choice)
     if not enabled(choice):
         raise ValueError(f"scope facts need {FLAG}")
-    return {"choice": choice, "diagrams": list(DIAGRAMS), "display": "rear screen",
+    return {"choice": choice, "diagrams": list(DIAGRAMS), "display": "rear screen, viewfinder" if page else "rear screen",
             "counted_by": "the waveform unit of the camera (Canon hardware)",
-            "chosen_by": 'the entry "Manual/software URL" of Canon\'s Setup menu, and kept in RMODTOOL.CFG and RMODCOPY.CFG on the SD card',
+            "chosen_by": "R Mod's pages in Canon's Setup menu (video_menu)" if page else 'the entry "Manual/software URL" of Canon\'s Setup menu, and kept in RMODTOOL.CFG and RMODCOPY.CFG on the SD card',
             "hidden_by": "Canon's INFO button: away on the page without displays", "in_the_recording": False}
 
 
@@ -108,11 +125,15 @@ def check_hooks(hooks: list[dict], *, selected: bool) -> None:
         raise ValueError(f"scope hook inventory disagrees with {FLAG}")
 
 
-def check_object(name: str, undefined: str, disassembly: str, *, screenshot: bool = False) -> None:
+def check_object(name: str, undefined: str, disassembly: str, *, screenshot: bool = False, page: bool = False) -> None:
     """One object alone: its imports, and no movt, so that each address in it is a loaded word."""
+    if page and name in video_page.C_MODULES:
+        video_page.check_object(name, undefined, disassembly, screenshot=screenshot)
+        return
     imports = {line.split()[-1] for line in undefined.splitlines() if line.strip()}
     imports = {n for n in imports if not n.startswith("canon_")}  # canon_names.h: the linker puts the numbers in
-    allowed = IMPORTS[name] if name in IMPORTS else video_menu.imports(name, screenshot=screenshot)
+    more = PAGE_IMPORTS.get(name, set()) if page else set()
+    allowed = more | (IMPORTS[name] if name in IMPORTS else set() if name in PAGE_MODULES else video_menu.imports(name, screenshot=screenshot))
     if imports != allowed:
         raise ValueError(f"{name}: unexpected imports: " + ", ".join(sorted(imports ^ allowed)))
     if re.search(r"\bmovt\b", disassembly):
@@ -178,39 +199,40 @@ def check_hook_code(data: bytes, symbols: dict) -> None:
             raise ValueError(f"scopes: the patch record of {va:#x} differs")
 
 
-def _check_places(symbols: dict, sizes: dict) -> None:
+def _check_places(symbols: dict, sizes: dict, page: bool) -> None:
     """The state lies in the cleared memory of R Mod, all else, the memory lists too, in its initialized part."""
-    for name, size in (("scopes_state", STATE_BYTES), ("scopes_opening", OPENING_BYTES)):
+    for name, size in (("scopes_state", PAGE_STATE_BYTES if page else STATE_BYTES), ("scopes_opening", OPENING_BYTES)):
         start = symbols[name]
         if start % 4 or sizes.get(name) != size or not symbols["_bss_start"] <= start <= start + size <= symbols["_bss_objects_end"]:
             raise ValueError(f"{name} outside owned BSS")
     start, end = symbols["_resident_start"], symbols["_resident_data_end"]
     for name in SYMBOLS:
-        if name not in ("scopes_state", "scopes_opening", *video_menu.SYMBOLS) and not start <= symbols[name] < end:
+        if name.startswith("scopes_") and name not in ("scopes_state", "scopes_opening") and not start <= symbols[name] < end:
             raise ValueError(name + " outside resident initialized section")
     if symbols[LISTS] % 4 or sizes.get(LISTS) != LISTS_BYTES or symbols[LISTS] + LISTS_BYTES > end:
         raise ValueError("scopes: the memory lists have another place or size")
 
 
-def verify_linked(data: bytes, symbols: dict, sizes: dict, t: dict, hooks: list[dict], *,
+def verify_linked(data: bytes, symbols: dict, sizes: dict, t: dict, hooks: list[dict], *, page: bool = False,
                   minimum_user_left: int, remaining_user_bytes: int) -> dict:
     """Check the finalized image; return the linked record."""
-    missing = [n for n in SYMBOLS if n not in symbols]
+    missing = [n for n in SYMBOLS if n not in symbols and not (page and n in video_menu.ENTRY_SYMBOLS)]
     if missing:
         raise ValueError("scope symbols missing from opt-in build: " + ", ".join(missing))
     if remaining_user_bytes < minimum_user_left:
         raise ValueError("scopes: Canon heap floor")
     check_hooks(hooks, selected=True)
-    _check_places(symbols, sizes)
+    _check_places(symbols, sizes, page)
     # The bindings: our own seven, the question whether the boot checks passed, and Canon's functions
     start, end = symbols["_resident_start"], symbols["_resident_data_end"]
     at = symbols["_resident_load_offset"] + symbols["scopes_api"] - start
     *own, active = struct.unpack_from("<8I", data, at)
-    calls = struct.unpack_from(f"<{len(CALLS)}I", data, at + 32)
+    known = (*CALLS, *PAGE_CALLS) if page else CALLS
+    calls = struct.unpack_from(f"<{len(known)}I", data, at + 32)
     if (any(not f & 1 or not start <= f < end for f in own) or len(set(own)) != len(own)
-            or active != symbols.get("root_mod_active", -1) | 1 or calls != CALLS):
+            or active != symbols.get("root_mod_active", -1) | 1 or calls != known):
         raise ValueError("linked scope API table mismatch")
     check_hook_code(data, symbols)
-    video_menu.verify_linked(data, symbols, sizes)
+    video_menu.verify_linked(data, symbols, sizes, page=page)
     return {**t, "hooks": [hex(OPENING[0]), hex(LISTS_WORD[0]), hex(LISTS_LOAD[0]), *(hex(row[0]) for row in video_menu.HOOKS)], "state_address": symbols["scopes_state"],
             "remaining_user_bytes": remaining_user_bytes, "hardware_verified": False}

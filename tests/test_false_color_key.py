@@ -68,10 +68,10 @@ class LinkedImage(unittest.TestCase):
         start = 0x199000
         symbols = {"_resident_start": start, "_resident_data_end": start + 0x1000, "_resident_load_offset": 0x40, "_bss_start": 0x1A0000,
                    "_bss_objects_end": 0x1A2000, "false_color_key_state": 0x1A0100, "live_table": 0x1A0800, "live_dialog_api": start + 0x100,
-                   **{name: start + 0x200 for name in fk.SYMBOLS if name not in (*fk.OBJECTS, "live_dialog_api")}}
+                   **{name: start + 0x200 for name in fk.SYMBOLS if name not in (*fk.OBJECTS, "live_table", "live_dialog_api")}}
         data = bytearray(0x2000)
         struct.pack_into("<11I", data, 0x140, start + 0x401, start + 0x411, start + 0x421, *fk.CALLS)
-        return data, symbols, dict(fk.OBJECTS)
+        return data, symbols, {**fk.OBJECTS, "live_table": fk.TABLE_BYTES}
 
     def verify(self, data, symbols, sizes, left=600_000):
         return fk.verify_linked(bytes(data), symbols, sizes, fk.facts("on"), minimum_user_left=524_304, remaining_user_bytes=left)
@@ -79,6 +79,19 @@ class LinkedImage(unittest.TestCase):
     def test_accepts_the_image_and_says_that_no_camera_has_run_it(self):
         record = self.verify(*self.image())
         self.assertEqual((record["choice"], record["hardware_verified"], record["table_address"]), ("on", False, 0x1A0800))
+
+    def test_with_the_pages_in_the_menu_the_table_has_a_place_more_for_each(self):
+        data, symbols, sizes = self.image()
+        def verify(more):
+            fk.verify_linked(bytes(data), symbols, {**sizes, "live_table": sizes["live_table"] + 4 * more}, fk.facts("on"), page=True, minimum_user_left=1,
+                             remaining_user_bytes=2)
+        verify(6)
+        with self.assertRaisesRegex(ValueError, "live_table outside owned BSS"):
+            verify(5)
+        good = "".join(f"         U {n}\n" for n in fk.IMPORTS["false_color_key"])
+        fk.check_object("false_color_key", good + "         U video_setting_is\n", "", page=True)
+        with self.assertRaisesRegex(ValueError, "unexpected imports"):
+            fk.check_object("false_color_key", good, "", page=True)
 
     def test_refuses_drift(self):
         data, symbols, sizes = self.image()

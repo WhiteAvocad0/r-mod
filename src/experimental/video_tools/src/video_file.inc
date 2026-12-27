@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* No hardware: works with Canon's functions and memory.
  * The file with what was chosen for the video tools: 512 bytes on the SD card, read whole and written whole (video_menu.h). Included by
- * video_choice.c.
+ * video_choice.c, or in an image with R Mod's page in the menu by video_settings_file.c.
  *
  * Reading takes nothing but a whole file with the right sum. Writing: remove, create, one write of 512 bytes, close, flush, the same calls as
  * for the presets of the crop ratio (crop_store.c). No step begins while a clip runs or a photo is in work: the file is only closed then, and
@@ -9,6 +9,9 @@
  * content counts as written. */
 #include "video_menu.h"
 #ifdef OBSERVER_FIRMWARE
+#ifdef R5_VIDEO_MENU
+#include "video_page.h"
+#endif
 #include "hw_jpeg_inject.h"
 #include "root_native.h"
 #if defined(R5_SCREENSHOT) && R5_SCREENSHOT
@@ -68,7 +71,7 @@ INLINE uint32_t file_is_none(uint32_t unread)
     return 0u;
 }
 
-/* A change is written as soon as the menu has closed. While it stays open the two quiet seconds count, so that a power off takes no more than a change of
+/* A change is written as soon as the menu or the page has closed. While it stays open the two quiet seconds count, so that a power off takes no more than a change of
  * that time. The long pauses after a failed write stay as they are. */
 INLINE void file_after_a_change(void)
 {
@@ -136,10 +139,15 @@ CODE static uint32_t native_idle(void)
            !(word(CANON_JOB_STATE_MAIN) | word(CANON_JOB_STATE_SUB) | word(CANON_RECORDING_STATE) | word(CANON_GUI_DEVELOP_STATE));
 }
 
-/* The live picture is back when the menu has closed. In another mode that never has it, the two seconds count */
+/* The live picture is back when Canon's menu has closed. In another mode that never has it, the two seconds count. R Mod's own page says itself
+ * whether it is open; behind it Canon's menu goes on, and no clip can begin there. */
 CODE static uint32_t native_choosing(void)
 {
+#ifdef R5_VIDEO_MENU
+    return video_page_busy();
+#else
     return word(CANON_GUI_MODE) != 0u;
+#endif
 }
 
 /* The same memory, read past the cache */

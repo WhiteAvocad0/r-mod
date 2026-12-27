@@ -22,6 +22,7 @@
  *   video_choice.c      the choice, and its file on the card with a copy; on the worker
  *   video_file.inc      reading and writing such a file
  *
+ * An image with --video-menu has R Mod's own page in the menu instead (video_page.h), and these two entries are Canon's again.
  *
  * No table of Canon's menu is changed, and nothing of Canon's settings. */
 
@@ -49,7 +50,7 @@
 #define VIDEO_NO_LONGER 250u    /* 5 s: without a file until then the default counts, */
 #define VIDEO_LATE_EVERY 50u    /* and a card that is still not ready is looked for once a second */
 #define VIDEO_SECOND_LOOK 200u  /* 4 s after a first look that found no file */
-#define VIDEO_LOOKS 30u         /* a file that is there and cannot be read is tried so often, once a second; then it counts as none. */
+#define VIDEO_LOOKS 30u         /* a file that is there and cannot be read is tried so often, once a second; then it counts as none. For two files: video_settings_file.c */
 #define VIDEO_QUIET 100u        /* 2 s without another change, then the file is written, also while the menu is still open */
 #define VIDEO_CLOSED 10u        /* 0.2 s after the menu has closed it is written: when REC has closed it, the clip runs by then and goes first */
 #define VIDEO_AGAIN 3000u       /* a minute after a write that failed; then 2, 4, 8 and for ever 16 minutes */

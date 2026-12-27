@@ -12,6 +12,9 @@ void markers_step(void);         /* R5_MARKERS: looks where the live picture is,
 void false_color_step(void);     /* R5_FALSE_COLOR: gives the display's level unit the colors, and takes them out again */
 void false_color_key_step(void); /* R5_FALSE_COLOR_KEY: the key to these colors */
 void scopes_step(void);          /* R5_SCOPES: gives the waveform unit its next map, and shows the finished one */
+void video_page_step(void);      /* R5_VIDEO_MENU: makes the pages known to Canon, and notices when one went away */
+void canon_histogram_step(void); /* R5_VIDEO_MENU: Canon's own histogram is away while a diagram is there */
+void scopes_marks_step(void);    /* R5_VIDEO_MENU: marks in the live picture what the diagram counts apart */
 
 /* ---- hooks, which xpan/feature_pages.c puts into Canon's code; only a jump leads there ---- */
 void markers_draw_entry(void);     /* markers_hook.S, R5_MARKERS: Canon's task that draws the AF frames */

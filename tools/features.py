@@ -15,7 +15,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import json
 from pathlib import Path
-from typing import Mapping
+from typing import Collection, Mapping
 
 ROOT = Path(__file__).resolve().parents[1]
 FEATURES_PATH = ROOT / "config" / "features.json"
@@ -74,6 +74,7 @@ class Option:
     not_with_reason: str | None = None
     needs: str | None = None  # another option without which this one does nothing
     needs_reason: str | None = None
+    not_with_unless: str | None = None  # a third option with which one image can have both after all
 
     @property
     def values(self) -> tuple[str, ...]:
@@ -222,10 +223,14 @@ class FeatureManifest:
                 oid, flag, _str(o, "label", where), _str(o, "description", where), tuple(allowed),
                 _str(o, "unavailable_reason", where), default, _str(o, "cli_help", where), tuple(choices),
                 *self._other_option(o, "not_with", where), *self._other_option(o, "needs", where),
+                _opt_str(o.get("not_with") or {}, "unless", where + ".not_with"),
             )
         for profile in self.profiles.values():
             if profile.requires_option and not self.options_for(profile.id):
                 raise FeatureManifestError(f"profile {profile.id!r} requires an option but none lists it")
+        for option in self.options.values():
+            if option.not_with_unless and option.not_with_unless not in self.options:
+                raise FeatureManifestError(f"option {option.id!r}: not_with.unless names no option")
 
     def _other_option(self, option: dict, rule: str, where: str) -> tuple[str | None, str | None]:
         """The option that this one excludes (not_with) or needs, which has to stand before it in the manifest, and why."""
@@ -257,9 +262,9 @@ class FeatureManifest:
             return True, None
         return False, option.unavailable_reason
 
-    def exclude(self, one: str, other: str) -> bool:
-        """Can one image not have both of these options?"""
-        return self.options[one].not_with == other or self.options[other].not_with == one
+    def exclude(self, one: str, other: str, beside: Collection[str] = ()) -> bool:
+        """Can one image not have both of these options? beside: the ids of the others that it has."""
+        return any(self.options[a].not_with == b and self.options[a].not_with_unless not in beside for a, b in ((one, other), (other, one)))
 
     def selection_violations(
         self,
@@ -308,7 +313,8 @@ class FeatureManifest:
         chosen = [o for o in self.options_for(profile_id) if options.get(o.id) not in (None, o.default)]
         names = {o.id for o in chosen}
         return [
-            *(Violation(OPTIONS_EXCLUDE, profile_id, (o.id, o.not_with)) for o in chosen if o.not_with in names),
+            *(Violation(OPTIONS_EXCLUDE, profile_id, (o.id, o.not_with)) for o in chosen
+              if o.not_with in names and o.not_with_unless not in names),
             *(Violation(OPTION_NEEDS_OPTION, profile_id, (o.id, o.needs)) for o in chosen if o.needs and o.needs not in names),
         ]
 

@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* No hardware: two hooks in Canon's code.
- * Part of --scopes (video_menu.h): two places where Canon's menu asks for something. Each hook asks R Mod first, and goes on with
- * Canon's own code when the text or the entry is not one of the two. */
+ * Part of --scopes (video_menu.h, and with --video-menu video_page.h): two places where Canon's menu asks for something. Each hook asks R Mod
+ * first, and goes on with Canon's own code when the text or the entry is not one of ours. */
 #include "../../../r5_221/canon_names.h"
 .syntax unified
 .cpu cortex-a9
@@ -22,11 +22,17 @@ video_menu_text_entry:
  pop {pc}
 1:
  pop.w {r0-r3,r12,lr}
+#if defined(R5_SHUTTER_COUNT) && R5_SHUTTER_COUNT
+ /* An image with --video-menu can have the shutter counts too. They need two other texts from the same function of Canon's, so their hook comes
+  * next. It has Canon's instructions and the way back too. */
+ b.w shutter_label_entry
+#else
  push {r4-r6,lr}
  mov r4,r0
  movs r1,#1
  movs r0,#14
  ldr.w pc,=(CANON_HOOK_MENU_TEXT + 9)
+#endif
 .size video_menu_text_entry,.-video_menu_text_entry
 
 /* Canon's function that looks up what an entry of the menu starts: number of the entry in r0, place for five words in r1, 1 back when

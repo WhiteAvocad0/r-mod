@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* The lines, numbers, boxes and letters in a diagram (scopes_lines.c). The tests read them from the map, and compare the places with those where the unit
- * counts such a brightness or colour.
- * Real: scopes_lines.c, scopes_plan.c. Mock: the settings of the user. The map is one of the test, with words before and
+ * counts such a brightness or colour. Built for an image without the menu and for one with it.
+ * Real: scopes_lines.c, scopes_plan.c and with the menu scopes_look.c. Mock: the settings of the user. The map is one of the test, with words before and
  * behind it that must stay (support/diagram_map.h).
  * Limits: first and last line and column of each diagram, 15 and 16 points in a cell, cells that go over the end of a word, each first level and gain. */
 #include "support/letters.h"
@@ -10,7 +10,10 @@
 #include <gmock/gmock.h>
 #include <random>
 
-using ::testing::ElementsAre;
+#ifdef R5_VIDEO_MENU
+#include "support/chosen_settings.h"
+#endif
+
 
 namespace {
 
@@ -21,6 +24,9 @@ scopes_plan plan_for(uint32_t scope)
 {
     scopes_plan plan{};
     EXPECT_EQ(scopes_plan_make(scope, 2048u, 1080u, &plan), 1u);
+#ifdef R5_VIDEO_MENU
+    scopes_look(&plan, scope, 0u);
+#endif
     return plan;
 }
 
@@ -48,7 +54,12 @@ void PrintTo(const Level &level, std::ostream *out) { *out << level.number << "%
 std::string number_at(const DiagramMap &map, uint32_t y, uint32_t wide, uint32_t tall)
 {
     const uint32_t high = 7u * tall;
+#ifdef R5_VIDEO_MENU
+    const uint32_t shown = chosen.value[VIDEO_SET_WAVEFORM_GAIN] ? 127u : 128u;
+    const uint32_t top = std::min(y < high / 2u ? 0u : y - high / 2u, shown - high);
+#else
     const uint32_t top = y < high + 2u ? y + 2u : y - high - 1u;
+#endif
     return word_in(map, 2u, top, wide, tall);
 }
 
@@ -85,6 +96,10 @@ class ScopesLines : public ::testing::Test {
 protected:
     void SetUp() override
     {
+#ifdef R5_VIDEO_MENU
+        chosen = ChosenSettings();
+        chosen.value[VIDEO_SET_WAVEFORM_SIZE] = 1u; /* 2x: a cell of the map is a point of the display */
+#endif
     }
 };
 
@@ -107,8 +122,14 @@ TEST_F(ScopesLines, TheOuterLinesGoFromEdgeToEdge)
 {
     for (uint32_t scope : {SCOPES_WAVEFORM, SCOPES_PARADE}) {
         const uint32_t columns = scope == SCOPES_PARADE ? 384u : 512u;
+#ifdef R5_VIDEO_MENU /* a letter with its gap has 6 points, each 4 cells wide at Size Normal and 2 at the others; the number begins in cell 2 */
+        for (uint32_t size : {0u, 1u}) {
+            chosen.value[VIDEO_SET_WAVEFORM_SIZE] = size;
+            const uint32_t letter = size ? 12u : 24u, black = 2u + letter, white = 2u + 3u * letter; /* "0" and "100" */
+#else
         {
             const uint32_t black = 0u, white = 0u;
+#endif
             const DiagramMap map = drawn(scope);
             for (const auto &[y, first] : {std::pair<uint32_t, uint32_t>{127u, black}, {0u, white}}) {
                 for (uint32_t x = first; x < columns; ++x)
@@ -158,7 +179,7 @@ TEST_F(ScopesLines, TheTraceStandsOverTheLines)
 {
     for (uint32_t scope : {SCOPES_WAVEFORM, SCOPES_PARADE, SCOPES_VECTORSCOPE})
         for (uint32_t signal : SIGNALS)
-            expect_below_the_trace(scope, signal, 255u /* a second colour of the layer, no count */);
+            expect_below_the_trace(scope, signal, SCOPES_CELL_SECOND);
 }
 
 /* ---- vectorscope ---- */
@@ -268,5 +289,96 @@ TEST_F(ScopesLines, TheCircleTheCrossAndTheLineOfSkinTonesAreWhole)
                 ASSERT_EQ(map.count(x, y), 0u) << x << " " << y;
             }
 }
+
+#ifdef R5_VIDEO_MENU
+/* ---- as chosen in the menu ---- */
+
+/* The levels that the diagram shows, from the lowest to the highest, for a normal picture */
+std::vector<Level> expected_levels(uint32_t signal, uint32_t gain, uint32_t first_percent)
+{
+    const uint32_t steps[3] = {25u, 10u, 5u}, black = signal == SCOPES_SIGNAL_LOG ? 64u : 0u, range = signal == SCOPES_SIGNAL_LOG ? 876u : 1023u;
+    const int32_t first = first_percent ? static_cast<int32_t>(first_percent * 1024u / 100u) - 1 : 0;
+    std::vector<Level> levels;
+    for (uint32_t percent = 0u; percent <= 100u; percent += steps[gain]) {
+        const int32_t above = static_cast<int32_t>(black + range * percent / 100u) - first, y = 127 - above / (8 >> gain);
+        if (above >= 0 && y >= 0 && y < (gain ? 127 : 128)) /* with a gain the lowest line of the map is not shown */
+            levels.push_back({static_cast<uint32_t>(y), percent != 0u && percent != 100u, std::to_string(percent)});
+    }
+    return levels;
+}
+
+TEST_F(ScopesLines, WithAGainTheLinesAreCloserTogetherAndEachHasItsNumber)
+{
+    const uint32_t percents[7] = {0u, 15u, 30u, 45u, 50u, 60u, 75u};
+    for (uint32_t size = 0u; size < 2u; ++size)
+        for (uint32_t signal : SIGNALS)
+            for (uint32_t gain = 0u; gain < 3u; ++gain)
+                for (uint32_t level = 0u; level < (gain == 2u ? 7u : gain == 1u ? 5u : 1u); ++level) {
+                    SCOPED_TRACE(::testing::Message() << "size " << size << " signal " << signal << " gain " << gain << " from " << percents[level]);
+                    chosen.value[VIDEO_SET_WAVEFORM_SIZE] = size;
+                    chosen.value[VIDEO_SET_WAVEFORM_GAIN] = gain;
+                    chosen.value[VIDEO_SET_WAVEFORM_LEVEL] = level;
+                    const std::vector<Level> want = expected_levels(signal, gain, percents[level]);
+                    /* Normal: the display shows two cells as one point, so the letters are twice as large in the map */
+                    EXPECT_EQ(levels_in(drawn(SCOPES_WAVEFORM, signal), 512u, size ? 2u : 4u, size ? 1u : 2u), want);
+                    EXPECT_GE(want.size(), 4u);
+                }
+}
+
+/* With 2x a line of the map has four of the 1024 levels, with 4x two. Line 127 begins with the chosen level and is not shown, so with 2x from 50 % on
+ * (level 511) 90 %, that is 920, stands 409 / 4 = 102 lines higher: in line 25 */
+TEST_F(ScopesLines, SomeLinesCalculatedByHand)
+{
+    const struct {
+        uint32_t signal, gain, level;
+        std::vector<std::pair<uint32_t, std::string>> lines; /* from the lowest to the highest */
+    } cases[] = {
+        {SCOPES_SIGNAL_NORMAL, 1u, 4u, {{102u, "60"}, {76u, "70"}, {51u, "80"}, {25u, "90"}}}, /* 100 % is one line above the picture */
+        {SCOPES_SIGNAL_NORMAL, 2u, 4u, {{102u, "55"}, {76u, "60"}, {51u, "65"}, {25u, "70"}}},
+        {SCOPES_SIGNAL_NORMAL, 2u, 5u, {{102u, "65"}, {76u, "70"}, {50u, "75"}, {25u, "80"}}}, /* from 613 on */
+        {SCOPES_SIGNAL_NORMAL, 2u, 6u, {{102u, "80"}, {76u, "85"}, {51u, "90"}, {25u, "95"}}}, /* from 767 on */
+        {SCOPES_SIGNAL_LOG, 1u, 4u, {{108u, "60"}, {86u, "70"}, {64u, "80"}, {42u, "90"}, {20u, "100"}}}, /* Canon Log: 0 to 100 % is 64 to 940 */
+        {SCOPES_SIGNAL_LOG, 2u, 6u, {{107u, "85"}, {85u, "90"}, {63u, "95"}, {41u, "100"}}},
+    };
+    for (const auto &c : cases) {
+        SCOPED_TRACE(::testing::Message() << c.signal << " " << c.gain << " " << c.level);
+        chosen.value[VIDEO_SET_WAVEFORM_GAIN] = c.gain;
+        chosen.value[VIDEO_SET_WAVEFORM_LEVEL] = c.level;
+        const DiagramMap map = drawn(SCOPES_PARADE, c.signal);
+        std::vector<std::pair<uint32_t, std::string>> lines;
+        for (const Level &level : levels_in(map, 384u))
+            lines.emplace_back(level.y, level.number);
+        EXPECT_EQ(lines, c.lines);
+        for (uint32_t x = 0u; x < map.cells(); ++x)
+            EXPECT_EQ(map.count(x, 127u), 0u) << "this line is not shown";
+    }
+}
+
+TEST_F(ScopesLines, WithASpotTheLinesHaveTheColourOfTheTraceAndAreWeaker)
+{
+    chosen.value[VIDEO_SET_WAVEFORM_TYPE] = VIDEO_TYPE_SPOT;
+    chosen.value[VIDEO_SET_VECTOR_TYPE] = VIDEO_VECTOR_SPOT;
+    for (uint32_t scope : {SCOPES_WAVEFORM, SCOPES_VECTORSCOPE})
+        expect_below_the_trace(scope, SCOPES_SIGNAL_NORMAL, 0x60u);
+}
+
+TEST_F(ScopesLines, OfAnEnlargedVectorscopeOnlyWhatIsSeenIsDrawn)
+{
+    const DiagramMap whole = drawn(SCOPES_VECTORSCOPE);
+    for (uint32_t gain : {1u, 2u}) {
+        chosen.value[VIDEO_SET_VECTOR_GAIN] = gain;
+        const DiagramMap map = drawn(SCOPES_VECTORSCOPE);
+        const uint32_t half = 128u >> gain;
+        for (uint32_t y = 0u; y < 256u; ++y)
+            for (uint32_t x = 0u; x < 256u; ++x) {
+                if (x >= 128u + half || y >= 128u + half) {
+                    ASSERT_EQ(map.count(x, y), 0u);
+                } else if (x >= 128u - half && y >= 128u - half) {
+                    ASSERT_EQ(map.count(x, y), whole.count(x, y));
+                }
+            }
+    }
+}
+#endif
 
 } // namespace

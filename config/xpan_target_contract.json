@@ -2117,5 +2117,211 @@
       "bytes": 4096,
       "sha256": "790d5e4116691bd8426848ca6778c97fd6aa70d6c58f05eda663989014f3f579"
     }
+  ],
+  "video_menu_note": "Opt-in --video-menu only: Canon's functions for a page of its menu, for the rows and lists on it, and the pages of data from which R Mod's page is described. Verified only when the option is selected.",
+  "video_menu_code_fingerprints": [
+    {
+      "name": "video_menu_page_e026a000",
+      "purpose": "looks a dialog up by its number",
+      "address": 3760627712,
+      "bytes": 4096,
+      "sha256": "5c9ae6afec0d802060c0cf4c82c3e86db84d86c88ae81e57ddcf68c96f45b58c"
+    },
+    {
+      "name": "video_menu_page_e04a2000",
+      "purpose": "makes, changes, shows and hides an object on the layer of the AF frames",
+      "address": 3762954240,
+      "bytes": 4096,
+      "sha256": "88e5df494230cd1fd7bbb4ae19296ddbc4ca1fcd999e60171f4ca96501d58ac1"
+    },
+    {
+      "name": "video_menu_page_e05fd000",
+      "purpose": "when Canon hides and shows the dialogs of its live view",
+      "address": 3764375552,
+      "bytes": 4096,
+      "sha256": "6d241c42dc19cb877fc94198f09aeecb2988e6325f8895d9b0243b7954467987"
+    },
+    {
+      "name": "video_menu_page_e05fe000",
+      "purpose": "the end of the same function",
+      "address": 3764379648,
+      "bytes": 4096,
+      "sha256": "9fbe528f212b496222586dcc4efaa5bd375e01e2e240ae53e38b5894ffbe123d"
+    },
+    {
+      "name": "video_menu_page_e06a0000",
+      "purpose": "the window with the title of a page",
+      "address": 3765043200,
+      "bytes": 4096,
+      "sha256": "274f17bc63be8d750a1817e894a1f88dfbcb7a4c5fa502d59b238e192f3ca8ce"
+    },
+    {
+      "name": "video_menu_page_e0748000",
+      "purpose": "a page of the menu: makes one, removes it, its title, rows, touch and the field MENU",
+      "address": 3765731328,
+      "bytes": 4096,
+      "sha256": "d428d8c126fff4ff19f1e3afb0828f35312622598cb785b4484f97c40f7621a5"
+    },
+    {
+      "name": "video_menu_page_e0749000",
+      "purpose": "a page of the menu: its dialog, an event of a row, a list that opens or closes",
+      "address": 3765735424,
+      "bytes": 4096,
+      "sha256": "67569a2c54cf118d418097738345f9393def4624e6593944d6dc4f82d8caf827"
+    },
+    {
+      "name": "video_menu_page_e0792000",
+      "purpose": "puts a dialog on a display",
+      "address": 3766034432,
+      "bytes": 4096,
+      "sha256": "fff094a3ec8263d71795304dabace505c2bb01b46f5708587e0704980391c246"
+    },
+    {
+      "name": "video_menu_page_e07b7000",
+      "purpose": "a row of a page is grey, and how many values its list has",
+      "address": 3766185984,
+      "bytes": 4096,
+      "sha256": "bbe036651b3de21ac8e0976d96d8f139659bbf0f177f6f57d9dc2d131bc0d237"
+    },
+    {
+      "name": "video_menu_page_e07bd000",
+      "purpose": "prepares the fields of a dialog that a finger can press",
+      "address": 3766210560,
+      "bytes": 4096,
+      "sha256": "7d39729e2982220f6c1b9b87627001ac8fd75eb3a47b100350cb225b03f7105f"
+    },
+    {
+      "name": "video_menu_page_e07c1000",
+      "purpose": "adds such fields to a dialog",
+      "address": 3766226944,
+      "bytes": 4096,
+      "sha256": "1580193b6798714a10d50219968283d921ba1e791c24b8ec41722cd8e91a3ee2"
+    },
+    {
+      "name": "video_menu_page_e07c2000",
+      "purpose": "who hears when a list of a dialog opens and closes",
+      "address": 3766231040,
+      "bytes": 4096,
+      "sha256": "61ec8f51c6bec6c4287efaf1357d7153401494996997221505547182de7e9a78"
+    },
+    {
+      "name": "video_menu_page_e07c3000",
+      "purpose": "the value in use of a row with a list; shows and hides an item",
+      "address": 3766235136,
+      "bytes": 4096,
+      "sha256": "b5ef6832e40f600ef59ae0b6e452e8de35228de71cd644bdc3fe85ef8497ac0d"
+    },
+    {
+      "name": "video_menu_page_e07c8000",
+      "purpose": "draws a dialog",
+      "address": 3766255616,
+      "bytes": 4096,
+      "sha256": "fe4667f58112994e9f372b2ad06f87c3b844306ed8993bfa611a3d9ac2aa823c"
+    },
+    {
+      "name": "video_menu_page_e07c9000",
+      "purpose": "makes a dialog and shows it",
+      "address": 3766259712,
+      "bytes": 4096,
+      "sha256": "f898afca06adbb38d3d1539c46fc676a09cfd90ae2a7a96879b41ef8378e2d5e"
+    },
+    {
+      "name": "video_menu_page_e07ca000",
+      "purpose": "sets and reads the properties of an item, and says which one has the focus",
+      "address": 3766263808,
+      "bytes": 4096,
+      "sha256": "22c9785e5dfc5c9c06b6e0e5894ccb8bd34cdb03a32c8e557a848273419b1f67"
+    },
+    {
+      "name": "video_menu_page_e07e6000",
+      "purpose": "how many messages are in a queue; Canon keeps its free timers for the GUI in one",
+      "address": 3766378496,
+      "bytes": 4096,
+      "sha256": "96e21ecda070b9e17090a8bffa781c81c7ddee6910fba95c839980bb3ac1c4e3"
+    },
+    {
+      "name": "video_menu_page_e07e8000",
+      "purpose": "the word of a window that says whether it is on the screen, and Canon's calls to hold the drawing back",
+      "address": 3766386688,
+      "bytes": 4096,
+      "sha256": "656d1159bc787437b14d7bd3d6007d5871d4d1ad9e45670bde9cbd31ff4d9ff3"
+    },
+    {
+      "name": "video_menu_page_e0a0d000",
+      "purpose": "a call on Canon's GUI task after a time",
+      "address": 3768635392,
+      "bytes": 4096,
+      "sha256": "5852d5158bc5f3013b4028b2770bf1f68efded554d67d890a8067844a909b3bf"
+    },
+    {
+      "name": "video_menu_page_e0b0c000",
+      "purpose": "Canon's histogram over the live view: makes, shows and hides its dialog",
+      "address": 3769679872,
+      "bytes": 4096,
+      "sha256": "88e128628be66a8ea89aa82abb5a53e39d082dc69963dc57ffb0f5f4de3b3112"
+    },
+    {
+      "name": "video_menu_page_e0bb4000",
+      "purpose": "opens the screen that says why something cannot be used",
+      "address": 3770368000,
+      "bytes": 4096,
+      "sha256": "7d36ed581d0ea825f262fceb51aa9f8bcc9bbf49a016c44cc4ef66647a41352c"
+    },
+    {
+      "name": "video_menu_page_e0be7000",
+      "purpose": "makes the state for that screen",
+      "address": 3770576896,
+      "bytes": 4096,
+      "sha256": "445f9b6c7679446f58258006181d33713a3a2a72fd51e64b5dcc7fe38fcea1ba"
+    },
+    {
+      "name": "video_menu_page_e0e37000",
+      "purpose": "Canon's table of dialogs, first part",
+      "address": 3773001728,
+      "bytes": 4096,
+      "sha256": "b6aa3f2a29b5749c4c001ef2ae0d1c8c25ead82ca8a918569e15504468c3015f"
+    },
+    {
+      "name": "video_menu_page_e0e38000",
+      "purpose": "Canon's table of dialogs, second part",
+      "address": 3773005824,
+      "bytes": 4096,
+      "sha256": "f29a51fb2554dd4b337d841720aec2f44a6a4f31e868cc84af0601fe3ad94b7b"
+    },
+    {
+      "name": "video_menu_page_e0e55000",
+      "purpose": "Canon's histogram dialog, compared before R Mod's table of dialogs is put in",
+      "address": 3773124608,
+      "bytes": 4096,
+      "sha256": "9bb06c20b29250deb5779a7c3438794c0a937d05571344f5cac9f3dd3f146d6f"
+    },
+    {
+      "name": "video_menu_page_e0e94000",
+      "purpose": "Canon's page of the menu whose head and rows are copied in the camera",
+      "address": 3773382656,
+      "bytes": 4096,
+      "sha256": "80b903e4427f740461891f400ebede4f0492ed02f91a27ad33ff4d22b23ce1c2"
+    },
+    {
+      "name": "video_menu_page_e0f06000",
+      "purpose": "Canon's page for a number of three digits, copied in the camera",
+      "address": 3773849600,
+      "bytes": 4096,
+      "sha256": "7e4c5ffe0f714607abf313b4c970785f0fa3f57caf2ca64bed2eec1d47a2eac7"
+    },
+    {
+      "name": "video_menu_page_e0f1f000",
+      "purpose": "Canon's page with the line of text above such digits, copied in the camera",
+      "address": 3773952000,
+      "bytes": 4096,
+      "sha256": "e19a4d4548cf49e4e8acb26f5c12bc6ce4faefe69c82d0350b2169df76e149c9"
+    },
+    {
+      "name": "video_menu_page_e0f20000",
+      "purpose": "Canon's page with the line of text above such digits, copied in the camera",
+      "address": 3773956096,
+      "bytes": 4096,
+      "sha256": "58887bb25e2a25ce43d976cac882d019cdb37c62e65448e3d562ee01a986fa62"
+    }
   ]
 }

@@ -886,7 +886,8 @@ class CalledNames(unittest.TestCase):
         video = (("marker_lines", self.modules(markers.C_MODULES, markers.ASM_MODULES), ("markers",)),
                  ("false_color", self.modules(false_color.C_MODULES, ()), ("false_color",)),
                  ("false_color_key", self.modules(false_color_key.C_MODULES, ()), ("false_color", "false_color_key")),
-                 ("scopes", self.modules(scopes.C_MODULES, scopes.ASM_MODULES), ("scopes",)))
+                 ("scopes", self.modules(scopes.C_MODULES, scopes.ASM_MODULES), ("scopes",)),
+                 ("video_menu", self.modules(scopes.c_modules(True), scopes.ASM_MODULES), ("scopes", "video_menu")))
         found, contracts, seen, missing = ft.known(), (no_dump.TARGET_CONTRACT, no_dump.XPAN_TARGET_CONTRACT), set(), set()
         for paths, regions, firmwares in (
                 (runtime, no_dump.regions(*contracts), found),

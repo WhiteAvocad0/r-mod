@@ -27,6 +27,9 @@
 #define PARAMETERS_BYTES 0x60u
 #define UNIT_CORE 1u /* where Canon's task runs that opens and closes the unit */
 #define HOME_CORE 0u /* where the worker is otherwise; level_ranges_driver.c needs it there */
+#ifdef R5_VIDEO_MENU
+#define IS_LAST(map) ((map) == S.last[0] || (map) == S.last[1])
+#endif
 
 #ifdef OBSERVER_FIRMWARE
 CODE static uint32_t native_read(uint32_t address)
@@ -68,6 +71,10 @@ const struct scopes_api scopes_api DATA = {
     (int (*)(const uint32_t *))CANON_WAVEFORM_LAYER_SHOW,
     (uint32_t(*)(uint32_t, uint32_t, uint32_t, uint32_t))CANON_DISPLAY_LAYER_ON,
     (uint32_t(*)(uint32_t, uint32_t, uint32_t, uint32_t))CANON_DISPLAY_LAYER_OFF,
+#ifdef R5_VIDEO_MENU
+    (uint32_t(*)(uint32_t, uint32_t, uint32_t, uint32_t))CANON_FINDER_LAYER_ON,
+    (uint32_t(*)(uint32_t, uint32_t, uint32_t, uint32_t))CANON_FINDER_LAYER_OFF,
+#endif
 };
 #endif
 
@@ -155,8 +162,13 @@ CODE static void call(uint32_t what, const uint32_t *words)
     case TELL_AREA: scopes_api.area(words); break;
     case TELL_LEVELS: scopes_api.levels(words); break;
     case TELL_MATRIX: scopes_api.matrix(MATRIX_UNIT, words); break;
+#ifdef R5_VIDEO_MENU
+    case TELL_SPOT: scopes_api.spot(S.plan.spot, S.plan.spot ? S.plan.edges : 0); break;
+    case TELL_LINE: scopes_api.line(S.plan.line); break;
+#else
     case TELL_SPOT: scopes_api.spot(0u, 0); break;
     case TELL_LINE: scopes_api.line(0u); break;
+#endif
     default: scopes_api.start(words); break; /* a map, or nothing */
     }
 }
@@ -248,7 +260,11 @@ CODE uint32_t waveform_report(void)
 /* The five settings of the unit for S.plan. Returns 0 when Canon has closed the unit meanwhile: then the rest is left out. */
 CODE uint32_t waveform_set_up(void)
 {
+#ifdef R5_VIDEO_MENU
+    const uint32_t *const levels = S.plan.levels;
+#else
     static const uint32_t levels[2] DATA = {0u}; /* all of them */
+#endif
     at_unit();
     /* The matrix after the levels: that call loads the matrix of BT.601 */
     const uint32_t all = tell(TELL_AREA, S.plan.area) && tell(TELL_LEVELS, levels) && tell(TELL_MATRIX, scopes_matrix) && tell(TELL_SPOT, 0) &&
@@ -262,8 +278,14 @@ CODE uint32_t waveform_set_up(void)
 CODE uint32_t waveform_write_next(void)
 {
     /* Never the map that was shown last: it can still be on the screen, also when the ones after it could not be shown */
+#ifdef R5_VIDEO_MENU
+    uint32_t map = (S.writing + 1u) % SCOPES_MAPS;
+    while (IS_LAST(map)) /* two of the three others at most */
+        map = (map + 1u) % SCOPES_MAPS;
+#else
     const uint32_t behind = (S.writing + 1u) % SCOPES_MAPS;
     const uint32_t map = behind == S.last ? (behind + 1u) % SCOPES_MAPS : behind;
+#endif
     const uint32_t block[6] = {S.plan.area[7], 0u, SCOPES_MAP_LOW(map), SCOPES_MAP_HIGH, 0u, 0u};
     at_unit();
     const uint32_t given = tell(TELL_MAP, block);

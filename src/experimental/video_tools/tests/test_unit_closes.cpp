@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* A call must never meet a closed waveform unit (waveform_driver.c): that stops the camera. Canon closes the unit at any moment that the driver does not rule out.
- * Real: waveform_driver.c. Mock: a unit that Canon can close before and after each single step (support/canon_unit.h).
+ * Real: waveform_driver.c. Mock: a unit that Canon can close before and after each single step (support/canon_unit.h). Built with and without the pages.
  * Limits: every moment of every function, the wrong core for ever and only once, the highest number of an opening and the 0 after it, times of 0 and above. */
 #include "support/canon_unit.h"
 
@@ -205,6 +205,25 @@ TEST_F(UnitCloses, WithoutTheRightToWriteNoAddressAndWithItAgainOne)
     EXPECT_EQ(waveform_write_next(), 1u);
     expect_home();
 }
+
+#ifdef R5_VIDEO_MENU
+TEST_F(UnitCloses, AMapThatIsOnOneOfTheScreensIsNotWritten)
+{
+    scopes_state.last[0] = 1u;
+    scopes_state.last[1] = 2u;
+    EXPECT_EQ(waveform_write_next(), 1u);
+    EXPECT_EQ(scopes_state.writing, 3u);
+}
+
+TEST_F(UnitCloses, TheEdgesGoWithASpotOnly)
+{
+    for (const uint32_t spot : {SCOPES_SPOT_ON, 0u}) {
+        scopes_state.plan.spot = spot;
+        EXPECT_EQ(waveform_set_up(), 1u);
+        EXPECT_EQ(canon_unit().spot, std::make_pair(spot, static_cast<const uint32_t *>(spot ? scopes_state.plan.edges : nullptr)));
+    }
+}
+#endif
 
 TEST_F(UnitCloses, StoppingNeedsNoRightToWrite)
 {

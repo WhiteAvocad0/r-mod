@@ -1,8 +1,11 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* No hardware: works with Canon's functions and memory.
- * Opt-in --scopes (scopes.h): may the waveform unit be open, and is the plain live picture on the rear screen? Only reads, at every
- * tick anew, so each answer ends as soon as its reason is over. */
+ * Opt-in --scopes (scopes.h): may the waveform unit be open, and is the plain live picture on a display that shows the diagram? Only
+ * reads, at every tick anew, so each answer ends as soon as its reason is over. */
 #include "scopes.h"
+#ifdef R5_VIDEO_MENU
+#include "video_settings.h"
+#endif
 #ifdef OBSERVER_FIRMWARE
 #define CODE __attribute__((section(".resident_text")))
 #else
@@ -28,6 +31,13 @@
 #define MAIN_BUFFER 0x2304u
 /* CANON_DVCTRL + CANON_PICTURE_ON_DISPLAY: Canon's record of the picture on the rear screen */
 #define PICTURE_CURVE 0xCu
+#ifdef R5_VIDEO_MENU
+#define FINDER_PICTURE 36u /* the viewfinder's record comes next */
+#define DISPLAY scopes_state.display /* one answer for the whole tick: Canon can go to the other display at any moment */
+#else
+#define FINDER_PICTURE 0u
+#define DISPLAY word(CANON_DISPLAY_DEVICE)
+#endif
 #define CURVE_CANON_LOG 2u
 #define CURVE_HDR_PQ 3u
 #define CURVE_CANON_LOG_3 5u
@@ -66,16 +76,30 @@ CODE static uint32_t clip_needs_all(void)
  * is it in use, and which displays are on. */
 CODE static uint32_t info_page_empty(uint32_t settings)
 {
+#ifdef R5_VIDEO_MENU
+    if (DISPLAY != DISPLAY_REAR) /* these are the pages of the rear screen */
+        return 0u;
+#endif
     const uint32_t page = word(CANON_INFO_PAGE);
     if (page >= INFO_PAGE_COUNT || word(CANON_INFO_PAGES + 8u * page) != 1u || word(CANON_INFO_PAGES + 8u * page + 4u))
         return 0u;
     return word(settings + SETTING_MODE) != SETTING_MODE_BASIC && word(settings + CANON_SETTING_ALWAYS_BASIC) != 1u;
 }
 
+/* The display in use has a diagram: the rear screen, and with --video-menu each of the two on which it was switched on */
+CODE static uint32_t display_has_one(uint32_t display)
+{
+#ifdef R5_VIDEO_MENU
+    return display <= DISPLAY_FINDER && video_setting_is(display == DISPLAY_FINDER ? VIDEO_SET_SCOPE_FINDER : VIDEO_SET_SCOPE_REAR, VIDEO_ON);
+#else
+    return display == DISPLAY_REAR;
+#endif
+}
+
 CODE static uint32_t plain_picture(uint32_t settings)
 {
     const uint32_t over = word(CANON_LIVE_VIEW_OVER);
-    return word(CANON_DISPLAY_DEVICE) == DISPLAY_REAR && !word(CANON_GUI_MODE) && over != OVER_QUICK_CONTROL && over != OVER_MESSAGE &&
+    return display_has_one(DISPLAY) && !word(CANON_GUI_MODE) && over != OVER_QUICK_CONTROL && over != OVER_MESSAGE &&
            word(CANON_LIVE_VIEW_MAGNIFICATION) == 1u && !info_page_empty(settings);
 }
 
@@ -93,9 +117,14 @@ CODE static uint32_t hindrance(uint32_t settings)
 CODE uint32_t scopes_signal(void)
 {
     const uint32_t control = word(CANON_DVCTRL);
-    if (!scopes_pointer_ok(control, CANON_PICTURE_ON_DISPLAY + PICTURE_CURVE + 4u))
+    if (!scopes_pointer_ok(control, CANON_PICTURE_ON_DISPLAY + FINDER_PICTURE + PICTURE_CURVE + 4u))
         return SCOPES_SIGNAL_NORMAL;
-    const uint32_t curve = word(control + CANON_PICTURE_ON_DISPLAY + PICTURE_CURVE) & 0xFFu; /* a byte, as in false_color.c */
+#ifdef R5_VIDEO_MENU
+    const uint32_t picture = CANON_PICTURE_ON_DISPLAY + (DISPLAY == DISPLAY_FINDER ? FINDER_PICTURE : 0u);
+#else
+    const uint32_t picture = CANON_PICTURE_ON_DISPLAY;
+#endif
+    const uint32_t curve = word(control + picture + PICTURE_CURVE) & 0xFFu; /* a byte, as in false_color.c */
     if (curve == CURVE_HDR_PQ)
         return SCOPES_SIGNAL_PQ;
     return curve == CURVE_CANON_LOG || curve == CURVE_CANON_LOG_3 ? SCOPES_SIGNAL_LOG : SCOPES_SIGNAL_NORMAL;
@@ -103,9 +132,16 @@ CODE uint32_t scopes_signal(void)
 
 CODE uint32_t scopes_view(void)
 {
+#ifdef R5_VIDEO_MENU
+    DISPLAY = word(CANON_DISPLAY_DEVICE);
+#endif
     const uint32_t settings = word(CANON_GUI_SETTINGS), stop = clip_needs_all(), hindered = hindrance(settings);
     scopes_state.hindered = hindered ? hindered : scopes_state.trouble; /* for the entry in Canon's menu */
     if (hindered || stop || word(CANON_ERROR_NUMBER))
         return 0u;
+#ifdef R5_VIDEO_MENU
+    if (plain_picture(settings) && DISPLAY == DISPLAY_FINDER)
+        return SCOPES_MAY_OPEN | SCOPES_VISIBLE | SCOPES_ON_FINDER;
+#endif
     return SCOPES_MAY_OPEN | (plain_picture(settings) ? SCOPES_VISIBLE : 0u);
 }

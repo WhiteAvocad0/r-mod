@@ -147,19 +147,22 @@ OPTION_TEXT = {
     "false_color_key": ("Key to the false colors", "Six small fields over the live picture say what each colour means. "
                         "Comes and goes with the false color. Never in your recording."),
     "scopes": ("Waveform, RGB parade, vectorscope", "A diagram over the live picture shows how bright a video is, or its colours. "
-               "You choose it in the Setup menu, where the shutter count would be: only one of the two fits. "
+               "You choose it in the Setup menu, where the shutter count would be: only one of the two fits, unless you add the page below. "
                "Made by the camera’s own waveform hardware. Never in your recording."),
+    "video_menu": ("Page for the video tools", "Set the diagram, the key to the colours and the framing lines on pages of their own in the "
+                   "Setup menu, behind Battery info. Leaves room for the shutter count. Software only."),
     "crop_ratio": ("Change the ratio in the camera", "Five crop shapes with your own names. Press INFO at XPan to "
                    "switch, or the trash button in the menu to change one. Needs XPan."),
 }
 OPTION_ORDER = ("crop_ratio", "screenshot", "record_indicator", "record_stop_indicator", "shutter_count",
-                "marker_lines", "marker_frame", "false_color", "false_color_key", "scopes")
+                "marker_lines", "marker_frame", "false_color", "false_color_key", "scopes", "video_menu")
 CHOICE_TEXT = {"ding": "Ding", "chirp2": "Chirp", "2k150loud": "Beep", "dong": "Dong", "rate": "On",
                "total": "Total", "both": "Total + mechanical"}
 # The same for a choice whose value means something else at another option
 OPTION_CHOICE_TEXT = {("marker_lines", "both"): "Center + grid", ("marker_lines", "center"): "Center", ("marker_lines", "grid"): "Grid",
                       ("false_color", "lcd"): "Screen", ("false_color", "vf"): "Viewfinder",
-                      ("false_color", "both"): "Screen + viewfinder", ("false_color_key", "on"): "On", ("scopes", "on"): "On"}
+                      ("false_color", "both"): "Screen + viewfinder", ("false_color_key", "on"): "On", ("scopes", "on"): "On",
+                      ("video_menu", "on"): "On"}
 
 
 def choice_text(option_id, choice):
@@ -2029,7 +2032,7 @@ class App:
         xpan, _custom, extras = self._current_ticks()
         if on:
             # What one build can't have beside this extra goes, like XPan below
-            extras = {oid: v for oid, v in extras.items() if not self.state.manifest.exclude(oid, option_id)}
+            extras = {oid: v for oid, v in extras.items() if not self.state.manifest.exclude(oid, option_id, {*extras, option_id})}
             extras[option_id] = self._preferred_choice(option_id)
             needed = self.state.manifest.options[option_id].needs
             if needed and needed not in extras:  # without it this extra would do nothing
@@ -2039,6 +2042,10 @@ class App:
         else:
             extras.pop(option_id, None)
             extras = {oid: v for oid, v in extras.items() if self.state.manifest.options[oid].needs != option_id}
+            # Two others can have been possible only beside this extra: the one that the rule names goes
+            gone = {self.state.manifest.options[oid].not_with for oid in extras
+                    if self.state.manifest.options[oid].not_with_unless == option_id}
+            extras = {oid: v for oid, v in extras.items() if oid not in gone}
         self._apply_ticks(xpan, False, extras)
 
     def _choose_option(self, option_id):

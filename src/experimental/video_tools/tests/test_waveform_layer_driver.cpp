@@ -20,9 +20,15 @@ namespace {
 constexpr uint32_t WHO = 998u, LAYER = 0x20u;
 
 /* What differs between the images */
+#ifdef R5_VIDEO_MENU
+constexpr uint32_t OPACITY = 77u; /* the one of the plan */
+uint32_t &hidden(uint32_t display) { return scopes_state.hidden[display]; }
+uint32_t &last(uint32_t display) { return scopes_state.last[display]; }
+#else
 constexpr uint32_t OPACITY = SCOPES_OPACITY;
 uint32_t &hidden(uint32_t) { return scopes_state.hidden; }
 uint32_t &last(uint32_t) { return scopes_state.last; }
+#endif
 
 /* The functions of other files that this driver calls */
 class Neighbours {
@@ -42,6 +48,9 @@ protected:
             scopes_state.plan.colour[i] = 100u + i;
         for (uint32_t i = 1u; i < 14u; ++i)
             scopes_state.plan.layer[i] = 200u + i;
+#ifdef R5_VIDEO_MENU
+        scopes_state.plan.opacity = OPACITY;
+#endif
         scopes_state.scope = SCOPES_PARADE;
         EXPECT_CALL(other, same_picture).WillRepeatedly(Return(1u));
     }
@@ -132,6 +141,40 @@ TEST_F(WaveformLayerDriver, AMapOfAnotherLiveViewIsNotShownAndThatIsNoFault)
     EXPECT_EQ(last(0u), 0u);
     EXPECT_EQ(scopes_state.trouble, static_cast<uint32_t>(SCOPES_FAULTY));
 }
+
+#ifdef R5_VIDEO_MENU
+TEST_F(WaveformLayerDriver, TheViewfinderHasALayerOfItsOwn)
+{
+    scopes_state.plan.layer[0] = 1u;
+    canon_memory()[CANON_DISPLAY_DEVICE] = 1u;
+    scopes_state.shown = 1u;
+    last(0u) = 2u;
+    EXPECT_CALL(unit, finder_hide(WHO, LAYER, 0u, 0u));
+    waveform_layer_hide();
+    EXPECT_EQ(hidden(0u), 0u);
+    EXPECT_EQ(hidden(1u), 1u);
+
+    InSequence order;
+    EXPECT_CALL(unit, colour).WillOnce(Return(0));
+    EXPECT_CALL(unit, opacity(1u, OPACITY)).WillOnce(Return(0));
+    EXPECT_CALL(unit, show(layer_of(3u))).WillOnce(Return(0));
+    EXPECT_CALL(unit, finder_unhide(WHO, LAYER, 0u, 0u));
+    EXPECT_EQ(waveform_layer_show(3u), 0u);
+    EXPECT_EQ(last(0u), 2u);
+    EXPECT_EQ(last(1u), 3u);
+}
+
+TEST_F(WaveformLayerDriver, NothingIsShownOnTheDisplayThatCanonHasLeft)
+{
+    scopes_state.shown = 1u;
+    canon_memory()[CANON_DISPLAY_DEVICE] = 1u;
+    EXPECT_EQ(waveform_layer_show(1u), 0u);
+    canon_memory()[CANON_DISPLAY_DEVICE] = 0u;
+    EXPECT_CALL(unit, show).WillOnce(Return(0));
+    EXPECT_EQ(waveform_layer_show(1u), 0u);
+    EXPECT_EQ(last(0u), 1u);
+}
+#endif
 
 } // namespace
 

@@ -266,8 +266,16 @@ TEST_F(WaveformDriver, NothingIsWrittenWhenCanonWasFaster)
 
 TEST_F(WaveformDriver, TheFiveSettingsGoInOneOrder)
 {
+#ifdef R5_VIDEO_MENU
+    scopes_state.plan.levels[0] = 2u;
+    scopes_state.plan.levels[1] = 45u;
+    scopes_state.plan.line = 321u;
+    const Words levels = {2u, 45u};
+    const uint32_t line = 321u;
+#else
     const Words levels = {0u, 0u}; /* all of them */
     const uint32_t line = 0u;
+#endif
     InSequence order;
     EXPECT_CALL(unit, area(ElementsAre(20u, 21u, 22u, 23u, 24u, 25u, 26u, 27u)));
     EXPECT_CALL(unit, levels(levels));
@@ -280,13 +288,22 @@ TEST_F(WaveformDriver, TheFiveSettingsGoInOneOrder)
 /* The maps that were shown last, one for each display */
 void set_last(uint32_t rear, uint32_t finder)
 {
+#ifdef R5_VIDEO_MENU
+    scopes_state.last[0] = rear;
+    scopes_state.last[1] = finder;
+#else
     (void)finder;
     scopes_state.last = rear;
+#endif
 }
 
 TEST_F(WaveformDriver, AMapThatCanStillBeOnAScreenIsNeverWritten)
 {
+#ifdef R5_VIDEO_MENU
+    const uint32_t finders = SCOPES_MAPS;
+#else
     const uint32_t finders = 1u;
+#endif
     Words given;
     EXPECT_CALL(unit, start).WillRepeatedly([&](const Words &map) { given = map; });
     for (uint32_t writing = 0u; writing < SCOPES_MAPS; ++writing)
