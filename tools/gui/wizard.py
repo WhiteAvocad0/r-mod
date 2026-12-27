@@ -34,6 +34,7 @@ from gui import bundle, report
 from gui.i18n import LANGUAGES
 from messages import joined, message, phrase
 
+import firmware_tables
 from gui.state import FAILED, OK, AssistantState
 
 DONE, NEEDS_ACTION, SKIPPED, BLOCKED = "done", "needs action", "skipped", "blocked"
@@ -85,15 +86,17 @@ def open_setup_steps() -> tuple[str, ...]:
     return tuple(step for step, ready in OTHER_CAMERA_READY.items() if ready)
 
 
-def consent_points() -> tuple[str, ...]:
-    """What the owner of an untested camera agrees to: only what the app really does there."""
+def consent_points(mods: bool = False) -> tuple[str, ...]:
+    """What the owner of an untested camera agrees to: only what the app really does there. mods: some can be built for it."""
     steps = open_setup_steps()
     if not steps:
         return ("There are no mods for your camera yet.",
                 "For now, you choose your camera and send a short report. Nothing runs on your camera.",
                 "Your report shows which cameras owners are waiting for.",
                 "R Mod isn’t made or supported by Canon.")
-    return ("There are no mods for your camera yet, so the camera steps add nothing to it.",
+    return ("So far the mods have run on firmware 2.2.1 only. For yours, their addresses were compared with Canon’s code on "
+            "a computer, and the camera checks them again before anything of R Mod runs." if mods else
+            "There are no mods for your camera yet, so the camera steps add nothing to it.",
             "Nobody has tried these steps on your camera. What happens is unknown.",
             *(("An optional firmware-copy extra calls Canon’s SaveAllRomImageToFile() to read the camera’s "
                "firmware onto the SD card without writing inside the camera; on an unknown camera it may do "
@@ -174,6 +177,7 @@ class Saved:
     bootdisk_evidence: str = "bootflag"  # "bootflag" (BOOTFLAG.TXT result file) or legacy "rom"
     profile: str | None = None
     options: dict = field(default_factory=dict)
+    firmware: str = firmware_tables.ALL  # what the build is for
     rom_path: str | None = None  # legacy saved field, ignored on load (user's file is never deleted)
     rom_page: str = "prepare"
     bootdisk_page: str = "auto"
@@ -246,6 +250,7 @@ class Wizard:
 
     def save(self) -> None:
         self.saved.profile, self.saved.options = self.a.profile, dict(self.a.options)
+        self.saved.firmware = self.a.firmware
         self.saved.rom_path = None  # R5 builds need no firmware copy; never persist old ROM paths
         self.saved.inputs = {k: str(v) for k, v in self.a.input_paths.items() if v}
         # The included compiler moves with the app. Persist only a separate installation.
@@ -280,6 +285,10 @@ class Wizard:
             return
         self.saved = Saved.from_json(data)
         s, a = self.saved, self.a
+        if s.build_dir and "firmware" not in data:
+            s.firmware = firmware_tables.HOME  # from an app without the choice: its build is for this version, and stays good
+        if self.needs_consent:  # not into the middle of the camera steps
+            s.mode, s.current = "full", CAMERA
         a.set_strict_rom(not self.test_mode)
         # Ignore any legacy saved firmware copy path; never read or delete the user's file.
         s.rom_path = None
@@ -341,6 +350,7 @@ class Wizard:
                 a.set_option(oid, value)
             except (KeyError, ValueError):
                 pass
+        a.firmware = s.firmware if s.firmware in a.firmware_values() else firmware_tables.ALL
         for input_id, path in (s.inputs or {}).items():
             if input_id in a.input_paths:
                 a.set_input(input_id, Path(path))
@@ -359,9 +369,15 @@ class Wizard:
 
     @property
     def test_mode(self) -> bool:
-        """The chosen camera is not the one the mods are built for: only the setup steps and a report."""
+        """The chosen camera is not the one the mods are tested on: its setup steps are not checked and need consent."""
         s = self.saved
         return bool(s.camera_model) and (s.camera_model, s.camera_firmware) != (SUPPORTED_MODEL, SUPPORTED_FIRMWARE)
+
+    @property
+    def has_mods(self) -> bool:
+        """Mods can be built for the chosen camera: tested, or an EOS R5 with another firmware that has its file."""
+        s = self.saved
+        return not self.test_mode or (s.camera_model == SUPPORTED_MODEL and s.camera_firmware in firmware_tables.firmwares())
 
     def set_camera(self, model: str, firmware: str) -> None:
         """The camera the person says they have. A different camera asks for consent again."""
@@ -386,7 +402,7 @@ class Wizard:
             s.bootdisk_rom_sha256 = None
             s.bootdisk_evidence = "bootflag"
             s.bootdisk_page = "auto"
-        if self.test_mode and s.mode == "update":
+        if not self.has_mods and s.mode == "update":
             s.mode = "full"
         self.save()
 
@@ -404,6 +420,11 @@ class Wizard:
         """The person agreed, and no camera step was opened to untested cameras since."""
         s = self.saved
         return bool(s.test_consent) and set(open_setup_steps()) <= set(s.test_consent_steps)
+
+    @property
+    def needs_consent(self) -> bool:
+        """An untested camera whose owner has not agreed yet: nothing that runs on the camera may be opened."""
+        return self.test_mode and not self.consented
 
     def pending(self, step_id: str) -> bool:
         """A camera step that isn't ready for the chosen camera: its page only says so."""
@@ -427,11 +448,11 @@ class Wizard:
 
     def number(self, step_id: str) -> int:
         """The step's number as shown: its place on the full setup, or on the shorter test path."""
-        steps = TEST_PATH if self.test_mode else tuple(s.id for s in STEPS)
+        steps = tuple(s.id for s in STEPS) if self.has_mods else TEST_PATH
         return steps.index(step_id) + 1 if step_id in steps else STEP_BY_ID[step_id].number
 
     def total(self) -> int:
-        return len(TEST_PATH) if self.test_mode else len(STEPS)
+        return len(STEPS) if self.has_mods else len(TEST_PATH)
 
     def set_bootdisk(
         self,
@@ -513,7 +534,9 @@ class Wizard:
     def _build_matches(self, summary) -> bool:
         options = dict(self.a.options) if any(self.a.profile in o.profiles for o in self.a.manifest.options.values()) \
             else {}
-        return summary.profile == self.a.profile and summary.options == options and summary.sha256_matches_build_json
+        return (summary.profile == self.a.profile and summary.options == options and summary.sha256_matches_build_json and
+                summary.firmware.get("wanted") == self.a.firmware and
+                (not self.has_mods or not self.saved.camera_model or self.saved.camera_firmware in summary.firmware["starts_on"]))
 
     def status(self, step_id: str) -> StepStatus:
         st = self._status(step_id)
@@ -532,6 +555,9 @@ class Wizard:
                 return StepStatus(DONE, "EOS R5 with firmware 2.2.1: the mods are tested on this camera.")
             if not self.consented:
                 return StepStatus(NEEDS_ACTION, "Read the note about your camera and decide whether to help.")
+            if self.has_mods:
+                return StepStatus(DONE, message("EOS R5 with firmware {firmware}: mods can be built, but nobody has started them "
+                                                "on this version yet.", firmware=s.camera_firmware))
             return StepStatus(DONE, message("{model}, firmware {firmware}: no mods yet. You chose to help.",
                                             model=s.camera_model, firmware=s.camera_firmware))
         if step_id == REPORT:
@@ -540,9 +566,9 @@ class Wizard:
             return StepStatus(NEEDS_ACTION, "Optional: answer a few questions and send your report.")
         if self.pending(step_id):
             return StepStatus(SKIPPED, "This step isn’t ready for your camera yet.")
-        if self.test_mode and step_id == FEATURES:
+        if not self.has_mods and step_id == FEATURES:
             return StepStatus(SKIPPED, "No mods are built for your camera yet.")
-        if self.test_mode and step_id in (BUILD, CARD, TEST):
+        if not self.has_mods and step_id in (BUILD, CARD, TEST):
             return StepStatus(BLOCKED, "No mods are built for your camera yet.")
         if step_id == ROM:
             if not self.test_mode:
@@ -615,11 +641,31 @@ class Wizard:
                 checked=len(s.test_checked), total=len(TEST_CHECKLIST)))
         raise KeyError(step_id)
 
+    def _firmware_problems(self) -> list[str]:
+        """Why a build of the chosen mods would not start on the chosen camera."""
+        starts_on, refused = self.a.starts_on()
+        firmware = self.saved.camera_firmware
+        if self.test_mode and self.a.profile == "xpan-crop" and firmware not in starts_on["starts_on"]:
+            return ["XPan works on firmware 2.2.1 only. Untick it to build the other mods for your camera."]
+        if refused:
+            return [refused]
+        if firmware and firmware not in starts_on["starts_on"]:
+            return [message("This build would not start on your camera’s firmware {firmware}. Choose that version to see why.",
+                            firmware=firmware)]
+        return []
+
+    def build_blockers(self) -> list[str]:
+        """Why the build cannot start now: what the builder needs, and the camera that it is for."""
+        blockers = self.a.blockers()
+        if self.saved.no_mods:
+            blockers = ["Tick at least one mod."] + blockers
+        return blockers + [p for p in self._firmware_problems() if p not in blockers]
+
     def _feature_problems(self) -> list[str]:
-        """What the chosen features still need (the WAV files), before they can be used."""
+        """What the chosen features still need (the WAV files, a firmware they work on), before they can be used."""
         if self.saved.no_mods:
             return ["Tick at least one mod."]
-        problems = []
+        problems = self._firmware_problems()
         for view in self.a.input_views():
             if view.policy == "required" and view.path is None:
                 problems.append(message('Pick the {label}.', label=phrase(view.label)))
@@ -636,11 +682,11 @@ class Wizard:
     # -- paths and navigation ----------------------------------------------------------
 
     def one_time_done(self) -> list[str]:
-        """One-time steps that are not done (empty means the short path is available)."""
-        return [STEP_BY_ID[x].title for x in ONE_TIME if self.status(x).status != DONE]
+        """One-time steps that are neither done nor skipped (empty means the short path is available)."""
+        return [STEP_BY_ID[x].title for x in ONE_TIME if self.status(x).status not in (DONE, SKIPPED)]
 
     def path(self) -> list[str]:
-        if self.test_mode:
+        if not self.has_mods:
             return list(TEST_PATH)
         if self.saved.mode == "update":
             # The card step stays on the short path: a format in the camera removes its boot markers,
@@ -650,7 +696,7 @@ class Wizard:
 
     def start_update(self) -> list[str]:
         """Switch to the short path; returns the reasons it isn't available (empty on success)."""
-        if self.test_mode:
+        if not self.has_mods:
             return ["No mods are built for your camera yet, so there is no card to update."]
         missing = self.one_time_done()
         if missing:
@@ -715,8 +761,8 @@ class Wizard:
         return True
 
     def can_goto(self, step_id: str) -> bool:
-        """The sidebar may jump to any step on the path that is not blocked."""
-        return step_id in self.path() and self.status(step_id).status != BLOCKED
+        """The sidebar may jump to any step on the path that is not blocked, on an untested camera only after consent."""
+        return step_id in self.path() and self.status(step_id).status != BLOCKED and (step_id == CAMERA or not self.needs_consent)
 
     def goto(self, step_id: str) -> bool:
         if not self.can_goto(step_id):
@@ -929,8 +975,8 @@ TEST_MODE_GUIDE = {
         "as not checked. Keep your copy private; never upload or share it.",
         (_SMALL_CARD, _MAC, _CAMERA_READY)),
     BOOTDISK: Guide(
-        "A permanent setting inside the camera that lets it start a program from an SD card. There are no mods "
-        "for your camera yet, turning it off is untested, and the app cannot verify whether it worked on your "
+        "A permanent setting inside the camera that lets it start a program from an SD card. No mod has "
+        "run on your camera yet, turning it off is untested, and the app cannot verify whether it worked on your "
         "camera. While BootDisk is on, a bootable card without autoexec.bin can stop the camera from starting.",
         CAMERA_CARD_CHECKLIST,
         "The card script calls Canon’s named EnableBootDisk() procedure followed by SaveAllRomImageToFile() "

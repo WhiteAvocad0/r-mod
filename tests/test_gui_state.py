@@ -18,6 +18,7 @@ sys.path.insert(0, str(ROOT / "tests"))
 
 import build as build_mod
 import features
+import firmware_tables
 from cardprep import cbasic
 from gui import checks, runner, state
 from test_audio_profile import build_wav_bytes
@@ -198,6 +199,53 @@ class StateTests(unittest.TestCase):
         self.assertNotIn(("rom", None), s.needs_check())
         self.assertEqual(s.blockers(), [])
         self.assertNotIn("--rom", s.build_argv())
+
+    def test_the_firmware_of_the_camera_can_be_chosen(self):
+        s = state.AssistantState()
+        ready(s, self.tmp)
+        self.assertEqual(s.firmware_values(), ("all", *firmware_tables.firmwares()))
+        for value in s.firmware_values():
+            s.set_firmware(value)
+            self.assertEqual(s.blockers(), [])
+            args = build_mod.build_parser().parse_args(s.build_argv())
+            self.assertEqual((args.rom, args.firmware), (None, None if value == "all" else value))
+            self.assertEqual(s.starts_on()[0]["starts_on"],
+                             firmware_tables.firmwares() if value == "all" else list(dict.fromkeys(["2.2.1", value])))
+        with self.assertRaises(ValueError):
+            s.set_firmware("9.9.9")
+
+    def test_xpan_works_on_the_firmware_that_has_canons_tables_for_it_only(self):
+        s = state.AssistantState()
+        s.set_profile("xpan-crop")
+        ready(s, self.tmp)
+        for value in ("all", "2.2.1"):
+            s.set_firmware(value)
+            self.assertEqual((s.starts_on()[0]["starts_on"], s.blockers()), (["2.2.1"], []))
+            self.assertNotIn("--rom", s.build_argv())
+        # A version chosen before for another mod is refused, by the builder's own words, and not changed in secret.
+        s.set_firmware(firmware_tables.firmwares()[-1])
+        self.assertTrue(any("Choose 2.2.1 for XPan" in b for b in s.blockers()))
+        s.set_profile("extras")
+        s.set_option("shutter_count", "total")
+        self.assertEqual((s.blockers(), s.starts_on()[0]["starts_on"][-1]), ([], firmware_tables.firmwares()[-1]))
+
+    def test_a_firmware_on_which_a_mod_does_not_work_and_a_damaged_file_block_the_build(self):
+        firmware, option = next((f.firmware, o) for f in firmware_tables.known() for o in f.not_yet)
+        s = state.AssistantState()
+        s.set_profile("extras")
+        s.set_option(option, next(v for v in s.manifest.options[option].values if v != "off"))
+        ready(s, self.tmp)
+        self.assertEqual(s.blockers(), [])
+        self.assertNotIn(firmware, s.starts_on()[0]["starts_on"], "left out, not refused")
+        s.set_firmware(firmware)
+        self.assertTrue(any(f"do not work on firmware {firmware} yet" in b for b in s.blockers()))
+        s.set_firmware("all")
+        self.assertEqual(s.blockers(), [])
+        s = state.AssistantState()
+        ready(s, self.tmp)
+        with mock.patch.object(firmware_tables, "known", side_effect=ValueError("2.0.0.json does not fit its checksum")):
+            self.assertTrue(any("2.0.0.json does not fit" in b for b in s.blockers()))
+        self.assertEqual(s.blockers(), [], "checked again once the file is right")
 
     def test_default_output_dir_is_under_ignored_build(self):
         m = features.load()
@@ -431,8 +479,18 @@ class RunnerTests(unittest.TestCase):
                 self.assertIn(needle, text)
             with self.assertRaises(FileExistsError):
                 runner.write_contents(s, features.load())
+            self.assertIn("Camera: Canon EOS R5 firmware 2.2.1 only.", text)
             (out / "autoexec.bin").write_bytes(b"\x02" * 64)
             self.assertFalse(runner.summarize(out).sha256_matches_build_json)
+            # Without a dump, for several firmwares: the file says which ones and that nobody has tried them.
+            record["caller_input_hashes"]["rom"] = None
+            record["firmware"] = {"starts_on": ["2.2.1", "1.0.1"], "has_run_on_a_camera": ["2.2.1"], "left_out": {"1.0.0": "why"}}
+            (out / "build.json").write_text(json.dumps(record))
+            text = runner.contents_text(runner.summarize(out), features.load())
+            for needle in ("starts on firmware 2.2.1, 1.0.1", "Nobody has tried 1.0.1 yet", "Left out: 1.0.0 (why)",
+                           "Built without a firmware copy"):
+                self.assertIn(needle, text)
+            self.assertNotIn("keep the ROM private", text)
 
             # Builds made without a firmware copy omit caller_input_hashes.rom (or set it to null).
             for variant, caller_hashes in (

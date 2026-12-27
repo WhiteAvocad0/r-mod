@@ -37,6 +37,7 @@ if str(TOOLS_DIR) not in sys.path:
 from gui.i18n import LANGUAGES, Translator, lines_of
 from messages import error_text, joined, message, phrase
 
+from firmware_tables import ALL as ALL_FIRMWARES, HOME as ONLY_FIRMWARE
 from cardprep import cbasic, devices as card_devices, layout, workflow as card_flow
 from gui import bundle, card, checks, report as report_mod, runner, shots, theme
 import gui.wizard as wizard_mod
@@ -791,10 +792,10 @@ class App:
             label = f"{wiz.number(step_id)}. {self.words.render(info.title)}"
             menu.add_command(label=label, command=lambda key=step_id: self._sidebar_clicked(key))
         menu.add_separator()
-        if wiz.saved.mode == "update" or not wiz.one_time_done():
+        if wiz.saved.mode == "update" or (wiz.has_mods and not wiz.one_time_done()):
             label = "Show all steps" if wiz.saved.mode == "update" else "Update my card instead"
             menu.add_command(label=self.words.render(label), command=self._switch_mode)
-        if wiz.test_mode and wizard_mod.OTHER_CAMERA_READY.get(ROM, False):
+        if wiz.test_mode and wiz.consented and wizard_mod.OTHER_CAMERA_READY.get(ROM, False):
             menu.add_command(label=self.words.render("Copy camera firmware (optional)"),
                              command=lambda: self._open_utility(ROM))
         menu.add_command(label=self.words.render("Get your screenshots"),
@@ -919,8 +920,8 @@ class App:
                              "About 20 minutes, with two short visits to your camera.")
         self.words.configure(button, text="Continue" if started else "Start setup")
         heading, note, button = self.welcome_rows["update"]
-        missing = w.one_time_done() or w.test_mode
-        self.words.configure(note, text="No mods are built for your camera yet." if w.test_mode else
+        missing = w.one_time_done() or not w.has_mods
+        self.words.configure(note, text="No mods are built for your camera yet." if not w.has_mods else
                              "Change your mods and put a new build on your card." if not missing else
                              "For later: once steps 1 and 2 are done, change your mods here.")
         button.configure(state="disabled" if missing else "normal")
@@ -1142,7 +1143,12 @@ class App:
         consent = self.consent_box = ttk.Frame(self.consent_slot.frame)
         setup_open = bool(wizard_mod.open_setup_steps())
         self._section(consent, "Untested on your camera" if setup_open else "No mods for your camera yet", strong=True)
-        self._list(consent, wizard_mod.consent_points())
+        self.consent_lists = {}  # mods can be built for the camera: which note it gets
+        for mods in (False, True):
+            slot = Slot(ttk, consent)
+            points = self._list(slot.frame, wizard_mod.consent_points(mods))
+            points.pack_forget()
+            self.consent_lists[mods] = (slot, points)
         self.consent_var = tk.BooleanVar(value=False)
         self.words.widget(ttk.Checkbutton, consent, variable=self.consent_var, command=lambda: (
             self.wizard.set_consent(self.consent_var.get()), self.refresh()),
@@ -1168,6 +1174,7 @@ class App:
         if (self.wizard.saved.camera_model, self.wizard.saved.camera_firmware) != before:
             self.rom_guide_status.clear()
             self.bootdisk_guide_status.clear()
+            self.bootdisk_ack.set(False)  # it was given for the other camera
             self.refresh()
 
     def _refresh_camera(self):
@@ -1185,6 +1192,9 @@ class App:
             self._syncing_camera = False
         if not s.camera_model:
             text, style = "Choose your camera to see whether the mods are tested on it.", "Row.Caption.TLabel"
+        elif w.test_mode and w.has_mods:
+            text, style = ("Mods can be built for this firmware, but nobody has started them on it yet. They have run on "
+                           "firmware 2.2.1 only.", "Row.Warning.Caption.TLabel")
         elif w.test_mode:
             text, style = ("Untested on this camera. The mods are tested on the EOS R5 with firmware 2.2.1 only.",
                            "Row.Warning.Caption.TLabel")
@@ -1192,6 +1202,8 @@ class App:
             text, style = "Tested: the mods are built for this camera.", "Row.Caption.TLabel"
         self.words.configure(self.camera_fit, text=text, style=style)
         (self.consent_slot.show if w.test_mode else self.consent_slot.hide)(self.consent_box)
+        for mods, (slot, points) in self.consent_lists.items():
+            (slot.show if mods == w.has_mods else slot.hide)(points)
         self.consent_var.set(w.consented)
 
     def _cbasic_card_selector(self, parent):
@@ -1441,7 +1453,8 @@ class App:
             info = STEP_BY_ID[step_id]
             self._hint = message(
                 "Step {number} is locked. {reason}",
-                number=self.wizard.number(step_id), reason=phrase(self.wizard.status(step_id).message))
+                number=self.wizard.number(step_id),
+                reason=phrase(self.wizard.status(CAMERA if self.wizard.needs_consent else step_id).message))
         self.refresh()
         return "break"
 
@@ -1543,7 +1556,7 @@ class App:
             text = ("Your card has the new mod, and the app checked it.\n\n"
                     "Eject the card, put it in the camera and turn the camera on. If the camera freezes or "
                     "shows an error, take out the battery, then the card, and turn the camera on without the card.")
-        elif self.wizard.test_mode:
+        elif not self.wizard.has_mods:
             text = ("Thank you for testing on your camera.\n\n"
                     "If you sent a report, we’ll use it to decide which cameras get the mods next. You can come "
                     "back and send another one any time.")
@@ -1597,7 +1610,7 @@ class App:
             if step_id in self._details_labels:
                 details_label, extra = self._details_labels[step_id]
                 self.words.configure(details_label, text=joined("\n\n", (t for t in (guide.details, extra) if t)))
-        show_optional_rom = w.test_mode and wizard_mod.OTHER_CAMERA_READY.get(ROM, False)
+        show_optional_rom = w.test_mode and w.consented and wizard_mod.OTHER_CAMERA_READY.get(ROM, False)
         if self.utility == ROM and not show_optional_rom:
             self.utility = None
         rom_row = self.tool_rows[ROM]["parts"][0]
@@ -1611,7 +1624,7 @@ class App:
         else:
             self.report_optional_rom_slot.hide(self.report_optional_rom_link)
         self._paint_progress()
-        missing = w.one_time_done()
+        missing = w.one_time_done() or not w.has_mods
         if w.saved.mode == "update":
             self.words.configure(self.mode_label, text="Updating your card. The one-time steps are done.")
             self.words.configure(self.mode_link, text="Show all steps")
@@ -1918,6 +1931,16 @@ class App:
             self.input_widgets[input_id] = (i_var, button, status, i_row)
         self._text(tab, "Custom sounds can’t be combined with the other mods. Ticking it unticks them, and the "
                    "other way round.", "Caption.TLabel", pady=(S, 0))
+        firmware = self._list_row(self._list_box(tab, pady=(M, 0)), padding=(M, 14))
+        head = ttk.Frame(firmware, style="Row.TFrame")
+        head.pack(fill="x")
+        self.words.widget(ttk.Label, head, text="Firmware of the camera", style="Row.Strong.TLabel").pack(side="left")
+        self.firmware_combo = ttk.Combobox(head, state="readonly", width=24)
+        self.firmware_combo.pack(side="right")
+        self.firmware_combo.bind("<<ComboboxSelected>>", lambda _e: self._choose_firmware())
+        self.firmware_note = self.words.widget(ttk.Label, firmware, text="", style="Row.Caption.TLabel", justify="left")
+        self.firmware_note.pack(anchor="w", fill="x", pady=(XS, 0))
+        self.wrap(self.firmware_note, CARD_INSET)
         self.wav_note = self._text(tab, "Sound files must be WAV, 48 kHz, mono, 16-bit PCM. They are used "
                                    "exactly as they are.", "Caption.TLabel", pady=(XS, 0))
 
@@ -1996,6 +2019,35 @@ class App:
         else:
             self.refresh()
 
+    def _choose_firmware(self):
+        """The user chose a firmware: what was built before does not count any more."""
+        self.state.set_firmware(self.state.firmware_values()[self.firmware_combo.current()])
+        self._features_edited()
+
+    def _refresh_firmware(self):
+        """Which firmware the build is for."""
+        s = self.state
+        record, refused = s.starts_on()
+        values = list(s.firmware_values())
+        self.firmware_combo.configure(
+            values=[self.words.render("All supported versions") if v == ALL_FIRMWARES else v for v in values],
+            state="readonly")
+        self.firmware_combo.current(values.index(s.firmware))
+        never = [v for v in record["starts_on"] if v not in record["has_run_on_a_camera"]]
+        if refused:
+            text = refused
+        elif s.profile == XPAN and record["starts_on"] == [ONLY_FIRMWARE]:
+            text = "XPan works on firmware 2.2.1 only. On any other version the mods do not start."
+        elif never:
+            text = message("The camera finds out by itself which version it has. Tested on a camera: {tested}. Compared with Canon’s "
+                           "code on a computer only, never started on a camera: {untested}.",
+                           tested=", ".join(record["has_run_on_a_camera"]), untested=", ".join(never))
+        else:
+            text = message("Tested on a camera: {tested}. On any other version the mods do not start.",
+                           tested=", ".join(record["starts_on"]))
+        self.words.configure(self.firmware_note, text=text,
+                             style="Row.Warning.Caption.TLabel" if refused or never else "Row.Caption.TLabel")
+
     def _set_option(self, option_id, value, edited=True):
         try:
             self.state.set_option(option_id, value)
@@ -2047,8 +2099,9 @@ class App:
             self.wav_note.pack(anchor="w", fill="x", pady=(XS, 0))
         else:
             self.wav_note.pack_forget()
-        # An untested camera sees what the mods are, but none is built for it yet.
-        untested = self.wizard.test_mode
+        self._refresh_firmware()
+        # A camera without mods sees what they are, but none is built for it yet.
+        untested = not self.wizard.has_mods
         rows = [(self.profile_checks[pid], None, status) for pid, (_v, _r, status) in self.profile_rows.items()]
         rows += [(check, combo, status) for check, _v, combo, status, _c in self.option_widgets.values()]
         for check, combo, status in rows:
@@ -2134,6 +2187,7 @@ class App:
                 if s.profile in option.profiles and s.options[option_id] != option.default:
                     choice = next(c for c in option.choices if c.value == s.options[option_id])
                     rows.append((OPTION_TEXT.get(option_id, (option.label,))[0], CHOICE_TEXT.get(choice.value, choice.label)))
+            rows.append(("Firmware of the camera", "All supported versions" if s.firmware == ALL_FIRMWARES else s.firmware))
             for view in s.input_views():
                 if view.enabled:
                     rows.append((view.label, view.path.name if view.path else "Not chosen yet"))
@@ -2291,7 +2345,7 @@ class App:
         self.words.configure(
             self.bootdisk_ack_box,
             text=(
-                "I understand this is permanent, turning it off is untested, there are no mods for my camera "
+                "I understand this is permanent, turning it off is untested, no mod has run on my camera "
                 "yet, and the app cannot verify the result."
                 if test_mode
                 else "I understand this changes a permanent camera setting and there is no official way back."
@@ -3086,7 +3140,7 @@ class App:
             self.tc_status.show_check(s.toolchain_check())
         (self.tc_slot.hide if compiler in (OK, CHECKING) and not self._detecting else self.tc_slot.show)(self.tc_frame)
         self.out_var.set(str(s.output_dir or ""))
-        blockers = s.blockers()
+        blockers = self.wizard.build_blockers()
         if blockers and not s.building:
             self.blockers.set(NEUTRAL, "Before you can build:", bullets(blockers))
         else:
@@ -3107,7 +3161,7 @@ class App:
         self.words.configure(self.copy_hint, text="" if prepared else "First get the card ready above.")
         ready_to_copy = self.summary is not None and self.card_info is not None and not self.card_info.errors \
             and (not self.card_info.warnings or self.card_confirm.get()) and not s.building and not self.copying \
-            and not self.prep.blocks_copy and not self.cbasic_busy and prepared
+            and not self.prep.blocks_copy and not self.cbasic_busy and prepared and self.wizard.status(BUILD).status == DONE
         if self.card_info:
             self.copy_button.pack(side="left")
         else:
@@ -3223,6 +3277,8 @@ class App:
 
     def _build(self):
         s = self.state
+        if self.wizard.build_blockers():
+            return self.refresh()  # another camera or other mods were chosen
         argv = s.build_argv()
         out = s.output_dir
         s.building = True
@@ -3331,6 +3387,8 @@ class App:
 
     def _copy(self):
         summary, info = self.summary, self.card_info
+        if self.wizard.status(BUILD).status != DONE:
+            return self.refresh()  # another camera or other mods were chosen after the build
         backups = summary.output_dir / "card-backup"
         if not self.messagebox.askokcancel(
             self.words.render("Put the mod on the card"),
