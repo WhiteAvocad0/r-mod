@@ -361,6 +361,12 @@ def code_of(path):
     return re.sub(r"^ */\*.*?\*/\n", "", path.read_text(), flags=re.S | re.M)
 
 
+def plain(text):
+    """The start code of an image for one firmware."""
+    parts = re.split(r"\.ifdef FW_FIRMWARE_TABLES\n(.*?)\.endif\n", text, flags=re.S)
+    return "".join(part.partition(".else\n")[2] if n % 2 else part for n, part in enumerate(parts))
+
+
 class HandoffSourceTests(unittest.TestCase):
     """Both handoff.S: only the firmware guard leads to Canon, a damaged image and a missing answer still stop."""
 
@@ -373,11 +379,12 @@ class HandoffSourceTests(unittest.TestCase):
             entry = text.split(".section .resident")[0]
             self.assertEqual(entry.count(" bne canon_start\n"), 1)
             self.assertEqual(entry.count(" canon_start\n"), 2)  # the other one: Canon's code differs, no dump (test_no_dump.py)
+            entry = plain(entry)  # an image for several firmwares: test_firmware_tables.py
             self.assertIn(" ldr r3, =FW_SIGNATURE\n cmp r2, r3\n bne canon_start\n", entry)
             self.assertEqual(entry.split("ldr r0, =FW_MAIN_START")[0].count("bne stage0_fail"), 2)
 
     def test_both_builds_have_the_same_way_back(self):
-        first, second = (text.split("\ncanon_start:\n")[1].split(".ltorg")[0] for text in self.sources)
+        first, second = (plain(text).split("\ncanon_start:\n")[1].split(".ltorg")[0] for text in self.sources)
         self.assertEqual(first, second)
         self.assertTrue(first.startswith(" mrc p15, 0, r0, c0, c0, 5\n ands r0, r0, #15\n bne stage0_fail\n"))
         self.assertTrue(first.endswith(
@@ -388,7 +395,7 @@ class HandoffSourceTests(unittest.TestCase):
     def test_the_search_runs_from_the_loaded_file(self):
         for script in (SRC / "handoff.ld", XPAN / "resident" / "handoff.ld"):
             text = script.read_text()
-            self.assertIn(".entry : { KEEP(*(.entry)) *(.entry_text) *(.entry_rodata) }", text)
+            self.assertIn(".entry : { KEEP(*(.entry)) *(.entry_text) *(.entry_rodata) KEEP(*(.start_part_end)) }", text)
             for name in ("canon_start_prepare", "canon_start_known"):
                 self.assertIn(f"{name} >= ADDR(.entry) && {name} < _resident_load", text)
 

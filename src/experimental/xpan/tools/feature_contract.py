@@ -152,11 +152,13 @@ def generate(
     optional_extensions: tuple[str, ...] = (),
     crop: bool = True,
     page_checksums: dict[int, int] | None = None,
+    linked: bool = False,
 ) -> dict:
     """Validate hook windows on pre-admitted ROM bytes and generate feature headers.
 
     rom None is a build without a ROM dump: page_checksums has the checksum of each page, and the camera compares
-    the pages, hook windows included, before it uses them (tools/no_dump.py)."""
+    the pages, hook windows included, before it uses them (tools/no_dump.py).
+    linked: what differs on another firmware stands in the headers by name (tools/firmware_tables.py)."""
     contract, loaded_hooks, extension_facts = load_hooks(optional_extensions=optional_extensions, crop=crop)
     hooks = list(hooks_override) if hooks_override is not None else loaded_hooks
     if rom is None:
@@ -213,30 +215,42 @@ def generate(
         f"#define FEATURE_PATCH_COUNT {len(hooks)}u\n"
         f"#define FEATURE_WITNESS_COUNT {len(witnesses)}u\n"
     )
+    external: dict[str, None] = {}
+
+    def by_name(symbol: str) -> str:
+        """The name of a number that the linker puts in; it has to be declared in the header, too."""
+        external[symbol] = None
+        return "(uint32_t)(uintptr_t)" + symbol
+
+    if linked:
+        import canon_names
+        import firmware_tables
+
+        page_text = lambda va: by_name(firmware_tables.code_symbol(va, 4096))
+        checksum_text = lambda va: by_name(firmware_tables.code_symbol(va, 4096, "sum"))
+    else:
+        page_text = lambda va: hex(va) + "u"
+        checksum_text = lambda va: hex(page_checksum(va)) + "u"
     lines = ["const struct code_patch feature_patches[FEATURE_PATCH_COUNT] DATA = {"]
     for h in hooks:
         original = bytes.fromhex(h["original_hex"])
-        lines.append(
-            "{"
-            + h["va"]
-            + "u,(uint32_t)(uintptr_t)"
-            + h["destination"]
-            + ","
-            + str(h["length"])
-            + "u,{"
-            + ",".join(hex(x) for x in original)
-            + "}},"
-        )
+        va, before = h["va"] + "u", "{" + ",".join(hex(x) for x in original) + "}"
+        if linked:
+            va = canon_names.spelled(int(h["va"], 16))
+            if words := firmware_tables.named_bytes(h["original_hex"]):
+                before = ".before_word={" + ",".join(map(by_name, words)) + "}"
+        lines.append("{" + va + ",(uint32_t)(uintptr_t)" + h["destination"] + "," + str(h["length"]) + "u,{" + before + "}},")
     lines += ["};", "const struct multi_target feature_targets[FEATURE_PAGE_COUNT] DATA = {"]
     for i, va in enumerate(pages):
         symbol = "boot_shadow_page" if i == 0 else f"feature_extra_pages[{i - 1}]"
-        lines.append("{" + hex(va) + "u,(uint32_t)(uintptr_t)" + symbol + "},")
+        lines.append("{" + page_text(va) + ",(uint32_t)(uintptr_t)" + symbol + "},")
     lines += ["};", "const uint32_t feature_source_checksums[FEATURE_PAGE_COUNT] DATA = {"]
-    lines.append(",".join(hex(page_checksum(va)) + "u" for va in pages))
+    lines.append(",".join(checksum_text(va) for va in pages))
     lines += ["};", "const struct feature_witness feature_witnesses[FEATURE_WITNESS_COUNT] DATA = {"]
     for va in witnesses:
-        lines.append("{" + hex(va) + "u," + hex(page_checksum(va)) + "u},")
+        lines.append("{" + page_text(va) + "," + checksum_text(va) + "},")
     lines += ["};"]
+    lines[:0] = [f"extern unsigned char {symbol}[];" for symbol in external]
     (out / "feature-targets.h").write_text("\n".join(lines) + "\n")
 
     record = {

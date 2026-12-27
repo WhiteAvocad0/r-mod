@@ -59,13 +59,13 @@ was observed, what was inferred, and what remains unverified.
 
 ## Establish the target and goal
 
-The supported research target is the original Canon EOS R5 on firmware 2.2.1. Other firmware and bodies need independent ports. An agent should inspect available context before asking for facts, then confirm model/firmware on the camera when necessary. Choose silent XPan cropping or the separate audio profile. A working startup or shutter sound does not prove that crop metadata, framing and playback all work.
+The supported research target is the original Canon EOS R5 on firmware 2.2.1. Without a dump, `shutter-feedback` and `extras` also work on the [other versions of its firmware](usage.md#firmware-versions) that have a file, but nobody has started one there: say so before the user decides. Other bodies need independent ports. An agent should inspect available context before asking for facts, then confirm model/firmware on the camera when necessary. Choose silent XPan cropping or the separate audio profile. A working startup or shutter sound does not prove that crop metadata, framing and playback all work.
 
 Read AGENTS.md, README.md, usage.md, xpan.md and evidence.md before following camera instructions. Use the current checked-out revision's build command, prerequisites and [test history](evidence.md). The public source package has its own build/source identity; private reference test results do not establish that a newly repackaged binary ran on your camera.
 
 ## Build and preserve evidence
 
-Run the documented portable host tests first. Use the existing compatible toolchain and user-supplied ROM. The silent XPan profile should not require audio files. The audio profile needs separate startup and shutter WAV inputs with the documented format. Do not silently normalize, trim, replace roles, disable guards or install unrelated tools.
+Run the documented portable host tests first. Use the existing compatible toolchain. No profile needs a ROM dump. The silent XPan profile should not require audio files. The audio profile needs separate startup and shutter WAV inputs with the documented format. Do not silently normalize, trim, replace roles, disable guards or install unrelated tools.
 
 Keep the builder's actual input digests, source manifest, symbols, selected profile and diagnostic contracts. Build success is software evidence. ROMs, output payloads, private photos/audio and real debug dumps stay local; a public report can start with the smallest relevant text summary and hashes.
 

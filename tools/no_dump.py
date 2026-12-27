@@ -173,8 +173,8 @@ def described(contracts: tuple[dict, dict] = (TARGET_CONTRACT, XPAN_TARGET_CONTR
 
 
 def readable(value, indent: str = "") -> str:
-    """JSON with a line of its own for each region."""
-    if not isinstance(value, (dict, list)) or not value or "checksum" in value:
+    """JSON with a line of its own for each region, and for each number of a firmware's file."""
+    if not isinstance(value, (dict, list)) or not value or "checksum" in value or "number" in value:
         return json.dumps(value, ensure_ascii=False)
     inner = indent + "  "
     if isinstance(value, dict):
@@ -227,36 +227,52 @@ class Piece(NamedTuple):
     size: int
 
 
-def pieces_inside(pieces: list[Piece], entries: list[dict]) -> None:
-    """Every piece has to lie in a region that the camera compares first, and on whole words."""
+def pieces_inside(pieces: list[Piece], entries: list[dict]) -> list[dict]:
+    """The compared region for each piece. Prefer the startup page to the signature window that contains it."""
+    sources = []
     for piece in pieces:
         if piece.rom % 4 or piece.to % 4 or piece.size % 4 or piece.size <= 0:
             raise ValueError(f"a piece at {piece.rom:#x} is not made of whole words")
-        if not any(e["address"] <= piece.rom and piece.rom + piece.size <= e["address"] + e["bytes"] for e in entries):
+        found = [e for e in entries if e["address"] <= piece.rom and piece.rom + piece.size <= e["address"] + e["bytes"]]
+        if not found:
             raise ValueError(f"the piece at {piece.rom:#x} lies in no region that the camera compares")
+        sources.append(min(found, key=lambda e: e["bytes"]))
+    return sources
 
 
 def facts(
     entries: list[dict], checksums: dict[tuple[int, int], int], startup: bytes, manifest: dict = MANIFEST,
-    pieces: list[Piece] = (), startup_address: int = 0,
+    pieces: list[Piece] = (), startup_address: int = 0, linked: bool = False,
 ) -> str:
     """startup-facts.inc, the table that startup_from_camera reads; startup is the patched stand-in.
 
-    pieces are counted from startup_address, where the startup block is linked."""
+    pieces are counted from startup_address, where the startup block is linked.
+    linked: by name what differs on another firmware (tools/firmware_tables.py)."""
+    import firmware_tables  # it needs this module too
+
     base = manifest["rom_base"]
-    pieces_inside(list(pieces), entries)
+    sources = pieces_inside(list(pieces), entries)
     rows = [(len(entries), len(manifest["patches"]), manifest["main_start"] - base, len(pieces))]
     for entry in entries:
         if key(entry) not in checksums:
             raise ValueError(f"no checksum for {entry['name']}; run tools/no_dump.py with a dump")
         start, words = whole_words(entry)
-        rows.append((start - base, words, checksums[key(entry)]))
+        if linked:
+            place, checksum = (firmware_tables.code_symbol(*key(entry), what) for what in ("code", "sum"))
+            rows.append((f"{place} - {base:#x}", words, checksum))
+        else:
+            rows.append((start - base, words, checksums[key(entry)]))
     for p in manifest["patches"]:
         off = p["offset"]
-        rows.append((off, *struct.unpack("<2I", bytes.fromhex(p["expected"]) + startup[off : off + 4])))
-    for piece in pieces:
-        rows.append((piece.rom - base, (piece.to - startup_address) & 0xFFFFFFFF, piece.size // 4))
-    return "".join(".word " + ", ".join(hex(v) for v in row) + "\n" for row in rows)
+        expected = firmware_tables.named_bytes(p["expected"]) if linked else None
+        rows.append((off, *(expected or struct.unpack("<I", bytes.fromhex(p["expected"]))), *struct.unpack("<I", startup[off : off + 4])))
+    for piece, region in zip(pieces, sources, strict=True):
+        source = piece.rom - base
+        if linked:
+            offset = piece.rom - whole_words(region)[0]
+            source = f"{firmware_tables.code_symbol(*key(region))} - {base:#x} + {offset:#x}"
+        rows.append((source, (piece.to - startup_address) & 0xFFFFFFFF, piece.size // 4))
+    return "".join(".word " + ", ".join(v if isinstance(v, str) else hex(v) for v in row) + "\n" for row in rows)
 
 
 def check_linked(symbols: dict, manifest: dict = MANIFEST) -> None:

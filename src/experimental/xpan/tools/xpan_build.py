@@ -44,6 +44,7 @@ from contracts import (
 from image_format import finalize_image, inspect_image
 from input_files import hash_regular_file, read_regular_file
 import canon_names
+import firmware_tables
 import no_dump
 from toolchain import POLICY_PATH, admit_toolchain, controlled_environment
 
@@ -570,6 +571,7 @@ def build_xpan_image(
     shutter_count: str | None = None,
     crop_ratio: str | None = None,
     crop: bool = True,
+    choice: firmware_tables.Choice | None = None,
 ) -> dict:
     """Execute the offline experimental XPan crop-only build into a fresh directory.
 
@@ -627,6 +629,9 @@ def build_xpan_image(
     )
     actual_rom_sha256 = rom_provenance["sha256"]
     from_camera = rom_path is None
+    if choice is None:
+        choice = firmware_tables.Choice(firmware_tables.HOME, {})
+    linked = bool(choice)  # tables for other firmwares behind the image
     if from_camera:
         camera_checksums = no_dump.load_checksums()
         camera_regions = _camera_regions(
@@ -641,7 +646,8 @@ def build_xpan_image(
                 symbols, [0] * len(row_objects) if row_tables is None else row_tables, crop, manifest, xpan_contract
             )
             return no_dump.facts(
-                camera_regions, camera_checksums, block, manifest, pieces=pieces, startup_address=symbols["copied_startup"]
+                camera_regions, camera_checksums, block, manifest, pieces=pieces, startup_address=symbols["copied_startup"],
+                linked=linked,
             )
 
     # Create output directory only after all inputs and derived resources validate cleanly.
@@ -664,6 +670,7 @@ def build_xpan_image(
         optional_extensions=optional_extensions,
         **({} if crop else {"crop": False}),
         **({"page_checksums": no_dump.page_checksums(camera_checksums)} if from_camera else {}),
+        **({"linked": True} if linked else {}),
     )
 
     profile = "crop-only" if crop else "extras-only"
@@ -697,8 +704,11 @@ def build_xpan_image(
         configuration["xpan_crop"] = False
     if from_camera:
         configuration["startup_from_camera"] = True
+    if linked:
+        configuration["firmware"] = choice.record()["starts_on"]
 
-    tracked = [*_tracked_input_paths(), *(no_dump.INPUTS if from_camera else ())]
+    tracked = [*_tracked_input_paths(), *(no_dump.INPUTS if from_camera else ()),
+               *(firmware_tables.inputs(choice) if linked else ())]
     fingerprint = lambda: {str(p): hash_regular_file(p) for p in tracked}
     inputs = fingerprint()
     commands: list[dict] = []
@@ -736,16 +746,16 @@ def build_xpan_image(
     defs["observe_capture"] = 1
     defs["shutter_feedback"] = 0
     defs["crop_only"] = 1
-    (out / "firmware.inc").write_text("".join(".equ FW_" + k.upper() + ", " + hex(v) + "\n" for k, v in defs.items()))
+    (out / "firmware.inc").write_text("".join(canon_names.equate("FW_" + k.upper(), v, linked) for k, v in defs.items()))
 
     witness = manifest["witness"]
     observer = manifest["observer"]
     sw = manifest["shutter_worker"]
     with (out / "firmware.inc").open("a") as f:
         if from_camera:
-            f.write(no_dump.DEFINE)
+            f.write(no_dump.DEFINE + (firmware_tables.assembler_lines(manifest) if linked else ""))
         for name, value in witness["bindings"].items():
-            f.write(".equ WITNESS_" + name.upper() + ", " + hex(value) + "\n")
+            f.write(canon_names.equate("WITNESS_" + name.upper(), value, linked))
         for prefix, section in (
             ("STATE_", witness["state_offsets"]),
             ("STAGE_", witness["stages"]),
@@ -761,7 +771,7 @@ def build_xpan_image(
             "SLEEP_MS": witness["sleep_ms"],
         }.items():
             f.write(".equ WITNESS_" + name + ", " + str(value) + "\n")
-        f.write(".equ OBSERVER_PUBLIC_SLOT, " + hex(observer["public_slot"]) + "\n")
+        f.write(canon_names.equate("OBSERVER_PUBLIC_SLOT", observer["public_slot"], linked))
 
     (out / "observer-source.h").write_text(observer_source_header(observer, source_digest[:16]))
     (out / "observer-bindings.c").write_text(
@@ -836,14 +846,10 @@ def build_xpan_image(
     if from_camera:
         (out / "startup-facts.inc").write_text(camera_facts(startup, None, None))
     linker = (XPAN_RESIDENT_DIR / "handoff.ld").read_text()
-    for key, value in {
-        "AUTOEXEC_BASE": manifest["autoexec_base"],
-        "RESIDENT_BASE": manifest["resident_base"],
-        "STACK_BYTES": manifest["private_stack_bytes"],
-        "OBJECTS_START": manifest["objects_start"],
-    }.items():
-        linker = linker.replace("@" + key + "@", hex(value))
-    (out / "handoff.ld").write_text(linker)
+    (out / "handoff.ld").write_text(firmware_tables.link_script(linker, manifest))
+    # With tables for other firmwares the sources keep the names of Canon's numbers, and the linker gets the numbers.
+    names = [firmware_tables.write_numbers(out / "canon-names.ld", firmware_tables.home_numbers())] if linked else []
+    for_c, for_assembler = (firmware_tables.FOR_C, firmware_tables.FOR_ASSEMBLER) if linked else ((), ())
 
     indicator_defines = [
         *([ri.DEFINE] if indicator_on else []), *([sc.DEFINE] if screenshot_on else []),
@@ -864,6 +870,7 @@ def build_xpan_image(
         *((XPAN_SRC_DIR / f"{name}.c", f"{name}.o") for name in resident_modules),
         (out / "sound-worker-bindings.c", "sound-worker-bindings.o"),
         *([(no_dump.SOURCES[1], "startup_copy.o")] if from_camera else []),
+        *(firmware_tables.C_SOURCES if linked else ()),
         *((XPAN_SRC_DIR / f"{name}.c", f"{name}.o") for name in c_modules),
         *([(XPAN_ROW_DIR / "frame_row.c", "frame-row.o")] if crop else []),
     ]
@@ -876,7 +883,7 @@ def build_xpan_image(
         c_sources.append((out / "capture-cue-bindings.c", "capture-cue-bindings.o"))
     def compile_c(source_file: Path, object_path: Path, first_includes: tuple[Path, ...] = ()) -> None:
         run(
-            "gcc", "-c", "-std=c11", "-Os", "-DR5_CROP_ONLY=1", *indicator_defines, "-mgeneral-regs-only",
+            "gcc", "-c", *for_c, "-std=c11", "-Os", "-DR5_CROP_ONLY=1", *indicator_defines, "-mgeneral-regs-only",
             "-DOBS_FIRMWARE",
             "-mcpu=cortex-a9", "-mthumb", "-mno-unaligned-access", "-ffreestanding", "-fno-builtin",
             "-fno-unwind-tables", "-fno-asynchronous-unwind-tables", "-fno-stack-protector", "-fno-common",
@@ -908,7 +915,7 @@ def build_xpan_image(
         *(shc.ASM_MODULES if count_on and not crop else ()), *(cr.ASM_MODULES if ratio_on else ()),
     ):
         run(
-            "gcc", "-c", "-x", "assembler-with-cpp", "-DR5_CROP_ONLY=1", *indicator_defines, "-mcpu=cortex-a9",
+            "gcc", "-c", *for_assembler, "-x", "assembler-with-cpp", "-DR5_CROP_ONLY=1", *indicator_defines, "-mcpu=cortex-a9",
             "-marm",
             "-ffreestanding", "-nostdlib",
             "-I", out, "-I", XPAN_RESIDENT_DIR, "-I", R5_221_SRC_DIR, "-I", XPAN_SRC_DIR,
@@ -918,7 +925,7 @@ def build_xpan_image(
 
     def compile_link() -> dict[str, int]:
         run(
-            "gcc", "-c", "-x", "assembler-with-cpp", "-DR5_CROP_ONLY=1", *indicator_defines, "-mcpu=cortex-a9",
+            "gcc", "-c", *for_assembler, "-x", "assembler-with-cpp", "-DR5_CROP_ONLY=1", *indicator_defines, "-mcpu=cortex-a9",
             "-marm", "-ffreestanding", "-nostdlib", "-Wa,--fatal-warnings",
             "-I", out, "-I", XPAN_RESIDENT_DIR, "-I", R5_221_SRC_DIR, "-I", XPAN_SRC_DIR,
             XPAN_RESIDENT_DIR / "handoff.S", "-o", out / "handoff.o",
@@ -930,7 +937,7 @@ def build_xpan_image(
         run(
             "ld", "--no-undefined", "--no-warn-rwx-segments",
             "-T", out / "handoff.ld", "-Map=" + str(out / "handoff.map"),
-            "-o", out / "handoff.elf", out / "handoff.o", *objects, out / "footer.o",
+            "-o", out / "handoff.elf", out / "handoff.o", *objects, out / "footer.o", *names,
         )
         txt = run("nm", "-n", out / "handoff.elf")
         return {name: int(addr, 16) for addr, _kind, name in (line.split() for line in txt.splitlines() if len(line.split()) == 3)}
@@ -1000,7 +1007,7 @@ def build_xpan_image(
         in_file = lambda address: symbols["_resident_load_offset"] + address - symbols["_resident_start"]
         camera_pieces = _camera_pieces(symbols, row_tables, crop, manifest, xpan_contract)
         for piece in camera_pieces:
-            if not symbols["_resident_start"] <= piece.to and piece.to + piece.size <= symbols["_resident_data_end"]:
+            if not symbols["_resident_start"] <= piece.to <= symbols["_resident_data_end"] - piece.size:
                 raise ValueError("a place for Canon's bytes lies outside the resident part")
             if any(data[in_file(piece.to) : in_file(piece.to) + piece.size]):
                 raise ValueError(f"the place for Canon's bytes at {hex(piece.to)} is not empty in the image")
@@ -1150,6 +1157,12 @@ def build_xpan_image(
     if not symbols["_bss_start"] <= symbols["sound_worker_state"] < symbols["_private_stack_top"]:
         raise ValueError("sound_worker_state outside resident BSS")
 
+    if linked:
+        offsets = tuple((p.to - symbols["copied_startup"]) & 0xFFFFFFFF for p in camera_pieces)
+        firmware_tables.check_numbers(commands, out, manifest, feature["hooks"], offsets)
+        data = firmware_tables.attach(run, out, [out / "handoff.o", *objects, out / "footer.o"], linker, raw, symbols, choice,
+                                      manifest, feature["hooks"], feature["capacity"])
+        facts = inspect_image(data)
     autoexec_path = out / "autoexec.bin"
     autoexec_path.write_bytes(data)
 
@@ -1198,6 +1211,7 @@ def build_xpan_image(
         "profile": profile,
         "build_profile": "xpan-crop" if crop else "extras",
         "target": target_contract["target"],
+        "firmware": choice.record(),
         "output_image": str(autoexec_path),
         "caller_input_hashes": caller_input_hashes,
         "rom_admission": rom_provenance,

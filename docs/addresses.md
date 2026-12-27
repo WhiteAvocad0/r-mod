@@ -2,6 +2,8 @@
 
 All addresses on this page apply **exclusively to the original Canon EOS R5 on firmware `2.2.1`**. Do not reuse these addresses on other R5 firmware versions, R5 C, R5 Mark II, or any R6-family body.
 
+The names that the sources use are in [`config/canon_names.tsv`](../config/canon_names.tsv), the addresses of other versions in [`config/firmware/r5`](../config/firmware/r5).
+
 > [!IMPORTANT]
 > **Keep Address Types Separate**
 > - **ROM Thumb entry (odd address, bit 0 = 1)**: Executable Thumb target address in `0xE0000000..0xE3FFFFFF` (for example `0xE08B1971`).

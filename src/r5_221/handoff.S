@@ -4,6 +4,8 @@
 .syntax unified
 .cpu cortex-a9
 .include "firmware.inc"
+/* From enum firmware_start_cause in firmware_table.h */
+.equ FW_START_PART_DAMAGED, 15
 .section .entry,"ax",%progbits
 .global _start
 .thumb
@@ -21,6 +23,29 @@ thumb_entry:
 check_image:
  cpsid if
  adr r8, _start
+.ifdef FW_FIRMWARE_TABLES
+ /* An image for several firmwares: C code checks the image and puts in the numbers of the firmware in this camera
+  * (firmware_table.c). Until then nothing is written. The instructions here stay the same on every firmware, only words
+  * that they load are changed (tools/firmware_tables.py makes sure). r0: why R Mod does not start, 0: it does.
+  * Core 0 does this alone, because it changes the file. The low four bits of MPIDR are the number of the core. */
+ mrc p15, 0, r0, c0, c0, 5
+ ands r0, r0, #15
+ bne secondary_wait
+ /* C code needs the stack at a multiple of 8. r9 keeps the place where the boot loader had it. */
+ mov r9, sp
+ bic r0, r9, #7
+ mov sp, r0
+ /* firmware_start(this file, its facts, Canon's ROM) */
+ mov r0, r8
+ ldr r1, =image_facts
+ ldr r2, =FW_ROM_BASE
+ blx firmware_start
+ mov sp, r9
+ cmp r0, #FW_START_PART_DAMAGED
+ /* The start part itself is damaged. The way back to Canon is a piece of it and could do anything, so stop here. */
+ beq stage0_fail
+ cmp r0, #0
+.else
  ldr r1, =_image_bytes
  add r1, r8, r1
  sub r2, r1, #8
@@ -45,6 +70,7 @@ check_image:
  bne 2b
  ldr r3, =FW_SIGNATURE
  cmp r2, r3
+.endif
  /* R Mod cannot start on this camera: go back to Canon instead of waiting for ever. */
  bne canon_start
  mrc p15, 0, r0, c0, c0, 5
@@ -159,6 +185,15 @@ canon_start:
 /* The table for startup_from_camera, written by tools/no_dump.py in each build: which regions to compare, and the branches */
 startup_facts:
 .include "startup-facts.inc"
+.endif
+.ifdef FW_FIRMWARE_TABLES
+/* struct firmware_image: the last words of the start part, handoff.ld places them */
+.section .start_part_end,"a",%progbits
+.balign 16
+.skip 8
+/* The two 0 at the end: the builder puts the checksums there after linking (firmware_table.h). */
+image_facts:
+.word FW_HOME_FIRMWARE, FW_HOME_SUM, FW_MAIN_START-FW_ROM_BASE, _image_bytes, 0, 0
 .endif
 
 .section .resident,"ax",%progbits

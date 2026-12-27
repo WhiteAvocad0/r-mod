@@ -1,0 +1,22 @@
+{
+  "about": [
+    "What this file is for: the numbers of one boot loader of the EOS R5. A camera can keep its boot loader when its firmware is updated, so the two have files of their own (docs/porting.md).",
+    "numbers: where Canon's functions and data lie here, and how big some of them are. 'what' is from config/canon_names.tsv.",
+    "code: the regions of Canon's code that the camera compares at each start before R Mod changes anything: where each one lies here, and its checksum. Lengths and the way the checksum is made: config/region_checksums.json. A name such as screenshot_page_e07e4000 gives the option that needs the region and its address in 2.2.1; the address in this firmware or boot loader stands in the address field. Addresses inside a purpose are those of 2.2.1 too.",
+    "The numbers are entered, all texts and the checksum of this file (crc32) are written by tools/firmware_tables.py: python3 tools/firmware_tables.py FILE after a change, --check to see whether the texts are up to date."
+  ],
+  "boot_loader": "0.32",
+  "program_crc32": "0x137F1074",
+  "numbers": {
+    "CAMIF_CHECK_READY": {"number": "0xE000D077", "what": "boot loader: 0 when the CamIF processor is ready, 1 while it is busy"}
+  },
+  "code": {
+    "every image": {
+      "camif_status": {"address": "0xE000D076", "checksum": "0x2A526F6D", "purpose": "boot loader: says whether the CamIF processor is ready; the start waits for it"}
+    },
+    "every extras or XPan image: code": {
+      "xpan_page_e000b000": {"address": "0xE000B000", "checksum": "0x98B55C35", "purpose": "boot loader: the hand-over to Canon's program, and the window through which the thumbnails are written (E000BC34)"}
+    }
+  },
+  "crc32": "0x587C08A1"
+}
