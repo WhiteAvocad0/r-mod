@@ -22,7 +22,28 @@ RUNTIME_HOOKS = (
     ("root_peer_shim", 0xE0100C54, 8),
     ("export_refresh_precopy", 0xE02A73E6, 10),
 )
+# A window of 4 bytes is one word of data, an address that Canon's code loads. It gets the address of data of R Mod in its
+# place, so its destination is no function (code_patch.h CODE_PATCH_WORD).
+WORD_BYTES = 4
+WORD_DEFINE = "-DR5_WORD_PATCH=1"
 RUNTIME_DESTINATIONS = tuple(name for name, _va, _length in RUNTIME_HOOKS)
+
+
+def defines(hooks: list[dict]) -> list[str]:
+    """For the compiler: without a word of data among the hooks the camera's code for it stays out of the image."""
+    return [WORD_DEFINE] if any(h["length"] == WORD_BYTES for h in hooks) else []
+
+
+def _check_window(address: int, before: bytes) -> None:
+    """The size and the place of a window: a jump needs 8 bytes, or 10 when its address has to move to a multiple of 4."""
+    if len(before) == WORD_BYTES:
+        if address % WORD_BYTES:
+            raise ValueError("unaligned word of data")
+        return
+    if not 8 <= len(before) <= 16 or len(before) % 2:
+        raise ValueError("feature window size")
+    if (address & 2) and len(before) < 10:
+        raise ValueError("unaligned far literal")
 
 
 def runtime_hooks(hooks: list[dict]) -> list[dict]:
@@ -196,10 +217,9 @@ def generate(
         before = bytes.fromhex(hook["original_hex"])
         if not re.fullmatch(r"[a-z][a-z0-9_]*", hook["destination"]):
             raise ValueError("unnamed feature destination")
-        if hook["length"] != len(before) or not 8 <= len(before) <= 16 or len(before) % 2:
+        if hook["length"] != len(before):
             raise ValueError("feature window size")
-        if (address & 2) and len(before) < 10:
-            raise ValueError("unaligned far literal")
+        _check_window(address, before)
         if rom is not None and rom[address - rom_base : address - rom_base + len(before)] != before:
             raise ValueError("source hook bytes differ")
 

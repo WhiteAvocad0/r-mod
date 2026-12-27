@@ -855,6 +855,7 @@ def build_xpan_image(
         *([ri.DEFINE] if indicator_on else []), *([sc.DEFINE] if screenshot_on else []),
         *([shc.define(shutter_count)] if count_on else []),
         *([cr.DEFINE] if ratio_on else []),
+        *feature_contract.defines(hooks_to_check),
         *([] if crop else [CROP_OFF_DEFINE]),
     ]
     resident_modules, c_modules, asm_modules = _modules(crop)
