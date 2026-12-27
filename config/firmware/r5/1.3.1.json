@@ -11,16 +11,16 @@
   "started_on_camera": false,
   "not_yet": {
     "screenshot": "the records of the picture layer have other distances there (picture_layer.h)",
-    "marker_lines": "Canon's layer for the AF frames has not been compared on this firmware yet",
-    "marker_frame": "Canon's layer for the AF frames has not been compared on this firmware yet",
-    "false_color": "Canon's code for the level ranges of the display has not been compared on this firmware yet",
-    "false_color_key": "Canon's code for the windows of its GUI has not been compared on this firmware yet",
-    "scopes": "Canon's code for the waveform unit has not been compared on this firmware yet",
-    "video_menu": "Canon's code for the pages of its menu has not been compared on this firmware yet",
-    "quick_row": "Canon's code for fingers and keys has not been compared on this firmware yet",
-    "histogram": "Canon's code for the waveform unit has not been compared on this firmware yet",
-    "cie_diagram": "Canon's code for the waveform unit has not been compared on this firmware yet",
-    "playback_scopes": "Canon's code for the waveform unit has not been compared on this firmware yet"
+    "marker_lines": "the video tools need firmware 1.8.1 or newer",
+    "marker_frame": "the video tools need firmware 1.8.1 or newer",
+    "false_color": "the video tools need firmware 1.8.1 or newer",
+    "false_color_key": "the video tools need firmware 1.8.1 or newer",
+    "scopes": "the video tools need firmware 1.8.1 or newer",
+    "video_menu": "the video tools need firmware 1.8.1 or newer",
+    "quick_row": "the video tools need firmware 1.8.1 or newer",
+    "histogram": "the video tools need firmware 1.8.1 or newer",
+    "cie_diagram": "the video tools need firmware 1.8.1 or newer",
+    "playback_scopes": "the video tools need firmware 1.8.1 or newer"
   },
   "numbers": {
     "SHUTTER_CONTEXT_COUNT": {"number": "0x000019B4", "what": "distance of the release counter behind the start of the object that SHUTTER_CONTEXT points to"},
@@ -362,5 +362,5 @@
       "shutter_count_mechanical_english": {"address": "0xE35B0059", "checksum": "0x8DCAE189", "purpose": "the menu text \"Certification Logo Display\", in place of which the shutter's movements are shown"}
     }
   },
-  "crc32": "0x88953E6A"
+  "crc32": "0xEC7779F0"
 }

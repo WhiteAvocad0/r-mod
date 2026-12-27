@@ -57,10 +57,10 @@ class Builder(unittest.TestCase):
         self.assertEqual(fk.CALLS, tuple(getattr(N, name) for name in names))
         self.assertLessEqual({a & ~4095 for a in (*fk.CALLS, *range(N.DIALOGS, N.DIALOGS + 4 * 622, 4))}, pages)
 
-    def test_the_other_firmwares_say_that_it_is_missing(self):
-        self.assertIn("2.2.0", firmware_tables.Choice(None, {"false_color": "lcd", "false_color_key": "on"}).left_out)
-        with self.assertRaisesRegex(ValueError, "windows of its GUI has not been compared"):
-            firmware_tables.Choice("2.2.0", {"false_color": "lcd", "false_color_key": "on"})
+    def test_an_older_firmware_says_that_it_is_missing(self):
+        self.assertIn("1.7.0", firmware_tables.Choice(None, {"false_color": "lcd", "false_color_key": "on"}).left_out)
+        with self.assertRaisesRegex(ValueError, "need firmware 1.8.1 or newer"):
+            firmware_tables.Choice("1.7.0", {"false_color": "lcd", "false_color_key": "on"})
 
 
 class LinkedImage(unittest.TestCase):

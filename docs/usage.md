@@ -84,6 +84,14 @@ A build of `shutter-feedback` or `extras` without `--rom` works on each firmware
 - **BootDisk has to be on already.** The checked card of R Mod Assistant that turns it on is for `2.2.1`; on another version it changes nothing.
 - **Never change your camera's firmware to make a build fit.**
 
+| Firmware of the EOS R5 | Sounds, screenshots, shutter count | Video tools | Tried on a camera |
+| --- | --- | --- | --- |
+| `2.2.1` | yes | yes | yes |
+| `2.2.0`, `2.1.0`, `2.0.0`, `1.9.0`, `1.8.1` | yes | yes | no: built and checked on a PC, on no camera yet |
+| `1.7.0` and older versions with a file | yes, but for a few options that the build names | no: the video tools need firmware `1.8.1` or newer | no: built and checked on a PC, on no camera yet |
+
+The video tools are `--scopes`, `--video-menu`, `--quick-row`, `--false-color`, `--false-color-key`, `--marker-lines` and `--marker-frame`.
+
 How it works: the sources use names for Canon's addresses. The linker puts in the numbers of `2.2.1`, and behind the image stand a list of all places with such a number and one table of differences for each version. At the start the camera picks its table and adds the differences to the loaded file, before anything is copied. The code is the same on every version, and nothing of the tables stays in memory: only the finished program is copied to its place. On `2.2.1` no table is read at all.
 
 **Checks against damage.** For an image with several versions, at every start the camera checks the loaded program, the list and the table it needs with CRC-32 before it changes the first word: either all numbers go in, or none. Damaged tables do not matter on `2.2.1`, which does not use them. On the computer each version file carries a checksum over its own content; the builder and the app refuse a file that does not fit and name it. These checks find damage and mix-ups. They are **no signature**: they do not protect you from somebody who changes a file on purpose. The time for them is calculated, not measured on a camera: about 3 ms on `2.2.1`, about 40 ms on another version, where the whole boot loader is read as well.
@@ -409,7 +417,7 @@ python3 tools/build.py --profile extras \
 - **Always on,** unless the build has [`--scopes`](#waveform-rgb-parade-and-vectorscope---scopes) too: then an entry of Canon's Setup menu switches them, or a row of the [page for the video tools](#page-for-the-video-tools---video-menu).
 - **Not shown** while a photo is magnified, in playback and over HDMI. With a ratio that the picture has already, `--marker-frame` shows nothing.
 - Not with the XPan crop, and not with custom sounds.
-- They work on the firmware versions on which this layer of Canon's was compared; the build names those that it leaves out.
+- They need firmware `1.8.1` or newer ([versions](#firmware-versions)).
 
 The options set the yellow lines that you see at the start. In a build with the [page for the video tools](#page-for-the-video-tools---video-menu) every line can be chosen and changed in the camera, on the page [Markers](#markers): also dots, single lines through the middle, 16 ratios, dark masks, a safe area and three frames of your own.
 
@@ -445,7 +453,7 @@ Everything between them stays as it is.
 - **Never in the movie, and not on HDMI.** The unit stands on the way to the camera's own displays, behind the place where the recording is taken from.
 - The levels follow the picture: Canon Log 3 and Canon Log by their published curves and by the ISO speed, HDR PQ by its standard. The camera's own tone curve is not published; for it the levels are a choice that was not compared with a gray card.
 - Not with the XPan crop, and not with custom sounds.
-- It works on the firmware versions on which these functions of Canon's were compared; the build names those that it leaves out.
+- It needs firmware `1.8.1` or newer ([versions](#firmware-versions)).
 
 **Evidence boundary:** host tests only. No camera has run a build with this option.
 
@@ -466,13 +474,13 @@ Each field has its color and a word, from dark to bright: `Black`, `Low`, `18%`,
 - **Drawn by the camera's own window system,** as a small dialog like Canon's histogram. It takes no button and no finger. Canon's window system finds its dialogs in a table; R Mod puts a longer copy of that table in its place, in memory only. After power off nothing of it is left.
 - **When Canon's side is not as expected,** or has no free timer, there is no key. R Mod looks again a few seconds later, for as long as the camera runs; the false color itself does not depend on it.
 - Never in the movie, and not on HDMI. The words are English in every menu language.
-- Firmware 2.2.1 only: on the others this part of Canon's code was not compared yet, and the build leaves them out.
+- It needs firmware `1.8.1` or newer ([versions](#firmware-versions)).
 
 **Evidence boundary:** host tests only. No camera has run a build with this option.
 
 ### Waveform, RGB parade and vectorscope (`--scopes`)
 
-A diagram over the live picture of a movie shows how bright the picture is, or its colors. An option of [`extras`](#extras-without-xpan---profile-extras), off by default, for firmware `2.2.1` only:
+A diagram over the live picture of a movie shows how bright the picture is, or its colors. An option of [`extras`](#extras-without-xpan---profile-extras), off by default, for firmware [`1.8.1` or newer](#firmware-versions):
 
 ```sh
 python3 tools/build.py --profile extras --firmware 2.2.1 \
@@ -514,14 +522,14 @@ A bright place in the diagram means that many points of the picture are like tha
 - **The recording comes first.** When the camera's recording buffer is more than three quarters full, the unit stops until the clip has ended. It also stops while the camera warns of heat.
 - After a fault the diagram goes away and comes back by itself, after 2, 5 and then every 10 seconds.
 - It stands at the right, beside Canon's symbols there, over a dark ground through which the picture can be seen; 512 x 256 points for the waveform, 384 x 256 for the parade, 256 x 256 for the vectorscope. Side, size, gain and how much of the picture it hides can be chosen on the [pages for the video tools](#page-for-the-video-tools---video-menu) only; a waveform or parade is half as large there until 2x is chosen. The brightness of the trace cannot be set as a whole; [`Attack`](#page-for-the-video-tools---video-menu) on these pages lifts small bright things only.
-- Other firmware versions: Canon's code for the unit has not been compared there. A build for one of them is refused with that reason; a build without `--firmware` starts on `2.2.1` only.
+- It needs firmware `1.8.1` or newer. On all versions but `2.2.1` it is built and checked on a PC, on no camera yet. A build for an older version is refused with that reason; a build without `--firmware` leaves the older ones out.
 - Not with the XPan crop, and not with custom sounds.
 
 **Evidence boundary:** on an EOS R5 with `2.2.1` the waveform and the framing lines were seen, and the vectorscope in an earlier build that had no lines and boxes yet. The lines, boxes and numbers have run in host tests only, so their gray color is not confirmed; the same holds for the RGB parade and the file on the card. Recording and how long it runs have not been measured yet.
 
 ### Page for the video tools (`--video-menu`)
 
-Sets the video tools of a build on pages of their own in Canon's menu, with the keys, the dials and touch, instead of one entry for each tool. An option of [`extras`](#extras-without-xpan---profile-extras), off by default, for firmware `2.2.1` only. It needs [`--scopes`](#waveform-rgb-parade-and-vectorscope---scopes):
+Sets the video tools of a build on pages of their own in Canon's menu, with the keys, the dials and touch, instead of one entry for each tool. An option of [`extras`](#extras-without-xpan---profile-extras), off by default, for firmware [`1.8.1` or newer](#firmware-versions). It needs [`--scopes`](#waveform-rgb-parade-and-vectorscope---scopes):
 
 ```sh
 python3 tools/build.py --profile extras \
@@ -687,7 +695,7 @@ The first value of each row counts until another is chosen, except `WFM: VF`, `S
 
 ### Quick row (`--quick-row`)
 
-Sets the diagrams while you film, without the menu, and lets a finger move them. An option of [`extras`](#extras-without-xpan---profile-extras), off by default, for firmware `2.2.1` only. It needs the [pages in the menu](#page-for-the-video-tools---video-menu):
+Sets the diagrams while you film, without the menu, and lets a finger move them. An option of [`extras`](#extras-without-xpan---profile-extras), off by default, for firmware [`1.8.1` or newer](#firmware-versions). It needs the [pages in the menu](#page-for-the-video-tools---video-menu):
 
 ```sh
 python3 tools/build.py --profile extras \
@@ -745,7 +753,7 @@ Canon opens no menu during a clip. So the button `Menu` of the row then opens th
 
 ### Histogram as a diagram (`--histogram`)
 
-Shows how many points of the picture are dark and how many are bright, as Canon's histogram does, but larger, in the viewfinder too, and where you want it. An option of [`extras`](#extras-without-xpan---profile-extras), off by default, for firmware `2.2.1` only. It needs the [pages in the menu](#page-for-the-video-tools---video-menu):
+Shows how many points of the picture are dark and how many are bright, as Canon's histogram does, but larger, in the viewfinder too, and where you want it. An option of [`extras`](#extras-without-xpan---profile-extras), off by default, for firmware [`1.8.1` or newer](#firmware-versions). It needs the [pages in the menu](#page-for-the-video-tools---video-menu):
 
 ```sh
 python3 tools/build.py --profile extras \
@@ -766,7 +774,7 @@ python3 tools/build.py --profile extras \
 
 ### CIE diagram (`--cie-diagram`)
 
-Shows which colors the picture has, so you see before you record or grade whether a color is more than a screen can show. The diagram is the CIE 1931 chart: the horseshoe holds all colors that the eye sees, and the two triangles in it are BT.709 (usual screens) and BT.2020 (HDR). A light point is a color of your picture; one outside a triangle cannot be shown there as it is. An option of [`extras`](#extras-without-xpan---profile-extras), off by default, for firmware `2.2.1` only. It needs the [pages in the menu](#page-for-the-video-tools---video-menu):
+Shows which colors the picture has, so you see before you record or grade whether a color is more than a screen can show. The diagram is the CIE 1931 chart: the horseshoe holds all colors that the eye sees, and the two triangles in it are BT.709 (usual screens) and BT.2020 (HDR). A light point is a color of your picture; one outside a triangle cannot be shown there as it is. An option of [`extras`](#extras-without-xpan---profile-extras), off by default, for firmware [`1.8.1` or newer](#firmware-versions). It needs the [pages in the menu](#page-for-the-video-tools---video-menu):
 
 ```sh
 python3 tools/build.py --profile extras \
@@ -788,7 +796,7 @@ python3 tools/build.py --profile extras \
 
 ### Diagrams in playback (`--playback-scopes`)
 
-Shows the diagram that you have chosen over a photo or a clip in playback too, so you can check the exposure and the colors of what you have already recorded. An option of [`extras`](#extras-without-xpan---profile-extras), off by default, for firmware `2.2.1` only. It needs the [pages in the menu](#page-for-the-video-tools---video-menu):
+Shows the diagram that you have chosen over a photo or a clip in playback too, so you can check the exposure and the colors of what you have already recorded. An option of [`extras`](#extras-without-xpan---profile-extras), off by default, for firmware [`1.8.1` or newer](#firmware-versions). It needs the [pages in the menu](#page-for-the-video-tools---video-menu):
 
 ```sh
 python3 tools/build.py --profile extras \

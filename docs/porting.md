@@ -50,14 +50,15 @@ A version is **one new file**, `config/firmware/r5/VERSION.json`. No other file 
 | `not_yet` | options of the builder that do not work there, each with the reason |
 | `numbers` | Canon's addresses and sizes by name, each with `number` and `what` it is; the names come from [`config/canon_names.tsv`](../config/canon_names.tsv). A name that is missing is left out only where no chosen option needs it |
 | `code` | the regions of Canon's code that are compared at the start, by the names of [`config/region_checksums.json`](../config/region_checksums.json), which says for each what it is and why it is compared, its length and how the checksum is made (it is not a CRC-32). A name such as `screenshot_page_e07e4000` gives the option that needs the region and its address in `2.2.1`; the address in this version stands in `address`. `checksum`: over that place |
+| `more_code` | only where needed: more whole pages of 4096 bytes that are compared, because what stands in one page of `2.2.1` lies in several pages here. By the group of options that needs them, then by address; `beside` is the region of `code` that holds the rest. An image without these options does not compare them |
 | `crc32` | checksum over all the others |
 | `about`, `what`, `purpose` | texts for the reader, written by the tool; leave them out in a new file. A name that changes in `config/canon_names.tsv` or in a target contract has to be changed in these files by hand |
 
 1. Find each function and variable in a dump of that version by its code, never by an offset from another version. Compare what it does and how it is called.
-2. Write the file and run `python3 tools/firmware_tables.py config/firmware/r5/VERSION.json`, which writes the texts and the checksum and checks all files. Without a file name it renews the texts of all files, after a change of a name or purpose. `--check` only compares.
-3. Build with `--firmware VERSION`. The build stops when a number is missing, when a hook does not fit there, or when the image with the table is not the same as one linked for that version.
+2. Write the file and run `python3 tools/firmware_tables.py config/firmware/r5/VERSION.json`, which writes the texts and the checksum and checks all files. Without a file name it renews the texts of all files, after a change of a name or purpose. `--check` only compares. With `--rom YOUR_DUMP` it makes the checksums of all regions from a dump of that version, and stops when the dump is of another version or Canon's bytes at a hook are not the expected ones; so write any checksum, such as `0x00000000`, into a new file and let the tool put in the right ones. The files of some updates bring no boot loader: the checksums of its regions then stay as they are in the file.
+3. Build with `--firmware VERSION`. The build stops when a number is missing and names what is missing, when a hook does not fit there, or when the image with the table is not the same as one linked for that version.
 
-**A new address in the sources** needs a name: add a line to `config/canon_names.tsv`, run `python3 tools/canon_names.py`, use `CANON_NAME`, and add the number to the version files. A build for several versions stops at a number that can be an address and has no name.
+**A new address in the sources** needs a name: add a line to `config/canon_names.tsv`, run `python3 tools/canon_names.py`, use `CANON_NAME`, and add the number to the version files. A build for several versions stops at a number that can be an address and has no name. It leaves out one whole file, `counted_cie.c`: that only calculates, and its tables come from published formulas, so no address of Canon can stand there. Keep it that way. It cannot notice a small number, below `0x1000`: a place inside an object of Canon's, the number of a dialog or a picture. Compare these in each version too, and give one a name of the kind `number` as soon as it differs in one of them, as `SETTING_MOVIE_SIZE` does in `1.8.1`.
 
 **If you have an open branch** from before the names: rebase, then replace each address you added by a name as above. Addresses that were already there have their names in the table; `python3 tools/canon_names.py --check` and a build without `--rom` find what is left.
 
@@ -72,7 +73,7 @@ A version is **one new file**, `config/firmware/r5/VERSION.json`. No other file 
 
 ### Which models have a waveform unit
 
-The [diagrams of `--scopes`](usage.md#waveform-rgb-parade-and-vectorscope---scopes) are counted by a unit of the camera's processor, not by R Mod. A model without this unit cannot have them this way; there they would have to be counted by software. The table was read in the firmware of each model and **not tried on a camera**. It shows only where a port of the diagrams could make sense; `--scopes` works on the EOS R5 with firmware 2.2.1 alone.
+The [diagrams of `--scopes`](usage.md#waveform-rgb-parade-and-vectorscope---scopes) are counted by a unit of the camera's processor, not by R Mod. A model without this unit cannot have them this way; there they would have to be counted by software. The table was read in the firmware of each model and **not tried on a camera**. It shows only where a port of the diagrams could make sense; `--scopes` works on the EOS R5 alone, with firmware 1.8.1 or newer.
 
 | Waveform unit | Models |
 | --- | --- |

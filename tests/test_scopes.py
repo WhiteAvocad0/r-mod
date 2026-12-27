@@ -101,14 +101,12 @@ class Builder(unittest.TestCase):
         table = canon_names.NAMES["MENU_STARTS"].number
         self.assertTrue({c & ~4095 for c in (*sco.CALLS, *vm.MENU_CALLS, *filter(None, vm.FILE_CALLS), table)} <= pages)
 
-    def test_only_firmware_2_2_1(self):
-        for firmware in firmware_tables.known():
-            self.assertIn("scopes", firmware.not_yet)
-            with self.assertRaisesRegex(ValueError, "waveform unit has not been compared"):
-                firmware_tables.Choice(firmware.firmware, {"scopes": "on"})
-        choice = firmware_tables.Choice(None, {"scopes": "on"})
-        self.assertEqual((bool(choice), choice.record()["starts_on"]), (False, ["2.2.1"]))
-        self.assertIn("Left out: 2.2.0 (scopes: Canon's code for the waveform unit", firmware_tables.message(choice.record()))
+    def test_an_older_firmware_is_refused_with_the_reason(self):
+        with self.assertRaisesRegex(ValueError, "need firmware 1.8.1 or newer"):
+            firmware_tables.Choice("1.7.0", {"scopes": "on"})
+        record = firmware_tables.Choice(None, {"scopes": "on"}).record()
+        self.assertEqual(record["starts_on"], ["2.2.1", "2.2.0", "2.1.0", "2.0.0", "1.9.0", "1.8.1"])
+        self.assertIn("Left out: 1.7.0 (scopes: the video tools need firmware 1.8.1 or newer)", firmware_tables.message(record))
 
     def test_no_page_of_canon_s_changes_without_the_lists(self):
         source = (XPAN_SRC / "feature_pages.c").read_text()

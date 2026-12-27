@@ -30,7 +30,7 @@ import canon_names
 from contracts import (
     MANIFEST, TARGET_CONTRACT, XPAN_TARGET_CONTRACT, admit_xpan_rom_with_provenance, patch_startup,
 )
-from feature_contract import checksum
+from feature_contract import checksum, load_hooks
 import frame_row_profile
 import menu_vector
 from playback_mask_profile import ROUTE_WORDS
@@ -44,6 +44,8 @@ DEFINE = ".equ FW_STARTUP_FROM_CAMERA, 1\n"
 EXTRAS = ("record_indicator", "screenshot", "shutter_count", "markers", "false_color", "false_color_key", "scopes", "video_menu",
           "quick_row", "cie_diagram", "crop_ratio")  # the last one comes with the XPan crop only, the video tools without it
 CROP_RESOURCES = ("framing_table", "menu_vector_resource")  # single regions of the XPan contract, compared with the crop
+HOOK_FILES = ("record-indicator-hooks.json", "screenshot-hooks.json", "shutter-label-hooks.json", "markers-hooks.json", "scopes-hooks.json",
+              "quick-row-hooks.json")
 # The lists of the contracts: which build compares one, and why. The texts go into config/region_checksums.json.
 GROUPS = {
     "code_fingerprints": (
@@ -117,6 +119,17 @@ def lists(
         **({"crop_resources": [xpan_contract[name] for name in CROP_RESOURCES]} if crop else {}),
         **({"crop_ratio_code_fingerprints": xpan_contract["crop_ratio_code_fingerprints"]} if "crop_ratio" in extras else {}),
     }
+
+
+def groups(extras: tuple[str, ...] | None = None, crop: bool = False) -> list[str]:
+    """The names of these lists in config/region_checksums.json. None: an image without extras."""
+    found = lists() if extras is None else lists(xpan_contract=XPAN_TARGET_CONTRACT, extras=extras, crop=crop)
+    return [GROUPS[name][0] for name in found]
+
+
+def all_hooks() -> list[dict]:
+    """Every hook that an image without the crop can have."""
+    return load_hooks(optional_extensions=HOOK_FILES, crop=False)[1]
 
 
 def regions(
@@ -257,17 +270,18 @@ def pieces_inside(pieces: list[Piece], entries: list[dict]) -> list[dict]:
 
 def facts(
     entries: list[dict], checksums: dict[tuple[int, int], int], startup: bytes, manifest: dict = MANIFEST,
-    pieces: list[Piece] = (), startup_address: int = 0, linked: bool = False,
+    pieces: list[Piece] = (), startup_address: int = 0, linked: bool = False, more: int = 0,
 ) -> str:
     """startup-facts.inc, the table that startup_from_camera reads; startup is the patched stand-in.
 
     pieces are counted from startup_address, where the startup block is linked.
-    linked: by name what differs on another firmware (tools/firmware_tables.py)."""
+    linked: by name what differs on another firmware (tools/firmware_tables.py).
+    more: so many pages more to compare, which only some firmwares have."""
     import firmware_tables  # it needs this module too
 
     base = manifest["rom_base"]
     sources = pieces_inside(list(pieces), entries)
-    rows = [(len(entries), len(manifest["patches"]), manifest["main_start"] - base, len(pieces))]
+    rows = [(len(entries) + more, len(manifest["patches"]), manifest["main_start"] - base, len(pieces))]
     for entry in entries:
         if key(entry) not in checksums:
             raise ValueError(f"no checksum for {entry['name']}; run tools/no_dump.py with a dump")
@@ -277,6 +291,8 @@ def facts(
             rows.append((f"{place} - {base:#x}", words, checksum))
         else:
             rows.append((start - base, words, checksums[key(entry)]))
+    for n in range(more):
+        rows.append((f"{firmware_tables.more_symbol(n)} - {base:#x}", 1024, firmware_tables.more_symbol(n, "sum")))
     for p in manifest["patches"]:
         off = p["offset"]
         expected = firmware_tables.named_bytes(p["expected"]) if linked else None

@@ -55,9 +55,10 @@ class Option(unittest.TestCase):
             asked = {name: admit.call_args.kwargs.get(name) for name in cd.COPY_UNIT}
             self.assertEqual(asked, {name: "on" if name == option else None for name in cd.COPY_UNIT})
 
-    def test_only_firmware_2_2_1(self):
+    def test_firmware_1_8_1_and_newer(self):
         for firmware in firmware_tables.known():
-            self.assertLessEqual({*OPTIONS}, {*firmware.not_yet})
+            new = firmware_tables.order(firmware.firmware) >= (1, 8, 1)
+            self.assertEqual({*OPTIONS} & {*firmware.not_yet}, set() if new else {*OPTIONS}, firmware.title)
 
     def test_the_record_of_the_build(self):
         for option in OPTIONS:
