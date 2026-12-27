@@ -247,7 +247,7 @@
       "id": "scopes",
       "flag": "--scopes",
       "label": "Waveform, RGB parade and vectorscope over the live picture",
-      "description": "Shows a diagram on the rear screen in movie mode, also while you record. You choose it in the camera: in the Setup menu, the entry Manual/software URL is now called Scope: Waveform, and SET on it goes on to RGB parade, Vectorscope and Off. Waveform: how bright each part of the picture is, from left to right as in the picture, dark below, bright above. RGB parade: the same for red, green and blue, side by side. Vectorscope: which colours the picture has and how strong they are, gray is in the middle; boxes with letters show where the colours of a 75 % colour bar have to be, and a line the hue of skin. Waveform and parade have lines at 0, 25, 50, 75 and 100 percent. When no diagram is possible, the name of the entry says why. Works with Canon's hardware: the EOS R5 has the waveform unit of Canon's cinema cameras but no menu for it; the unit counts the picture and writes the diagram, R Mod opens it, adds the lines and puts the diagram on the screen. Canon's INFO button takes it away on the page without displays. With framing lines in the same build, the entry Certification Logo Display becomes their switch, Markers: On. Both choices are kept in RMODTOOL.CFG and RMODCOPY.CFG on the SD card. With the page for the video tools (--video-menu) all this is chosen there instead, and the two entries stay as they are. Canon's own two screens, the web address and the logos, cannot be opened while R Mod runs. Firmware 2.2.1 only. Not in 8K MP4 and in 4K at 100p and 120p, not in the viewfinder, not for photos. Never in the movie, not on HDMI.",
+      "description": "Shows a diagram on the rear screen in movie mode, also while you record. You choose it in the camera: in the Setup menu, the entry Manual/software URL is now called Scope: Waveform, and SET on it goes on to RGB parade, Vectorscope and Off. Waveform: how bright each part of the picture is, from left to right as in the picture, dark below, bright above. RGB parade: the same for red, green and blue, side by side. Vectorscope: which colours the picture has and how strong they are, gray is in the middle; boxes with letters show where the colours of a 75 % colour bar have to be, and a line the hue of skin. Waveform and parade have lines at 0, 25, 50, 75 and 100 percent. When no diagram is possible, the name of the entry says why. Works with Canon's hardware: the EOS R5 has the waveform unit of Canon's cinema cameras but no menu for it; the unit counts the picture and writes the diagram, R Mod opens it, adds the lines and puts the diagram on the screen. Canon's INFO button takes it away on the page without displays. With framing lines in the same build, the entry Certification Logo Display becomes their switch, Markers: On. Both choices are kept in RMODTOOL.CFG and RMODCOPY.CFG on the SD card. With the page for the video tools (--video-menu) all this is chosen there instead, and the two entries stay as they are. Canon's own two screens, the web address and the logos, cannot be opened while R Mod runs. Firmware 2.2.1 only. In 8K MP4 and in 4K at 100p and 120p only with --scopes-fast-modes, not in the viewfinder, not for photos. Never in the movie, not on HDMI.",
       "profiles": ["extras"],
       "unavailable_reason": "The waveform and the vectorscope need a build without XPan and without custom sounds (use extras).",
       "not_with": {"option": "shutter_count", "unless": "video_menu", "reason": "Both need the entry Manual/software URL of Canon's Setup menu. Choose one of them, or add the page for the video tools."},
@@ -286,6 +286,21 @@
       "choices": [
         {"value": "off", "label": "Off (the diagrams are set in the menu)", "status": null},
         {"value": "on", "label": "On", "status": "hardware-untested"}
+      ]
+    },
+    {
+      "id": "scopes_fast_modes",
+      "flag": "--scopes-fast-modes",
+      "label": "The diagrams in 8K MP4 and in 4K at 100p and 120p too",
+      "description": "Shows the waveform, RGB parade and vectorscope in 8K MP4 and in 4K at 100p and 120p too, in standby and while you record. Without this option there is no diagram in these modes, because the live view then runs in a way that never reaches the camera's waveform unit. Here R Mod copies one small live picture into memory that Canon lends, and lets free hardware of the camera count it, about twelve times a second. So the diagram moves in small steps and is a little coarser than in the other modes; place, size, gain, spot, line, scale and colours are the same, and the settings are those of the pages in the menu. Works with Canon's hardware: a count holds a few units for some milliseconds, looks before and in between whether Canon needs them, and gives way at once. When it is refused again and again it waits three seconds and tries again by itself. In all other movie modes nothing changes. Never in the movie, not on HDMI, not in HDR movies. Firmware 2.2.1 only.",
+      "profiles": ["extras"],
+      "unavailable_reason": "The diagrams in 8K MP4 and 4K 100p/120p need a build without XPan and without custom sounds (use extras).",
+      "needs": {"option": "video_menu", "reason": "The diagrams take their settings from the pages in the menu. Choose them too."},
+      "default": "off",
+      "cli_help": "extras only: opt-in diagrams of --scopes in 8K MP4 and in 4K at 100p and 120p too, counted from single small live pictures by free hardware of the camera, on firmware 2.2.1 (default off; needs --video-menu)",
+      "choices": [
+        {"value": "off", "label": "Off (no diagram in these modes)", "status": null},
+        {"value": "on", "label": "On", "status": "hardware-untested", "status_detail": "On an EOS R5 with firmware 2.2.1 an automatic test showed the three diagrams in 8K MP4 and in 4K at 120p, in standby and in clips of 15 seconds. 4K at 100p was not run."}
       ]
     },
     {

@@ -42,7 +42,7 @@ INPUTS = (*SOURCES, CHECKSUMS_PATH, Path(__file__).resolve())
 IDENTITY = "0" * 64  # stands in the log for the SHA-256 of the dump
 DEFINE = ".equ FW_STARTUP_FROM_CAMERA, 1\n"
 EXTRAS = ("record_indicator", "screenshot", "shutter_count", "markers", "false_color", "false_color_key", "scopes", "video_menu",
-          "quick_row", "cie_diagram", "crop_ratio")  # the last one comes with the XPan crop only, the video tools without it
+          "quick_row", "scopes_fast_modes", "cie_diagram", "crop_ratio")  # the last one comes with the XPan crop only, the video tools without it
 CROP_RESOURCES = ("framing_table", "menu_vector_resource")  # single regions of the XPan contract, compared with the crop
 # The lists of the contracts: which build compares one, and why. The texts go into config/region_checksums.json.
 GROUPS = {
@@ -73,6 +73,8 @@ GROUPS = {
         "video menu", "What --video-menu needs. Canon's own code draws and runs R Mod's page in the Setup menu."),
     "quick_row_code_fingerprints": (
         "quick row", "What --quick-row needs. Its hook sees each finger on the rear screen before Canon does."),
+    "scopes_fast_modes_code_fingerprints": (
+        "diagrams in 8K MP4 and 4K 100p/120p", "What --scopes-fast-modes needs. It counts single small live pictures with units of the camera that are free then."),
     "cie_diagram_code_fingerprints": (
         "CIE diagram", "What --cie-diagram and --playback-scopes need. Canon's copy unit brings the picture to them, line by line."),
     "crop_resources": (

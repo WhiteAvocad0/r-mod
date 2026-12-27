@@ -37,6 +37,7 @@ import markers  # noqa: E402
 import quick_row  # noqa: E402
 import record_indicator  # noqa: E402
 import scopes  # noqa: E402
+import single_pass  # noqa: E402
 import screenshot  # noqa: E402
 import shutter_count  # noqa: E402
 import xpan_build  # noqa: E402
@@ -893,6 +894,7 @@ class CalledNames(unittest.TestCase):
                  ("video_menu", self.modules(page, scopes.ASM_MODULES), ("scopes", "video_menu")),
                  ("quick_row", self.modules((*page, *quick_row.C_MODULES), (*scopes.ASM_MODULES, ("quick_touch_hook.S", None))),
                   ("scopes", "video_menu", "quick_row")),
+                 ("scopes_fast_modes", self.modules((*page, *single_pass.C_MODULES), scopes.ASM_MODULES), ("scopes", "video_menu", "scopes_fast_modes")),
                  *((o, self.modules((*page, *counted.c_modules((o,))), scopes.ASM_MODULES),
                     ("scopes", "video_menu", *(("cie_diagram",) if counted.uses_copy_unit((o,)) else ()))) for o in counted.FLAGS))
         found, contracts, seen, missing = ft.known(), (no_dump.TARGET_CONTRACT, no_dump.XPAN_TARGET_CONTRACT), set(), set()

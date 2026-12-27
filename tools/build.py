@@ -63,6 +63,7 @@ import false_color_key as fk
 import scopes as sco
 import video_page as vp
 import quick_row as qr
+import single_pass as sp
 import counted as cd
 from toolchain import POLICY_PATH, admit_toolchain, controlled_environment
 
@@ -81,6 +82,7 @@ FALSE_COLOR_KEY = FEATURES.options["false_color_key"]
 SCOPES = FEATURES.options["scopes"]
 VIDEO_MENU = FEATURES.options["video_menu"]
 QUICK_ROW = FEATURES.options["quick_row"]
+FAST_MODES = FEATURES.options["scopes_fast_modes"]
 HISTOGRAM = FEATURES.options["histogram"]
 CIE_DIAGRAM = FEATURES.options["cie_diagram"]
 PLAYBACK_SCOPES = FEATURES.options["playback_scopes"]
@@ -98,6 +100,7 @@ OPTION_CATALOGS = {
     "scopes": (sco, "CHOICES"),
     "video_menu": (vp, "CHOICES"),
     "quick_row": (qr, "CHOICES"),
+    "scopes_fast_modes": (sp, "CHOICES"),
     "histogram": (cd, "CHOICES"),
     "cie_diagram": (cd, "CHOICES"),
     "playback_scopes": (cd, "CHOICES"),
@@ -397,6 +400,7 @@ def check_rom(
     scopes: str | None = None,
     video_menu: str | None = None,
     quick_row: str | None = None,
+    scopes_fast_modes: str | None = None,
     histogram: str | None = None,
     cie_diagram: str | None = None,
     playback_scopes: str | None = None,
@@ -415,6 +419,7 @@ def check_rom(
         "shutter_count": shutter_count, "crop_ratio": crop_ratio, "marker_lines": marker_lines, "marker_frame": marker_frame,
         "false_color": false_color,
         "false_color_key": false_color_key, "scopes": scopes, "video_menu": video_menu, "quick_row": quick_row,
+        "scopes_fast_modes": scopes_fast_modes,
         "histogram": histogram,
         "cie_diagram": cie_diagram,
         "playback_scopes": playback_scopes,
@@ -443,6 +448,7 @@ def check_rom(
             scopes=scopes,
             video_menu=video_menu,
             quick_row=quick_row,
+            scopes_fast_modes=scopes_fast_modes,
             cie_diagram=cie_diagram,
             playback_scopes=playback_scopes,
             manifest=manifest,
@@ -471,6 +477,7 @@ def check_rom(
         "scopes": sco.admit(scopes) if profile in SCOPES.profiles else None,
         "video_menu": vp.admit(video_menu) if profile in VIDEO_MENU.profiles else None,
         "quick_row": qr.admit(quick_row) if profile in QUICK_ROW.profiles else None,
+        "scopes_fast_modes": sp.admit(scopes_fast_modes) if profile in FAST_MODES.profiles else None,
         "histogram": cd.admit("histogram", histogram) if profile in HISTOGRAM.profiles else None,
         "cie_diagram": cd.admit("cie_diagram", cie_diagram) if profile in CIE_DIAGRAM.profiles else None,
         "playback_scopes": cd.admit("playback_scopes", playback_scopes) if profile in PLAYBACK_SCOPES.profiles else None,
@@ -513,6 +520,7 @@ def build_image(
     scopes: str | None = None,
     video_menu: str | None = None,
     quick_row: str | None = None,
+    scopes_fast_modes: str | None = None,
     histogram: str | None = None,
     cie_diagram: str | None = None,
     playback_scopes: str | None = None,
@@ -530,6 +538,7 @@ def build_image(
             "screenshot": screenshot, "shutter_count": shutter_count, "crop_ratio": crop_ratio,
             "marker_lines": marker_lines, "marker_frame": marker_frame, "false_color": false_color,
             "false_color_key": false_color_key, "scopes": scopes, "video_menu": video_menu, "quick_row": quick_row,
+        "scopes_fast_modes": scopes_fast_modes,
         "histogram": histogram,
         "cie_diagram": cie_diagram,
         "playback_scopes": playback_scopes,
@@ -544,6 +553,7 @@ def build_image(
         "shutter_count": shutter_count, "crop_ratio": crop_ratio, "marker_lines": marker_lines, "marker_frame": marker_frame,
         "false_color": false_color,
         "false_color_key": false_color_key, "scopes": scopes, "video_menu": video_menu, "quick_row": quick_row,
+        "scopes_fast_modes": scopes_fast_modes,
         "histogram": histogram,
         "cie_diagram": cie_diagram,
         "playback_scopes": playback_scopes,
@@ -577,6 +587,7 @@ def build_image(
             scopes=scopes,
             video_menu=video_menu,
             quick_row=quick_row,
+            scopes_fast_modes=scopes_fast_modes,
             histogram=histogram,
             cie_diagram=cie_diagram,
             playback_scopes=playback_scopes,
@@ -1212,6 +1223,7 @@ def main(argv: list[str] | None = None) -> int:
         scopes=args.scopes,
         video_menu=args.video_menu,
         quick_row=args.quick_row,
+        scopes_fast_modes=args.scopes_fast_modes,
         histogram=args.histogram,
         cie_diagram=args.cie_diagram,
         playback_scopes=args.playback_scopes,
@@ -1251,6 +1263,7 @@ def main(argv: list[str] | None = None) -> int:
                 **({"scopes": (record.get("scopes") or {}).get("choice", "off")} if args.profile in SCOPES.profiles else {}),
                 **({"video_menu": (record.get("video_menu") or {}).get("choice", "off")} if args.profile in VIDEO_MENU.profiles else {}),
                 **({"quick_row": (record.get("quick_row") or {}).get("choice", "off")} if args.profile in QUICK_ROW.profiles else {}),
+                **({"scopes_fast_modes": (record.get("scopes_fast_modes") or {}).get("choice", "off")} if args.profile in FAST_MODES.profiles else {}),
                 **({"histogram": (record.get("histogram") or {}).get("choice", "off")} if args.profile in HISTOGRAM.profiles else {}),
                 **({"cie_diagram": (record.get("cie_diagram") or {}).get("choice", "off")} if args.profile in CIE_DIAGRAM.profiles else {}),
                 **({"playback_scopes": (record.get("playback_scopes") or {}).get("choice", "off")} if args.profile in PLAYBACK_SCOPES.profiles else {}),

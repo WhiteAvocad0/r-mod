@@ -6,6 +6,10 @@
  * Canon works on meanwhile. Nothing of Canon's is written: the answer alone decides, and any doubt is a no. */
 #include "scopes.h"
 #include "video_menu.h"
+#ifdef R5_SINGLE_PASS
+#include "single_pass.h"
+#include "single_pass_diagram.h"
+#endif
 #ifdef OBSERVER_FIRMWARE
 #define CODE __attribute__((section(".resident_text")))
 #define DATA __attribute__((section(".resident_rodata")))
@@ -21,8 +25,18 @@ struct scopes_opening scopes_opening;
 
 CODE static uint32_t word(uint32_t address)
 {
+#ifdef R5_SINGLE_PASS
+    /* Our own receiver stays at the counter between two counts. When nothing of a count is open it is as good as Canon's, which takes its place back */
+    return (address == CANON_COUNTER_RECEIVER ? single_pass_receiver_look : scopes_api.read)(address);
+#else
     return scopes_api.read(address);
+#endif
 }
+#ifdef R5_SINGLE_PASS
+typedef uint8_t group_seen; /* the question with that look has to fit on Canon's stack */
+#else
+typedef uint32_t group_seen;
+#endif
 
 #define IN_PARAMETERS 0x100u /* "address" is an offset in Canon's parameters, which have 0x60 bytes */
 #define PARAMETERS_BYTES 0x60u
@@ -120,7 +134,7 @@ CODE static uint32_t condition_read(const struct condition *c, uint32_t paramete
 /* What the first look has found */
 struct look {
     uint32_t users[4];
-    uint32_t later[3]; /* for each group: 1 the unit was open before, 0 never, 2 not known yet */
+    group_seen later[3]; /* for each group: 1 the unit was open before, 0 never, 2 not known yet */
 };
 
 CODE static uint32_t kind_ok(uint32_t parameters)
@@ -156,6 +170,9 @@ CODE uint32_t scopes_may_open(uint32_t parameters, uint32_t zero, uint32_t one)
 {
     ++O.asked;
     BARRIER(); /* the worker sees that the hook is at work before any other word changes */
+#ifdef R5_SINGLE_PASS
+    single_pass_diagram_stop();
+#endif
     if (!scopes_api.active() || !wanted())
         return no(0u, 0u);
     /* Canon does this on the second core, with these registers, for its one object of parameters */

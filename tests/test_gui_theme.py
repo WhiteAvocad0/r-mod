@@ -357,6 +357,12 @@ class WindowSmokeTests(WindowFixture):
         self.assertEqual([app.state.options[o] for o in three], ["on"] * 3)
         tick(option("scopes"), False, app._tick_option, "scopes")
         self.assertEqual([app.state.options[o] for o in three], ["off"] * 3)
+        # So do the diagrams in the fast movie modes.
+        three = ("scopes_fast_modes", "video_menu", "scopes")
+        tick(option("scopes_fast_modes"), True, app._tick_option, "scopes_fast_modes")
+        self.assertEqual([app.state.options[o] for o in three], ["on"] * 3)
+        tick(option("scopes"), False, app._tick_option, "scopes")
+        self.assertEqual([app.state.options[o] for o in three], ["off"] * 3)
         # Custom sounds unticks every other mod, and the other way round.
         tick(profile("shutter-feedback"), True, app._tick_profile, "shutter-feedback")
         self.assertEqual(app.state.profile, "shutter-feedback")

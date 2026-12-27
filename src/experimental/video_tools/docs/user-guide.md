@@ -72,6 +72,7 @@ Waveform, RGB parade, vectorscope, histogram, CIE diagram, false color and marke
 | [16.2 Waveform: measured by hardware, not by the processor](#162-waveform-measured-by-hardware-not-by-the-processor) | Values, steps and load of both ways |
 | [16.3 Vectorscope: measured by hardware, not by the processor](#163-vectorscope-measured-by-hardware-not-by-the-processor) | The same comparison for color |
 | [16.4 Histogram, CIE diagram and playback: counted by the processor](#164-histogram-cie-diagram-and-playback-counted-by-the-processor) | What is counted, and how often |
+| [16.5 8K MP4 and 4K at 100p and 120p](#165-8k-mp4-and-4k-at-100p-and-120p) | What is different in these modes |
 | [17. Troubleshooting](#17-troubleshooting) | Observations and their causes |
 | [17.1 No diagram](#171-no-diagram) | What to check, in order |
 | [17.2 The diagram disappears while recording](#172-the-diagram-disappears-while-recording) | Buffer or heat |
@@ -87,7 +88,7 @@ Waveform, RGB parade, vectorscope, histogram, CIE diagram, false color and marke
 
 The menu illustrations in this guide are schematic.
 
-The tools need firmware `2.2.1`. An automatic test on a camera has also shown the histogram, the CIE diagram, and the diagrams in playback over photos and paused clips. Tested on a PC only, not on a camera yet, are the scale in nits, the zebra levels in the waveform, the menu pages for false color and markers, the tap on a diagram, and the hint for the button of the quick row. An image has the tools that were [chosen when it was built](#23-build-options). How to build one, and which tools were tested on a camera, is described in the [detailed usage](../../../../docs/usage.md#extras-without-xpan---profile-extras).
+The tools need firmware `2.2.1`. An automatic test on a camera has also shown the histogram, the CIE diagram, the diagrams in playback over photos and paused clips, and those in 8K MP4 and in 4K at 120p. Tested on a PC only, not on a camera yet, are the scale in nits, the zebra levels in the waveform, the menu pages for false color and markers, the tap on a diagram, the hint for the button of the quick row, and the diagrams in 4K at 100p. An image has the tools that were [chosen when it was built](#23-build-options). How to build one, and which tools were tested on a camera, is described in the [detailed usage](../../../../docs/usage.md#extras-without-xpan---profile-extras).
 
 ## 1. Tools at a glance
 
@@ -150,6 +151,7 @@ The frame of the [spot](#9-spot), the line of [Select Line](#35-select-line) and
 | [Histogram](#6-histogram) | `--histogram` | `--video-menu` |
 | [CIE diagram](#7-cie-diagram) | `--cie-diagram` | `--video-menu` |
 | [Diagrams in playback](#12-diagrams-in-playback) | `--playback-scopes` | `--video-menu` |
+| [Diagrams in 8K MP4 and 4K at 100p and 120p](#165-8k-mp4-and-4k-at-100p-and-120p) | `--scopes-fast-modes` | `--video-menu` |
 | [False color](#8-false-color) | `--false-color` | |
 | Key to the colors | `--false-color-key` | `--false-color` |
 | [Markers](#10-markers) | `--marker-lines` or `--marker-frame` | |
@@ -165,7 +167,7 @@ Menu rows and buttons of a tool that is not in the image are missing. False colo
 ### 3.1 What is measured
 
 - **Signal:** the live picture as the camera prepares it for its displays, in 10 bits, with the picture's curve applied: the Picture Style, Canon Log, Canon Log 3 or HDR PQ. The recorded file is not read.
-- **Every point counts.** The camera's waveform unit counts all 2048 x 1080 points of the live picture, or 4096 x 2160 where it has that size.
+- **Every point counts.** The camera's waveform unit counts all 2048 x 1080 points of the live picture, or 4096 x 2160 where it has that size. In 8K MP4 and in 4K at 100p and 120p it is a [small copy with fewer columns](#165-8k-mp4-and-4k-at-100p-and-120p).
 - **Horizontal axis:** the position in the frame, left to right, in 512 columns.
 - **Vertical axis:** brightness (Y') in 128 lines. One line is 8 codes of 10 bits, or 0.8 %.
 - **Brightness of the trace:** the number of points with this level in this column.
@@ -987,7 +989,7 @@ Canon opens no menu during a clip. The button `Menu` then shows the pages of [ch
 | Situation | Behavior |
 | --- | --- |
 | Photo mode | No diagram and no false color over the live picture. Markers and the [diagrams in playback](#12-diagrams-in-playback) work. |
-| 8K MP4, 4K at 100p and 120p | No waveform, parade or vectorscope. All other movie modes, including 8K RAW, have them. The histogram and the CIE diagram worked in 8K MP4 and in 4K at 120p in tests on a camera, in standby and while recording. 4K at 100p was not tested. |
+| 8K MP4, 4K at 100p and 120p | Waveform, parade and vectorscope only with the [option for these modes](#165-8k-mp4-and-4k-at-100p-and-120p). All other movie modes, including 8K RAW, have them without this option. The histogram and the CIE diagram worked in 8K MP4 and in 4K at 120p in tests on a camera, in standby and while recording. 4K at 100p was not tested. |
 | HLG | No CIE diagram, no scale in nits. |
 | Display connected to HDMI | No diagram. No false color on the external display. |
 | Camera warns of heat | The diagram stops until the camera has cooled down. |
@@ -1002,7 +1004,7 @@ Canon opens no menu during a clip. The button `Menu` then shows the pages of [ch
 
 ### 16.2 Waveform: measured by hardware, not by the processor
 
-Over the live picture the camera's waveform unit does the counting. The alternative is that the processor counts a reduced copy of the live picture. These tools do not do that for the waveform; the comparison shows what the choice means. The figures apply to an EOS R5 with firmware `2.2.1`.
+Over the live picture the camera's waveform unit does the counting. The alternative is that the processor counts a reduced copy of the live picture. These tools do not do that for the waveform; the comparison shows what the choice means. The figures apply to an EOS R5 with firmware `2.2.1`, in all movie modes but 8K MP4 and 4K at 100p and 120p: there the hardware counts a [small copy](#165-8k-mp4-and-4k-at-100p-and-120p).
 
 | | Waveform unit (these tools) | Processor |
 | --- | --- | --- |
@@ -1037,6 +1039,27 @@ Neither is sharper: from the same picture both gave the same diagram, cell for c
 
 The processor works in short portions of about 8 ms, 4 ms while recording, so keys and live picture stay quick. It counts at most 300 lines, spread over the picture. The waveform unit rests meanwhile. In playback the diagrams have the same steps in height as over the live picture, but fewer points are counted, so thin lines and very small highlights are less certain. On a camera one histogram took about 3 ms of the processor's time, one CIE measurement about 0.2 seconds in all.
 
+### 16.5 8K MP4 and 4K at 100p and 120p
+
+In these modes the live picture does not pass through the waveform unit. With the [build option](#23-build-options) `--scopes-fast-modes` the camera counts a small copy of it instead. Waveform, RGB parade, vectorscope, spot and `Select Line` then work here too, in standby and while recording. Waveform, parade and vectorscope were shown on a camera in 8K MP4 and in 4K at 120p. The spot and `Select Line` in these modes, and 4K at 100p, were tested on a PC only.
+
+| | 8K MP4, 4K at 100p and 120p | All other movie modes |
+| --- | --- | --- |
+| Build option | `--scopes-fast-modes` | `--scopes` |
+| Source | Copy with 640 x 360 points, 640 x 338 in 17:9, 8 bits | Live picture, 2048 x 1080 or 4096 x 2160, 10 bits |
+| Columns of the waveform | 256, for `Select Line` 512 | 512 |
+| New diagrams | About 12 a second | Up to about 25 a second |
+
+There is nothing new to set. Size, position, gain, opacity, scale and quick row work as in the other modes. In practice this is different:
+
+- **Movement:** the trace moves in small steps and is a little coarser.
+- **Small highlights:** a thin bright edge or a small light can be missing from the diagram. The recording is not affected. Check such places with Canon's zebra too.
+- **`Gain`:** `4x` makes the trace twice as high as `2x`, but hardly any finer levels become visible, because the copy has only 8 bits.
+- **`Select Line`:** the diagram shows the line of the copy that is nearest to yours. Neighboring numbers can give the same trace.
+- **`Persistence`:** earlier traces stay longer, with `Long` for up to about 2.5 seconds.
+- **Pauses:** live view and recording come first. When the camera needs one of the units itself, for example at the start of a clip, the diagram stands still for a second and then disappears. It returns by itself, usually within about three seconds after the unit is free again.
+- **Fewer columns:** when counting takes too long, the waveform has only 160 columns until the live view begins again, for example after a visit to the menu.
+
 ## 17. Troubleshooting
 
 ### 17.1 No diagram
@@ -1047,15 +1070,16 @@ Check in this order:
 2. `WFM: LCD` or `WFM: VF` is on, for the display that you use.
 3. On the rear screen: the INFO page is not the one without displays.
 4. No cable is in the HDMI socket.
-5. The movie mode is not 8K MP4, nor 4K at 100p or 120p. For the CIE diagram it is not HLG.
+5. In 8K MP4 and in 4K at 100p and 120p: the image has the [option for these modes](#165-8k-mp4-and-4k-at-100p-and-120p). For the CIE diagram, HLG is off.
 6. The picture is not magnified, and Quick Control is closed.
 7. No heat warning is shown.
 8. In [playback](#12-diagrams-in-playback): the clip is paused, the image is not magnified, and the INFO page is not the one with the histogram.
 9. After a fault the diagram is tried again by itself, after 2 seconds, then 5, then every 10. The histogram and the CIE diagram are tried every 5 seconds.
+10. In 8K MP4 and in 4K at 100p and 120p: if there is still no diagram after about ten seconds, end the recording and switch the camera off and on. The [possible reason](#175-gray-rows-and-missing-entries).
 
 ### 17.2 The diagram disappears while recording
 
-The recording buffer was more than three quarters full, or the camera warned of heat. The recording goes on. When the buffer was the reason, the diagram returns after the clip.
+The recording buffer was more than three quarters full, or the camera warned of heat. The recording goes on. When the buffer was the reason, the diagram returns after the clip. In 8K MP4 and in 4K at 100p and 120p it can also [pause](#165-8k-mp4-and-4k-at-100p-and-120p) for a few seconds, for example at the start of a clip. It then returns while you are still recording.
 
 ### 17.3 Unexpected readings
 
@@ -1081,6 +1105,7 @@ The recording buffer was more than three quarters full, or the camera warned of 
 ### 17.5 Gray rows and missing entries
 
 - SET on a gray row shows the reason. `Select Line` needs the `Type` `Select Line`. `Y Position` needs `Gain` `2x` or `4x`. The size of the vectorscope needs `Gain` `1x` or `2x`. `Position` has no effect with `Fullscreen`. `Gain`, `Attack` and `Persistence` do not act on the histogram and the CIE diagram. The numbers of a user marker depend on its `Size Method` and `Position Method`.
+- In [8K MP4 and in 4K at 100p and 120p](#165-8k-mp4-and-4k-at-100p-and-120p) the rows `WFM: LCD` and `WFM: VF` can be gray and say `Switch the camera off and on to use this function.` This can happen when waveform, parade or vectorscope is selected: a unit of the camera has then not answered for three seconds. Switch the camera off and on. Until then the diagrams in all other movie modes still work. In an image with the diagrams in playback the rows are not gray and say nothing; only the diagram is missing. So far this happened in tests on a PC only.
 - Rows and buttons of a tool that is [not in the image](#23-build-options) are missing.
 - The entry `Assistance Functions` appears a few seconds after the start. If the entry is still called Battery info., the image has no menu pages or has not started.
 

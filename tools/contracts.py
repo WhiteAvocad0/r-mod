@@ -251,6 +251,7 @@ def validate_xpan_target_contract_consistency(
     scopes: bool = False,
     video_menu: bool = False,
     quick_row: bool = False,
+    scopes_fast_modes: bool = False,
     cie_diagram: bool = False,
     guard_pages: list[int] | None = None,
 ) -> None:
@@ -363,6 +364,13 @@ def validate_xpan_target_contract_consistency(
         dump_bytes=dump_bytes,
         seen_names=seen_names,
     )
+    fast_ranges = _validate_fingerprint_list(
+        xpan_contract.get("scopes_fast_modes_code_fingerprints"),
+        label="scopes_fast_modes_code_fingerprints",
+        rom_base=rom_base,
+        dump_bytes=dump_bytes,
+        seen_names=seen_names,
+    )
     cie_ranges = _validate_fingerprint_list(
         xpan_contract.get("cie_diagram_code_fingerprints"),
         label="cie_diagram_code_fingerprints",
@@ -390,6 +398,8 @@ def validate_xpan_target_contract_consistency(
         raise ValueError("video_menu must be bool")
     if type(quick_row) is not bool:
         raise ValueError("quick_row must be bool")
+    if type(scopes_fast_modes) is not bool:
+        raise ValueError("scopes_fast_modes must be bool")
     if type(cie_diagram) is not bool:
         raise ValueError("cie_diagram must be bool")
     if record_indicator:
@@ -412,6 +422,8 @@ def validate_xpan_target_contract_consistency(
         page_ranges = [*page_ranges, *menu_ranges]
     if quick_row:
         page_ranges = [*page_ranges, *row_ranges]
+    if scopes_fast_modes:
+        page_ranges = [*page_ranges, *fast_ranges]
     if cie_diagram:
         page_ranges = [*page_ranges, *cie_ranges]
     if hooks is not None:
@@ -492,6 +504,7 @@ def admit_xpan_rom_with_provenance(
     scopes: bool = False,
     video_menu: bool = False,
     quick_row: bool = False,
+    scopes_fast_modes: bool = False,
     cie_diagram: bool = False,
     guard_pages: list[int] | None = None,
     crop: bool = True,
@@ -507,7 +520,7 @@ def admit_xpan_rom_with_provenance(
     validate_xpan_target_contract_consistency(
         manifest, contract, xpan_contract, hooks=hooks, record_indicator=record_indicator, screenshot=screenshot,
         shutter_count=shutter_count, crop_ratio=crop_ratio, markers=markers, false_color=false_color,
-        false_color_key=false_color_key, scopes=scopes, video_menu=video_menu, quick_row=quick_row,
+        false_color_key=false_color_key, scopes=scopes, video_menu=video_menu, quick_row=quick_row, scopes_fast_modes=scopes_fast_modes,
         cie_diagram=cie_diagram, guard_pages=guard_pages,
     )
     startup, provenance = admit_rom_with_provenance(data, manifest=manifest, contract=contract)
@@ -526,6 +539,7 @@ def admit_xpan_rom_with_provenance(
         *(xpan_contract["scopes_code_fingerprints"] if scopes else ()),
         *(xpan_contract["video_menu_code_fingerprints"] if video_menu else ()),
         *(xpan_contract["quick_row_code_fingerprints"] if quick_row else ()),
+        *(xpan_contract["scopes_fast_modes_code_fingerprints"] if scopes_fast_modes else ()),
         *(xpan_contract["cie_diagram_code_fingerprints"] if cie_diagram else ()),
     ]
     extra_verified = _verify_fingerprint_entries(data, extra_entries, rom_base=rom_base)

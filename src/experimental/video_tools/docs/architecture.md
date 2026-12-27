@@ -18,7 +18,7 @@ This page shows a developer the parts of the video tools, who calls whom, on whi
 | [3. Tasks and shared data](#3-tasks-and-shared-data) | What works at the same time |
 | [3.1 What runs where](#31-what-runs-where) | Each task and interrupt, its core and its files |
 | [3.2 What protects shared data](#32-what-protects-shared-data) | Each piece of data and its protection, and how a call never meets a closed unit |
-| [4. What happens step by step](#4-what-happens-step-by-step) | Ten sequences |
+| [4. What happens step by step](#4-what-happens-step-by-step) | Eleven sequences |
 | [4.1 The live view opens](#41-the-live-view-opens) | The checks, and the way to the first diagram |
 | [4.2 From one map to the next](#42-from-one-map-to-the-next) | The change between the four maps, and the lines in a finished one |
 | [4.3 The live view ends, or a clip runs](#43-the-live-view-ends-or-a-clip-runs) | When a diagram stops and begins again |
@@ -29,6 +29,7 @@ This page shows a developer the parts of the video tools, who calls whom, on whi
 | [4.8 A tap in the quick row](#48-a-tap-in-the-quick-row) | From the finger to the two files on the card |
 | [4.9 A key that is held](#49-a-key-that-is-held) | Who gets a press of SET or Magnify: Canon or the quick row |
 | [4.10 A value chosen in the menu](#410-a-value-chosen-in-the-menu) | A list, a long list, and the page for a number |
+| [4.11 A small live picture in the fast modes](#411-a-small-live-picture-in-the-fast-modes) | The diagrams in 8K MP4 and in 4K at 100p and 120p |
 | [5. States](#5-states) | What the state words mean |
 | [5.1 Scopes](#51-scopes) | From the closed unit to the running diagram |
 | [5.2 A measurement of the processor](#52-a-measurement-of-the-processor) | From a new picture to the diagram that stands |
@@ -67,15 +68,16 @@ This page shows a developer the parts of the video tools, who calls whom, on whi
 | 14 | [Tap in the quick row](#48-a-tap-in-the-quick-row) | How does a tap get onto the card? |
 | 15 | [Held key](#49-a-key-that-is-held) | Is this press Canon's or ours? |
 | 16 | [Value in the menu](#410-a-value-chosen-in-the-menu) | Who draws the list or the number, who takes the value? |
-| 17 | [States of the scopes](#51-scopes) | Which state follows which, and why? |
-| 18 | [States of a measurement](#52-a-measurement-of-the-processor) | What does the processor do in which order? |
-| 19 | [States of the quick row](#53-quick-row) | What opens and closes a row? |
+| 17 | [Small live picture](#411-a-small-live-picture-in-the-fast-modes) | How does a diagram come in 8K MP4 and fast 4K, and what does it hold? |
+| 18 | [States of the scopes](#51-scopes) | Which state follows which, and why? |
+| 19 | [States of a measurement](#52-a-measurement-of-the-processor) | What does the processor do in which order? |
+| 20 | [States of the quick row](#53-quick-row) | What opens and closes a row? |
 
 ## 1. The module in one picture
 
-An arrow means "calls" or "gives data to". Only the six files whose names end in `_driver.c` work on the camera's hardware units: the waveform unit, its display layer, the level ranges and Canon's copy unit. The framing lines and the color key do not need a driver: Canon's own drawing and window functions put them on the screen.
+An arrow means "calls" or "gives data to". Only the nine files whose names end in `_driver.c` work on the camera's hardware units: the waveform unit, its display layer, the level ranges, Canon's copy unit, and in the fast modes a memory reader, a counter and a writer. The fast modes are 8K MP4 and 4K at 100p and 120p, with the option `--scopes-fast-modes`. The framing lines and the color key do not need a driver: Canon's own drawing and window functions put them on the screen.
 
-A diagram in memory is called a map. There are two ways to one. For waveform, parade and vectorscope over the live picture the camera's waveform unit counts, and the processor only edits the finished map. The histogram, the CIE diagram and all diagrams in playback are made by the processor: from numbers that Canon has counted, or from lines of the picture that the copy unit brings. The two ways share the maps and the layer, and never use them at the same time.
+A diagram in memory is called a map. There are three ways to one. For waveform, parade and vectorscope over the live picture the camera's waveform unit counts, and the processor only edits the finished map. In the fast modes the live view never reaches that unit; there free units count one small live picture after the other from memory ([4.11](#411-a-small-live-picture-in-the-fast-modes)). The histogram, the CIE diagram and all diagrams in playback are made by the processor: from numbers that Canon has counted, or from lines of the picture that the copy unit brings. The three ways share the maps and the layer, and never use them at the same time.
 
 ```mermaid
 flowchart TD
@@ -89,9 +91,11 @@ flowchart TD
     S --> W["waveform_driver.c"]
     S & P --> L["waveform_layer_driver.c"]
     P --> K["picture_lines_driver.c"]
+    S -->|"fast modes"| N["the three drivers<br/>single_pass_..."]
     F --> Z["level_ranges_driver.c"]
-    O & W & L & K & Z --> B["Canon's live view<br/>and video functions"]
+    O & W & L & K & Z & N --> B["Canon's live view<br/>and video functions"]
     B --> H["Waveform unit and<br/>its DMA writer"] & D["Display layer<br/>of the diagram"] & Q["Copy unit"] & E["Level ranges<br/>of the zebra"]
+    N --> J["Reader, counter<br/>and writer"]
 ```
 **Figure 1.** The layers of the module: only the drivers reach the camera's hardware.[^diagrams]
 
@@ -118,6 +122,8 @@ flowchart TD
     X & S & V -->|"with menu"| Y["video_line.c<br/>video_settings.c"]
 ```
 **Figure 2.** The files of the scopes, and which other files they need.[^diagrams]
+
+Not drawn are the files of the fast modes, twelve with the names `single_pass_...`. `scopes.c` asks only `single_pass_diagram.c` for a diagram, and `single_pass_run.c` whether the numbers of this firmware are known. `single_pass_diagram.c` decides when a picture is counted; `single_pass_map.c` and `single_pass_marks.c` make a map of the usual size from the count. `single_pass_run.c` does one count: `single_pass_machine.c` tells it what comes next and what has to be given back, `single_pass_look.c` whether Canon needs a part, `single_pass_plan.c` the numbers for the units, `single_pass_area.c` and `single_pass_fetch.c` handle the borrowed memory. Three drivers work on the hardware: `single_pass_door_driver.c` calls Canon's functions, `single_pass_read_driver.c` reads the words, `single_pass_units_driver.c` opens and closes the units.
 
 ### 2.2 Diagrams that the processor makes
 
@@ -226,6 +232,7 @@ flowchart TD
 | `--scopes` | - | `memory_right_driver.c`, `waveform_open_driver.c`, `waveform_driver.c`, `waveform_layer_driver.c`, `waveform_open_hook.S`, `scopes.c`, `scopes_view.c`, `scopes_plan.c`, `scopes_lines.c`, `video_menu_hook.S`, `video_menu.c`, `video_choice.c` |
 | `--video-menu` | `--scopes` | in place of `video_menu.c` and `video_choice.c`: `video_page.c`, `video_page_form.c`, `video_rows.c`, `video_settings.c`, `video_settings_file.c`, `video_marker_numbers.c`; also `video_number_page.c`, `video_number_form.c`, `video_line.c`, the dialog files, `canon_histogram.c`, `scopes_look.c`, `scopes_marks.c`, `scopes_trace.c` |
 | `--quick-row` | `--video-menu` | `quick_row.c`, `quick_row_items.c`, `quick_line.c`, `quick_touch.c`, `quick_hold.c`, `quick_keys.c`, `quick_drag.c`, `quick_tap.c`, `quick_menu.c`, `quick_hint.c`, the three `video_panel` files, and `quick_touch_hook.S`. With `--screenshot` the hook of the screenshot, `combo_gui_dispatch_entry`, asks for the quick row instead |
+| `--scopes-fast-modes` | `--video-menu` | the twelve `single_pass_` files of [2.1](#21-scopes) |
 | `--histogram` | `--video-menu` | `counted.c`, `counted_histogram.c` |
 | `--cie-diagram` | `--video-menu` | `counted.c`, `counted_measure.c`, `counted_cie.c`, `live_picture.c`, `picture_lines_driver.c` |
 | `--playback-scopes` | `--video-menu` | `counted.c`, `counted_measure.c`, `counted_unit.c`, `playback_picture.c`, `picture_lines_driver.c` |
@@ -241,6 +248,8 @@ The worker or a hook calls a tool. A tool calls settings, calculations and drive
 | `waveform_open_driver.c` | reads the choice word, without the quick row | No. The choice can be newer than the worker's last tick. |
 | `waveform_open_driver.c`, `waveform_driver.c` and files of the `counted` group | call `scopes_pointer_ok()` in `scopes_view.c`; `waveform_driver.c` also takes the constant `scopes_matrix` from `scopes_plan.c` | Little. A small helper stands in the wrong file. |
 | `waveform_driver.c`, `waveform_layer_driver.c` | read and write `scopes_state`; the second also reads `counted_state.kind` | Little. Both run on the worker, but need `scopes.c` and `counted.c`, which could also give them what they read. |
+| `waveform_open_driver.c`, `waveform_driver.c`, in the image with the fast modes | ask `single_pass_run.c` whose receiver is at the counter, tell `single_pass_diagram.c` to stop, and read its state | Little. A driver calls a file above it, but these are single words, and on the hook's stack nothing more would fit. |
+| `single_pass_diagram.c` | reads the line of Select Line from the settings | No. It only reads. |
 | `memory_right_driver.c`, `picture_lines_driver.c`, `scopes_view.c`, `scopes_marks.c`, `canon_histogram.c`, and of the `counted` group all but `counted_cie.c` and `counted_unit.c` | use `scopes_api`, the table of `waveform_driver.c`, to read a word of Canon's, to find a map, or to ask whether the boot check was passed | Little. Only linking: without the scopes there is none of them. |
 | `counted.c` and its files | write the plan, the scope and `last` in `scopes_state` | Little. All on the worker, and `scopes.c` leaves them alone while `counted_state.kind` is set. |
 | `scopes_trace.c`, `counted_measure.c`; `scopes_look.c`, `counted_cie.c`, `counted_unit.c`, `video_rows.c` | read `CANON_MICROSECOND_TIMER`; read settings, `video_rows.c` also `scopes_state.hindered` | No. They only read. The timer is one that Canon keeps running; the first two measure their own time with it. |
@@ -280,13 +289,15 @@ The firmware of the EOS R5 has the functions that work the waveform unit and its
 | `WAVEFORM_START` | Where the next pictures are counted. Six words: cells in a line, 0, address (lower and upper half), 0, 0. Six zeros: it takes in no new picture, but the one at work may still write. An address only with the right to write, or Canon stops the camera | `waveform_write_next()`, `waveform_stop()` |
 | `WAVEFORM_LAYER_COLOUR` | The display (0 rear screen, 1 viewfinder), then six colors, each red, green, blue and opacity from 0 to 255 | `waveform_layer_show()`, only while nothing is shown |
 | `WAVEFORM_LAYER_OPACITY` | The display, and how much the layer hides, 0 to 255 | the same |
-| `WAVEFORM_LAYER_SHOW` | The next map. 14 words: display, address, size of the map and the part that is shown, in cells, place in points of the display, enlargement | `waveform_layer_show()`. For a diagram of the unit only while the live view still has the picture that was counted; a diagram of the processor has no such check here. With `--video-menu` also only while the display is still the same |
+| `WAVEFORM_LAYER_SHOW` | The next map. 14 words: display, address, size of the map and the part that is shown, in cells, place in points of the display, enlargement | `waveform_layer_show()`. For a diagram of the unit only while the live view still has the picture that was counted, in the fast modes only while its path is still open; a diagram of the processor has no such check here. With `--video-menu` also only while the display is still the same |
 | `DISPLAY_LAYER_OFF`, `DISPLAY_LAYER_ON`, for the viewfinder `FINDER_LAYER_OFF`, `FINDER_LAYER_ON` | Hide the layer, and hide it no more: our number 998, the layer `0x20`, two zeros. Canon's display task carries it out later | `waveform_layer_hide()`, `waveform_layer_show()` |
 | `TASK_TO_CORE` | Binds the worker to core 1 or 0. No part of the driver, only the way to it | around each group of calls for the unit |
 
 **One life of the unit:** Canon asks, the hook says yes, Canon opens it. After two pictures without use by Canon `waveform_leave()`, after two more `waveform_report()`. Then `waveform_set_up()` and `waveform_write_next()`; from here on it counts. When a map has ended, first `waveform_write_next()` gives the unit the next one. The picture at work still goes into the old map, so after one more end the old map is complete, and `waveform_layer_show()` shows it. When the diagram goes away, `waveform_stop()` and `waveform_layer_hide()`. In the end Canon closes the unit with the live view. A new diagram in the same live view begins at `waveform_set_up()`. The details stand in [4.1](#41-the-live-view-opens) to [4.4](#44-no-map-comes).
 
 **What is no call of the driver.** The four files `waveform_open_driver.c`, `memory_right_driver.c`, `waveform_driver.c` and `waveform_layer_driver.c` read words of Canon's memory, for example whether the unit is open (`LIVE_UNITS`), whether it may write (`WAVEFORM_MEMORY_RIGHT`) and how large the picture is (`LIVE_PICTURE_SIZE`). They write only one word of Canon's directly, the `+0x5C` above. They write no register of the hardware. At the start one word of Canon's program is replaced as well, the address of the memory lists ([8.1](#81-hooks-in-canons-code)). A hook at the place where Canon loads them decides whether it gets the list with the unit.
+
+**Where the module goes beyond the driver:** in 8K MP4 and in 4K at 100p and 120p Canon's code does not feed the unit. With `--scopes-fast-modes` the `single_pass_` drivers themselves write the registers of a port, a cutter, a scaler, the counter of the waveform unit and another writer. They also write two words for the counter's interrupt, the one that lets it through and the one that acknowledges it. For the memory reader, the power, the borrowed memory, the copies, and for who is called at an interrupt they call Canon's functions ([4.11](#411-a-small-live-picture-in-the-fast-modes)). The layer is the same, through Canon's functions.
 
 ## 3. Tasks and shared data
 
@@ -297,11 +308,13 @@ The worker, `sound_worker_entry`, runs the steps that are built, one after the o
 | Task or interrupt | Core | What runs there |
 | --- | --- | --- |
 | Start, before any change of Canon's code | primary | `feature_pages.c` calls `memory_right_driver.c` |
-| R Mod's worker | 0; to work with the waveform unit it goes to core 1 and back | all steps above, the ring of maps, all files on the card |
+| R Mod's worker | 0; to work with the waveform unit, or with the units of a count in the fast modes, it goes to core 1 and back | all steps above, the ring of maps, all files on the card |
 | Canon's GUI task | not known | `video_page.c` but its step; `video_number_page.c`; the callbacks of the color key, the histogram and the quick row, with the dials of the viewfinder (`quick_keys_dial()`). Without pages Canon's task of the menu runs `video_menu.c` |
 | Canon's task that hands out GUI events | not known | `quick_touch_hook.S`, `quick_touch_take()`, `quick_hold_take()`, `quick_keys_take()` |
 | Canon's display task | 1, the hook refuses every other | `waveform_open_hook.S`, `waveform_open_driver.c`; later Canon's orders to hide and unhide the layer |
 | Interrupt at the end of a map | not known; the opening check expects the value 2 in its core bits | `map_done()` in `waveform_driver.c` |
+| Interrupts of a count in the fast modes: reader, writer, counter | 1 | `single_pass_door_end_receive()` in `single_pass_door_driver.c`: it counts the end and wakes the worker |
+| Canon's task that lends memory | not known | `single_pass_door_area_granted_receive()`: takes the answer, nothing else |
 | Canon's task DrawFrame | not known; can be another one than the worker's | `markers_hook.S`, `markers_draw()` |
 
 ### 3.2 What protects shared data
@@ -311,6 +324,9 @@ The worker, `sound_worker_entry`, runs the steps that are built, one after the o
 | `scopes_lists` | start, to Canon | Made once, and never changed after that: Canon only loads this list or its own. The pointer, the CRC-32 and a free entry are checked. If one is wrong, R Mod does not start. |
 | `scopes_opening` | worker and hook, both ways | One writer for each word, with fences. `given` is written after the parameters, `answered` last. |
 | the open waveform unit | worker, against Canon's task that closes it | The question "still open, still our opening?" and one call stand together, on core 1 with its interrupts off. See below. |
+| the units of a count in the fast modes | worker, against Canon | Three things: R Mod is a user of the power from before the first register until after the last one; it takes Canon's lock on the memory lists for the work with them; and for port, cutter, scaler, counter and writer the question whether the unit is free and the first write to it are one piece on core 1 with its interrupts off. The start of a count is such a piece too. The reader is the exception: Canon's own functions open it, with the interrupts on, right after a look. A unit that is seen to be somebody else's is not written to. |
+| `single_pass_diagram_state.stop` | display task, to worker | The display task only sets it, when Canon prepares a live view. The worker clears it before its first look, so a live view that begins later is seen, and a count that has not started does not start. |
+| Canon's answer about borrowed memory | Canon's task, to worker | The answer first, then its number, with a fence between them. An answer that comes late is taken at a later tick, and the memory goes back at once. |
 | level ranges of a display | worker, against Canon switching the display off | The same on core 0, where Canon does that: with interrupts off the bits that say "on" are asked, then one read or one call follows. |
 | Canon's word "wait for the unit" | hook and worker, to Canon | `clear_enabled()` clears it in the same way as a call of the unit, and only if the opening number, the parameters and the 1 in it are those of our opening. |
 | `scopes_state.done` | interrupt, to worker | Only the interrupt writes. The worker compares by subtraction, so an overflow does no harm. |
@@ -325,7 +341,7 @@ The worker, `sound_worker_entry`, runs the steps that are built, one after the o
 | framing lines | worker, to DrawFrame | The counter `turn` is odd during a change. A copy counts only if `turn` was even and did not change, and if the size of the display fits. |
 | marks for spot and Select Line | worker, to DrawFrame | Only the order of the writes, by fences, so one drawing can show a mark half changed. The worker asks for ten redraws after a change, five ticks apart, then for one every 250 ticks, and a later one corrects it. |
 
-**How a call never meets a closed unit.** Canon can close the waveform unit at any moment, and a call for a closed unit stops the camera. Canon closes it in a task that is bound to core 1. So the worker binds itself to core 1 (`at_unit`) before it works with the unit. There `tell` turns the interrupts off, asks whether the unit is still open and the opening still ours (`held_open`), makes one call, and turns them on again. While they are off, Canon's task on core 1 cannot run, so nothing can come between question and call. When the unit is set up, five such calls follow each other, each with its own question. Then the worker goes back to core 0 (`at_home`); if that fails, the next look tries it again. If it is not on core 1 after the change, it calls nothing and asks again at the next tick. The longest time of one `tell` stands as `T` in the row `R5SC` of Canon's log; the one word that `clear_enabled` writes is not measured.
+**How a call never meets a closed unit.** Canon can close the waveform unit at any moment, and a call for a closed unit stops the camera. Canon closes it in a task that is bound to core 1. So the worker binds itself to core 1 (`at_unit`) before it works with the unit. There `tell` turns the interrupts off, asks whether the unit is still open and the opening still ours (`held_open`), makes one call, and turns them on again. While they are off, Canon's task on core 1 cannot run, so nothing can come between question and call. When the unit is set up, five such calls follow each other, each with its own question. Then the worker goes back to core 0 (`at_home`); if that fails, the next look tries it again. If it is not on core 1 after the change, it calls nothing and asks again at the next tick. The longest time of one `tell` stands as `T` in the row `R5SC` of Canon's log; the one word that `clear_enabled` writes is not measured. In the fast modes `T` also counts the pieces of a [single pass](#411-a-small-live-picture-in-the-fast-modes): the claim of a unit, the last look with the start, the question to the writer, and the taking out of its receivers. It is then the longest time of all of these.
 
 ## 4. What happens step by step
 
@@ -355,7 +371,7 @@ sequenceDiagram
 
 - **What is checked:** the live trigger, no frame and no photo in work, four units in use, the waveform unit closed, Canon's parameters, two interrupts and their receivers. The kind of picture has to be 1 or 3 at each look.
 - **Without the quick row** a choice of Off refuses the opening, and a choice that is not known yet allows it. With the quick row Off does not count, because a button can switch the diagram on at any moment. To be shown, a diagram also has to be chosen, on a display that is switched on for it, over the plain live picture without magnification.
-- **If the unit stays closed** for 50 ticks although a diagram is wanted, `watch_closed` notes why: `SCOPES_WIDE` for live view paths 2 and 3, else `SCOPES_FAULTY`. Without pages the entry in the menu names this reason. The pages and the panel do not name it: the choice can be made, and no diagram comes.
+- **If the unit stays closed** for 50 ticks although a diagram is wanted, `watch_closed` notes why: `SCOPES_WIDE` for live view paths 2 and 3, else `SCOPES_FAULTY`. With `--scopes-fast-modes` path 2 has a way of its own, see [4.11](#411-a-small-live-picture-in-the-fast-modes). Without pages the entry in the menu names this reason. The pages and the panel do not name it: the choice can be made, and no diagram comes.
 - **Two sizes only:** the unit is started for a picture of 2048 x 1080 or 4096 x 2160 points. Any other size counts as a fault, `SCOPES_SIZE`.
 - **Order of the settings** in `waveform_set_up`: area, levels, matrix, spot, line. The levels come before the matrix, because they load a matrix of their own. The line is 0 but for Select Line.
 
@@ -591,11 +607,49 @@ The taken value is read before the rows are written again, or the old one would 
 
 The line of Select Line is kept as a part of the picture's height, so it stays in its place when the movie size changes. The row is grey while another type is chosen. A new line counts as a changed setting: the diagram stops and begins again, as in the last part of Figure 9, and `scopes_look.c` calculates the line for the unit. Sizes, places and ratios of the framing lines have a range each; a number outside it, from a damaged file, counts as the start value, and only this one. Without pages, `video_menu_next_scope` and `video_menu_next_markers` change the choice word at each press of SET (if the name on the screen is not the newest, the first press only corrects it), and `video_choice.c` saves it in `RMODTOOL.CFG` only.
 
+### 4.11 A small live picture in the fast modes
+
+In 8K MP4 and in 4K at 100p and 120p Canon's live view has two outputs, and neither reaches the waveform unit. With `--scopes-fast-modes` R Mod takes one small live picture (640 x 360 points, in the 17:9 modes 640 x 338), copies it into memory that Canon lends, and lets units that are free in these modes count it. That is a single pass. `scopes.c` calls the step at every tick, also when no diagram is wanted, because a part that could not be given back at once goes back at one of the next ticks.
+
+```mermaid
+sequenceDiagram
+    scopes.c->>single_pass_diagram.c: single_pass_diagram_step, at each tick
+    single_pass_diagram.c->>single_pass_run.c: single_pass_check: two looks, 100 ms apart
+    loop every fourth tick
+        single_pass_diagram.c->>single_pass_run.c: single_pass_once
+        single_pass_run.c->>single_pass_area.c: on core 0: borrow memory, copy the picture into it
+        single_pass_run.c->>single_pass_door_driver.c: on core 1: look, power, look, lock, look
+        single_pass_run.c->>single_pass_units_driver.c: open the units, empty the counter, set the numbers
+        single_pass_run.c->>single_pass_door_driver.c: last look and start, in one piece
+        single_pass_door_driver.c-->>single_pass_run.c: reader and writer have finished
+        single_pass_run.c->>single_pass_units_driver.c: close the units
+        single_pass_run.c->>single_pass_door_driver.c: lock and power back
+        single_pass_run.c-->>single_pass_diagram.c: on core 0: the count, piece by piece
+        single_pass_diagram.c->>single_pass_map.c: write each piece into a free map
+        single_pass_run.c->>single_pass_area.c: memory back
+        single_pass_diagram.c-->>scopes.c: SINGLE_PASS_MAP
+        scopes.c->>waveform_layer_driver.c: Attack, Persistence, lines, then waveform_layer_show
+    end
+```
+**Figure 17.** One small live picture is counted from borrowed memory, and everything goes back before the next one.[^diagrams]
+
+- **How often and how fine:** a count every four ticks, so about 12 diagrams a second, with 256 columns that are spread to the usual width. When a count holds the units for more than 5 milliseconds again and again, or is cut off, this live view gets 160 columns.
+- **Spot and Select Line** come from the same small picture: the processor reads the lines that it needs out of the borrowed memory. Place, size, gain, colors and lines are made as for every other diagram.
+- **Canon comes first.** Before a count and again between its steps about a hundred words of Canon's and of the hardware are compared. The first look reads only memory: the registers are read when R Mod is a user of their power, and it becomes one only while the live view is open. One that says "needed" ends the count. If a part already belongs to somebody else, nothing of it is touched any more. Directly before each copy Canon's words are asked whether the copy unit may still use the memory.
+- **While the processor has the maps** (`counted_state.kind`, see [6](#6-map-memory)), for the histogram or the CIE diagram, no picture is counted. The step only gives back what a count still holds.
+- **Every wait has a limit:** 200 ms for the memory, 2 ms for emptying the counter, 10 ms from opening the units to the end of the count. A count that fails leaves a list of what is still open. Each tick looks at it again and gives back what is safe, and only then a new count begins.
+- **After five refused counts** there is a pause of 3 seconds, then the looks begin anew. The diagram of before stays for a second and is then taken away. A new live view, another diagram, and the begin or end of a clip start the looks anew too.
+- **One case has no way back:** a memory reader that neither finishes nor confirms that it has stopped. The memory goes back to Canon, but the reader is not touched again. After 3 seconds in the fast modes `scopes_state.hindered` is `SCOPES_HELD`. In an image without `--playback-scopes` the rows `WFM: LCD` and `WFM: VF` are then grey while waveform, parade or vectorscope is chosen, and say that the camera has to be switched off and on. With `--playback-scopes` they stay free and say nothing, because they also switch the diagram in playback; only the diagram is missing. The diagrams of all other movie modes do not need this reader and go on, and so do those of the processor. This was made to happen in the unit tests; whether it can happen in a camera is not known.
+
+An EOS R5 with 2.2.1 showed the diagrams in 8K MP4 and in 4K at 120p, in standby and while recording. 4K at 100p has not run on a camera ([test results](tested.md)).
+
 ## 5. States
 
 ### 5.1 Scopes
 
-The names stand in `enum scopes_step_state`, there with `SCOPES_` in front. One arrow is not drawn in Figure 17: from every state a closed unit or another opening leads to CLOSED. While the diagram is not visible, only COUNTING and STOPPING go on; the others wait and count their pictures from the beginning again. If the opening is gone while the unit is being set up, the state stays READY until the next tick sees it. While a diagram of the processor is chosen the unit comes to READY and stays there: open, but without a map. In playback it is CLOSED.
+The names stand in `enum scopes_step_state`, there with `SCOPES_` in front. One arrow is not drawn in Figure 18: from every state a closed unit or another opening leads to CLOSED. While the diagram is not visible, only COUNTING and STOPPING go on; the others wait and count their pictures from the beginning again. If the opening is gone while the unit is being set up, the state stays READY until the next tick sees it. While a diagram of the processor is chosen the unit comes to READY and stays there: open, but without a map. In playback it is CLOSED.
+
+In the fast modes it stays CLOSED as well. There `single_pass_diagram_state.state` says how far it is: LOOKING until two looks were good, COUNTING while counts follow each other, CLOSING while something of a failed count is still open. The steps within one count stand in `single_pass_machine.h`.
 
 ```mermaid
 stateDiagram-v2
@@ -614,11 +668,11 @@ stateDiagram-v2
     STOPPING --> LOST : timeout
     LOST --> SETTLING : pause over
 ```
-**Figure 17.** The states of the scopes, and what leads from one to the next.[^diagrams]
+**Figure 18.** The states of the scopes, and what leads from one to the next.[^diagrams]
 
 ### 5.2 A measurement of the processor
 
-These are the phases of `counted_measure.c`, for the CIE diagram and for playback. Two arrows are not drawn in Figure 18: another choice in the menu or in the quick row leads from every state to WAITING, and so does a refusal, which also sets a pause before the next measurement.
+These are the phases of `counted_measure.c`, for the CIE diagram and for playback. Two arrows are not drawn in Figure 19: another choice in the menu or in the quick row leads from every state to WAITING, and so does a refusal, which also sets a pause before the next measurement.
 
 ```mermaid
 stateDiagram-v2
@@ -631,7 +685,7 @@ stateDiagram-v2
     DRAWING --> WAITING : another picture for some ticks
     MEASURED --> WAITING : another picture, button CIE
 ```
-**Figure 18.** The phases of a measurement, and what leads from one to the next.[^diagrams]
+**Figure 19.** The phases of a measurement, and what leads from one to the next.[^diagrams]
 
 When there is no diagram, `counted.c` writes the reason into Canon's log at each change, in the row `R5CD` as `W`: a number, the place in `enum counted_why`. Every reason is asked again, so none needs a restart:
 
@@ -663,7 +717,7 @@ stateDiagram-v2
     QUICK_FIRST --> QUICK_CLOSED : close
     QUICK_PANEL --> QUICK_CLOSED : close
 ```
-**Figure 19.** The rows of the quick row, and what leads from one to the next.[^diagrams]
+**Figure 20.** The rows of the quick row, and what leads from one to the next.[^diagrams]
 
 - **Close** leads from every row to `QUICK_CLOSED`, also from the three without an arrow for it. A row closes by the X on the rear screen or in the panel, by another long press, after 25 ticks without the live picture on this display, and by the button Menu without a clip. In the viewfinder, and for the panel on both displays, 400 ticks without a key or finger close it too. It closes at the end of the same tick; no release of a key is waited for, because its owner is known (see 4.9).
 - **The button Menu** does two things. While no clip runs, `quick_menu.c` sends Canon's key MENU, waits until Canon's menu stands still, and opens the page of the video tools on the GUI task. If that does not come within 100 ticks, it is given up. While a clip runs Canon's menu cannot be opened, so the panel opens in its place.
@@ -684,6 +738,8 @@ While the waveform unit counts, the maps take turns:
 | `finishing` | first the unit, then the worker | The picture in work still goes into it. After one more end the worker draws the lines and shows it. |
 | `last`, one for each display | nobody | It can still be on the screen, and Canon can show it again when the display comes on. Persistence reads it. It is free after the next map was shown on that display. |
 | the rest | nobody yet | Free for the next turn. With two displays there may be none while a map is finishing. |
+
+In the fast modes the unit is closed, and only the worker writes: into the next map in turn, but never one that a display showed last. The units write into the borrowed memory and never into these maps. If a count fails while it is copied, the map is not shown.
 
 While `counted_state.kind` is set they belong to the processor. It may begin only when the unit is closed, or when it was stopped and two pictures and five ticks have passed since, because until then the unit can still write. The diagram must also be on a display that may read this memory.
 
@@ -708,9 +764,9 @@ The [porting guide](../../../../docs/porting.md) comes first. An image for the E
 
 | Files | On another camera |
 | --- | --- |
-| the six `_driver.c` files, `inc/*_canon.h`, the hooks (`.S`), the numbers and checks in `tools/` | change |
+| the nine `_driver.c` files, `single_pass_look.c`, `single_pass_plan.c`, `inc/*_canon.h`, the hooks (`.S`), the numbers and checks in `tools/` | change |
 | files that use Canon's GUI, menu, events and card functions, `live_picture.c` and `playback_picture.c` | check each record, event number and size of the display |
-| `video_settings.c`, `video_rows.c`, `video_marker_numbers.c`, `markers_plan.c`, `false_color_levels.c`, `scopes_lines.c`, `counted_cie.c`, `counted_unit.c`, `video_line.c` | can stay, if sizes, curves and the form of a map are the same |
+| `video_settings.c`, `video_rows.c`, `video_marker_numbers.c`, `markers_plan.c`, `false_color_levels.c`, `scopes_lines.c`, `counted_cie.c`, `counted_unit.c`, `single_pass_machine.c`, `single_pass_map.c`, `single_pass_marks.c`, `video_line.c` | can stay, if sizes, curves and the form of a map are the same |
 
 Prove these points on that camera first, with steps that only read. Tests on a computer cannot prove any of them.
 
@@ -720,6 +776,7 @@ Prove these points on that camera first, with steps that only read. Tests on a c
 4. The task in which Canon opens and closes the waveform unit, and the core to which it is bound.
 5. For false color: ranges 0 to 5 are free beside the zebra, and the core on which Canon switches a display off.
 6. For the CIE diagram and playback: who uses copy channel 1, and where the picture lies that the display shows.
+7. For the fast modes: which reader, port, counter and writer are free, who switches their power, and every word that says so.
 
 ## 8. What the video tools use of the camera
 
@@ -741,7 +798,7 @@ A hook is a place in Canon's code at which R Mod's code is called first. One pla
 | `HOOK_MENU_START`, `0xE0A31578` | `video_menu_start_entry` | `--scopes` | What SET on that entry does | No other option |
 | `HOOK_GUI_EVENT`, `0xE04A8028` | `quick_touch_entry` | `--quick-row` | Sees keys and touches before Canon does | `--screenshot` uses the same place, see [8.10](#810-where-two-features-can-meet) |
 
-The build puts in two more hooks in every image of this kind, `root_peer_shim` and `export_refresh_precopy`. False color, its key, the pages in the menu, the histogram, the CIE diagram and playback have no hook of their own.
+The build puts in two more hooks in every image of this kind, `root_peer_shim` and `export_refresh_precopy`. False color, its key, the pages in the menu, the histogram, the CIE diagram, playback and the fast modes have no hook of their own.
 
 **Beside it:** choose another place. If it has to be the same one, let one hook ask both features, as the hook of `--screenshot` does with `quick_touch_take()`.
 
@@ -753,15 +810,20 @@ DMA means that a unit of the camera reads or writes memory by itself, without th
 | --- | --- | --- | --- | --- |
 | Waveform unit and its DMA writer, user `0x46` of the memory | `WRITER` in `memory_right_driver.c`, `waveform_driver.c` | `--scopes` | From the opening of the live view in a movie mode until Canon closes it. With `--quick-row` also while no diagram is chosen: it is open then and counts nothing | Before each opening the table `conditions` is compared twice with what the camera shows. Any doubt: the unit stays closed, and there is no diagram of the unit until the live view opens again; those of the processor go on. Later: a fault, then a new try after 2, 5 and always 10 seconds |
 | Interrupt `0x185`, a map is written | `WRITTEN`, `WAVEFORM_RECEIVER` | `--scopes` | The receiver is put in when the unit is set up, and it is gone when Canon has closed the unit | The unit is not opened |
-| Interrupt `0x1C5`, the counter is empty | `COUNTED`, `COUNTER_RECEIVER` | `--scopes` | It is Canon's | The unit is not opened |
+| Interrupt `0x1C5`, the counter is empty | `COUNTED`, `INTERRUPT_COUNTER`, `COUNTER_RECEIVER` | `--scopes`, `--scopes-fast-modes` | With the waveform unit it is Canon's. In the fast modes R Mod puts its own receiver in; it stays between two counts, until Canon opens the waveform unit | The unit is not opened, or no count is started |
 | Level unit of each display, ranges 0 to 5 of 8 | `LEVEL_UNIT_SET_RANGE`, `level_ranges_driver.c` | `--false-color` | Only in a movie mode while Canon's zebra is on. When it goes off, the ranges are switched off | Canon's zebra has ranges 6 and 7, and its highlight alert in playback has range 0: while the alert has it, R Mod waits. **Another mod in ranges 0 to 5 is not noticed**, and its levels are written over |
-| Copy unit, channel `1`: copies from memory to memory | `CHANNEL`, `MEMORY_COPY` | `--cie-diagram`, `--playback-scopes` | During one copy of a line, through Canon's own function: at most 300 lines for a diagram, one after the other | In normal use nobody else is there: only one function of Canon's uses this channel, for adjustments in the factory. A second user waits in line, without a limit of time, so a mod that copies on it too makes both wait for each other. When the channel is not set up or Canon's function refuses, there is no diagram until the next try after 5 seconds |
+| Copy unit, channel `1`: copies from memory to memory | `CHANNEL`, `COPY_CHANNEL`, `MEMORY_COPY` | `--cie-diagram`, `--playback-scopes`, `--scopes-fast-modes` | During one copy of a line, through Canon's own function: at most 300 lines for a diagram, one after the other | In normal use nobody else is there: only one function of Canon's uses this channel, for adjustments in the factory. A second user waits in line, without a limit of time, so a mod that copies on it too makes both wait for each other. When the channel is not set up or Canon's function refuses, there is no diagram until the next try after 5 seconds |
+| Memory reader, channel `0x56`, with interrupt `0x003` | `READER_CHANNEL`, `INTERRUPT_READER` | `--scopes-fast-modes` | During one count, about 12 times a second, only in 8K MP4 and in 4K at 100p and 120p; then stopped and its receiver taken out | About a hundred words are looked at before each count and again between its steps. A part in use: no count. After five in a row a pause of 3 seconds |
+| Picture port 1 behind the reader `0x17`, cutter, scaler and counter | `PORT_SELECTOR_READER`, `single_pass_units_driver.c` | `--scopes-fast-modes` | During one count | As the row before |
+| Writer 2, unit `0x0D000202`, with interrupt `0x155` | `WRITER` in `single_pass_door_driver.c`, `INTERRUPT_WRITER` | `--scopes-fast-modes` | During one count; its receivers are taken out behind it | As the row before |
+| Power of the units, by one more user in Canon's count for each | `UNIT_USERS_ADD`, `UNIT_USERS_REMOVE` | `--scopes-fast-modes` | During one count, and for a moment in each look before one; only while the live view is open | Several users are what this count is for: a unit goes off when the last one has left. A mod that takes out a user which it has not put in could switch the units off under R Mod |
+| Canon's lock on the memory lists | `MEMORY_CONFIG_LOCK` | `--scopes-fast-modes` | During one count. Canon cannot change to other lists in this time | R Mod waits 10 ms at the most, then there is no count |
 
-There is one case without a way back: a memory reader that neither finishes nor says that it has stopped. R Mod then does not touch it again, and the diagrams are gone until power off. No camera has shown this case.
+There is one case without a way back: a memory reader that neither finishes nor says that it has stopped. R Mod then does not touch it again, and in the fast modes there are no diagrams until power off; all others go on (see [4.11](#411-a-small-live-picture-in-the-fast-modes)). No camera has shown this case.
 
 Only read, and so free for everybody: the numbers that Canon counts for its own histogram (`--histogram`), and Canon's record of the picture on the display (`--cie-diagram`, `--playback-scopes`).
 
-**Beside it:** in the live view of a movie leave these units alone, or ask first whether the word at `LIVE_UNITS` `+0x08` has its bit 25 (waveform unit open). The answer can be old at the next moment, see [3.2](#32-what-protects-shared-data). Ranges 6 and 7 and photo mode are free of false color.
+**Beside it:** in the live view of a movie leave these units alone, or ask first whether the word at `LIVE_UNITS` `+0x08` has its bit 25 (waveform unit open). The answer can be old at the next moment, see [3.2](#32-what-protects-shared-data). In the fast modes a unit that is in use is enough: R Mod sees it and waits. Ranges 6 and 7 and photo mode are free of false color.
 
 ### 8.3 Displays, palettes and marks
 
@@ -784,7 +846,8 @@ The framing lines themselves take no place in Canon's table: Canon's task gets a
 | What | Name in the code | Option | When it is held, and how it is given back | Somebody else has it |
 | --- | --- | --- | --- | --- |
 | R Mod's own part: code, data and state | `FREE_MEMORY_START`, `FREE_MEMORY_BYTES` | all | From the start until power off, at the beginning of Canon's free memory. Canon gets the rest | R Mod checks at the start that this memory is mapped as expected, not whether another mod is in it |
-| Four maps, 532,480 bytes from `0x60060000` on, in memory window 2 (not cached) | `SCOPE_MAPS` | `--scopes` | Always. Written by the waveform unit or by the processor while a diagram is made, with `--playback-scopes` also in playback | **Not noticed.** It is the free end of a block that Canon keeps for a program of its own, which ends below it |
+| Four maps, 532,480 bytes from `0x60060000` on, in memory window 2 (not cached) | `SCOPE_MAPS` | `--scopes` | Always. Written by the waveform unit or by the processor while a diagram is made, with `--playback-scopes` also in playback | **Not noticed.** It is the free end of a block that Canon keeps for a program of its own, which ends below it. A test on a camera saw no change there in three movie modes ([result](tested.md#memory-of-the-diagrams-and-writing-the-settings)) |
+| Canon's work memory, area `0x1C` | `MEMORY_AREA`, `AREA_ASK`, `AREA_RETURN` | `--scopes-fast-modes` | Borrowed from Canon for one count, then returned | When Canon uses it or does not answer within 200 ms, there is no count |
 | Stack of R Mod's worker, 4,096 bytes | `SOUND_WORKER_STACK_BYTES` | all | Always; all extras share it | - |
 
 This is how much of the free memory (1,099 KiB) an image takes for R Mod's own part. The numbers were measured with GCC 15.2.1 and contain about 75 KiB that every image of this kind needs. A Canon code page with a hook costs a copy of 4 KiB, and one table has to begin at a multiple of 16 KiB, so the steps are uneven.
@@ -799,7 +862,9 @@ This is how much of the free memory (1,099 KiB) an image takes for R Mod's own p
 | the same with `--histogram` | 119 |
 | the same with `--cie-diagram` or with `--playback-scopes` | 139 |
 | `--scopes`, `--video-menu`, `--quick-row` | 143 |
-| all of these together | 194 |
+| all of these together, without `--scopes-fast-modes` | 194 |
+| `--scopes`, `--video-menu`, `--scopes-fast-modes` | 161 |
+| everything in this table together | 220 |
 
 The numbers of your image stand in its `build.json`: `bytes_reserved` and `remaining_user_bytes`.
 
@@ -851,11 +916,12 @@ A dialog is known by its number, the place in that table. Canon's come first, an
 | What | Name in the code | Option | How much, and when | Somebody else |
 | --- | --- | --- | --- | --- |
 | R Mod's worker, one task with priority 19 | `sound_worker_entry`, `SOUND_WORKER_POLL_MS` | all | Every 20 ms, one tool after the other. The other extras run on it too | A long step of one extra makes all others late; nobody measures that |
-| The change of the worker to core 1 and back | `TASK_TO_CORE` | `--scopes` | For each call of the waveform unit, because Canon closes the unit there | When the worker is not on core 1 it does not call, and asks again |
-| Interrupts of one core off | `waveform_driver.c`, `level_ranges_driver.c` | `--scopes` on core 1, `--false-color` on core 0 | For one question and one call. The longest time on core 1 stands in microseconds as `T` in the row `R5SC` of Canon's log | - |
+| The change of the worker to core 1 and back | `TASK_TO_CORE` | `--scopes`, `--scopes-fast-modes` | For each call of the waveform unit, because Canon closes the unit there. In the fast modes once for a count, and for each look before one | When the worker is not on core 1 it does not call, and asks again |
+| Interrupts of one core off | `waveform_driver.c`, `level_ranges_driver.c`, `single_pass_door_driver.c` | `--scopes` and `--scopes-fast-modes` on core 1, `--false-color` on core 0 | For one question and one call, or one look at the registers. The longest measured time on core 1 stands in microseconds as `T` in the row `R5SC` of Canon's log, see [3.2](#32-what-protects-shared-data) | - |
+| One semaphore of Canon's, `SinglePass` | `door_wake` | `--scopes-fast-modes` | Made before the first count and kept until power off. It wakes the worker when a unit has finished | When Canon has none left there is no count, and the next try asks again |
 | Canon's GUI timers, 30 for the whole camera | `GUI_TIMER`, `TIMERS_FOR_CANON` | `--false-color-key`, `--video-menu`, `--quick-row` | One for each request to Canon's GUI task, for 10 ms | R Mod takes one only while more than eight are free, and else asks again later. It keeps none back: somebody else can take them in the same moment. One timer more than there are stops the camera, so another mod has to count them too |
 
-Processor time per second as a whole was not measured. Known from the code: the histogram is made at most 12 times a second; the CIE diagram and the diagrams in playback are made once for a picture, with 8 ms of each tick at most, 4 ms while a clip runs. The time of Attack and Persistence is measured in the camera; no number is known here.
+Processor time per second as a whole was not measured. Known from the code: the histogram is made at most 12 times a second; the CIE diagram and the diagrams in playback are made once for a picture, with 8 ms of each tick at most, 4 ms while a clip runs. The fast modes make about 12 diagrams a second. The time of Attack and Persistence is measured in the camera; no number is known here.
 
 ### 8.8 Files on the card
 
@@ -882,13 +948,16 @@ These words of Canon's own memory are changed directly. Everything else goes thr
 | `DRAW_FRAME_REQUEST` | framing lines, `--video-menu` | 1: Canon draws its AF frames again | Canon sets it to 0 |
 | `MENU_COLOURS` | `--video-menu` | The number of a menu function of the group that the row `Menu Color` names, `0xAE` for orange, while our pages are open. Written again before each page is made and at each key, because Canon's menu behind the pages writes its own (1, red) when a page goes | Yes, if our number still stands there |
 
+The registers of the hardware that the fast modes write stand in `single_pass_canon.h`.
+
 ### 8.10 Where two features can meet
 
 | Place | Who | What happens today |
 | --- | --- | --- |
 | Menu text, `HOOK_MENU_TEXT` | `--scopes` and `--shutter-count` | The build refuses both, unless `--video-menu` is there too: then the hook of the video tools goes on to that of the shutter count. The XPan crop uses this place too, but the video tools are in another profile |
 | GUI events, `HOOK_GUI_EVENT` | `--quick-row` and `--screenshot` | Both fit. Only the hook of the screenshot is put in, and it asks the quick row first. The screenshot does not see what the row takes |
-| Copy channel `1` | `--cie-diagram`, `--playback-scopes` | They run on the same worker, so never at the same moment. Nobody else uses it in normal use, see 8.2 |
+| Counter and interrupt `0x1C5` | `--scopes` and `--scopes-fast-modes` | Handled: each looks at who has it, and Canon's opening takes it back |
+| Copy channel `1` | `--cie-diagram`, `--playback-scopes`, `--scopes-fast-modes` | They run on the same worker, so never at the same moment. Nobody else uses it in normal use, see 8.2 |
 | Range 0 of the level unit | `--false-color` and Canon's highlight alert | Handled: R Mod waits while it is in use |
 | Maps and layer of the waveform | `--scopes` and `--histogram`, `--cie-diagram`, `--playback-scopes` | Handled: one of the two ways has them at a time (see [6](#6-map-memory)) |
 | SET or Magnify as the button of the row; SET and joystick in the viewfinder | `--quick-row` and any mod that acts on this key | A mod behind the hook sees the short press only at the release, and a long one never |

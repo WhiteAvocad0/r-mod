@@ -20,6 +20,7 @@ import canon_names
 from contracts import thumb_branch
 import counted
 import quick_row
+import single_pass
 import video_menu
 import video_page
 
@@ -128,7 +129,7 @@ def check_hooks(hooks: list[dict], *, selected: bool) -> None:
 
 
 def check_object(name: str, undefined: str, disassembly: str, *, screenshot: bool = False, page: bool = False, row: bool = False,
-                 processor: bool = False, playback: bool = False, markers: bool = False) -> None:
+                 processor: bool = False, playback: bool = False, markers: bool = False, fast: bool = False) -> None:
     """One object alone: its imports, and no movt, so that each address in it is a loaded word."""
     if page and name in video_page.C_MODULES:
         video_page.check_object(name, undefined, disassembly, screenshot=screenshot, row=row, playback=playback, markers=markers)
@@ -138,6 +139,7 @@ def check_object(name: str, undefined: str, disassembly: str, *, screenshot: boo
     more = PAGE_IMPORTS.get(name, set()) if page else set()
     allowed = more | (IMPORTS[name] if name in IMPORTS else set() if name in PAGE_MODULES else video_menu.imports(name, screenshot=screenshot))
     allowed = quick_row.imports(name, allowed) if row else allowed
+    allowed = single_pass.imports(name, allowed) if fast else allowed
     allowed = counted.imports(name, allowed) if processor else allowed
     if imports != allowed:
         raise ValueError(f"{name}: unexpected imports: " + ", ".join(sorted(imports ^ allowed)))
@@ -160,6 +162,8 @@ def check_stack(usage: dict[str, str]) -> int:
     question = [size for (name, _), size in frames.items() if name == "waveform_open_driver"]
     called = [frames[key] for key in (("waveform_driver", "native_read"), ("waveform_driver", "native_core"), ("scopes_view", "scopes_pointer_ok"),
                                       ("root_native", "root_mod_active"))]
+    if "single_pass_run" in usage:  # with --scopes-fast-modes
+        called += [sum(frames[key] for key in way) for way in single_pass.STACK]
     if ("waveform_open_driver", "scopes_may_open") not in frames:
         raise ValueError("scopes: no stack size of the question")
     total = HOOK_STACK + sum(question) + max(called)

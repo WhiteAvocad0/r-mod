@@ -9,6 +9,9 @@
  * goes to core 1 for each function here that calls the unit, and there tell() asks and calls with the interrupts off: Canon's task cannot run
  * between the answer and the end of the call. Then the worker goes back to core 0. */
 #include "waveform_driver.h"
+#ifdef R5_SINGLE_PASS
+#include "single_pass_diagram.h"
+#endif
 #ifdef OBSERVER_FIRMWARE
 #include "this_core.h"
 #include "observer.h"
@@ -40,7 +43,11 @@ CODE static void native_write(uint32_t address, uint32_t value)
 {
     *(volatile uint32_t *)(uintptr_t)address = value;
 }
+#ifdef R5_SINGLE_PASS
+static const char row[] DATA = "R5SC S=%08X W=%u R=%u V=%08X A=%u G=%u C=%u T=%u";
+#else
 static const char row[] DATA = "R5SC S=%u W=%u R=%u V=%08X A=%u G=%u C=%u T=%u";
+#endif
 CODE static void native_log(const uint32_t *w)
 {
     observer_api.debug(OBSERVER_CLASS, OBSERVER_LEVEL, row, w[0], w[1], w[2], w[3], w[4], w[5], w[6], w[7]);
@@ -214,6 +221,10 @@ CODE void waveform_look(struct waveform_live *live)
 /* The lines and Canon's calls take a while, and Canon can have opened another live view meanwhile or changed its size */
 CODE uint32_t waveform_same_picture(void)
 {
+#ifdef R5_SINGLE_PASS
+    if (single_pass_diagram_state.here) /* the unit is closed, and the picture has the same size in all these live views */
+        return word(CANON_LIVE_PATH) == 2u;
+#endif
     return length(CANON_LIVE_PICTURE_SIZE) == S.width && length(CANON_LIVE_PICTURE_SIZE + 16u) == S.height && waveform_ours();
 }
 

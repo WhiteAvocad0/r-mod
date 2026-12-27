@@ -58,11 +58,11 @@ endforeach()
 target_compile_definitions(video_tools_mocks_menu PRIVATE R5_VIDEO_MENU=1)
 
 # One test program.
-#   video_tools_test(<name> CODE <C files of src>... [TEST <file>] [ACCESS <C files of access/>...] [DEFINES <option>...])
+#   video_tools_test(<name> CODE <C files of src>... [TEST <file>] [ACCESS <C files of access/>...] [SUPPORT <files of support/>...] [DEFINES <option>...])
 # The test file is test_<name>.cpp unless TEST names another one, so that one file can test the code of several images. DEFINES are the options of
 # the image, as the build of the camera gives them. A file in ACCESS includes a C file to reach a static variable of it; then that one is not in CODE.
 function(video_tools_test name)
-  cmake_parse_arguments(ARG "" "TEST" "CODE;ACCESS;DEFINES" ${ARGN})
+  cmake_parse_arguments(ARG "" "TEST" "CODE;ACCESS;SUPPORT;DEFINES" ${ARGN})
   if(ARG_UNPARSED_ARGUMENTS)
     message(FATAL_ERROR "video_tools_test(${name}): unknown words ${ARG_UNPARSED_ARGUMENTS}")
   endif()
@@ -71,8 +71,9 @@ function(video_tools_test name)
   endif()
   list(TRANSFORM ARG_CODE PREPEND "${VIDEO_TOOLS}/")
   list(TRANSFORM ARG_ACCESS PREPEND "access/")
-  set_source_files_properties(${ARG_CODE} ${ARG_ACCESS} PROPERTIES SKIP_PRECOMPILE_HEADERS ON) # the precompiled header is C++
-  add_executable(${name} ${ARG_TEST} ${ARG_CODE} ${ARG_ACCESS})
+  list(TRANSFORM ARG_SUPPORT PREPEND "support/")
+  set_source_files_properties(${ARG_CODE} ${ARG_ACCESS} ${ARG_SUPPORT} PROPERTIES SKIP_PRECOMPILE_HEADERS ON) # the precompiled header is C++
+  add_executable(${name} ${ARG_TEST} ${ARG_CODE} ${ARG_ACCESS} ${ARG_SUPPORT})
   target_compile_definitions(${name} PRIVATE ${ARG_DEFINES})
   video_tools_options(${name})
   target_precompile_headers(${name} REUSE_FROM video_tools_frame)
@@ -162,6 +163,34 @@ video_tools_test(scopes_view_quick TEST test_scopes_view.cpp CODE scopes_view.c 
 set(SCOPES_CAMERA scopes.c scopes_view.c scopes_plan.c scopes_lines.c waveform_driver.c waveform_layer_driver.c waveform_open_driver.c)
 video_tools_test(scopes_camera CODE ${SCOPES_CAMERA})
 video_tools_test(scopes_camera_menu TEST test_scopes_camera.cpp CODE ${SCOPES_CAMERA} scopes_look.c scopes_trace.c video_line.c DEFINES R5_VIDEO_MENU=1)
+
+# ---- the single pass: one small live picture counted beside live view, for 8K and 4K at 100 and 120 pictures a second ----
+# Behind the door to the camera stands an invented unit that knows the rules of the camera ...
+set(SINGLE_PASS single_pass_plan.c single_pass_look.c single_pass_machine.c single_pass_fetch.c single_pass_area.c single_pass_units_driver.c single_pass_run.c)
+set_source_files_properties(support/single_pass_invented_unit.cpp support/single_pass_live_camera.cpp PROPERTIES COMPILE_OPTIONS -O2) # they count every pixel
+foreach(part plan look machine fetch area units run invented_unit)
+  video_tools_test(single_pass_${part} CODE ${SINGLE_PASS} SUPPORT single_pass_invented_unit.cpp DEFINES R5_SINGLE_PASS=1)
+endforeach()
+video_tools_test(single_pass_read CODE single_pass_read_driver.c single_pass_look.c SUPPORT single_pass_memory.c DEFINES R5_SINGLE_PASS=1 LAST_REGION=224)
+video_tools_test(single_pass_read_223 TEST test_single_pass_read.cpp CODE single_pass_look.c ACCESS single_pass_read_driver.c SUPPORT single_pass_memory.c
+  DEFINES R5_SINGLE_PASS=1 LAST_REGION=223) # firmware 2.1.0 and older
+# ... or the door itself, with Canon's functions as functions of the test
+video_tools_test(single_pass_door CODE ${SINGLE_PASS} single_pass_read_driver.c ACCESS single_pass_door_host.c SUPPORT single_pass_memory.c DEFINES R5_SINGLE_PASS=1)
+video_tools_test(single_pass_live_count CODE ${SINGLE_PASS} single_pass_read_driver.c ACCESS single_pass_door_host.c
+  SUPPORT single_pass_live_camera.cpp single_pass_memory.c DEFINES R5_SINGLE_PASS=1)
+# From the count to the screen
+video_tools_test(single_pass_map CODE ${SINGLE_PASS} single_pass_map.c single_pass_marks.c SUPPORT single_pass_invented_unit.cpp
+  DEFINES R5_SCOPES=1 R5_VIDEO_MENU=1 R5_SINGLE_PASS=1)
+video_tools_test(single_pass_diagram CODE ${SINGLE_PASS} single_pass_map.c single_pass_marks.c single_pass_diagram.c scopes.c scopes_plan.c scopes_look.c
+  scopes_trace.c waveform_driver.c waveform_layer_driver.c waveform_open_driver.c video_settings.c video_marker_numbers.c video_line.c video_rows.c SUPPORT single_pass_invented_unit.cpp
+  DEFINES R5_SCOPES=1 R5_VIDEO_MENU=1 R5_SINGLE_PASS=1)
+video_tools_test(single_pass_opening CODE waveform_open_driver.c DEFINES R5_SCOPES=1 R5_VIDEO_MENU=1 R5_SINGLE_PASS=1)
+video_tools_test(single_pass_counted CODE ${SINGLE_PASS} single_pass_map.c single_pass_marks.c single_pass_diagram.c scopes.c scopes_plan.c scopes_look.c
+  scopes_trace.c waveform_driver.c waveform_layer_driver.c waveform_open_driver.c video_settings.c video_marker_numbers.c video_line.c video_rows.c
+  SUPPORT single_pass_invented_unit.cpp DEFINES R5_SCOPES=1 R5_VIDEO_MENU=1 R5_SINGLE_PASS=1 R5_COUNTED=1 R5_HISTOGRAM=1 R5_CIE=1)
+video_tools_test(single_pass_counted_playback TEST test_single_pass_counted.cpp CODE ${SINGLE_PASS} single_pass_map.c single_pass_marks.c single_pass_diagram.c scopes.c scopes_plan.c scopes_look.c
+  scopes_trace.c waveform_driver.c waveform_layer_driver.c waveform_open_driver.c video_settings.c video_marker_numbers.c video_line.c video_rows.c
+  SUPPORT single_pass_invented_unit.cpp DEFINES R5_SCOPES=1 R5_VIDEO_MENU=1 R5_SINGLE_PASS=1 R5_COUNTED=1 R5_HISTOGRAM=1 R5_CIE=1 R5_PLAYBACK=1)
 
 video_tools_test(lines_of_a_map CODE scopes.c waveform_driver.c video_settings.c video_marker_numbers.c video_line.c scopes_look.c
   DEFINES R5_SCOPES=1 R5_VIDEO_MENU=1)

@@ -1,4 +1,4 @@
-<!-- en: 4380437a -->
+<!-- en: 9b0c5266 -->
 
 # Outils vidéo : guide de l'utilisateur
 
@@ -74,6 +74,7 @@ Forme d'onde, parade RVB, vecteurscope, histogramme, diagramme CIE, fausses coul
 | [16.2 Forme d'onde : mesurée par le matériel, pas par le processeur](#162-forme-donde--mesurée-par-le-matériel-pas-par-le-processeur) | Valeurs, pas et charge des deux méthodes |
 | [16.3 Vecteurscope : mesuré par le matériel, pas par le processeur](#163-vecteurscope--mesuré-par-le-matériel-pas-par-le-processeur) | La même comparaison pour la couleur |
 | [16.4 Histogramme, diagramme CIE et lecture : comptés par le processeur](#164-histogramme-diagramme-cie-et-lecture--comptés-par-le-processeur) | Ce qui est compté et à quelle fréquence |
+| [16.5 8K MP4 et 4K à 100p et 120p](#165-8k-mp4-et-4k-à-100p-et-120p) | Ce qui change dans ces modes |
 | [17. Dépannage](#17-dépannage) | Observations et leurs causes |
 | [17.1 Aucun diagramme](#171-aucun-diagramme) | Que vérifier, dans l'ordre |
 | [17.2 Le diagramme disparaît pendant l'enregistrement](#172-le-diagramme-disparaît-pendant-lenregistrement) | Tampon ou chaleur |
@@ -89,7 +90,7 @@ Forme d'onde, parade RVB, vecteurscope, histogramme, diagramme CIE, fausses coul
 
 Les illustrations des menus de ce guide sont schématiques. Les noms affichés par l'appareil sont en anglais ; leur sens est donné entre parenthèses la première fois.
 
-Ces outils nécessitent le firmware `2.2.1`. Un test automatique sur un appareil a aussi montré l'histogramme, le diagramme CIE et les diagrammes en lecture sur les photos et les clips en pause. Testés seulement sur un PC, pas encore sur un appareil : l'échelle en nits, les niveaux des zébrures sur la forme d'onde, les pages de menu des fausses couleurs et des repères, le toucher d'un diagramme, et le rappel de la touche de la barre rapide. Vous disposez des outils [choisis à la compilation](#23-options-de-compilation). Le [mode d'emploi détaillé (en anglais)](../../../../docs/usage.md#extras-without-xpan---profile-extras) explique comment compiler une version avec ces outils et lesquels ont été testés sur un appareil.
+Ces outils nécessitent le firmware `2.2.1`. Un test automatique sur un appareil a aussi montré l'histogramme, le diagramme CIE, les diagrammes en lecture sur les photos et les clips en pause, ainsi que ceux en 8K MP4 et en 4K à 120p. Testés seulement sur un PC, pas encore sur un appareil : l'échelle en nits, les niveaux des zébrures sur la forme d'onde, les pages de menu des fausses couleurs et des repères, le toucher d'un diagramme, le rappel de la touche de la barre rapide, et les diagrammes en 4K à 100p. Vous disposez des outils [choisis à la compilation](#23-options-de-compilation). Le [mode d'emploi détaillé (en anglais)](../../../../docs/usage.md#extras-without-xpan---profile-extras) explique comment compiler une version avec ces outils et lesquels ont été testés sur un appareil.
 
 <!-- en: 3a0d3280 -->
 
@@ -112,7 +113,7 @@ Ces outils nécessitent le firmware `2.2.1`. Un test automatique sur un appareil
 
 Un seul diagramme est affiché à la fois. Les fausses couleurs et les repères peuvent être actifs en même temps que lui.
 
-<!-- en: a58aad2e -->
+<!-- en: 698a100f -->
 
 ## 2. Activer et désactiver les outils
 
@@ -156,13 +157,14 @@ Le cadre du [spot](#9-spot), la ligne de [Select Line](#35-select-line) et les [
 | [Histogramme](#6-histogramme) | `--histogram` | `--video-menu` |
 | [Diagramme CIE](#7-diagramme-cie) | `--cie-diagram` | `--video-menu` |
 | [Diagrammes en lecture](#12-diagrammes-en-lecture) | `--playback-scopes` | `--video-menu` |
+| [Diagrammes en 8K MP4 et en 4K à 100p et 120p](#165-8k-mp4-et-4k-à-100p-et-120p) | `--scopes-fast-modes` | `--video-menu` |
 | [Fausses couleurs](#8-fausses-couleurs) | `--false-color` | |
 | Légende des couleurs | `--false-color-key` | `--false-color` |
 | [Repères](#10-repères) | `--marker-lines` ou `--marker-frame` | |
 
 Les lignes de menu et les boutons d'un outil absent de la version compilée n'apparaissent pas. Les fausses couleurs et les repères fonctionnent aussi sans les pages de menu, mais gardent alors les afficheurs et les lignes choisis à la compilation. Ce guide décrit une version avec toutes les options. Les commandes se trouvent dans le [mode d'emploi détaillé (en anglais)](../../../../docs/usage.md#extras-without-xpan---profile-extras).
 
-<!-- en: 44d655c8 -->
+<!-- en: 70b4682f -->
 
 ## 3. Forme d'onde
 
@@ -173,7 +175,7 @@ Les lignes de menu et les boutons d'un outil absent de la version compilée n'ap
 ### 3.1 Ce qui est mesuré
 
 - **Signal :** l'image en direct telle que l'appareil la prépare pour ses afficheurs, en 10 bits, avec la courbe de l'image appliquée : style d'image, Canon Log, Canon Log 3 ou HDR PQ. Le fichier enregistré n'est pas lu.
-- **Chaque point compte.** L'unité de forme d'onde de l'appareil compte les 2048 x 1080 points de l'image en direct, ou 4096 x 2160 lorsqu'elle a cette taille.
+- **Chaque point compte.** L'unité de forme d'onde de l'appareil compte les 2048 x 1080 points de l'image en direct, ou 4096 x 2160 lorsqu'elle a cette taille. En 8K MP4 et en 4K à 100p et 120p, il s'agit d'une [petite copie avec moins de colonnes](#165-8k-mp4-et-4k-à-100p-et-120p).
 - **Axe horizontal :** la position dans le cadre, de gauche à droite, en 512 colonnes.
 - **Axe vertical :** la luma (Y') en 128 lignes. Une ligne correspond à 8 codes sur 10 bits, soit 0,8 %.
 - **Intensité du tracé :** le nombre de points ayant ce niveau dans cette colonne.
@@ -1012,7 +1014,7 @@ Pendant un clip, Canon n'ouvre pas de menu. Le bouton `Menu` affiche alors les p
 - Le panneau se ferme de lui-même après 8 secondes sans action.
 - Sur l'écran arrière, les touches de l'appareil et les touchers à côté du panneau gardent la fonction de Canon, sauf sur un diagramme qui [réagit au toucher](#154-toucher-un-diagramme).
 
-<!-- en: ccc6cf30 -->
+<!-- en: fbea32d8 -->
 
 ## 16. Limites
 
@@ -1021,7 +1023,7 @@ Pendant un clip, Canon n'ouvre pas de menu. Le bouton `Menu` affiche alors les p
 | Situation | Comportement |
 | --- | --- |
 | Mode photo | Ni diagramme ni fausses couleurs sur l'image en direct. Les repères et les [diagrammes en lecture](#12-diagrammes-en-lecture) fonctionnent. |
-| 8K MP4, 4K à 100p et 120p | Ni forme d'onde, ni parade, ni vecteurscope. Tous les autres modes vidéo les ont, y compris le 8K RAW. Lors de tests sur un appareil, l'histogramme et le diagramme CIE ont fonctionné en 8K MP4 et en 4K à 120p, en attente et pendant l'enregistrement. Le 4K à 100p n'a pas été testé. |
+| 8K MP4, 4K à 100p et 120p | Forme d'onde, parade et vecteurscope seulement avec l'[option pour ces modes](#165-8k-mp4-et-4k-à-100p-et-120p). Tous les autres modes vidéo les ont sans cette option, y compris le 8K RAW. Lors de tests sur un appareil, l'histogramme et le diagramme CIE ont fonctionné en 8K MP4 et en 4K à 120p, en attente et pendant l'enregistrement. Le 4K à 100p n'a pas été testé. |
 | HLG | Pas de diagramme CIE, pas d'échelle en nits. |
 | Écran connecté en HDMI | Pas de diagramme. Pas de fausses couleurs sur l'écran externe. |
 | L'appareil signale une surchauffe | Le diagramme s'arrête jusqu'à ce que l'appareil ait refroidi. |
@@ -1036,7 +1038,7 @@ Pendant un clip, Canon n'ouvre pas de menu. Le bouton `Menu` affiche alors les p
 
 ### 16.2 Forme d'onde : mesurée par le matériel, pas par le processeur
 
-Sur l'image en direct, l'unité de forme d'onde de l'appareil effectue le comptage. L'autre solution serait que le processeur compte les points d'une copie réduite de l'image en direct. Ces outils ne le font pas pour la forme d'onde ; la comparaison montre ce qu'implique ce choix. Les données valent pour un EOS R5 avec le firmware `2.2.1`.
+Sur l'image en direct, l'unité de forme d'onde de l'appareil effectue le comptage. L'autre solution serait que le processeur compte les points d'une copie réduite de l'image en direct. Ces outils ne le font pas pour la forme d'onde ; la comparaison montre ce qu'implique ce choix. Les données valent pour un EOS R5 avec le firmware `2.2.1`, dans tous les modes vidéo sauf le 8K MP4 et le 4K à 100p et 120p : là, le matériel compte une [petite copie](#165-8k-mp4-et-4k-à-100p-et-120p).
 
 | | Unité de forme d'onde (ces outils) | Processeur |
 | --- | --- | --- |
@@ -1071,7 +1073,28 @@ Les deux méthodes ont la même résolution : à partir de la même image, les 
 
 Le processeur travaille par courtes tranches d'environ 8 ms, 4 ms pendant l'enregistrement, pour que les touches restent réactives et l'image en direct fluide. Il compte au plus 300 lignes, réparties sur l'image. L'unité de forme d'onde est alors au repos. En lecture, les diagrammes ont les mêmes pas verticaux que sur l'image en direct, mais moins de points sont comptés ; les lignes fines et les très petites hautes lumières sont donc détectées moins sûrement. Sur un appareil, un histogramme a demandé environ 3 ms de temps processeur, et une mesure CIE environ 0,2 seconde au total.
 
-<!-- en: 755209a1 -->
+### 16.5 8K MP4 et 4K à 100p et 120p
+
+Dans ces modes, l'image en direct ne passe pas par l'unité de forme d'onde. Avec l'[option de compilation](#23-options-de-compilation) `--scopes-fast-modes`, l'appareil compte à la place les points d'une petite copie de cette image. La forme d'onde, la parade RVB, le vecteurscope, le spot et `Select Line` fonctionnent alors ici aussi, en attente et pendant l'enregistrement. Un appareil a montré la forme d'onde, la parade et le vecteurscope en 8K MP4 et en 4K à 120p. Dans ces modes, le spot et `Select Line`, ainsi que le 4K à 100p, n'ont été testés que sur un PC.
+
+| | 8K MP4, 4K à 100p et 120p | Tous les autres modes vidéo |
+| --- | --- | --- |
+| Option de compilation | `--scopes-fast-modes` | `--scopes` |
+| Source | Copie de 640 x 360 points, 640 x 338 en 17:9, 8 bits | Image en direct, 2048 x 1080 ou 4096 x 2160, 10 bits |
+| Colonnes de la forme d'onde | 256, avec `Select Line` 512 | 512 |
+| Nouveaux diagrammes | Environ 12 par seconde | Jusqu'à environ 25 par seconde |
+
+Il n'y a rien de nouveau à régler. La taille, la position, le gain, l'opacité, l'échelle et la barre rapide fonctionnent comme dans les autres modes. En pratique, voici ce qui change :
+
+- **Mouvement :** le tracé se déplace par petits pas et il est un peu plus grossier.
+- **Petites zones très lumineuses :** un bord clair très fin ou une petite lumière peut manquer dans le diagramme. L'enregistrement n'est pas concerné. Vérifiez aussi ces endroits avec les zébrures de Canon.
+- **`Gain` :** `4x` rend le tracé deux fois plus haut que `2x`, mais ne fait guère apparaître de niveaux plus fins, car la copie n'a que 8 bits.
+- **`Select Line` :** le diagramme montre la ligne de la copie la plus proche de la vôtre. Des numéros voisins peuvent donner le même tracé.
+- **`Persistence` :** les tracés précédents restent visibles plus longtemps, avec `Long` jusqu'à environ 2,5 secondes.
+- **Pauses :** l'image en direct et l'enregistrement sont prioritaires. Lorsque l'appareil a lui-même besoin d'une des unités, par exemple au début d'un clip, le diagramme reste figé une seconde, puis disparaît. Il revient de lui-même, en général dans les trois secondes environ après la libération de l'unité.
+- **Moins de colonnes :** si le comptage prend trop de temps, la forme d'onde n'a que 160 colonnes jusqu'à ce que l'image en direct redémarre, par exemple après un passage par le menu.
+
+<!-- en: dd1387d7 -->
 
 ## 17. Dépannage
 
@@ -1083,15 +1106,16 @@ Vérifiez dans cet ordre :
 2. `WFM: LCD` ou `WFM: VF` est actif, selon l'afficheur que vous utilisez.
 3. Sur l'écran arrière : une page INFO avec informations est affichée.
 4. Aucun câble n'est branché sur la prise HDMI.
-5. Le mode vidéo n'est ni le 8K MP4, ni le 4K à 100p ou 120p. Pour le diagramme CIE, ce n'est pas HLG.
+5. En 8K MP4 et en 4K à 100p et 120p : la version compilée a l'[option pour ces modes](#165-8k-mp4-et-4k-à-100p-et-120p). Pour le diagramme CIE, HLG est désactivé.
 6. La vue agrandie est désactivée et le contrôle rapide est fermé.
 7. Aucun avertissement de surchauffe n'est affiché.
 8. En [lecture](#12-diagrammes-en-lecture) : le clip est en pause, l'image n'est pas agrandie, et la page INFO n'est pas celle avec l'histogramme.
 9. Après une erreur, l'appareil tente de lui-même de rétablir le diagramme, au bout de 2 secondes, puis de 5, puis toutes les 10. Pour l'histogramme et le diagramme CIE, c'est toutes les 5 secondes.
+10. En 8K MP4 et en 4K à 100p et 120p : si le diagramme manque toujours au bout de dix secondes environ, arrêtez l'enregistrement, puis éteignez et rallumez l'appareil. La [cause possible](#175-lignes-grisées-et-entrées-absentes).
 
 ### 17.2 Le diagramme disparaît pendant l'enregistrement
 
-Le tampon d'enregistrement était rempli à plus des trois quarts, ou l'appareil a signalé une surchauffe. L'enregistrement continue. Si le tampon en était la cause, le diagramme revient après le clip.
+Le tampon d'enregistrement était rempli à plus des trois quarts, ou l'appareil a signalé une surchauffe. L'enregistrement continue. Si le tampon en était la cause, le diagramme revient après le clip. En 8K MP4 et en 4K à 100p et 120p, il peut aussi [s'interrompre](#165-8k-mp4-et-4k-à-100p-et-120p) quelques secondes, par exemple au début d'un clip. Il revient alors pendant l'enregistrement.
 
 ### 17.3 Valeurs inattendues
 
@@ -1117,6 +1141,7 @@ Le tampon d'enregistrement était rempli à plus des trois quarts, ou l'appareil
 ### 17.5 Lignes grisées et entrées absentes
 
 - SET sur une ligne grisée en indique la raison. Le numéro de `Select Line` ne peut être changé que si `Type` est sur `Select Line`. `Y Position` nécessite `Gain` `2x` ou `4x`. La taille du vecteurscope ne peut être changée qu'avec `Gain` `1x` ou `2x`. `Position` n'a pas d'effet avec `Fullscreen`. `Gain`, `Attack` et `Persistence` n'agissent pas sur l'histogramme ni sur le diagramme CIE. Les nombres d'un repère personnalisé dépendent de ses réglages `Size Method` et `Position Method`.
+- En [8K MP4 et en 4K à 100p et 120p](#165-8k-mp4-et-4k-à-100p-et-120p), les lignes `WFM: LCD` et `WFM: VF` peuvent être grises et afficher `Switch the camera off and on to use this function.` (éteindre puis rallumer l'appareil pour utiliser cette fonction). Cela peut arriver lorsque la forme d'onde, la parade ou le vecteurscope est sélectionné : une unité de l'appareil n'a alors pas répondu pendant trois secondes. Éteignez puis rallumez l'appareil. D'ici là, les diagrammes de tous les autres modes vidéo continuent de fonctionner. Dans une version avec les diagrammes en lecture, les lignes ne sont pas grises et n'affichent rien ; seul le diagramme manque. Jusqu'ici, cela ne s'est produit que lors de tests sur un PC.
 - Les lignes et les boutons d'un outil [absent de la version compilée](#23-options-de-compilation) manquent.
 - L'entrée `Assistance Functions` apparaît quelques secondes après le démarrage. Si l'entrée s'appelle toujours Battery info., la version compilée n'a pas de pages de menu ou n'a pas démarré.
 

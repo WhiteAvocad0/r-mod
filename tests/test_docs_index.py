@@ -6,7 +6,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 VIDEO_TOOLS = "src/experimental/video_tools/"
-PAGES = ("docs/usage.md", VIDEO_TOOLS + "README.md", VIDEO_TOOLS + "docs/architecture.md", VIDEO_TOOLS + "docs/files.md",
+PAGES = ("docs/usage.md", VIDEO_TOOLS + "README.md", VIDEO_TOOLS + "docs/architecture.md", VIDEO_TOOLS + "docs/files.md", VIDEO_TOOLS + "docs/tested.md",
          VIDEO_TOOLS + "docs/pictures/README.md",
          *(VIDEO_TOOLS + f"docs/user-guide{language}.md" for language in ("", ".zh_CN", ".es", ".de", ".fr")))
 HEAD = "| Chapter | What you find there |"

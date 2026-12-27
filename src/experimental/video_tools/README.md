@@ -20,6 +20,7 @@ Waveform, RGB parade, vectorscope, histogram, CIE diagram, false color and marke
 | Tool | Build option | Who does the work |
 | --- | --- | --- |
 | Waveform, RGB parade, vectorscope | `--scopes` | **Camera hardware** counts the picture, the processor adds lines and numbers |
+| The same diagrams in 8K MP4 and in 4K at 100p and 120p | `--scopes-fast-modes` | **Camera hardware** counts a small copy of the picture about 12 times a second, the processor adds the spot and makes the diagram of a single line |
 | Histogram, larger than Canon's | `--histogram` | Canon counts, the processor draws |
 | CIE diagram: which colors the picture has | `--cie-diagram` | Processor, from the lines of one picture |
 | The chosen diagram over a photo or a clip that stands in playback | `--playback-scopes` | Processor, from the lines of the image |
@@ -29,7 +30,7 @@ Waveform, RGB parade, vectorscope, histogram, CIE diagram, false color and marke
 | Pages in Canon's menu | `--video-menu` | Processor, through Canon's menus |
 | Row of buttons over the live picture, a panel with the settings while a clip runs, moving a diagram by finger | `--quick-row` | Processor, through Canon's window system |
 
-The quick row, the histogram, the CIE diagram and playback need `--video-menu`, which needs `--scopes`. The key needs `--false-color`.
+The fast modes, the quick row, the histogram, the CIE diagram and playback need `--video-menu`, which needs `--scopes`. The key needs `--false-color`.
 
 ## Requirements and safety
 
@@ -45,6 +46,7 @@ For the author of another mod or of another option of R Mod. This is what the vi
 | --- | --- | --- |
 | Six places in Canon's code (hooks) | From the start on | The build of R Mod stops with an error, or both share the place, as `--quick-row` and `--screenshot` do. R Mod compares these places of Canon's code before it changes them, and does not start when another mod has changed them first. A mod that changes them later is not noticed |
 | The waveform unit, its DMA writer and two interrupts | In the live view of a movie | No diagram; the camera and the recording go on |
+| In 8K MP4 and in 4K at 100p and 120p: a memory reader, a counter, a writer, and work memory of Canon's | About 12 times a second, for a few milliseconds | The diagram pauses and comes back |
 | The level unit of Canon's zebra, ranges 0 to 5 of 8 | While false color is shown | Wrong colors. The zebra has its own two ranges |
 | Canon's copy unit, channel 1 | While a CIE diagram or a diagram in playback is made | Both wait for each other; in normal use nobody else copies there |
 | 520 KiB of memory for the maps, at a fixed address | Always with `--scopes` | Dirt in the diagram, or damaged data of the other mod. **Nobody checks this** |
@@ -63,7 +65,7 @@ Run these in the main folder of the repository. An image with all of the tools:
 python3 tools/build.py --profile extras --firmware 2.2.1 \
   --toolchain /path/to/arm-none-eabi-15.2.1/bin \
   --scopes on --video-menu on --quick-row on \
-  --histogram on --cie-diagram on --playback-scopes on \
+  --histogram on --cie-diagram on --playback-scopes on --scopes-fast-modes on \
   --false-color both --false-color-key on --marker-lines both \
   --output build/r5-video-tools
 ```
@@ -92,6 +94,7 @@ video_tools/
 - [Files](docs/files.md): what each source file is for, and which work on the hardware
 - [Architecture](docs/architecture.md): parts, dependencies and sequences, as diagrams
 - [Unit tests](tests/README.md): how they are built and what they cover
+- [Test results](docs/tested.md): what worked on a camera, in which movie modes, and what is open
 - [Pictures of the guide](docs/pictures/README.md): the program that makes them, and the license of the stills
 - [Options](../../../docs/usage.md#extras-without-xpan---profile-extras): all options of a build, their limits, and what was seen on a camera
 - [Porting guide](../../../docs/porting.md): another camera or firmware

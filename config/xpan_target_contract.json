@@ -2340,6 +2340,121 @@
       "sha256": "58aa0fc82adeb7b54428fc4320f8b847329d8a66552ba97eb705bb365320ea11"
     }
   ],
+  "scopes_fast_modes_note": "Opt-in --scopes-fast-modes only: Canon's functions for the memory reader, the copy engine and the writer that count one small live picture, and what is compared before each count. Verified only when the option is selected.",
+  "scopes_fast_modes_code_fingerprints": [
+    {
+      "name": "scopes_fast_modes_page_e03be000",
+      "purpose": "Canon's function that copies memory with the copy engine",
+      "address": 3762020352,
+      "bytes": 4096,
+      "sha256": "318102008270e817477f2418a4d07cd0452545f6a1aa07da1721468c88284074"
+    },
+    {
+      "name": "scopes_fast_modes_page_e03bf000",
+      "purpose": "the helpers of Canon's function that copies memory",
+      "address": 3762024448,
+      "bytes": 4096,
+      "sha256": "62114624a34c6e07c093246447b40583bde61f8b8c1f73e0cb7073a8f0fc1bbe"
+    },
+    {
+      "name": "scopes_fast_modes_page_e06f4000",
+      "purpose": "who is told of the events of a writer of the picture engine: set and removed",
+      "address": 3765387264,
+      "bytes": 4096,
+      "sha256": "8f4c629f59387a2fa704a6f5b2036289551c803df1d9f576fba6de97cfe432e2"
+    },
+    {
+      "name": "scopes_fast_modes_page_e06f5000",
+      "purpose": "Canon's handler for the events of the writer that writes the count into memory",
+      "address": 3765391360,
+      "bytes": 4096,
+      "sha256": "1cd9f25c283e0b87897f8c11d8ff137cc0a765b3a4c0d235c51f5396d3419d50"
+    },
+    {
+      "name": "scopes_fast_modes_page_e06f6000",
+      "purpose": "the rest of that handler",
+      "address": 3765395456,
+      "bytes": 4096,
+      "sha256": "e99af3719e7ac61e5985157419a70873b9d335429e470f0ecdd9ddedb6d2eaea"
+    },
+    {
+      "name": "scopes_fast_modes_page_e07f2000",
+      "purpose": "starts and resets a memory reader",
+      "address": 3766427648,
+      "bytes": 4096,
+      "sha256": "6a9214305d6f5033cbb9b806f75ff51f1e585ac7e0bacb141a360bef7b1b0c7b"
+    },
+    {
+      "name": "scopes_fast_modes_page_e07f3000",
+      "purpose": "takes a memory reader into use, names who is told of its end, and stops it",
+      "address": 3766431744,
+      "bytes": 4096,
+      "sha256": "de64d11cb8f23aa5cc5d4cbe4fb5164f730a56ce5e64d5c42587e78566386191"
+    },
+    {
+      "name": "scopes_fast_modes_page_e07f4000",
+      "purpose": "what a memory reader reads: address, sizes, format",
+      "address": 3766435840,
+      "bytes": 4096,
+      "sha256": "ee71027e9d022cb5b06d92b5f756f089fc846560cbaaeed54678f7b899bdf587"
+    },
+    {
+      "name": "scopes_fast_modes_page_e07f5000",
+      "purpose": "a table that the picture format of a memory reader comes from, and Canon's functions for locks and interrupts",
+      "address": 3766439936,
+      "bytes": 4096,
+      "sha256": "e5414c5a82e66da21e7b886cbc7185e4357469df85eb68624ec3f0b7521a8bfd"
+    },
+    {
+      "name": "scopes_fast_modes_page_e0810000",
+      "purpose": "power and clock of the units of the picture engine: switched here when a user goes in or out",
+      "address": 3766550528,
+      "bytes": 4096,
+      "sha256": "b03b86fde1c9edf2fd8f81a4d1d551522b8962fdaf82c73101219a1a83584cfc"
+    },
+    {
+      "name": "scopes_fast_modes_page_e082b000",
+      "purpose": "the partner of a memory reader, when the reader is stopped: first part",
+      "address": 3766661120,
+      "bytes": 4096,
+      "sha256": "ce1e0f7968933cbaa638f6066bfae0c0d2d2344b6bc39fa3ea363aac5a7aca7d"
+    },
+    {
+      "name": "scopes_fast_modes_page_e082c000",
+      "purpose": "the partner of a memory reader, when the reader is stopped: second part",
+      "address": 3766665216,
+      "bytes": 4096,
+      "sha256": "7c6a80ca7619a7f1de3ad4f054d664406cc59e997da97be8fd411b8251f1a107"
+    },
+    {
+      "name": "scopes_fast_modes_page_e0893000",
+      "purpose": "counts who uses a unit of the picture engine, so that none loses its clock",
+      "address": 3767087104,
+      "bytes": 4096,
+      "sha256": "cfa5618f9be99901900a64699d3f6f38667f5453b7fe5045d2b9523c0a55d838"
+    },
+    {
+      "name": "scopes_fast_modes_page_e0a3d000",
+      "purpose": "Canon's handler for the counter of the waveform unit that is empty",
+      "address": 3768832000,
+      "bytes": 4096,
+      "sha256": "173bd60c747bf9b86a940222c3bc758c1e36e9270ae758870dd46009059f0c4b"
+    },
+    {
+      "name": "scopes_fast_modes_page_e0aaf000",
+      "purpose": "Canon's receiver for the end of the live view's reader; its address is compared before each count",
+      "address": 3769298944,
+      "bytes": 4096,
+      "sha256": "456d04a4d45e90d56928a9b8fda85e454f51d0e701f7aad5afb557416f3ae066"
+    },
+    {
+      "name": "scopes_fast_modes_page_e172e000",
+      "purpose": "Canon's list of the units that a movie path needs",
+      "address": 3782402048,
+      "bytes": 4096,
+      "sha256": "859205032e65b0f0d8daef31fe35151e84416ce412039173d2770a265c08d5de"
+    }
+  ],
   "cie_diagram_code_fingerprints": [
     {
       "name": "cie_diagram_memory_copy",

@@ -62,6 +62,8 @@ NO_ADDRESS = frozenset((
     10_000, 30_000, 99_999, 100_000, 1_000_000,  # powers of ten to write numbers, waiting times, the highest screenshot number
     0x80010,  # minimum_user_left in config/firmware.json
     4832, 38_400, 0x120000,  # hw_jpeg_inject.h: bytes of a row, of a strip and of the memory for the screenshot
+    # single_pass_*.c and .h: bytes of a map and of a piece of it, times in microseconds, bits and values of registers of the waveform unit
+    81_920, 5120, 5000, 200_000, 0x1FFF, 0x10001, 0xA0000, 0xD0001, 0xE0000,
     0xC8FC, 0x521D,  # tone_gen.c: factors of the sine
     0x157C,  # one_press.c: a value in the block that Canon's Resize gets, seen on a camera
     # instructions of the processor, whole or a part; the last one is also the mark of a finished image

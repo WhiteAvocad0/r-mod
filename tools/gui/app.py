@@ -153,6 +153,8 @@ OPTION_TEXT = {
                    "Setup menu, behind Battery info. Leaves room for the shutter count. Software only."),
     "quick_row": ("Quick row for the diagrams", "Buttons over the live picture for the diagrams, by a tap or by holding a button: depth of field, "
                   "SET or Magnify. Moves a diagram with a finger, and opens the page above while you record. Needs that page. Software only."),
+    "scopes_fast_modes": ("Diagrams in 8K and fast 4K", "The diagrams in 8K MP4 and in 4K at 100p and 120p too, about twelve times a second. "
+                          "Counted by the camera’s own hardware from small copies of the live picture. Needs the page above."),
     "histogram": ("Histogram as a diagram", "Canon’s histogram, larger and where the waveform stands, brightness or RGB. Drawn by the processor. "
                   "Needs the page above. Never in your recording."),
     "cie_diagram": ("CIE diagram", "Which colours the picture has, in the CIE 1931 chart. Counted by the processor, one measurement at a time. "
@@ -164,7 +166,7 @@ OPTION_TEXT = {
 }
 OPTION_ORDER = ("crop_ratio", "screenshot", "record_indicator", "record_stop_indicator", "shutter_count",
                 "marker_lines", "marker_frame", "false_color", "false_color_key", "scopes", "video_menu", "quick_row",
-                "histogram", "cie_diagram",
+                "scopes_fast_modes", "histogram", "cie_diagram",
                 "playback_scopes")
 CHOICE_TEXT = {"ding": "Ding", "chirp2": "Chirp", "2k150loud": "Beep", "dong": "Dong", "rate": "On",
                "total": "Total", "both": "Total + mechanical"}
@@ -172,7 +174,7 @@ CHOICE_TEXT = {"ding": "Ding", "chirp2": "Chirp", "2k150loud": "Beep", "dong": "
 OPTION_CHOICE_TEXT = {("marker_lines", "both"): "Center + grid", ("marker_lines", "center"): "Center", ("marker_lines", "grid"): "Grid",
                       ("false_color", "lcd"): "Screen", ("false_color", "vf"): "Viewfinder",
                       ("false_color", "both"): "Screen + viewfinder", ("false_color_key", "on"): "On", ("scopes", "on"): "On",
-                      ("video_menu", "on"): "On", ("quick_row", "on"): "On", ("histogram", "on"): "On", ("cie_diagram", "on"): "On", ("playback_scopes", "on"): "On"}
+                      ("video_menu", "on"): "On", ("quick_row", "on"): "On", ("scopes_fast_modes", "on"): "On", ("histogram", "on"): "On", ("cie_diagram", "on"): "On", ("playback_scopes", "on"): "On"}
 
 
 def choice_text(option_id, choice):
