@@ -25,6 +25,7 @@
 | [Key to the colors (`--false-color-key`)](#key-to-the-colors---false-color-key) | What each of these colors means, over the live picture |
 | [Waveform, RGB parade and vectorscope (`--scopes`)](#waveform-rgb-parade-and-vectorscope---scopes) | Diagrams of brightness and color, made by Canon's hardware |
 | [Page for the video tools (`--video-menu`)](#page-for-the-video-tools---video-menu) | All settings of the video tools, in Canon's menu |
+| [Quick row (`--quick-row`)](#quick-row---quick-row) | The most used settings over the live picture, by finger or key |
 | [7. Disclaimer, Known Limits, and Recovery](#7-disclaimer-known-limits-and-recovery) | What is not proven, and the way back to a plain Canon camera |
 
 ---
@@ -156,7 +157,7 @@ python3 tools/build.py \
   --output build/r5-xpan-indicator
 ```
 
-To get the extras **without the XPan crop**, use `--profile extras` with at least one of `--record-indicator`, `--record-stop-indicator`, `--screenshot`, `--shutter-count`, `--marker-lines`, `--marker-frame`, `--false-color` and `--scopes` (no WAV files; `--false-color-key` goes with `--false-color`, `--video-menu` with `--scopes`). It builds the same extras on the same resident runtime and leaves Canon's `16:9` option, framing, playback and review as they are. Two of these builds passed an owner check on 16 December 2026; see [Extras without XPan](#extras-without-xpan---profile-extras).
+To get the extras **without the XPan crop**, use `--profile extras` with at least one of `--record-indicator`, `--record-stop-indicator`, `--screenshot`, `--shutter-count`, `--marker-lines`, `--marker-frame`, `--false-color` and `--scopes` (no WAV files; `--false-color-key` goes with `--false-color`, `--video-menu` with `--scopes`, `--quick-row` with `--video-menu`). It builds the same extras on the same resident runtime and leaves Canon's `16:9` option, framing, playback and review as they are. Two of these builds passed an owner check on 16 December 2026; see [Extras without XPan](#extras-without-xpan---profile-extras).
 
 ```sh
 python3 tools/build.py \
@@ -240,7 +241,7 @@ Neither the builder nor the assistant enables the camera's BootDisk setting, wri
 
 ### Extras without XPan (`--profile extras`)
 
-`--profile extras` builds the opt-in extras of `xpan-crop` (the [movie record indicator](#movie-record-indicator---record-indicator), the [one-press screenshot](#one-press-screenshot---screenshot) and the [shutter count](#shutter-count-in-the-menu---shutter-count)) **without the XPan crop**. Only this profile has the [framing lines](#framing-lines-over-the-live-picture---marker-lines---marker-frame), the [false color](#false-color---false-color) with its [key](#key-to-the-colors---false-color-key) and the [waveform and vectorscope](#waveform-rgb-parade-and-vectorscope---scopes) with a [page in the menu](#page-for-the-video-tools---video-menu) for all of them. Each extra is selected on its own; the profile needs at least one of them, and `tools/build.py` refuses `--profile extras` with every option absent or `off`. `--startup-wav` and `--shutter-wav` are forbidden, as in `xpan-crop`. Every existing `--profile xpan-crop` command line builds what it built before.
+`--profile extras` builds the opt-in extras of `xpan-crop` (the [movie record indicator](#movie-record-indicator---record-indicator), the [one-press screenshot](#one-press-screenshot---screenshot) and the [shutter count](#shutter-count-in-the-menu---shutter-count)) **without the XPan crop**. Only this profile has the [framing lines](#framing-lines-over-the-live-picture---marker-lines---marker-frame), the [false color](#false-color---false-color) with its [key](#key-to-the-colors---false-color-key) and the [waveform and vectorscope](#waveform-rgb-parade-and-vectorscope---scopes) with a [page in the menu](#page-for-the-video-tools---video-menu) for all of them and a [quick row](#quick-row---quick-row) over the live picture. Each extra is selected on its own; the profile needs at least one of them, and `tools/build.py` refuses `--profile extras` with every option absent or `off`. `--startup-wav` and `--shutter-wav` are forbidden, as in `xpan-crop`. Every existing `--profile xpan-crop` command line builds what it built before.
 
 - **What is in the image.** The same boot handoff, private MMU root, headless worker and report export as `xpan-crop`, two runtime hooks (the second-core check in the boot page at `0xE0100C54` and the report refresh at `0xE02A73E6`) and the hooks of the selected extras. No crop module, menu entry, framing row, menu vector or crop hook is linked; the build fails if any crop symbol is.
 - **Sizes.** `3` hooks, `3` pages, `3` L2 tables and `122` witness pages with either or both record cues; `5/5/5/142` with the screenshot; `6/6/6/144` with the cues and the screenshot; `3/3/3/131` with the shutter count alone; `7/7/7/152` with all of these. The framing lines add one hook and one page, and an L2 table unless the screenshot has it already; the false color and its key add only compared pages. The waveform, parade and vectorscope add four hooks and four pages.
@@ -569,6 +570,7 @@ Two pages stand side by side, **Assistance Functions** and **Extended Settings**
 | `Canon Histogram` | Hide with Scope, Show | Canon's own histogram, which would stand beside the diagram: away for as long as a diagram is over the picture, with the vectorscope too, or always there as Canon has it. |
 | `False Color Key` | On, Off | The [key to the colors](#key-to-the-colors---false-color-key), in a build that has it. The colors themselves are switched by Canon's item **Zebra**. |
 | `Markers` | On, Off | The [framing lines](#framing-lines-over-the-live-picture---marker-lines---marker-frame), in a build that has them. Which lines they are is chosen at the build. |
+| `Reset Position` | | Only with [`--quick-row`](#quick-row---quick-row), and only when a finger has moved a diagram: SET puts both back to their side. |
 
 #### Trace and Lines
 
@@ -602,6 +604,62 @@ The first value of each row counts until another is chosen, except `WFM: VF`. A 
 - Not with the XPan crop, and not with custom sounds.
 
 **Evidence boundary:** on an EOS R5 with `2.2.1` the pages opened, values were chosen there, and the diagram was seen over the live picture in both sizes, without gaps: on the rear screen it begins 4 points after a multiple of 16, because at other places a diagram in size `Normal` had narrow vertical gaps. The line with both names, the page `Trace and Lines`, `Fullscreen`, `Canon Histogram` and the diagram in the viewfinder have run in host tests only.
+
+### Quick row (`--quick-row`)
+
+Sets the diagrams while you film, without the menu, and lets a finger move them. An option of [`extras`](#extras-without-xpan---profile-extras), off by default, for firmware `2.2.1` only. It needs the [pages in the menu](#page-for-the-video-tools---video-menu):
+
+```sh
+python3 tools/build.py --profile extras \
+  --toolchain /path/to/arm-none-eabi-15.2.1/bin \
+  --firmware 2.2.1 --scopes on --video-menu on --quick-row on \
+  --output build/r5-video-tools-quick
+```
+
+#### Opening and closing the row
+
+- **On the rear screen** a button with a small histogram stands in the lowest line of the live picture in movie mode, between Canon's fields for exposure and ISO. A tap on it opens the row; then an X stands there, and a tap on that closes the row. All buttons look like Canon's own touch icons: half transparent, and the chosen ones in Canon's color. Where the diagram can lie under the row, for example with the larger sizes, the row has a black ground.
+- **In the viewfinder** hold the depth-of-field button for a second: the row opens, and closes the same way or by itself after 8 seconds without a key. Turn a dial or push the joystick to go from button to button; the one in Canon's color is chosen, and SET or a press on the joystick presses it. A yellow bar under a button means that it is on. On the rear screen the button opens the row too, and the color means on. What the button does otherwise, it still does.
+- **Another button:** the row `Quick Row Button` on the page `Button and Touch`, which the page `Extended Settings` opens, has `DOF button`, as at the start, `SET button` and `Magnify button`. With one of the last two, a hold of that button for a second opens and closes the row. Over the live picture of a movie Canon then gets a short press of it at the release, no longer at the press, so Magnify magnifies when you let go; everywhere else, over HDMI and in photo mode the button is Canon's as before. In the row for the number of a line in the viewfinder a held SET moves the line, so there `Back` comes first.
+- **A hint in the viewfinder** says which button it is: a second after you look into it, for three seconds, at the first five looks after the camera starts, never while you record. Once you have opened the row in the viewfinder it is off for good; the row `Viewfinder Hint` on the page `Button and Touch` switches it on again.
+
+#### Buttons of the row
+
+| Button | What it does |
+| --- | --- |
+| `WFM Off` | No diagram on this display. Which one it was stays chosen. |
+| `Waveform`, `Vectorscope` | Shows the waveform or the vectorscope. Pressed again it opens a row of its own: `Line`, `Line +Spot`, `Select Line`, `RGB`, `YPbPr` for the waveform; `Normal`, `Spot` and `Lines` on and off for the vectorscope; `Gain` for both; `Back` to the first row. |
+| `Select Line` | In the row of the waveform. Shows one line of the picture; pressed again it opens the row for the number of the line: `Up 10`, `Up 1`, `Down 1`, `Down 10` move it, and `Line` shows the number and puts it in the middle. Up is a smaller number, as the lines count from the top; from 4K on `Up 1` and `Down 1` go two lines, because there are only even ones. A button that is held, by a finger or with SET, goes on by itself after half a second. The orange line follows at each step, the diagram a moment later. While SET is held the number on the button stays; it is right again at the release. |
+| `Marks` | The [framing lines](#framing-lines-over-the-live-picture---marker-lines---marker-frame) on and off, in a build that has them. |
+| `Place Locked`, `Place Free` | Only on the rear screen. Free: a finger on the diagram moves it, also while you record; a tap on it does nothing then. It is locked again when the row closes. |
+| `< Left`, `Right >` | The other side. A diagram that was moved goes back to that side. |
+| `Size` | The next size of the diagram: Normal, 2x, `Fullscreen`. Not there for the vectorscope with Gain 4x, which has the size Normal only. |
+| `Gain` | In the row of each diagram. Its next gain: 1x, 2x, 4x; for a vectorscope with a larger size 1x and 2x. The size stays as it is. |
+| `Menu` | Opens Canon's menu and in it the page of the video tools. While you record, Canon opens no menu; then the same pages come as [a panel over the picture](#the-settings-while-you-record). |
+
+#### The settings while you record
+
+Canon opens no menu during a clip. So the button `Menu` of the row then opens the pages of the video tools as a panel over the live picture: the same pages, rows and values as in the menu, in the same order. The panel is never in your recording.
+
+- **On the rear screen** tap a row. A setting with up to three values goes to its next value; a longer list opens, with a yellow mark at the value of now. `Back` goes back, `Up` and `Dn` turn a longer page, and the X closes the panel. Canon keeps all its keys and dials, and every touch beside the panel.
+- **In the viewfinder** a dial or the joystick goes from line to line, also up and down, and SET or a press on the joystick chooses. Above the first line stands `Back`, or the X on the first page.
+- **The panel stands on the side without the diagram** and stays there until it closes. Where the diagram can lie under it, and always in the viewfinder, it has a black ground.
+- **A grey row** says for two seconds why it has no effect now. `Select Line` closes the panel and opens the row for the number of the line.
+- **It closes by itself** after 8 seconds without a touch or a key, half a second after the live picture of a movie went away, for example in photo mode or on the other display, and with the button that opens the row. Then all keys and touches are Canon's again. When the clip ends it stays until one of these.
+- In the short moment in which a clip begins or ends nothing can be chosen.
+
+#### Settings, moved diagrams and touch
+
+- **Each button changes a setting of the pages in the menu,** so both always show the same, and all of it is kept after power off.
+- **A moved diagram** stays inside the picture and keeps its place after power off, one place for waveform and parade and one for the vectorscope. The row `Reset Position` on the page `Extended Settings` puts both back; it is there only when one was moved. Fullscreen has one place, so there the buttons for place and side are away. In the viewfinder the diagram always stands at the side.
+- **A tap on the diagram** on the rear screen can change its size, without the row, also while you record. Choose it in the row `Tap on Scope` on the page `Button and Touch`, which the page `Extended Settings` opens: `Off` at the start, `2x` for Normal and 2x in turn, `2x and Fullscreen` for all three. A tap also ends a `Fullscreen` that was chosen in the menu. The vectorscope with Gain 4x has one size, so a tap changes nothing there. On a free diagram a finger either moves it or taps, never both: the way decides, about a hundredth of the width of the screen. Only the part of the diagram between Canon's own touch buttons takes the tap, so these buttons work as before; Canon's touch focus does not work on that part while `Tap on Scope` is on.
+- **A finger that goes down on a button** or on a free diagram never reaches Canon, so no focus point moves. Every other touch is Canon's as before. One exception: when a finger's release is lost, or a finger rests while two others come and go, up to two touches can go the wrong way. A finger that slides off, a second finger, or more than a second is no tap.
+- The row is away in the menus, in Quick Control, in playback, on the page of the INFO button without displays, and when the camera is not in movie mode. After half a second there it has closed.
+- Together with `--screenshot` both use the same place in Canon's code; the build takes care of it.
+- **Software only:** Canon's own window system draws the buttons, as it draws its histogram. The buttons are never in your recording.
+- The words are English in every language of the camera.
+
+**Evidence boundary:** the row worked on an EOS R5 with `2.2.1`, with the buttons in Canon's look. The row for the number of the line, the tap on the diagram, SET or Magnify as the button, the hint and the panel have run in host tests only.
 
 ---
 

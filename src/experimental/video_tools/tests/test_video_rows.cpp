@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* The rows of R Mod's pages in Canon's menu (video_rows.c): their words, which tools they belong to, and why a row is grey. Built for images with and
- * without the key of false color and the framing lines.
+ * without the key of false color, the framing lines and the quick row.
  * Real: video_rows.c, video_settings.c, no mocks; the words are compared with a second list (support/menu_rows.h). Limits: eight rows and eight values at
  * most, a word for each value and none more, each setting with each reason to be grey. */
 #include <gtest/gtest.h>

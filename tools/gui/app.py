@@ -151,18 +151,20 @@ OPTION_TEXT = {
                "Made by the camera’s own waveform hardware. Never in your recording."),
     "video_menu": ("Page for the video tools", "Set the diagram, the key to the colours and the framing lines on pages of their own in the "
                    "Setup menu, behind Battery info. Leaves room for the shutter count. Software only."),
+    "quick_row": ("Quick row for the diagrams", "Buttons over the live picture for the diagrams, by a tap or by holding a button: depth of field, "
+                  "SET or Magnify. Moves a diagram with a finger, and opens the page above while you record. Needs that page. Software only."),
     "crop_ratio": ("Change the ratio in the camera", "Five crop shapes with your own names. Press INFO at XPan to "
                    "switch, or the trash button in the menu to change one. Needs XPan."),
 }
 OPTION_ORDER = ("crop_ratio", "screenshot", "record_indicator", "record_stop_indicator", "shutter_count",
-                "marker_lines", "marker_frame", "false_color", "false_color_key", "scopes", "video_menu")
+                "marker_lines", "marker_frame", "false_color", "false_color_key", "scopes", "video_menu", "quick_row")
 CHOICE_TEXT = {"ding": "Ding", "chirp2": "Chirp", "2k150loud": "Beep", "dong": "Dong", "rate": "On",
                "total": "Total", "both": "Total + mechanical"}
 # The same for a choice whose value means something else at another option
 OPTION_CHOICE_TEXT = {("marker_lines", "both"): "Center + grid", ("marker_lines", "center"): "Center", ("marker_lines", "grid"): "Grid",
                       ("false_color", "lcd"): "Screen", ("false_color", "vf"): "Viewfinder",
                       ("false_color", "both"): "Screen + viewfinder", ("false_color_key", "on"): "On", ("scopes", "on"): "On",
-                      ("video_menu", "on"): "On"}
+                      ("video_menu", "on"): "On", ("quick_row", "on"): "On"}
 
 
 def choice_text(option_id, choice):
@@ -2035,17 +2037,20 @@ class App:
             extras = {oid: v for oid, v in extras.items() if not self.state.manifest.exclude(oid, option_id, {*extras, option_id})}
             extras[option_id] = self._preferred_choice(option_id)
             needed = self.state.manifest.options[option_id].needs
-            if needed and needed not in extras:  # without it this extra would do nothing
-                extras[needed] = self._preferred_choice(needed)
+            while needed:  # without it this extra would do nothing, and it can need another one itself
+                extras.setdefault(needed, self._preferred_choice(needed))
+                needed = self.state.manifest.options[needed].needs
             builds = self.state.manifest.options[option_id].profiles
             xpan = XPAN in builds and (xpan or EXTRAS not in builds)
         else:
-            extras.pop(option_id, None)
-            extras = {oid: v for oid, v in extras.items() if self.state.manifest.options[oid].needs != option_id}
+            gone = [option_id]
+            for out in gone:  # with each one go those that need it
+                extras.pop(out, None)
+                gone += [oid for oid in extras if self.state.manifest.options[oid].needs == out]
             # Two others can have been possible only beside this extra: the one that the rule names goes
-            gone = {self.state.manifest.options[oid].not_with for oid in extras
-                    if self.state.manifest.options[oid].not_with_unless == option_id}
-            extras = {oid: v for oid, v in extras.items() if oid not in gone}
+            other = {self.state.manifest.options[oid].not_with for oid in extras
+                     if self.state.manifest.options[oid].not_with_unless in gone}
+            extras = {oid: v for oid, v in extras.items() if oid not in other}
         self._apply_ticks(xpan, False, extras)
 
     def _choose_option(self, option_id):

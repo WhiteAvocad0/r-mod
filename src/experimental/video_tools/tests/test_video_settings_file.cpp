@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* The settings of R Mod's pages on the card, in two files (video_settings_file.c with video_file.inc): one of the two is always whole, an image without the
  * pages can have written the first one, and nothing changes under an open page. How one file is written, step by step, stands in test_video_choice.cpp.
+ * Built with and without the quick row, which has the places of the diagrams in the file.
  * Real: both, and video_settings.c. Mocks: the card with Canon's file functions (support/video_file_canon.h) and whether a page is open. Limits: files of 0, 200, 511, 512 and 513 bytes,
  * the number of a file through 0 and as far from the other one as it can be. */
 #include "support/file_numbers.h"
@@ -102,12 +103,14 @@ protected:
 
 TEST_F(VideoSettingsFile, TheSettingsComeBackAfterPowerOff)
 {
-    const Settings all = {{VIDEO_SET_SCOPE_REAR, 1u}, {VIDEO_SET_SCOPE_FINDER, 0u}, {VIDEO_SET_SCOPE_KIND, 1u}, {VIDEO_SET_SCOPE_OPACITY, 4u},
+    Settings all = {{VIDEO_SET_SCOPE_REAR, 1u}, {VIDEO_SET_SCOPE_FINDER, 0u}, {VIDEO_SET_SCOPE_KIND, 1u}, {VIDEO_SET_SCOPE_OPACITY, 4u},
                           {VIDEO_SET_WAVEFORM_SIZE, 1u}, {VIDEO_SET_WAVEFORM_SIDE, 1u}, {VIDEO_SET_WAVEFORM_TYPE, 3u}, {VIDEO_SET_WAVEFORM_GAIN, 2u},
                           {VIDEO_SET_WAVEFORM_LEVEL, 6u}, {VIDEO_SET_WAVEFORM_SCALE, 1u}, {VIDEO_SET_VECTOR_SIDE, 1u}, {VIDEO_SET_VECTOR_GAIN, 2u},
                           {VIDEO_SET_VECTOR_SCALE, 1u}, {VIDEO_SET_COLOUR_KEY, 1u}, {VIDEO_SET_MARKERS, 1u}, {VIDEO_SET_CANON_HISTOGRAM, 1u},
                           {VIDEO_SET_TRACE_ATTACK, 2u}, {VIDEO_SET_TRACE_PERSISTENCE, 1u}, {VIDEO_SET_VECTOR_TYPE, 1u},
                           {VIDEO_SET_VECTOR_SIZE, 0u}}; /* with its highest gain the vectorscope has no other size */
+    for (uint32_t s = VIDEO_SET_SCOPE_TAP; s < VIDEO_SETTINGS; ++s) /* these do not depend on each other */
+        all[s] = setting_values[s].values - 1u;
     ASSERT_EQ(all.size(), static_cast<size_t>(VIDEO_SETTINGS));
     tick(NO_FILE);
     choose(all);
@@ -918,6 +921,59 @@ TEST_F(VideoSettingsFile, TheNewerOfTheTwoFilesCounts)
         expect_used({{c.second_counts ? VIDEO_SET_VECTOR_SIDE : VIDEO_SET_WAVEFORM_SIDE, 1u}});
     }
 }
+
+#ifdef R5_QUICK_ROW
+/* A file of an image that had neither the quick row nor the settings from Attack on */
+TEST_F(VideoSettingsFile, AnOlderFileGetsTheNewSettingsAndBothPlaces)
+{
+    Settings all;
+    for (uint32_t s = 0u; s < VIDEO_SET_TRACE_ATTACK; ++s)
+        all[s] = 1u;
+    card.files = {{FIRST, stored(all, 1u, VIDEO_SET_TRACE_ATTACK)}};
+    tick(FIRST_LOOK);
+    expect_used(all);
+    EXPECT_EQ(video_place(0u) | video_place(1u), 0u);
+    const Settings more = {{VIDEO_SET_TRACE_ATTACK, 1u}, {VIDEO_SET_TRACE_PERSISTENCE, 2u}};
+    choose(more);
+    video_place_choose(0u, 0x3040u);
+    video_place_choose(1u, 0x5060u);
+    tick(QUIET);
+    all.insert(more.begin(), more.end());
+    expect_after_power_off(all);
+    EXPECT_EQ(video_place(0u), 0x3040u);
+    EXPECT_EQ(video_place(1u), 0x5060u);
+}
+
+/* The side that the diagram has already, chosen before the file with the place of a finger is read */
+TEST_F(VideoSettingsFile, ASideThatWasChosenBeforeTheReadingStaysToo)
+{
+    tick(NO_FILE);
+    video_place_choose(0u, 0x3040u);
+    video_place_choose(1u, 0x5060u);
+    tick(QUIET);
+    power_off();
+    choose({{VIDEO_SET_WAVEFORM_SIDE, 0u}});
+    tick(FIRST_LOOK);
+    for (int start = 0; start < 2; ++start) {
+        EXPECT_EQ(video_place(0u), 0u);
+        EXPECT_EQ(video_place(1u), 0x5060u);
+        tick(QUIET);
+        power_off();
+        tick(FIRST_LOOK);
+    }
+}
+
+TEST_F(VideoSettingsFile, APlaceThatAFingerHasChosenComesBackToo)
+{
+    tick(NO_FILE);
+    video_place_choose(1u, VIDEO_PLACE(400u, 300u));
+    tick(QUIET);
+    power_off();
+    tick(FIRST_LOOK);
+    EXPECT_EQ(video_place(0u), 0u);
+    EXPECT_EQ(video_place(1u), VIDEO_PLACE(400u, 300u));
+}
+#endif
 
 } // namespace
 

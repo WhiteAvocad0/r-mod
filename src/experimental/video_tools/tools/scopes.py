@@ -18,6 +18,7 @@ import struct
 
 import canon_names
 from contracts import thumb_branch
+import quick_row
 import video_menu
 import video_page
 
@@ -121,15 +122,16 @@ def check_hooks(hooks: list[dict], *, selected: bool) -> None:
         raise ValueError(f"scope hook inventory disagrees with {FLAG}")
 
 
-def check_object(name: str, undefined: str, disassembly: str, *, screenshot: bool = False, page: bool = False) -> None:
+def check_object(name: str, undefined: str, disassembly: str, *, screenshot: bool = False, page: bool = False, row: bool = False) -> None:
     """One object alone: its imports, and no movt, so that each address in it is a loaded word."""
     if page and name in video_page.C_MODULES:
-        video_page.check_object(name, undefined, disassembly, screenshot=screenshot)
+        video_page.check_object(name, undefined, disassembly, screenshot=screenshot, row=row)
         return
     imports = {line.split()[-1] for line in undefined.splitlines() if line.strip()}
     imports = {n for n in imports if not n.startswith("canon_")}  # canon_names.h: the linker puts the numbers in
     more = PAGE_IMPORTS.get(name, set()) if page else set()
     allowed = more | (IMPORTS[name] if name in IMPORTS else set() if name in PAGE_MODULES else video_menu.imports(name, screenshot=screenshot))
+    allowed = quick_row.imports(name, allowed) if row else allowed
     if imports != allowed:
         raise ValueError(f"{name}: unexpected imports: " + ", ".join(sorted(imports ^ allowed)))
     if re.search(r"\bmovt\b", disassembly):
@@ -198,7 +200,7 @@ def _check_places(symbols: dict, sizes: dict, page: bool) -> None:
         raise ValueError("scopes: the memory lists have another place or size")
 
 
-def verify_linked(data: bytes, symbols: dict, sizes: dict, t: dict, hooks: list[dict], *, page: bool = False,
+def verify_linked(data: bytes, symbols: dict, sizes: dict, t: dict, hooks: list[dict], *, page: bool = False, row: bool = False,
                   minimum_user_left: int, remaining_user_bytes: int) -> dict:
     """Check the finalized image; return the linked record."""
     missing = [n for n in SYMBOLS if n not in symbols and not (page and n in video_menu.ENTRY_SYMBOLS)]

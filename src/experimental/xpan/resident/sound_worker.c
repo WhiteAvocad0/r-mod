@@ -285,6 +285,10 @@ CODE void sound_worker_entry(void *arg)
         /* What the diagram counts apart is marked in the live picture. After scopes_step() too. */
         scopes_marks_step();
 #endif
+#ifdef R5_QUICK_ROW
+        /* --quick-row: the row of buttons over the live picture. After the page: both write the settings, one at a time. */
+        quick_row_step();
+#endif
         boot_mmu_tick();
         if (sound_worker_api.sleep_ms) {
             sound_worker_api.sleep_ms(SOUND_WORKER_POLL_MS);

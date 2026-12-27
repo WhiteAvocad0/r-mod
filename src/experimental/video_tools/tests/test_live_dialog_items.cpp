@@ -145,4 +145,47 @@ TEST_F(LiveDialogItems, AnotherFormOfCanonsDialogIsRefused)
     }
 }
 
+#ifdef R5_QUICK_ROW
+TEST_F(LiveDialogItems, AButtonHasCanonsRoundCornersInItsThreeLooks)
+{
+    const uint32_t inside[3] = {0x40000019u, 0x4000005Au, BLACK}, edge[3] = {0x40000077u, 0x40000059u, 0x40000077u};
+    std::vector<live_dialog_item> buttons;
+    for (uint16_t look : {LIVE_BUTTON_USUAL, LIVE_BUTTON_CHOSEN, LIVE_BUTTON_SOLID})
+        buttons.push_back({LIVE_ITEM_BUTTON, 10, 20, 90u, 40u, look, 0u, ""});
+    const auto items = written(buttons, LIVE_DIALOG_HEAD_BYTES + 3u * LIVE_BUTTON_BYTES);
+    ASSERT_EQ(items.size(), 3u);
+    for (uint32_t i = 0u; i < 3u; ++i) {
+        EXPECT_EQ(items[i].kind, 10u);
+        expect(items[i], 0x09u, FLAG, 1u);
+        expect(items[i], 0x0Du, FLAG, 1u);
+        expect(items[i], 0x0Fu, 4u, 0x4000000Bu);
+        expect(items[i], 0x10u, COLOUR, inside[i]);
+        expect(items[i], 0x11u, COLOUR, edge[i]);
+        expect(items[i], 0x12u, COLOUR, edge[i]);
+    }
+}
+
+TEST_F(LiveDialogItems, APictureIsShownInItsSize)
+{
+    const auto items = written({{LIVE_ITEM_PICTURE, 10, 20, 32u, 24u, 0x155u, 0u, ""}}, LIVE_DIALOG_HEAD_BYTES + LIVE_PICTURE_BYTES);
+    ASSERT_EQ(items.size(), 1u);
+    EXPECT_EQ(items[0].kind, 1u);
+    expect(items[0], 0x0Eu, 4u, 0x40000155u);
+    expect(items[0], 0x0Fu, COLOUR, WHITE);
+    expect(items[0], 0x14u, FLAG, 1u);
+    expect(items[0], 0x15u, 9u, 2u);
+    expect(items[0], 0x16u, COLOUR, 0x40000086u);
+    expect(items[0], 0x19u, 9u, 32u);
+    expect(items[0], 0x1Au, 9u, 24u);
+}
+
+TEST_F(LiveDialogItems, AGroundIsBlackToItsEdge)
+{
+    const auto items = written({{LIVE_ITEM_GROUND, 0, 0, 720u, 60u, 9u, 0u, ""}}, LIVE_DIALOG_HEAD_BYTES + LIVE_FIELD_BYTES);
+    ASSERT_EQ(items.size(), 1u);
+    for (uint32_t property : {0x10u, 0x11u, 0x12u})
+        expect(items[0], property, COLOUR, BLACK);
+}
+#endif
+
 } // namespace

@@ -94,8 +94,12 @@ CODE static uint32_t no(uint32_t why, uint32_t value)
  * later. Then the unit may be opened, or there would be no diagram before the next live view. Nothing is shown until then. */
 CODE static uint32_t wanted(void)
 {
+#ifdef R5_QUICK_ROW
+    return O.wanted; /* the quick row can switch the diagram on at any moment, and an open unit that nobody starts counts nothing */
+#else
     const uint32_t choice = video_choice_state.choice;
     return O.wanted && (!choice || (choice & VIDEO_SCOPE));
+#endif
 }
 
 /* One word of the table. Of the word with the cores only the two bits of our interrupt, which both end in 5. */

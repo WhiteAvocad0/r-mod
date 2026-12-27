@@ -20,5 +20,8 @@ struct video_settings_state video_settings_state; /* the line of Select Line is 
 uint32_t video_setting_used(uint32_t setting) { return chosen.value.at(setting); }
 uint32_t video_setting_chosen(uint32_t setting) { return chosen.value.at(setting); }
 uint32_t video_setting_is(uint32_t setting, uint32_t value) { return chosen.value.at(setting) == value; }
+#ifdef R5_QUICK_ROW
+uint32_t video_place(uint32_t vector) { return chosen.place[vector]; }
+#endif
 }
 #endif

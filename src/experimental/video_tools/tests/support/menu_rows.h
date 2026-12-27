@@ -60,9 +60,19 @@ inline const std::vector<MenuRows> &menu_pages()
 #ifdef R5_MARKERS
           {"Markers", on_off, VIDEO_SET_MARKERS},
 #endif
+#ifdef R5_QUICK_ROW
+          {"Button and Touch", {}, VIDEO_OPENS + VIDEO_PAGE_TOUCH},
+          {"Reset Position", {}, VIDEO_RESETS},
+#endif
          }},
         {"Trace and Lines",
          {{"Attack", {"Normal", "High", "Max"}, VIDEO_SET_TRACE_ATTACK}, {"Persistence", {"Off", "Short", "Long"}, VIDEO_SET_TRACE_PERSISTENCE}}},
+#ifdef R5_QUICK_ROW
+        {"Button and Touch",
+         {{"Quick Row Button", {"DOF button", "SET button", "Magnify button"}, VIDEO_SET_QUICK_BUTTON},
+          {"Viewfinder Hint", on_off, VIDEO_SET_QUICK_HINT},
+          {"Tap on Scope", {"Off", "2x", "2x and Fullscreen"}, VIDEO_SET_SCOPE_TAP}}},
+#endif
     };
     return pages;
 }

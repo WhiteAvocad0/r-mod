@@ -119,9 +119,11 @@ video_tools_test(unit_closes CODE waveform_driver.c)
 video_tools_test(unit_closes_with_pages TEST test_unit_closes.cpp CODE waveform_driver.c DEFINES R5_VIDEO_MENU=1)
 video_tools_test(unit_stops CODE scopes.c waveform_driver.c)
 video_tools_test(waveform_open_driver CODE waveform_open_driver.c)
+video_tools_test(waveform_open_driver_quick TEST test_waveform_open_driver.cpp CODE waveform_open_driver.c DEFINES R5_VIDEO_MENU=1 R5_QUICK_ROW=1)
 video_tools_test(memory_right_driver CODE memory_right_driver.c)
 video_tools_test(scopes_plan CODE scopes_plan.c)
 video_tools_test(scopes_look CODE scopes_look.c video_line.c DEFINES R5_VIDEO_MENU=1)
+video_tools_test(scopes_look_quick TEST test_scopes_look.cpp CODE scopes_look.c video_line.c DEFINES R5_VIDEO_MENU=1 R5_QUICK_ROW=1)
 video_tools_test(waveform_layer_driver CODE waveform_layer_driver.c)
 video_tools_test(waveform_layer_driver_menu TEST test_waveform_layer_driver.cpp CODE waveform_layer_driver.c DEFINES R5_VIDEO_MENU=1)
 video_tools_test(scopes_lines CODE scopes_lines.c scopes_plan.c)
@@ -131,8 +133,10 @@ video_tools_test(scopes_marks CODE scopes_marks.c DEFINES R5_VIDEO_MENU=1)
 video_tools_test(unknown_letter ACCESS scopes_lines.c)
 video_tools_test(scopes CODE scopes.c)
 video_tools_test(scopes_menu TEST test_scopes.cpp CODE scopes.c DEFINES R5_VIDEO_MENU=1)
+video_tools_test(scopes_quick TEST test_scopes.cpp CODE scopes.c DEFINES R5_VIDEO_MENU=1 R5_QUICK_ROW=1)
 video_tools_test(scopes_view CODE scopes_view.c)
 video_tools_test(scopes_view_menu TEST test_scopes_view.cpp CODE scopes_view.c DEFINES R5_VIDEO_MENU=1)
+video_tools_test(scopes_view_quick TEST test_scopes_view.cpp CODE scopes_view.c DEFINES R5_VIDEO_MENU=1 R5_QUICK_ROW=1)
 set(SCOPES_CAMERA scopes.c scopes_view.c scopes_plan.c scopes_lines.c waveform_driver.c waveform_layer_driver.c waveform_open_driver.c)
 video_tools_test(scopes_camera CODE ${SCOPES_CAMERA})
 video_tools_test(scopes_camera_menu TEST test_scopes_camera.cpp CODE ${SCOPES_CAMERA} scopes_look.c scopes_trace.c video_line.c DEFINES R5_VIDEO_MENU=1)
@@ -140,27 +144,32 @@ video_tools_test(scopes_camera_menu TEST test_scopes_camera.cpp CODE ${SCOPES_CA
 # ---- dialogs over the live picture ----
 video_tools_test(live_dialog CODE live_dialog.c)
 video_tools_test(live_dialog_items CODE live_dialog_items.c)
-video_tools_test(live_dialog_items_quick TEST test_live_dialog_items.cpp CODE live_dialog_items.c DEFINES R5_VIDEO_MENU=1)
-video_tools_test(live_table ACCESS live_table.c DEFINES R5_VIDEO_MENU=1)
+video_tools_test(live_dialog_items_quick TEST test_live_dialog_items.cpp CODE live_dialog_items.c DEFINES R5_VIDEO_MENU=1 R5_QUICK_ROW=1)
+video_tools_test(live_table ACCESS live_table.c DEFINES R5_VIDEO_MENU=1 R5_QUICK_ROW=1)
 video_tools_test(live_table_608 ACCESS live_table_608.c DEFINES R5_SCOPES=1 R5_VIDEO_MENU=1) # a firmware with fewer dialogs
 video_tools_test(canon_histogram CODE canon_histogram.c live_dialog.c DEFINES R5_VIDEO_MENU=1)
 
 # ---- menu and settings ----
 video_tools_test(video_settings CODE video_settings.c DEFINES R5_VIDEO_MENU=1)
+video_tools_test(video_settings_quick TEST test_video_settings.cpp CODE video_settings.c DEFINES R5_VIDEO_MENU=1 R5_QUICK_ROW=1)
 video_tools_test(video_choice CODE video_choice.c)
 video_tools_test(video_settings_file CODE video_settings_file.c video_settings.c DEFINES R5_VIDEO_MENU=1)
+video_tools_test(video_settings_file_quick TEST test_video_settings_file.cpp CODE video_settings_file.c video_settings.c
+                 DEFINES R5_VIDEO_MENU=1 R5_QUICK_ROW=1)
 video_tools_test(video_menu CODE video_menu.c)
 video_tools_test(video_menu_markers TEST test_video_menu.cpp CODE video_menu.c DEFINES R5_MARKERS=1)
 video_tools_test(video_rows CODE video_rows.c video_settings.c DEFINES R5_VIDEO_MENU=1)
 video_tools_test(video_rows_all TEST test_video_rows.cpp CODE video_rows.c video_settings.c
-                 DEFINES R5_VIDEO_MENU=1 R5_FALSE_COLOR=3 R5_FALSE_COLOR_KEY=1 R5_MARKERS=1)
+                 DEFINES R5_VIDEO_MENU=1 R5_QUICK_ROW=1 R5_FALSE_COLOR=3 R5_FALSE_COLOR_KEY=1 R5_MARKERS=1)
 video_tools_test(video_page_form ACCESS video_page_form.c CODE video_rows.c video_settings.c DEFINES R5_VIDEO_MENU=1)
 video_tools_test(video_page_form_all TEST test_video_page_form.cpp ACCESS video_page_form.c CODE video_rows.c video_settings.c
-                 DEFINES R5_VIDEO_MENU=1 R5_FALSE_COLOR=3 R5_FALSE_COLOR_KEY=1 R5_MARKERS=1)
+                 DEFINES R5_VIDEO_MENU=1 R5_QUICK_ROW=1 R5_FALSE_COLOR=3 R5_FALSE_COLOR_KEY=1 R5_MARKERS=1)
 video_tools_test(page_words CODE video_page_form.c video_rows.c video_settings.c video_line.c
-                 DEFINES R5_SCOPES=1 R5_VIDEO_MENU=1 R5_FALSE_COLOR_KEY=1 R5_MARKERS=1)
+                 DEFINES R5_SCOPES=1 R5_VIDEO_MENU=1 R5_QUICK_ROW=1 R5_FALSE_COLOR_KEY=1 R5_MARKERS=1)
 video_tools_test(video_page CODE video_page.c video_page_form.c video_rows.c video_settings.c live_table.c video_line.c
                  DEFINES R5_VIDEO_MENU=1 R5_FALSE_COLOR=3 R5_FALSE_COLOR_KEY=1 R5_MARKERS=1)
+video_tools_test(video_page_quick TEST test_video_page.cpp CODE video_page.c video_page_form.c video_rows.c video_settings.c live_table.c video_line.c
+                 DEFINES R5_VIDEO_MENU=1 R5_FALSE_COLOR=3 R5_FALSE_COLOR_KEY=1 R5_MARKERS=1 R5_QUICK_ROW=1)
 video_tools_test(size_and_gain CODE video_settings.c video_rows.c video_line.c scopes_plan.c scopes_look.c DEFINES R5_SCOPES=1 R5_VIDEO_MENU=1)
 video_tools_test(scale_numbers CODE scopes_lines.c video_settings.c video_line.c scopes_plan.c scopes_look.c DEFINES R5_SCOPES=1 R5_VIDEO_MENU=1)
 video_tools_test(types_in_file CODE video_settings.c DEFINES R5_SCOPES=1 R5_VIDEO_MENU=1)
@@ -170,9 +179,12 @@ function(page_room_test name)
     DEFINES R5_SCOPES=1 R5_VIDEO_MENU=1 ${ARGN})
 endfunction()
 page_room_test(page_room)
+page_room_test(page_room_row R5_QUICK_ROW=1)
 page_room_test(page_room_colours R5_FALSE_COLOR=1)
 page_room_test(page_room_markers R5_MARKERS=1)
-page_room_test(page_room_all R5_FALSE_COLOR=3 R5_FALSE_COLOR_KEY=1 R5_MARKERS=1)
+page_room_test(page_room_all R5_QUICK_ROW=1 R5_FALSE_COLOR=3 R5_FALSE_COLOR_KEY=1 R5_MARKERS=1)
+video_tools_test(settings_in_file_with_markers TEST test_settings_in_file.cpp CODE video_settings.c
+  DEFINES R5_SCOPES=1 R5_VIDEO_MENU=1 R5_MARKERS=1)
 
 # ---- Select Line ----
 video_tools_test(video_line CODE video_line.c)
@@ -182,3 +194,32 @@ video_tools_test(video_number_page CODE video_number_page.c video_line.c DEFINES
 video_tools_test(video_number_page_with_markers TEST test_video_number_page.cpp CODE video_number_page.c video_line.c
   DEFINES R5_SCOPES=1 R5_VIDEO_MENU=1 R5_MARKERS=1)
 video_tools_test(select_line CODE video_settings.c video_line.c scopes_plan.c scopes_look.c scopes_marks.c DEFINES R5_SCOPES=1 R5_VIDEO_MENU=1)
+
+# ---- quick row ----
+set(ROW_FILES quick_row.c quick_row_items.c quick_line.c quick_hint.c video_line.c video_settings.c video_rows.c video_panel.c video_panel_go.c
+    video_panel_lines.c)
+set(ROW_OPTIONS R5_SCOPES=1 R5_VIDEO_MENU=1 R5_QUICK_ROW=1)
+video_tools_test(quick_line CODE ${ROW_FILES} DEFINES ${ROW_OPTIONS})
+video_tools_test(quick_touch CODE quick_touch.c quick_hold.c quick_keys.c DEFINES R5_VIDEO_MENU=1 R5_QUICK_ROW=1)
+video_tools_test(quick_keys CODE quick_keys.c quick_hold.c quick_touch.c DEFINES R5_QUICK_ROW=1)
+video_tools_test(quick_dof_button CODE quick_keys.c quick_hold.c quick_touch.c DEFINES R5_QUICK_ROW=1)
+video_tools_test(quick_hold CODE quick_hold.c quick_touch.c DEFINES R5_QUICK_ROW=1)
+video_tools_test(quick_hint CODE quick_hint.c video_settings.c video_line.c DEFINES R5_SCOPES=1 R5_VIDEO_MENU=1 R5_QUICK_ROW=1)
+video_tools_test(live_text CODE live_dialog_items.c DEFINES R5_QUICK_ROW=1)
+video_tools_test(quick_tap CODE quick_tap.c quick_hold.c quick_touch.c quick_drag.c scopes_plan.c scopes_look.c ${ROW_FILES} DEFINES ${ROW_OPTIONS})
+video_tools_test(quick_panel CODE ${ROW_FILES} DEFINES ${ROW_OPTIONS})
+set(PANEL_OPTIONS ${ROW_OPTIONS} R5_FALSE_COLOR=3 R5_FALSE_COLOR_KEY=1 R5_MARKERS=1)
+video_tools_test(video_panel_lines CODE video_panel_lines.c live_dialog_items.c video_rows.c video_settings.c video_line.c
+                 DEFINES ${PANEL_OPTIONS})
+video_tools_test(video_panel_go CODE video_panel_go.c video_panel_lines.c video_rows.c video_settings.c video_line.c
+                 DEFINES ${PANEL_OPTIONS})
+# The same with rows that have the longest words and lists, and a list of exactly four
+video_tools_test(video_panel_limits TEST test_video_panel_lines.cpp CODE video_panel_go.c video_panel_lines.c live_dialog_items.c video_line.c
+                 DEFINES ${PANEL_OPTIONS} PANEL_LIMITS=1)
+video_tools_test(quick_menu CODE quick_menu.c live_dialog.c DEFINES R5_VIDEO_MENU=1 R5_QUICK_ROW=1)
+video_tools_test(quick_drag CODE quick_drag.c scopes_look.c scopes_plan.c video_settings.c video_line.c DEFINES R5_SCOPES=1 R5_VIDEO_MENU=1 R5_QUICK_ROW=1)
+foreach(marks 0 1)
+  video_tools_test(quick_row_items_${marks} TEST test_quick_row_items.cpp CODE quick_row_items.c video_line.c DEFINES R5_VIDEO_MENU=1 R5_QUICK_ROW=1 R5_MARKERS=${marks})
+endforeach()
+video_tools_test(quick_row CODE ${ROW_FILES} quick_touch.c quick_drag.c quick_keys.c quick_hold.c quick_tap.c quick_menu.c live_dialog.c live_dialog_items.c
+                 scopes_look.c scopes_plan.c DEFINES ${ROW_OPTIONS} R5_MARKERS=1)

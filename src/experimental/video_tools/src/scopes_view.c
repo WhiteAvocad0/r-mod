@@ -86,6 +86,14 @@ CODE static uint32_t info_page_empty(uint32_t settings)
     return word(settings + SETTING_MODE) != SETTING_MODE_BASIC && word(settings + CANON_SETTING_ALWAYS_BASIC) != 1u;
 }
 
+#ifdef R5_QUICK_ROW
+CODE uint32_t scopes_clean_page(void)
+{
+    const uint32_t settings = word(CANON_GUI_SETTINGS);
+    return scopes_pointer_ok(settings, CANON_SETTING_ALWAYS_BASIC + 4u) && info_page_empty(settings);
+}
+#endif
+
 /* The display in use has a diagram: the rear screen, and with --video-menu each of the two on which it was switched on */
 CODE static uint32_t display_has_one(uint32_t display)
 {

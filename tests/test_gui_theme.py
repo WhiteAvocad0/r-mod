@@ -350,6 +350,13 @@ class WindowSmokeTests(WindowFixture):
         self.assertEqual([app.state.options[o] for o in ("video_menu", "scopes", "shutter_count")], ["on", "on", "total"])
         tick(option("video_menu"), False, app._tick_option, "video_menu")
         self.assertEqual([app.state.options[o] for o in ("video_menu", "scopes", "shutter_count")], ["off", "on", "off"])
+        # The quick row needs the page, and the page needs the diagrams: one tick for all three, and the last of them takes the others along.
+        three = ("quick_row", "video_menu", "scopes")
+        tick(option("scopes"), False, app._tick_option, "scopes")
+        tick(option("quick_row"), True, app._tick_option, "quick_row")
+        self.assertEqual([app.state.options[o] for o in three], ["on"] * 3)
+        tick(option("scopes"), False, app._tick_option, "scopes")
+        self.assertEqual([app.state.options[o] for o in three], ["off"] * 3)
         # Custom sounds unticks every other mod, and the other way round.
         tick(profile("shutter-feedback"), True, app._tick_profile, "shutter-feedback")
         self.assertEqual(app.state.profile, "shutter-feedback")

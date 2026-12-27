@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* The descriptions of R Mod's pages, made from a page of Canon's (video_page_form.c): each row in its place, and none at all when Canon's page has another
- * form or the memory is too small. Built for images with and without the key and the framing lines.
+ * form or the memory is too small. Built for images with and without the key, the framing lines and the quick row.
  * Real: video_page_form.c, video_rows.c, video_settings.c. Mock: Canon's ROM with a page of made-up values in Canon's form (support/page_model.h).
  * Limits: each room from 0 words to one more than is needed, each word of the form that is checked with the values beside it, the first and the last place
  * of Canon's page in the ROM, one to eight rows. */

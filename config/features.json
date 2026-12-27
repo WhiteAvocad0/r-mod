@@ -272,6 +272,21 @@
         {"value": "off", "label": "Off (the diagram is chosen with one entry of the menu)", "status": null},
         {"value": "on", "label": "On", "status": "hardware-untested"}
       ]
+    },
+    {
+      "id": "quick_row",
+      "flag": "--quick-row",
+      "label": "Quick row for the diagrams, and moving them with a finger",
+      "description": "Sets the diagrams while you film, without the menu. On the rear screen a button with a small histogram stands in the lowest line, beside Canon's touch icons and with their look; a tap on it opens a row of buttons over the live picture, in standby and while you record: WFM Off, Waveform, Vectorscope, Marks (when the framing lines are in the build), Place, the side, the size, Menu. Waveform pressed again shows its types and its gain, Vectorscope its spot, its lines and its gain. In the viewfinder, and on the rear screen too, holding the depth-of-field button for one second opens and closes the row; there a dial or the joystick goes from button to button and SET presses one. What the depth-of-field button does otherwise stays as it is. On the page Button and Touch in the menu you can choose SET or Magnify in its place, and a tap on the diagram that changes its size. While you record, Canon opens no menu, so there Menu opens the same pages as a panel over the picture. After a press on Place it says Free, and a finger on the diagram moves it to any place in the picture; it is locked again when the row closes. The new place is kept after power off, until you choose a side or Reset Position in the menu. Not in Fullscreen, which has one place. Each button changes a setting of the pages in the menu, so both always agree. A finger on a button never reaches Canon's touch focus. Software only: Canon's window system draws the buttons. Movie mode only. Firmware 2.2.1 only.",
+      "profiles": ["extras"],
+      "unavailable_reason": "The quick row needs a build without XPan and without custom sounds (use extras).",
+      "needs": {"option": "video_menu", "reason": "The row changes the settings of the pages in the menu. Choose them too."},
+      "default": "off",
+      "cli_help": "extras only: opt-in row of buttons for the diagrams over the live picture, opened by a tap or by holding the depth-of-field button, and a diagram that a finger can move, on firmware 2.2.1 (default off; needs --video-menu)",
+      "choices": [
+        {"value": "off", "label": "Off (the diagrams are set in the menu)", "status": null},
+        {"value": "on", "label": "On", "status": "hardware-untested"}
+      ]
     }
   ]
 }

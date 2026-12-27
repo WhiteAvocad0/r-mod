@@ -12,7 +12,8 @@
   "not_yet": {
     "false_color_key": "Canon's code for the windows of its GUI has not been compared on this firmware yet",
     "scopes": "Canon's code for the waveform unit has not been compared on this firmware yet",
-    "video_menu": "Canon's code for the pages of its menu has not been compared on this firmware yet"
+    "video_menu": "Canon's code for the pages of its menu has not been compared on this firmware yet",
+    "quick_row": "Canon's code for fingers and keys has not been compared on this firmware yet"
   },
   "numbers": {
     "SHUTTER_CONTEXT_COUNT": {"number": "0x00001A14", "what": "distance of the release counter behind the start of the object that SHUTTER_CONTEXT points to"},
@@ -60,7 +61,7 @@
     "HOOK_ROOT_PEER": {"number": "0xE0100C54", "what": "hook root_peer_shim: the second core is checked before Canon goes on"},
     "HOOK_LOG_COPY": {"number": "0xE02A7256", "what": "hook export_refresh_precopy: right before Canon copies its log"},
     "HOOK_DRAW_FRAME": {"number": "0xE0492F46", "what": "hook markers_draw_entry: DrawFrame, before it clears the layer and draws its objects"},
-    "HOOK_GUI_EVENT": {"number": "0xE04A7E58", "what": "hook combo_gui_dispatch_entry: Canon's function for GUI events of class 0"},
+    "HOOK_GUI_EVENT": {"number": "0xE04A7E58", "what": "hook combo_gui_dispatch_entry and quick_touch_entry: Canon's function for GUI events of class 0"},
     "HOOK_DEVELOP_END": {"number": "0xE0548F7C", "what": "hook inject_develop_end_entry: INDEV_DevelopEnd"},
     "HOOK_RECORDING_STATE": {"number": "0xE07C6CE0", "what": "hook rec_state_entry: GUI_SetRecordingState"},
     "MEMCPY": {"number": "0xE0809D70", "what": "copies memory; ARM code, so without the Thumb bit"},
@@ -382,5 +383,5 @@
       "false_color_page_e06b2000": {"address": "0xE06B2000", "checksum": "0xB951C01A", "purpose": "the question whether a display is on"}
     }
   },
-  "crc32": "0xF05B8DEB"
+  "crc32": "0xC3544200"
 }

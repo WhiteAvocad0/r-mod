@@ -16,6 +16,7 @@ struct SettingValues {
 inline constexpr SettingValues setting_values[VIDEO_SETTINGS] = {
     {2u, 0u}, {2u, 1u}, {2u, 0u}, {6u, 0u}, {3u, 0u}, {2u, 0u}, {5u, 0u}, {3u, 0u}, {7u, 0u}, {2u, 0u},  /* the displays, the diagram, the waveform */
     {2u, 0u}, {3u, 0u}, {2u, 0u}, {2u, 0u}, {2u, 0u}, {2u, 0u}, {3u, 0u}, {3u, 0u}, {2u, 0u}, {3u, 0u},  /* the vectorscope, lines, Canon's histogram, trace */
+    {3u, 0u}, {3u, 0u}, {2u, 0u},                                                                         /* tap on the diagram, button and hint of the quick row */
 };
 
 /* The byte for a value: value + 1, 0 is "never chosen". The types of the waveform have numbers of their own there, which stay the

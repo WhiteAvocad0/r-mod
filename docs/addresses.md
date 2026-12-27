@@ -316,7 +316,7 @@ The choice in Canon's Setup menu:
 
 ## 15. Page for the Video Tools in Canon's Menu (opt-in `--video-menu`)
 
-The pages `video_menu_code_fingerprints` in `config/xpan_target_contract.json` are admitted only when the option is selected. The hooks are the two of the menu in the section before, and the descriptions of the pages stand in the table `live_table` of the key to the colours, under the numbers 623 to 628. All calls are made on Canon's own task for its GUI.
+The pages `video_menu_code_fingerprints` in `config/xpan_target_contract.json` are admitted only when the option is selected. The hooks are the two of the menu in the section before, and the descriptions of the pages stand in the table `live_table` of the key to the colours, under the numbers from 623 on: six pages, and one more with the quick row. All calls are made on Canon's own task for its GUI.
 
 | Name | Address / Value | Type | Role |
 | --- | --- | --- | --- |
@@ -337,3 +337,16 @@ The pages `video_menu_code_fingerprints` in `config/xpan_target_contract.json` a
 | `TOUCH_IS_ON`, `TOUCH_ONLY`, `TOUCH_LOOK`, `DIALOG_MOVE` | `0xE07BDECD`, `0xE07C1CB3`, `0xE07C1F69`, `0xE07CA133` | ROM Thumb entries (odd) | The page for a number: 1 while touch is switched on in the camera; which items are seen only then `(dialog, {item, 1}, count)`; how the patch behind an arrow looks `(dialog, item, 0 pressed, 1 free)`; moves an item `(dialog, x, y, item)`. `TOUCH_STATE` gives a function for each kind: 16 a digit, 9 an arrow `(action, state)`, which answers 1 pressed, 6 held on, 4 let go; 0 a button. |
 | `GUI_SETTINGS` `+SETTING_MOVIE_SIZE` (`0xF60`) | byte | RAM, read through the slot | The size of a movie: 0 Full HD, 1 HD, 3 and 5 4K, 8 to 10 8K. Another number counts as Full HD. |
 | `MENU_COLOURS` | `0x000173DC` | Fixed RAM slot, written | The function of the menu whose colours a page takes. R Mod writes `0xAE` while its pages are open, and the old number afterwards if `0xAE` is still there. |
+
+## 16. Quick Row for the Diagrams (opt-in `--quick-row`)
+
+The pages `quick_row_code_fingerprints` in `config/xpan_target_contract.json` are admitted only when the option is selected. The row is a dialog in the table `live_table`, with the number behind the last page of the menu, 630 in a build with everything. Nothing of Canon's is changed but the hook.
+
+| Name | Address / Value | Type | Role |
+| --- | --- | --- | --- |
+| `HOOK_GUI_EVENT` | `0xE04A8028` (8 bytes `0146784808b58368`, resume `0xE04A8031`) | ROM code, hook | Canon's function that hands out the events of its GUI: `{class, code, two arguments}`. `quick_touch_entry` asks `quick_touch_take()` whether a touch (class 0, codes `0xBF` to `0xCF`) belongs to R Mod; then Canon's function is left out. With `--screenshot` its hook stands here and asks first. SET (codes 10 pressed, 11 let go) or Magnify (28, 29) belongs to R Mod while it is the button of the quick row; after a short press `quick_hold.c` calls this function itself with the press, right before the release goes on. |
+| `GUI_POST_EVENT` | `0xE04A787B` | ROM Thumb entry (odd) | Posts a key for Canon's GUI: `(class, code, 0, 1)`. The button `Menu` posts Canon's key MENU, pressed and let go. |
+| `GUI_MODE` | `0x2003` in it: `GUI_MODE_IS_MENU` | Fixed RAM slot, read | Canon's menu is on the screen, so the page of the video tools may open. |
+| `DOF_BUTTON` | `0x000128C8` | Fixed RAM slot, read | The address of a record of Canon's; its byte `0xE3` is 1 while the depth-of-field button is down. Read at every tick, never written. An address outside the memory and every other value count as "not known". |
+| Keys of the row, by the hook | codes `10`, `11`; `118` to `127` | Event codes of class 0 | SET pressed and let go; joystick let go (`118`, one for every push), its eight directions (up, up right, up left, right, left, down right, down left, down) and pressed in (`127`). The two lowest bits of the third word say new (0), repeat (1) or long (2); only the directions repeat. Taken only while the row is in the viewfinder (`quick_keys.c`); a press that was taken keeps its release, whatever has opened since. |
+| Dials of the row | `0x81C` to `0x821`, `0x824`, `0x825` | Event numbers of a dialog | Even is a step to the right, odd to the left, no release. |

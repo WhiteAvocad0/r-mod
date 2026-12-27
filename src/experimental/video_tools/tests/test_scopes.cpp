@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* From the open unit to the diagram on the screen, and back after a fault (scopes.c). The drivers are mocks, and behind them stands a small unit that
  * finishes maps as the hardware does: a picture that has begun goes on into the old map. So the tests see a map that is shown too early.
- * Built for an image without the menu and for one with it.
+ * Built for an image without the menu, for one with it, and with the quick row.
  * Real: scopes.c alone. Limits: two pictures and not one, also when their count runs over; one second (50 ticks) without a picture, 10 ticks without the
  * first map and 5 without the next; pauses of 2, 5 and 10 seconds; the hundredth good map; one second until the menu says why there is no diagram. */
 #include "support/scopes_canon.h"
@@ -771,6 +771,29 @@ TEST_F(Scopes, WithASpotTheTraceKnowsTheWeakLines)
 }
 #endif
 
+#ifdef R5_QUICK_ROW
+/* A finger can have moved the diagram since the last map */
+TEST_F(Scopes, EachMapIsShownWhereTheDiagramIsNow)
+{
+    camera.choice = VIDEO_CHOSEN | SCOPES_VECTORSCOPE;
+    open();
+    ticks_until(SCOPES_COUNTING);
+    for (int maps = 0; maps < 3; ++maps) {
+        bool shown = false;
+        InSequence order;
+        EXPECT_CALL(camera, place(SCOPES_VECTORSCOPE));
+        EXPECT_CALL(camera, show).WillOnce([&](uint32_t map) {
+            shown = true;
+            scopes_state.shown = 1u;
+            last_map() = map;
+            return 0u;
+        });
+        ticks_until([&] { return shown; });
+        ::testing::Mock::VerifyAndClearExpectations(&camera);
+    }
+}
+#endif
+
 } // namespace
 
 extern "C" {
@@ -814,6 +837,13 @@ void scopes_look(struct scopes_plan *plan, uint32_t scope, uint32_t finder)
 void scopes_trace_run(volatile uint32_t *map, const volatile uint32_t *before, uint32_t attack, uint32_t persistence, uint32_t line)
 {
     Neighbours::now->trace(Neighbours::map_at(map), Neighbours::map_at(before), attack, persistence, line);
+}
+#endif
+#ifdef R5_QUICK_ROW
+void scopes_look_place(struct scopes_plan *plan, uint32_t scope)
+{
+    EXPECT_EQ(plan, &scopes_state.plan);
+    Neighbours::now->place(scope);
 }
 #endif
 }

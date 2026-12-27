@@ -29,7 +29,11 @@ _Static_assert(LIVE_VIDEO_PAGES == VIDEO_PAGES, "a place in the table for each p
 static uint32_t forms[FORMS_WORDS];
 #ifdef OBSERVER_FIRMWARE
 _Static_assert(sizeof(struct video_page_state) == 528u + 96u * VIDEO_ROW_PAGES, "tools/video_page.py page_bytes()");
+#ifdef R5_QUICK_ROW
+_Static_assert(sizeof(struct video_settings_state) == 232u, "tools/quick_row.py MENU_OBJECTS");
+#else
 _Static_assert(sizeof(struct video_settings_state) == 224u, "tools/video_page.py OBJECTS");
+#endif
 #endif
 
 /* The other task sees what was written before this point first */
@@ -365,6 +369,17 @@ CODE static uint32_t page_event(uint32_t n, uint32_t event, uint32_t a, uint32_t
     return GOES_ON;
 }
 
+#ifdef R5_QUICK_ROW
+/* "Reset Position": both diagrams go back to the side of their row Position. This row says so, and is away when the page opens the next time. */
+CODE static void reset_places(uint32_t dialog, uint32_t item)
+{
+    video_place_choose(0u, 0u);
+    video_place_choose(1u, 0u);
+    video_page_text(dialog, item, PLAIN_ROW_VALUE, "Done");
+    A.draw(dialog);
+}
+#endif
+
 /* A row that opens something else than a list. When that page cannot be made, this one stays */
 CODE static void open_row(const struct video_row *row)
 {
@@ -383,6 +398,12 @@ CODE static void page_press(uint32_t n, uint32_t item)
     const uint32_t dialog = video_page_dialog(n);
     if (!row || !dialog)
         return;
+#ifdef R5_QUICK_ROW
+    if (row->setting == VIDEO_RESETS) {
+        reset_places(dialog, item);
+        return;
+    }
+#endif
     const char *why = video_row_grey(row->setting);
     if (why)
         say_why(row->name, why);
@@ -449,6 +470,9 @@ CALLS_OF(1)
 CALLS_OF(2)
 CALLS_OF(3)
 CALLS_OF(4)
+#if LIVE_VIDEO_PAGES > 6
+CALLS_OF(5)
+#endif
 #define ENTRY_OF(n) {event_##n, end_##n, press_##n, opens_##n, closes_##n}
 static const struct {
     video_page_event event;
@@ -458,6 +482,9 @@ static const struct {
     uint32_t (*closes)(uint32_t reason);
 } calls[] DATA = {
     ENTRY_OF(0), ENTRY_OF(1), ENTRY_OF(2), ENTRY_OF(3), ENTRY_OF(4),
+#if LIVE_VIDEO_PAGES > 6
+    ENTRY_OF(5),
+#endif
 };
 _Static_assert(sizeof calls / sizeof *calls == VIDEO_ROW_PAGES, "functions for each page with rows");
 
@@ -486,7 +513,14 @@ CODE static void colours_ours(void)
 CODE static uint32_t rows_now(uint32_t n, uint32_t dialog)
 {
     const uint32_t count = video_pages[n].count;
+#ifdef R5_QUICK_ROW
+    if (video_pages[n].rows[count - 1u].setting == VIDEO_RESETS && !video_place(0u) && !video_place(1u)) {
+        A.visible(dialog, VIDEO_FIRST_ITEM + count - 1u, 0u);
+        return count - 1u;
+    }
+#else
     (void)dialog;
+#endif
     return count;
 }
 
@@ -635,6 +669,12 @@ CODE static uint32_t open_first(void)
 
 #ifndef OBSERVER_FIRMWARE
 uint32_t (*const video_page_host_open)(void) = open_first;
+#endif
+#ifdef R5_QUICK_ROW
+CODE void video_page_from_row(void)
+{
+    (void)open_first();
+}
 #endif
 
 /* ---- the entry, from video_menu_hook.S ---- */

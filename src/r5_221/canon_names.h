@@ -19,6 +19,8 @@ extern unsigned char canon_dialog_menu_page[];
 extern unsigned char canon_dialog_number_page[];
 extern unsigned char canon_dialog_line_page[];
 extern unsigned char canon_dialog_count[];
+extern unsigned char canon_picture_histogram[];
+extern unsigned char canon_picture_close[];
 extern unsigned char canon_setting_movie_size[];
 extern unsigned char canon_setting_always_basic[];
 extern unsigned char canon_memory_lists_crc32[];
@@ -55,6 +57,7 @@ extern unsigned char canon_display_output[] __attribute__((aligned(4)));
 extern unsigned char canon_display_memory_use[] __attribute__((aligned(4)));
 extern unsigned char canon_live_trigger[] __attribute__((aligned(4)));
 extern unsigned char canon_shutter_context[] __attribute__((aligned(4)));
+extern unsigned char canon_dof_button[] __attribute__((aligned(4)));
 extern unsigned char canon_waveform_memory_right[] __attribute__((aligned(4)));
 extern unsigned char canon_logged_word_158d0[] __attribute__((aligned(4)));
 extern unsigned char canon_live_view_dialog[] __attribute__((aligned(4)));
@@ -248,6 +251,8 @@ extern unsigned char canon_text_manual_url[];
 #define CANON_DIALOG_NUMBER_PAGE CANON_NUMBER(canon_dialog_number_page, 0x000001FF) /* number of Canon's page with a number of three digits */
 #define CANON_DIALOG_LINE_PAGE CANON_NUMBER(canon_dialog_line_page, 0x00000250) /* number of Canon's page with a line of text above such digits */
 #define CANON_DIALOG_COUNT CANON_NUMBER(canon_dialog_count, 0x0000026D) /* how many dialogs the table DIALOGS has */
+#define CANON_PICTURE_HISTOGRAM CANON_NUMBER(canon_picture_histogram, 0x00000623) /* number of Canon's picture of a histogram in its frame */
+#define CANON_PICTURE_CLOSE CANON_NUMBER(canon_picture_close, 0x00000750) /* number of Canon's X that closes the magnified view */
 #define CANON_TEXT_ID_CERTIFICATION_LOGO CANON_FIXED(0x00000899) /* menu text number of "Certification Logo Display" */
 #define CANON_TEXT_ID_BATTERY_INFO CANON_FIXED(0x00000947) /* menu text number of "Battery info." */
 #define CANON_SETTING_MOVIE_SIZE CANON_NUMBER(canon_setting_movie_size, 0x00000F60) /* place in the object of GUI_SETTINGS: one byte, the size of a movie */
@@ -259,6 +264,7 @@ extern unsigned char canon_text_manual_url[];
 #define CANON_TEXT_ID_MANUAL_URL CANON_FIXED(0x0000150A) /* menu text number of "Manual/software URL" */
 #define CANON_PICTURE_ON_DISPLAY CANON_FIXED(0x00001C34) /* where the object of DVCTRL has the picture that the rear screen shows, 36 bytes: curve +0xC, brightest code +0x14; the viewfinder's comes next */
 #define CANON_GUI_MODE_IS_PLAYBACK CANON_FIXED(0x00002002) /* value of GUI_MODE in playback */
+#define CANON_GUI_MODE_IS_MENU CANON_FIXED(0x00002003) /* value of GUI_MODE in the menu */
 #define CANON_MEMORY_LISTS_CRC32 CANON_NUMBER(canon_memory_lists_crc32, 0x632173EC) /* CRC-32 of Canon's five lists of memory users, 844 bytes */
 #define CANON_MEMORY_WINDOW_2 CANON_FIXED(0x60000000) /* memory window 2 as the processor sees it, not cached */
 #define CANON_SCOPE_MAPS CANON_FIXED(0x60060000) /* free part of a block that Canon keeps there for a program, which ends at +0x56340 of the window; the block ends at +0x100000 */
@@ -310,6 +316,7 @@ extern unsigned char canon_text_manual_url[];
 #define CANON_DISPLAY_MEMORY_USE CANON_NUMBER(canon_display_memory_use, 0x000106EC) /* bit 2: 4K over HDMI is asked for */
 #define CANON_LIVE_TRIGGER CANON_NUMBER(canon_live_trigger, 0x0001193C) /* address of the register that starts each picture of the live view */
 #define CANON_SHUTTER_CONTEXT CANON_NUMBER(canon_shutter_context, 0x0001259C) /* pointer to the object that holds the release counter */
+#define CANON_DOF_BUTTON CANON_NUMBER(canon_dof_button, 0x000128C8) /* pointer to the record with the buttons of the camera; the byte +0xE3 is 1 while the depth-of-field button is down */
 #define CANON_WAVEFORM_MEMORY_RIGHT CANON_NUMBER(canon_waveform_memory_right, 0x00013A04) /* its second byte is 1 while the waveform unit may write into memory window 2 */
 #define CANON_LOGGED_WORD_158D0 CANON_NUMBER(canon_logged_word_158d0, 0x000158D0) /* only written to the log at the start; meaning not known */
 #define CANON_LIVE_VIEW_DIALOG CANON_NUMBER(canon_live_view_dialog, 0x00016AD4) /* Canon's dialog of the live view, 0 while there is none */
@@ -356,7 +363,7 @@ extern unsigned char canon_text_manual_url[];
 #define CANON_HOOK_ROOT_PEER CANON_NUMBER(canon_hook_root_peer, 0xE0100C54) /* hook root_peer_shim: the second core is checked before Canon goes on */
 #define CANON_HOOK_LOG_COPY CANON_NUMBER(canon_hook_log_copy, 0xE02A73E6) /* hook export_refresh_precopy: right before Canon copies its log */
 #define CANON_HOOK_DRAW_FRAME CANON_NUMBER(canon_hook_draw_frame, 0xE0493116) /* hook markers_draw_entry: DrawFrame, before it clears the layer and draws its objects */
-#define CANON_HOOK_GUI_EVENT CANON_NUMBER(canon_hook_gui_event, 0xE04A8028) /* hook combo_gui_dispatch_entry: Canon's function for GUI events of class 0 */
+#define CANON_HOOK_GUI_EVENT CANON_NUMBER(canon_hook_gui_event, 0xE04A8028) /* hook combo_gui_dispatch_entry and quick_touch_entry: Canon's function for GUI events of class 0 */
 #define CANON_HOOK_DEVELOP_END CANON_NUMBER(canon_hook_develop_end, 0xE0549258) /* hook inject_develop_end_entry: INDEV_DevelopEnd */
 #define CANON_HOOK_RECORDING_STATE CANON_NUMBER(canon_hook_recording_state, 0xE07C6FBC) /* hook rec_state_entry: GUI_SetRecordingState */
 #define CANON_MEMCPY CANON_NUMBER(canon_memcpy, 0xE080A04C) /* copies memory; ARM code, so without the Thumb bit */

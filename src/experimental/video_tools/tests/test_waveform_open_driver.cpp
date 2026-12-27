@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* The question of the hook in Canon's display task (waveform_open_driver.c): may the waveform unit open with this live view? Each doubt is a no, and each no
- * ends as soon as its reason is over.
+ * ends as soon as its reason is over. Built for an image without the quick row and for one with it.
  * Real: waveform_open_driver.c. Mocks: Canon's memory with all words that are looked at, and the check of a pointer.
  * Limits: each word with a wrong value, for long and only between the two looks; the kinds of picture; the numbers of the openings through 0. */
 #include "support/scopes_canon.h"
@@ -292,7 +292,11 @@ TEST_F(WaveformOpenDriver, WhatWasChosenCountsAtOnce)
         EXPECT_EQ(ask(), 1u);
     }
     video_choice_state.choice = VIDEO_CHOSEN | VIDEO_MARKERS; /* off */
+#ifdef R5_QUICK_ROW
+    EXPECT_EQ(ask(), 1u); /* the row can switch it on at any moment */
+#else
     expect_no(0u, 0u);
+#endif
 }
 
 } // namespace

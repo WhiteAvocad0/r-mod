@@ -234,8 +234,8 @@
         {"name": "screenshot_page_e0236000", "address": "0xE0236000", "bytes": 4096, "checksum": "0xEA8B146E", "purpose": "Canon's own function that saves the picture on the screen (SaveVRAM)"},
         {"name": "screenshot_page_e0260000", "address": "0xE0260000", "bytes": 4096, "checksum": "0xA69C75C1", "purpose": "gives the address of the picture that a display shows (E0260A0A)"},
         {"name": "screenshot_page_e0263000", "address": "0xE0263000", "bytes": 4096, "checksum": "0x0B4C19D3", "purpose": "how Canon itself writes the picture of a display to a file (E0263F2C)"},
-        {"name": "screenshot_page_e04a7000", "address": "0xE04A7000", "bytes": 4096, "checksum": "0x8A880570", "purpose": "GUI: sends an event, takes the events in turn", "holds": ["GUI_POST_EVENT"]},
-        {"name": "screenshot_page_e04a8000", "address": "0xE04A8000", "bytes": 4096, "checksum": "0xC126DC6D", "purpose": "GUI: hook where each event of a button passes", "holds": ["HOOK_GUI_EVENT"]},
+        {"name": "screenshot_page_e04a7000", "address": "0xE04A7000", "bytes": 4096, "checksum": "0x8A880570", "purpose": "GUI: sends an event, takes the events in turn", "holds": ["GUI_POST_EVENT"], "also": {"quick row": "GUI: sends an event, takes the events in turn"}},
+        {"name": "screenshot_page_e04a8000", "address": "0xE04A8000", "bytes": 4096, "checksum": "0xC126DC6D", "purpose": "GUI: hook where each event of a button passes", "holds": ["HOOK_GUI_EVENT"], "also": {"quick row": "GUI: hands out the events of fingers and keys; the hook of the quick row"}},
         {"name": "screenshot_page_e0548000", "address": "0xE0548000", "bytes": 4096, "checksum": "0x3ABAA44F", "purpose": "starts the development of a picture (INDEV_DevelopStart)", "holds": ["INDEV_DEVELOP_START"]},
         {"name": "screenshot_page_e0549000", "address": "0xE0549000", "bytes": 4096, "checksum": "0x306FEA5D", "purpose": "hook where the development of a picture ends (INDEV_DevelopEnd)", "holds": ["HOOK_DEVELOP_END"]},
         {"name": "screenshot_page_e0719000", "address": "0xE0719000", "bytes": 4096, "checksum": "0x39FE43E2", "purpose": "how Canon develops a picture in playback, and the word that says it is at work", "also": {"shutter count": "the word that says a picture is being developed; the counters are read only when it is 0", "crop ratio": "the word that says a picture is being developed; the ratio is changed only when it is 0"}},
@@ -352,6 +352,11 @@
         {"name": "video_menu_page_e0f1f000", "address": "0xE0F1F000", "bytes": 4096, "checksum": "0x29B04B18", "purpose": "Canon's page with the line of text above such digits, copied in the camera"},
         {"name": "video_menu_page_e0f20000", "address": "0xE0F20000", "bytes": 4096, "checksum": "0x5BA5EBF3", "purpose": "Canon's page with the line of text above such digits, copied in the camera"}
       ]
+    },
+    {
+      "needed_by": "quick row",
+      "why": "What --quick-row needs. Its hook sees each finger on the rear screen before Canon does.",
+      "regions": []
     },
     {
       "needed_by": "XPan crop: table and symbol",

@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
-/* What the user has chosen on R Mod's pages (video_settings.c): the lists, what counts when, and the words of the file.
+/* What the user has chosen on R Mod's pages (video_settings.c): the lists, what counts when, and the words of the file. Built for an image with the pages,
+ * and for one with the quick row, where a finger can move a diagram.
  * Real: video_settings.c alone. Limits: for each setting its first and last value and the ones above; files with fewer settings, as many and more; the
- * first and the last line, and words of a damaged file. */
+ * first and the last line and place, and words of a damaged file. */
 #include "support/file_numbers.h"
 
 #include <gmock/gmock.h>
@@ -147,7 +148,7 @@ TEST_F(VideoSettings, WhichSettingsChangeADiagram)
         video_setting_choose(s, settings[s].start ? 0u : 1u);
         video_settings_state.changes = 0xFFFFFFFFu; /* it goes around too */
         video_settings_use();
-        EXPECT_EQ(video_settings_state.changes, 0u) << s;
+        EXPECT_EQ(video_settings_state.changes, s < VIDEO_SET_SCOPE_TAP ? 0u : 0xFFFFFFFFu) << s;
         video_settings_state.changes = 5u;
         video_settings_use();
         EXPECT_EQ(video_settings_state.changes, 5u) << s;
@@ -299,7 +300,9 @@ TEST_F(VideoSettings, AValueAboveTheLastOneIsNotChosen)
         for (uint32_t value : {settings[s].values, settings[s].values + 1u, 255u, 256u, ~0u}) /* 256 and 0xFFFFFFFF + 1 are 0 in a byte */
             video_setting_choose(s, value);
         EXPECT_EQ(video_setting_chosen(s), before) << s;
-        EXPECT_EQ(video_settings_state.count, count) << s;
+        if (s != VIDEO_SET_WAVEFORM_SIDE && s != VIDEO_SET_VECTOR_SIDE) { /* with the quick row each choice of a side puts a moved diagram back */
+            EXPECT_EQ(video_settings_state.count, count) << s;
+        }
     }
 }
 
@@ -394,5 +397,82 @@ TEST_F(VideoSettings, ALineOfAnOlderOrDamagedFileIsTheMiddleOrOneOfThePicture)
     video_settings_from_file(words.data());
     EXPECT_EQ(video_line(), 777u);
 }
+
+#ifdef R5_QUICK_ROW
+/* ---- a diagram that a finger has moved ---- */
+
+TEST_F(VideoSettings, APlaceIsKeptInTheFileForEachDiagram)
+{
+    const uint32_t waveform = VIDEO_PLACE(400u, 300u), vector = VIDEO_PLACE(1020u, 680u);
+    EXPECT_EQ(VIDEO_PLACE_X(vector), 1020u);
+    EXPECT_EQ(VIDEO_PLACE_Y(vector), 680u);
+    video_place_choose(0u, waveform);
+    video_place_choose(1u, vector);
+    EXPECT_EQ(video_settings_state.count, 2u);
+    EXPECT_EQ(video_place(0u), waveform);
+    EXPECT_EQ(video_place(1u), vector);
+    const Words words = saved();
+    EXPECT_EQ(words[VIDEO_WORD_PLACES], waveform | vector << 16);
+    SetUp();
+    video_settings_from_file(words.data());
+    EXPECT_EQ(video_place(0u), waveform);
+    EXPECT_EQ(video_place(1u), vector);
+}
+
+TEST_F(VideoSettings, APlaceOfThisStartGoesBeforeTheFile)
+{
+    Words words = file(VIDEO_SETTINGS, {});
+    words[VIDEO_WORD_PLACES] = 0x22221111u;
+    video_place_choose(1u, 0u); /* also "not moved" */
+    video_settings_from_file(words.data());
+    EXPECT_EQ(video_place(0u), 0x1111u);
+    EXPECT_EQ(video_place(1u), 0u);
+    video_place_choose(0u, 0x1111u); /* the place of the file, but now it is chosen */
+    EXPECT_EQ(video_settings_state.count, 2u);
+    video_place_choose(0u, 0x1111u);
+    EXPECT_EQ(video_settings_state.count, 2u);
+}
+
+TEST_F(VideoSettings, RightOrLeftTakesAMovedDiagramBackAlsoWhenItWasChosenBefore)
+{
+    for (uint32_t vector : {0u, 1u}) {
+        const uint32_t side = vector ? VIDEO_SET_VECTOR_SIDE : VIDEO_SET_WAVEFORM_SIDE;
+        for (uint32_t value : {0u, 1u, 1u}) {
+            video_place_choose(0u, 0x1111u);
+            video_place_choose(1u, 0x2222u);
+            video_setting_choose(side, value);
+            EXPECT_EQ(video_place(vector), 0u);
+            EXPECT_NE(video_place(!vector), 0u);
+            EXPECT_EQ(video_setting_chosen(side), value);
+        }
+    }
+}
+
+/* The highest place that a file can have. scopes_look.c keeps the diagram inside the picture with it */
+TEST_F(VideoSettings, TheHighestPlaceOfAFile)
+{
+    Words words{VIDEO_SETTINGS};
+    words[VIDEO_WORD_PLACES] = 0xFFFFFFFFu;
+    video_settings_from_file(words.data());
+    EXPECT_EQ(video_place(0u), 0xFFFFu);
+    EXPECT_EQ(video_place(1u), 0xFFFFu);
+    EXPECT_EQ(saved()[VIDEO_WORD_PLACES], 0xFFFFFFFFu);
+    video_place_choose(0u, 0u); /* and of a choice, which goes before the next file */
+    video_settings_from_file(words.data());
+    EXPECT_EQ(saved()[VIDEO_WORD_PLACES], 0xFFFF0000u);
+}
+
+TEST_F(VideoSettings, ASideThatDoesNotExistMovesNothing)
+{
+    video_place_choose(0u, 0x1111u);
+    video_place_choose(1u, 0x2222u);
+    for (const uint32_t side : {VIDEO_SET_WAVEFORM_SIDE, VIDEO_SET_VECTOR_SIDE})
+        for (const uint32_t value : {2u, 0xFFFFFFFFu})
+            video_setting_choose(side, value);
+    EXPECT_EQ(video_place(0u), 0x1111u);
+    EXPECT_EQ(video_place(1u), 0x2222u);
+    EXPECT_EQ(video_settings_state.count, 2u);
+}
+#endif
 
 } // namespace

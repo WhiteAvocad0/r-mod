@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
-/* Size, place, opacity and range of levels of a diagram as chosen in the menu (scopes_look.c): every size, gain and side on both displays.
+/* Size, place, opacity and range of levels of a diagram as chosen in the menu (scopes_look.c): every size, gain and side on both displays, and with the
+ * quick row every place that a finger can point at.
  * Real: scopes_look.c and video_line.c. Mock: the settings of the user (support/chosen_settings.h), as video_settings.c gives them: already checked.
- * Limits: each value of each setting, the first and last line of Select Line. */
+ * Limits: each value of each setting, the first and last line of Select Line, the edges of the live picture for the place of a finger, damaged places. */
 #include "support/chosen_settings.h"
 
 #include <gmock/gmock.h>
@@ -217,5 +218,99 @@ TEST_F(ScopesLook, TheOpacityIsThatOfTheMenu)
         EXPECT_EQ(look(SCOPES_VECTORSCOPE).opacity, percent[i] * 255u / 100u);
     }
 }
+
+#ifdef R5_QUICK_ROW
+/* The place for a finger at x, y: in the live picture, which has 1024 x 576 points from line 53 on, and under the finger where there is room */
+void expect_in_the_picture(uint32_t scope, int32_t x, int32_t y)
+{
+    scopes_plan plan = look(scope);
+    const std::vector<uint32_t> size = size_of(plan);
+    const int32_t wide = static_cast<int32_t>(size[0]) / 2, high = static_cast<int32_t>(size[1]) / 2;
+    const uint32_t vector = scope == SCOPES_VECTORSCOPE, place = scopes_look_free(&plan, x, y);
+    ASSERT_NE(place, 0u); /* that is "not moved" */
+    ASSERT_LE(place, VIDEO_PLACE_BITS);
+    chosen.place[vector] = place;
+    scopes_look_place(&plan, scope);
+    chosen.place[vector] = 0u;
+    const uint32_t left = plan.layer[8], top = plan.layer[9];
+    ASSERT_GE(left, 4u);
+    ASSERT_LE(left + size[0], 1016u);
+    ASSERT_GE(top, 53u);
+    ASSERT_LE(top + size[1], 53u + 576u);
+    ASSERT_EQ(left % 16u, 4u);
+    if (x - wide >= 4 && x + wide <= 1012) {
+        ASSERT_NEAR(static_cast<int32_t>(left) + wide, x, 16);
+    }
+    if (y - high >= 56 && y + high <= 628) {
+        ASSERT_NEAR(static_cast<int32_t>(top) + high, y, 4);
+    }
+}
+
+TEST_F(ScopesLook, AFingerNeverMovesADiagramOutOfThePicture)
+{
+    for (uint32_t scope : {SCOPES_WAVEFORM, SCOPES_PARADE, SCOPES_VECTORSCOPE})
+        for (uint32_t size = 0u; size < 2u; ++size) {
+            chosen.value[VIDEO_SET_WAVEFORM_SIZE] = chosen.value[VIDEO_SET_VECTOR_SIZE] = size;
+            for (int32_t x = -300; x < 1400; x += 13)
+                for (int32_t y = -300; y < 1000; y += 11)
+                    ASSERT_NO_FATAL_FAILURE(expect_in_the_picture(scope, x, y)) << scope << " " << size << " " << x << " " << y;
+        }
+}
+
+/* A diagram of 256 x 128 points: its left edge goes from 4 to 756 in steps of 16, its upper one from 56 to 500 in steps of 4 */
+TEST_F(ScopesLook, TheEdgesOfThePictureAndTheStepsOfThePlace)
+{
+    scopes_plan plan = look(SCOPES_WAVEFORM);
+    const auto corner = [&plan](int32_t x, int32_t y) {
+        chosen.place[0] = scopes_look_free(&plan, x, y);
+        scopes_look_place(&plan, SCOPES_WAVEFORM);
+        const std::pair<uint32_t, uint32_t> at = {plan.layer[8], plan.layer[9]};
+        EXPECT_EQ(scopes_look_free(&plan, static_cast<int32_t>(at.first + 128u), static_cast<int32_t>(at.second + 64u)), chosen.place[0]) << "it stays where it is";
+        return at;
+    };
+    const std::pair<int32_t, uint32_t> columns[] = {{INT32_MIN / 2, 4u}, {131, 4u}, {132, 4u}, {133, 4u}, {143, 4u}, {144, 20u}, {145, 20u}, {879, 740u}, {880, 756u},
+                                                    {883, 756u}, {884, 756u}, {885, 756u}, {INT32_MAX / 2, 756u}};
+    for (const auto &[x, left] : columns)
+        EXPECT_EQ(corner(x, 341).first, left) << x;
+    const std::pair<int32_t, uint32_t> lines[] = {{INT32_MIN / 2, 56u}, {119, 56u}, {120, 56u}, {121, 56u}, {123, 56u}, {124, 60u}, {125, 60u}, {563, 496u}, {564, 500u},
+                                                  {565, 500u}, {INT32_MAX / 2, 500u}};
+    for (const auto &[y, top] : lines)
+        EXPECT_EQ(corner(512, y).second, top) << y;
+}
+
+/* 0 is "not moved". The largest number is no place of ours, but could come from a damaged file */
+TEST_F(ScopesLook, TheSmallestAndTheLargestNumberOfAPlace)
+{
+    const struct {
+        uint32_t place;
+        std::vector<uint32_t> corner;
+    } places[] = {{0u, {644u, 213u}}, {1u, {4u, 56u}}, {0xFFFEu, {756u, 372u}}, {0xFFFFu, {756u, 372u}}};
+    for (const auto &p : places) {
+        chosen.place[1] = p.place;
+        const scopes_plan rear = look(SCOPES_VECTORSCOPE), finder = look(SCOPES_VECTORSCOPE, 1u);
+        EXPECT_EQ((std::vector<uint32_t>{rear.layer[8], rear.layer[9]}), p.corner) << p.place;
+        EXPECT_EQ((std::vector<uint32_t>{finder.layer[8], finder.layer[9]}), (std::vector<uint32_t>{1480u - 256u, 600u - 128u})) << "a finger counts for the rear screen";
+    }
+}
+
+TEST_F(ScopesLook, APlaceOfTheFingerCountsForItsOwnDiagramOnTheRearScreen)
+{
+    chosen.place[0] = VIDEO_PLACE(400u, 300u);
+    const uint32_t side = displays[0].right - 256u;
+    EXPECT_NE(look(SCOPES_WAVEFORM).layer[8], side);
+    EXPECT_EQ(look(SCOPES_VECTORSCOPE).layer[8], side);
+    EXPECT_EQ(look(SCOPES_WAVEFORM, 1u).layer[8], displays[1].right - 256u);
+    chosen.value[VIDEO_SET_WAVEFORM_SIZE] = VIDEO_FULLSCREEN;
+    EXPECT_EQ(look(SCOPES_WAVEFORM).layer[8], 0u); /* there is one place for Fullscreen */
+}
+
+TEST_F(ScopesLook, ADamagedPlaceIsPutIntoThePictureToo)
+{
+    chosen.place[1] = 0xFFFFu;
+    const scopes_plan plan = look(SCOPES_VECTORSCOPE);
+    EXPECT_LE(plan.layer[8] + 256u, 1016u);
+    EXPECT_LE(plan.layer[9] + 256u, 629u);
+}
+#endif
 
 } // namespace

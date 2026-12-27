@@ -42,7 +42,7 @@ INPUTS = (*SOURCES, CHECKSUMS_PATH, Path(__file__).resolve())
 IDENTITY = "0" * 64  # stands in the log for the SHA-256 of the dump
 DEFINE = ".equ FW_STARTUP_FROM_CAMERA, 1\n"
 EXTRAS = ("record_indicator", "screenshot", "shutter_count", "markers", "false_color", "false_color_key", "scopes", "video_menu",
-          "crop_ratio")  # the last one comes with the XPan crop only, the video tools without it
+          "quick_row", "crop_ratio")  # the last one comes with the XPan crop only, the video tools without it
 CROP_RESOURCES = ("framing_table", "menu_vector_resource")  # single regions of the XPan contract, compared with the crop
 # The lists of the contracts: which build compares one, and why. The texts go into config/region_checksums.json.
 GROUPS = {
@@ -71,6 +71,8 @@ GROUPS = {
         "scopes", "What --scopes needs. It opens Canon's waveform unit with the live view and shows its diagram."),
     "video_menu_code_fingerprints": (
         "video menu", "What --video-menu needs. Canon's own code draws and runs R Mod's page in the Setup menu."),
+    "quick_row_code_fingerprints": (
+        "quick row", "What --quick-row needs. Its hook sees each finger on the rear screen before Canon does."),
     "crop_resources": (
         "XPan crop: table and symbol", "Two pieces of Canon's data that the XPan crop works with. The image has empty places for "
         "what it needs of them, and the camera copies that from its own ROM after all regions were equal."),

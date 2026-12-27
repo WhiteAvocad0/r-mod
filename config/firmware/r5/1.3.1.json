@@ -16,7 +16,8 @@
     "false_color": "Canon's code for the level ranges of the display has not been compared on this firmware yet",
     "false_color_key": "Canon's code for the windows of its GUI has not been compared on this firmware yet",
     "scopes": "Canon's code for the waveform unit has not been compared on this firmware yet",
-    "video_menu": "Canon's code for the pages of its menu has not been compared on this firmware yet"
+    "video_menu": "Canon's code for the pages of its menu has not been compared on this firmware yet",
+    "quick_row": "Canon's code for fingers and keys has not been compared on this firmware yet"
   },
   "numbers": {
     "SHUTTER_CONTEXT_COUNT": {"number": "0x000019B4", "what": "distance of the release counter behind the start of the object that SHUTTER_CONTEXT points to"},
@@ -53,7 +54,7 @@
     "VMIX_OUTPUTS": {"number": "0x0015A808", "what": "outputs of the video mixer, 4 records of 52 bytes"},
     "HOOK_ROOT_PEER": {"number": "0xE0100C4C", "what": "hook root_peer_shim: the second core is checked before Canon goes on"},
     "HOOK_LOG_COPY": {"number": "0xE0294A8E", "what": "hook export_refresh_precopy: right before Canon copies its log"},
-    "HOOK_GUI_EVENT": {"number": "0xE0454044", "what": "hook combo_gui_dispatch_entry: Canon's function for GUI events of class 0"},
+    "HOOK_GUI_EVENT": {"number": "0xE0454044", "what": "hook combo_gui_dispatch_entry and quick_touch_entry: Canon's function for GUI events of class 0"},
     "HOOK_DEVELOP_END": {"number": "0xE0493518", "what": "hook inject_develop_end_entry: INDEV_DevelopEnd"},
     "HOOK_RECORDING_STATE": {"number": "0xE07C8C74", "what": "hook rec_state_entry: GUI_SetRecordingState"},
     "MEMCPY": {"number": "0xE080966C", "what": "copies memory; ARM code, so without the Thumb bit"},
@@ -358,5 +359,5 @@
       "shutter_count_mechanical_english": {"address": "0xE35B0059", "checksum": "0x8DCAE189", "purpose": "the menu text \"Certification Logo Display\", in place of which the shutter's movements are shown"}
     }
   },
-  "crc32": "0x644D8709"
+  "crc32": "0x6660CE0E"
 }

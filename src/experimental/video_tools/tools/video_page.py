@@ -16,6 +16,7 @@ import struct
 
 import canon_names
 import false_color_key
+import quick_row
 
 OFF = "off"
 FLAG = "--video-menu"
@@ -78,9 +79,9 @@ def defines(choice: str) -> list[str]:
     return ["-DR5_VIDEO_MENU=1"] if enabled(choice) else []
 
 
-def page_bytes() -> int:
+def page_bytes(*, row: bool = False) -> int:
     """struct video_page_state: a piece for each page with rows."""
-    return 528 + 96 * (false_color_key.menu_pages() - 1)
+    return 528 + 96 * (false_color_key.menu_pages(row=row) - 1)
 
 
 def facts(choice: str) -> dict:
@@ -92,7 +93,7 @@ def facts(choice: str) -> dict:
             "kept_in": [path[3:-1].decode() for path in FILE_PATHS]}
 
 
-def check_object(name: str, undefined: str, disassembly: str, *, screenshot: bool) -> None:
+def check_object(name: str, undefined: str, disassembly: str, *, screenshot: bool, row: bool = False) -> None:
     """One object alone: its imports (no function of a C library), and no address of Canon's inside an instruction."""
     if name in LIVE_MODULES:
         false_color_key.check_object(name, undefined, disassembly)
@@ -101,6 +102,7 @@ def check_object(name: str, undefined: str, disassembly: str, *, screenshot: boo
     imports = {n for n in imports if not n.startswith("canon_")}  # canon_names.h: the linker puts the numbers in
     # The files of the screenshot come first, so the file of the settings asks for them
     allowed = IMPORTS[name] | ({"one_press_state", "inject_guard"} if screenshot and name == "video_settings_file" else set())
+    allowed = quick_row.imports(name, allowed) if row else allowed
     if imports != allowed:
         raise ValueError(f"{name}: unexpected imports: " + ", ".join(sorted(imports ^ allowed)))
     if re.search(r"\bmovt\b", disassembly):
@@ -122,7 +124,7 @@ def _check_calls(data: bytes, symbols: dict) -> None:
             raise ValueError(f"linked {table} table mismatch")
 
 
-def verify_linked(data: bytes, symbols: dict, sizes: dict, t: dict, *,
+def verify_linked(data: bytes, symbols: dict, sizes: dict, t: dict, *, row: bool = False,
                   minimum_user_left: int, remaining_user_bytes: int) -> dict:
     """Check the finalized image; return the linked record."""
     missing = [n for n in SYMBOLS if n not in symbols]
@@ -130,8 +132,8 @@ def verify_linked(data: bytes, symbols: dict, sizes: dict, t: dict, *,
         raise ValueError("symbols of the page missing from opt-in build: " + ", ".join(missing))
     if remaining_user_bytes < minimum_user_left:
         raise ValueError("video menu: Canon heap floor")
-    false_color_key.check_live(data, symbols, sizes, pages=false_color_key.menu_pages())
-    false_color_key.check_objects(symbols, sizes, {**OBJECTS, "video_page_state": page_bytes()})
+    false_color_key.check_live(data, symbols, sizes, pages=false_color_key.menu_pages(row=row), row=row)
+    false_color_key.check_objects(symbols, sizes, {**OBJECTS, "video_page_state": page_bytes(row=row), **(quick_row.MENU_OBJECTS if row else {})})
     start, end = symbols["_resident_start"], symbols["_resident_data_end"]
     for name in SYMBOLS:
         if name not in (*OBJECTS, "video_page_state") and not start <= symbols[name] < end:
