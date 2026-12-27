@@ -277,6 +277,10 @@ CODE void sound_worker_entry(void *arg)
         /* --scopes: give the waveform unit its next map, and show the finished one. */
         scopes_step();
 #endif
+#ifdef R5_COUNTED
+        /* --histogram: a diagram that the processor makes. After the unit, whose maps and layer it takes when that has given them up. */
+        counted_step();
+#endif
 #ifdef R5_VIDEO_MENU
         /* --video-menu: make R Mod's page known to Canon, and notice when it went away. */
         video_page_step();

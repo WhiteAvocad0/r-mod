@@ -13,7 +13,10 @@
     "false_color_key": "Canon's code for the windows of its GUI has not been compared on this firmware yet",
     "scopes": "Canon's code for the waveform unit has not been compared on this firmware yet",
     "video_menu": "Canon's code for the pages of its menu has not been compared on this firmware yet",
-    "quick_row": "Canon's code for fingers and keys has not been compared on this firmware yet"
+    "quick_row": "Canon's code for fingers and keys has not been compared on this firmware yet",
+    "histogram": "Canon's code for the waveform unit has not been compared on this firmware yet",
+    "cie_diagram": "Canon's code for the waveform unit has not been compared on this firmware yet",
+    "playback_scopes": "Canon's code for the waveform unit has not been compared on this firmware yet"
   },
   "numbers": {
     "SHUTTER_CONTEXT_COUNT": {"number": "0x00001A14", "what": "distance of the release counter behind the start of the object that SHUTTER_CONTEXT points to"},
@@ -383,5 +386,5 @@
       "false_color_page_e06b2000": {"address": "0xE06BC000", "checksum": "0xACC1FD34", "purpose": "the question whether a display is on"}
     }
   },
-  "crc32": "0xC68312F0"
+  "crc32": "0x0C5CD454"
 }

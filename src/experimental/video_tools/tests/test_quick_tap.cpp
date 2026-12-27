@@ -47,6 +47,9 @@ void quick_keys_begin(void) {}
 uint32_t quick_keys_set_down(void) { return 0u; }
 uint32_t quick_keys_next(uint32_t) { return QUICK_KEY_NONE; }
 uint32_t quick_button_long(void) { return 0u; }
+#ifdef R5_CIE
+void counted_measure_again(void) {}
+#endif
 uint32_t live_dialog_picture(uint32_t display) { return camera.live_picture && display == camera.display; }
 void live_dialog_apply(struct live_dialog *, const struct live_dialog_owner *, uint32_t) {}
 void live_dialog_cancelled(struct live_dialog *, uint32_t) {}
@@ -92,7 +95,9 @@ protected:
     static void draw()
     {
         video_settings_use();
-        const uint32_t scope = video_choice_state.choice & VIDEO_SCOPE;
+        uint32_t scope = video_choice_state.choice & VIDEO_SCOPE;
+        if (const uint32_t kind = video_setting_chosen(VIDEO_SET_SCOPE_KIND); kind > VIDEO_KIND_VECTOR) /* counted.c has these: in one of the two windows */
+            scope = in_window_of_vector() ? SCOPES_VECTORSCOPE : SCOPES_WAVEFORM;
         const uint32_t on = video_setting_is(VIDEO_SET_SCOPE_REAR + camera.display, VIDEO_ON);
         scopes_state.shown = scope && on && !camera.away && camera.live_picture;
         if (!scopes_state.shown)
@@ -136,7 +141,9 @@ protected:
         const uint32_t box = quick_tap_state.box;
         return {4u * (box & 255u) + 2u * (box >> 16 & 255u), 4u * (box >> 8 & 255u) + 2u * (box >> 24)};
     }
-    static uint32_t setting() { return video_setting_chosen(VIDEO_SET_SCOPE_KIND) ? VIDEO_SET_VECTOR_SIZE : VIDEO_SET_WAVEFORM_SIZE; }
+    /* Vectorscope and CIE Diagram, in the order of the menu: Waveform Monitor, Vectorscope, Histogram, CIE Diagram */
+    static uint32_t in_window_of_vector() { return video_setting_chosen(VIDEO_SET_SCOPE_KIND) % 2u; }
+    static uint32_t setting() { return in_window_of_vector() ? VIDEO_SET_VECTOR_SIZE : VIDEO_SET_WAVEFORM_SIZE; }
     static uint32_t size() { return video_setting_chosen(setting()); }
     static void size_is(uint32_t size)
     {
@@ -150,7 +157,11 @@ protected:
         tick(2u);
     }
 };
+#ifdef R5_CIE /* quick_tap_counted: with the diagrams of the processor */
+INSTANTIATE_TEST_SUITE_P(EachDiagram, QuickTap, ::testing::Values(0u, VIDEO_KIND_VECTOR, VIDEO_KIND_HISTOGRAM, VIDEO_KIND_CIE));
+#else
 INSTANTIATE_TEST_SUITE_P(BothDiagrams, QuickTap, ::testing::Values(0u, VIDEO_KIND_VECTOR));
+#endif
 
 TEST_P(QuickTap, goes_to_twice_and_back)
 {
@@ -205,7 +216,7 @@ TEST_P(QuickTap, on_a_free_diagram_a_finger_either_moves_it_or_taps)
 {
     begin(GetParam());
     free_place();
-    const uint32_t vector = GetParam();
+    const uint32_t vector = in_window_of_vector();
     for (const uint32_t way : {0u, 4u, 8u, 9u, 12u, 20u, 28u, 60u}) {
         SCOPED_TRACE(way);
         video_place_choose(vector, 0u);
@@ -282,6 +293,33 @@ TEST_F(QuickTap, a_second_one_before_the_new_size_is_there_does_nothing_and_is_n
     tick();
     EXPECT_EQ(tap(at), OURS);
     EXPECT_EQ(size(), TWICE);
+}
+
+/* The menu or the quick row has chosen something that is not on the screen yet: the tap was meant for the diagram that the user saw. Neither size changes, and
+ * nothing of the press is Canon's */
+TEST_P(QuickTap, does_nothing_while_the_last_choice_is_not_on_the_screen)
+{
+    for (uint32_t kind = 0u; kind < VIDEO_KINDS; ++kind) {
+        begin(GetParam());
+        const uint32_t shown = setting();
+        EXPECT_EQ(event(DOWN, middle()), OURS);
+        tick();
+        EXPECT_EQ(event(UP, middle()), OURS);
+        video_setting_choose(VIDEO_SET_SCOPE_KIND, kind);
+        const bool other = setting() != shown;
+        quick_row_step(); /* without draw(): the diagram is still the old one */
+        EXPECT_EQ(video_setting_chosen(shown), other ? VIDEO_NORMAL : TWICE) << kind;
+        if (other) {
+            EXPECT_EQ(size(), VIDEO_NORMAL) << kind;
+        }
+    }
+    begin(GetParam());
+    event(DOWN, middle());
+    tick();
+    event(UP, middle());
+    video_setting_choose(setting(), VIDEO_FULLSCREEN); /* the size itself */
+    quick_row_step();
+    EXPECT_EQ(size(), VIDEO_FULLSCREEN);
 }
 
 TEST_F(QuickTap, a_diagram_that_does_not_come_back_gives_its_place_to_canon_until_it_does)

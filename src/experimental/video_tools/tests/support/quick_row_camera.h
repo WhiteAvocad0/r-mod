@@ -49,6 +49,9 @@ uint32_t video_movie_lines(void)
     camera.lines = camera.lines_then ? camera.lines_then : lines;
     return lines;
 }
+#ifdef R5_CIE
+void counted_measure_again(void) {}
+#endif
 uint32_t scopes_clean_page(void) { return 0u; }
 uint32_t video_page_busy(void) { return camera.page_open; }
 uint32_t quick_drag_box(void) { return 0u; }

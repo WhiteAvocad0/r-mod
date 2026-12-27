@@ -9,6 +9,12 @@
  * a layer that does not exist, so their answer says nothing here. Canon has ten places for such numbers; with all of them taken it would use the first
  * one, that of somebody else, without a word. */
 #include "waveform_driver.h"
+#ifdef R5_COUNTED
+#include "counted.h"
+#define SAME_PICTURE (counted_state.kind || waveform_same_picture()) /* the processor needs no unit, and any size of the picture will do */
+#else
+#define SAME_PICTURE waveform_same_picture()
+#endif
 #ifdef OBSERVER_FIRMWARE
 #define CODE __attribute__((section(".resident_text")))
 #else
@@ -48,7 +54,7 @@ CODE uint32_t waveform_layer_show(uint32_t map)
         return 1u;
     S.plan.layer[SCOPES_LAYER_LOW] = SCOPES_MAP_LOW(map);
     S.plan.layer[SCOPES_LAYER_HIGH] = SCOPES_MAP_HIGH;
-    if (!SAME_DISPLAY || !waveform_same_picture()) /* Canon can have gone to the other display, or begun another live view */
+    if (!SAME_DISPLAY || !SAME_PICTURE) /* Canon can have gone to the other display, or begun another live view */
         return 0u;
     if (scopes_api.show(S.plan.layer))
         return 1u;

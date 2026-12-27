@@ -359,6 +359,14 @@
       "regions": []
     },
     {
+      "needed_by": "CIE diagram",
+      "why": "What --cie-diagram and --playback-scopes need. Canon's copy unit brings the picture to them, line by line.",
+      "regions": [
+        {"name": "cie_diagram_memory_copy", "address": "0xE03BEAE6", "bytes": 728, "checksum": "0xE0D9B9AE", "purpose": "copies in memory by the copy unit, and waits for it", "holds": ["MEMORY_COPY"]},
+        {"name": "cie_diagram_copy_channel", "address": "0xE03E2270", "bytes": 28, "checksum": "0x03A344E7", "purpose": "says which channel of the copy unit is for a use", "holds": ["MEMORY_COPY_CHANNEL"]}
+      ]
+    },
+    {
       "needed_by": "XPan crop: table and symbol",
       "why": "Two pieces of Canon's data that the XPan crop works with. The image has empty places for what it needs of them, and the camera copies that from its own ROM after all regions were equal.",
       "regions": [

@@ -15,12 +15,12 @@ struct video_panel_state video_panel_state;
 #define S video_panel_state
 #define NOTE_TICKS 100u /* a grey row says for two seconds why */
 #define MIDDLE 512u     /* of the rear screen, in the steps of a place that a finger gave a diagram */
-_Static_assert(!(QUICK_HINT & VIDEO_PANEL_WORD), "the dialog is the row, the hint or the panel");
+_Static_assert(!(QUICK_HINT & VIDEO_PANEL_WORD) && !(LOOK_COUNTED & (QUICK_HINT | VIDEO_PANEL_WORD)), "the dialog is the row, the hint or the panel");
 _Static_assert(VIDEO_PANEL_ITEMS <= QUICK_ITEMS && VIDEO_PANEL_RESOURCE_BYTES <= QUICK_RESOURCE_BYTES, "it is drawn in the room of the quick row");
 
 CODE static uint32_t diagram_is_vector(void)
 {
-    return video_setting_chosen(VIDEO_SET_SCOPE_KIND) == VIDEO_KIND_VECTOR;
+    return VIDEO_KIND_LIKE_VECTOR(video_setting_chosen(VIDEO_SET_SCOPE_KIND));
 }
 
 CODE static uint32_t diagram_is_on(uint32_t display)

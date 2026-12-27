@@ -57,14 +57,20 @@ PROPERTY_MANAGER	ram	0x0000513C	pointer to the property manager, 0 until it is r
 GUI_QUEUE	ram	0x00005474	GUI event queue: +0 and +8 count its clearings, +4 its length
 LIVE_PATH	ram	0x00006898	how the live view is open: 0 and 1 with one picture, 2 and 3 with two halves of a picture, 4 closed
 DIALOG_TABLE	ram	0x00006900	address of the table in which Canon finds its dialogs by number
+MEMORY_COPY_CHANNELS	ram	0x00007388	one record of 0x20 bytes for each channel of the copy unit; +0x10 is not 0 when the channel is set up
 DISPLAY_DEVICE	ram	0x00008EDC	the display in use: 1 is the viewfinder
 GUI_DISPLAY	ram	0x00008EE0	the display of the GUI: 0 rear screen, 1 viewfinder, higher ones on a cable
 GUI_MODE	ram	0x00008F40	what the GUI shows, for example playback
+PLAYBACK_IMAGES	ram	0x00008F78	how many images playback shows, 4 and more in the index
+PLAYBACK_WAITS	ram	0x00009294	1 while playback waits for the file of an image
 UIOPE_MODE	ram	0x000092D0	UiOpe: which part of Canon's GUI gets a key; +4 is its key handler
 MOVIE_RECORDER	ram	0x00009FB4	pointer to the object of the movie recorder; +0x28 leads to the one with the level of its buffer
 JOB_STATE_MAIN	ram	0x0000A0D4	state of the photo job, main bits: 0 when nothing is taken or written
 JOB_STATE_SUB	ram	0x0000A0D8	state of the photo job, further bits
+HISTOGRAM_COUNT	ram	0x0000AE44	pointer to Canon's record of its last count of the live picture: +4 points, from +8 on the addresses of four tables of 256 words: brightness, red, green, blue
 LIVE_VIEW_PATH	ram	0x0000B9F4	pointer to Canon's record of the live view; from +0x18C on: where the picture is on the display
+HISTOGRAM_WAYS	ram	0x0000BA68	pointer to Canon's three ways to its histogram, 0x118 bytes each; from +0x98 on: width in memory, width and height of the picture, width, height, x and y of the part that is counted
+HISTOGRAM_WAY	ram	0x0000BA70	number of the way in use, 0 to 2
 LIVE_VIEW_MAGNIFY_1	ram	0x0000BB6C	not 0 while the live picture is magnified
 LIVE_VIEW_MAGNIFY_2	ram	0x0000BB70	as LIVE_VIEW_MAGNIFY_1
 AUDIO_CONTEXT	ram	0x00010230	pointer to the object that plays Canon's beeps
@@ -79,6 +85,8 @@ LIVE_TRIGGER	ram	0x0001193C	address of the register that starts each picture of 
 SHUTTER_CONTEXT	ram	0x0001259C	pointer to the object that holds the release counter
 DOF_BUTTON	ram	0x000128C8	pointer to the record with the buttons of the camera; the byte +0xE3 is 1 while the depth-of-field button is down
 WAVEFORM_MEMORY_RIGHT	ram	0x00013A04	its second byte is 1 while the waveform unit may write into memory window 2
+FINDER_MEMORY_RIGHT	ram	0x00013A60	its highest byte is 1 while the layers of the viewfinder may read memory window 2
+REAR_MEMORY_RIGHT	ram	0x00013A64	its second byte is 1 while those of the rear screen may
 LOGGED_WORD_158D0	ram	0x000158D0	only written to the log at the start; meaning not known
 LIVE_VIEW_DIALOG	ram	0x00016AD4	Canon's dialog of the live view, 0 while there is none
 LIVE_VIEW_OVER	ram	0x00016AE4	what stands over the live picture: 3 Quick Control, 61 a message
@@ -87,6 +95,10 @@ RECORDING_STATE	ram	0x00016DD4	movie recording: 0 idle, 1 button pressed, 3 reco
 GUI_SETTINGS	ram	0x000171DC	pointer to the object with the GUI's copy of the settings, +0x18C0 is the aspect ratio
 MENU_COLOURS	ram	0x000173DC	number of the function of the menu whose group of colours the pages take
 GUI_DEVELOP_STATE	ram	0x00017454	state of a development started in the GUI, 0 when idle
+PLAYBACK_VIEW	ram	0x00017674	the kind of view of playback: 1 is one image
+PLAYBACK_DIALOG	ram	0x00017680	the dialog over the image in playback, 0 for none
+PLAYBACK_ENLARGED	ram	0x00017684	0 while the image in playback is not enlarged
+PLAYBACK_PLAYER	ram	0x00017B70	pointer to the player for clips: +0x1C is 0 without a clip, 1 while it stands, higher while it moves
 AUDIO_OUTPUT	ram	0x00019140	pointer to the object of the audio output
 AUDIO_ICU_CACHE	ram	0x00019158	which parameter table the audio output uses (+0) and whether it is set (+4)
 LIVE_FRAME_AT_WORK	ram	0x00019858	not 0 while a picture of the live view is at work
@@ -106,6 +118,7 @@ HISTOGRAM_DIALOG	ram	0x0002223C	Canon's dialog with the histogram of the live vi
 INFO_PAGE	ram	0x000229F4	which page of displays INFO has chosen in the live view
 REASON_PAGE	ram	0x00023A78	the page of Canon's screen that says why something cannot be used, odd or 0: it did not open
 MENU_PAGE_STARTED	ram	0x00023B28	the page of the menu on which an entry was started last
+PLAYBACK_CLIP_OPEN	ram	0x0002482C	1 while playback has a clip open
 AUDIO_AK_PARAMETERS	ram	0x00028C78	pointer to the parameter table of the AK chip
 AUDIO_VAIF_PARAMETERS	ram	0x00028C84	pointer to the parameter table of the VAIF output
 WAVEFORM_RECEIVER	ram	0x0002FCE8	who is told when the waveform unit has written a map, 0 for nobody
@@ -114,7 +127,11 @@ LOGGED_WORD_30830	ram	0x00030830	only written to the log at the start; meaning n
 LOGGED_WORD_30840	ram	0x00030840	only written to the log at the start; meaning not known
 COUNTER_RECEIVER	ram	0x0003A814	who is told when the counter of the waveform unit is empty
 INTERRUPT_HANDLERS	ram	0x000FDF58	handler and argument of each interrupt, 8 bytes each; +0x1600 the cores that take it, two bits each
+DISPLAY_MEMORIES	ram	0x0012CDF0	pointers to the managers of picture memory of rear screen and viewfinder: +0x68 the address, low and high word, of the picture that is shown
+PLAYBACK_INFO_PAGE	ram	0x0013F1C0	which page of displays INFO has chosen in playback: 2 is the one with the histogram
 PLAYBACK_IMAGE	ram	0x0013F1D0	handle of the image that playback shows
+PLAYBACK_BLOCK	ram	0x0014062C	width and height of the block of memory into which playback draws an image
+PLAYBACK_DRAWN	ram	0x0014081C	x, y, width and height of the image in that block, without the black sides
 RENDERER_SLOTS	ram	0x00150AA8	pictures of the GUI renderer, 6 records of 12 bytes
 VMIX_OUTPUTS	ram	0x00150B80	outputs of the video mixer, 4 records of 52 bytes
 LIVE_PICTURE_SIZE	ram	0x00154BE4	size of the live picture in strips: four words for its width, four for its height
@@ -142,7 +159,9 @@ LEVEL_UNIT_RANGE_ON	code	0xE01F4AC3	a range on or off (display, range, on)
 LEVEL_UNIT_SET_COLOUR	code	0xE01F4B13	colour of a range (display, range, Y, Cb, Cr)
 INIT_FACTORY	code	0xE027DC79	starts Canon's init task, called by create_wrapper
 LOG_COPY_CALLER	code	0xE02A5915	return address of the one caller for which the log report is renewed
+MEMORY_COPY	code	0xE03BED35	copies in memory by the copy unit and waits for it: place to, place from, both as low and high word, bytes, channel, mode; 0 good. A high word outside 1 to 5 stops the camera
 HOOK_ROOT_PEER_CALL_2	code	0xE03DADEB	second function that Canon calls at HOOK_ROOT_PEER
+MEMORY_COPY_CHANNEL	code	0xE03E2271	which channel of the copy unit is for this use; 5: copies in memory
 TASK_CREATE	code	0xE047E975	RawCreateCore: makes a task
 TASK_DELETE	code	0xE047E9F9	delete_task_core: removes a task that was not started
 TASK_START	code	0xE047EA9F	start_task_core: starts a task that was made

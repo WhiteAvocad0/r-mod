@@ -41,6 +41,7 @@ import false_color_key as fk
 import scopes as sco
 import video_page as vp
 import quick_row as qr
+import counted as cd
 import crop_ratio as cr
 
 from contracts import (
@@ -292,6 +293,7 @@ def _tracked_input_paths() -> list[Path]:
     paths.extend(_video_file(n) for n in sco.SOURCE_NAMES)
     paths.extend(_video_file(n) for n in vp.SOURCE_NAMES)
     paths.extend(_video_file(n) for n in qr.SOURCE_NAMES)
+    paths.extend(_video_file(n) for n in cd.SOURCE_NAMES)
     paths.append(VIDEO_INC_DIR / "video_tools.h")
     paths.extend(
         CONFIG_DIR / n
@@ -328,7 +330,8 @@ def _tracked_input_paths() -> list[Path]:
             *cr.TOOL_NAMES,
         )
     )
-    paths.extend(VIDEO_TOOLS_DIR / n for n in (*mk.TOOL_NAMES, *fc.TOOL_NAMES, *fk.TOOL_NAMES, *sco.TOOL_NAMES, *vp.TOOL_NAMES, *qr.TOOL_NAMES))
+    paths.extend(VIDEO_TOOLS_DIR / n for n in (*mk.TOOL_NAMES, *fc.TOOL_NAMES, *fk.TOOL_NAMES, *sco.TOOL_NAMES, *vp.TOOL_NAMES, *qr.TOOL_NAMES,
+                                              *cd.TOOL_NAMES))
     paths.append(TOOLS_DIR / "audio_profile.py")
     paths.extend(canon_names.INPUTS)
     return paths
@@ -373,6 +376,7 @@ NO_EXTRA_MESSAGE = (
 def _worker_limitation(
     indicator_on: bool, screenshot_on: bool, count_on: bool, crop: bool, ratio_on: bool = False, markers_on: bool = False,
     colors_on: bool = False, key_on: bool = False, scopes_on: bool = False, page_on: bool = False, row_on: bool = False,
+    counted: tuple[str, ...] = (),
 ) -> str:
     """What the resident worker runs each tick, for the build record."""
     name = "XPan worker" if crop else "Extras worker (no XPan crop)"
@@ -381,6 +385,7 @@ def _worker_limitation(
         *(["shutter_count_step"] if count_on else []), *(["crop_store_step"] if ratio_on else []),
         *(["markers_step"] if markers_on else []), *(["false_color_step"] if colors_on else []),
         *(["false_color_key_step"] if key_on else []), *(["scopes_step"] if scopes_on else []),
+        *(["counted_step"] if counted else []),
         *(["video_page_step"] if page_on else []), *(["quick_row_step"] if row_on else []),
     ]
     if not steps:
@@ -394,9 +399,10 @@ def _camera_regions(
     scopes_on: bool = False,
     page_on: bool = False,
     row_on: bool = False,
+    copy_on: bool = False,
 ) -> list[dict]:
     """The parts of Canon's ROM that the camera compares, for the crop and the extras that this build has."""
-    selected = zip(no_dump.EXTRAS, (indicator_on, screenshot_on, count_on, markers_on, colors_on, key_on, scopes_on, page_on, row_on, ratio_on), strict=True)
+    selected = zip(no_dump.EXTRAS, (indicator_on, screenshot_on, count_on, markers_on, colors_on, key_on, scopes_on, page_on, row_on, copy_on, ratio_on), strict=True)
     return no_dump.regions(target_contract, xpan_contract, tuple(name for name, on in selected if on), crop)
 
 
@@ -469,6 +475,8 @@ def admit_xpan_rom(
     scopes: str | None = None,
     video_menu: str | None = None,
     quick_row: str | None = None,
+    cie_diagram: str | None = None,
+    playback_scopes: str | None = None,
     manifest: dict = M,
     target_contract: dict = TARGET_CONTRACT,
     xpan_contract: dict = XPAN_TARGET_CONTRACT,
@@ -526,6 +534,7 @@ def admit_xpan_rom(
     row_on = qr.enabled(quick_row)
     if row_on and not page_on:
         raise ValueError(f"{qr.FLAG} needs {vp.FLAG}")
+    copy_on = cd.uses_copy_unit(cd.selected(cie_diagram=cie_diagram, playback_scopes=playback_scopes))
     optional_extensions = _optional_extensions(
         indicator_on, screenshot_on, count_on, crop, ratio_on, markers_on, colors_on, key_on, scopes_on, page_on, row_on)
     if not crop and not optional_extensions:
@@ -565,10 +574,10 @@ def admit_xpan_rom(
             manifest, target_contract, xpan_contract, hooks=hooks_to_check, record_indicator=indicator_on,
             screenshot=screenshot_on, shutter_count=count_on, crop_ratio=ratio_on, markers=markers_on,
             false_color=colors_on, false_color_key=key_on, scopes=scopes_on, video_menu=page_on, quick_row=row_on,
-            guard_pages=[int(v, 16) for v in loaded_contract["source_guard_pages"]],
+            cie_diagram=copy_on, guard_pages=[int(v, 16) for v in loaded_contract["source_guard_pages"]],
         )
         camera_regions = _camera_regions(
-            target_contract, xpan_contract, indicator_on, screenshot_on, count_on, ratio_on, crop, markers_on, colors_on, key_on, scopes_on, page_on, row_on
+            target_contract, xpan_contract, indicator_on, screenshot_on, count_on, ratio_on, crop, markers_on, colors_on, key_on, scopes_on, page_on, row_on, copy_on
         )
         provenance = no_dump.admission(target_contract, camera_regions)
         if not crop:
@@ -607,6 +616,7 @@ def admit_xpan_rom(
         **({"scopes": True} if scopes_on else {}),
         **({"video_menu": True} if page_on else {}),
         **({"quick_row": True} if row_on else {}),
+        **({"cie_diagram": True} if copy_on else {}),  # the same code of Canon's for both that use the copy unit
         guard_pages=[int(v, 16) for v in loaded_contract["source_guard_pages"]],
         **({} if crop else {"crop": False}),
     )
@@ -670,6 +680,9 @@ def build_xpan_image(
     scopes: str | None = None,
     video_menu: str | None = None,
     quick_row: str | None = None,
+    histogram: str | None = None,
+    cie_diagram: str | None = None,
+    playback_scopes: str | None = None,
     crop: bool = True,
     choice: firmware_tables.Choice | None = None,
 ) -> dict:
@@ -687,7 +700,8 @@ def build_xpan_image(
     exposure colours over the live picture of a movie (tools/false_color.py), also without the crop,
     false_color_key a key to them (tools/false_color_key.py), and scopes a waveform from the camera's own waveform unit (tools/scopes.py), on firmware 2.2.1.
     video_menu adds R Mod's own page in Canon's menu, where these tools are set (tools/video_page.py), and quick_row a row of
-    buttons for them over the live picture (tools/quick_row.py).
+    buttons for them over the live picture (tools/quick_row.py). histogram, cie_diagram and playback_scopes add diagrams that the processor
+    makes (tools/counted.py).
 
     crop=False (--profile extras) builds the same runtime and the selected extras
     without the XPan crop: no crop module, hook, framing row or menu vector, compiled
@@ -730,6 +744,9 @@ def build_xpan_image(
     row_on = qr.enabled(quick_row)
     if row_on and not page_on:
         raise ValueError(f"{qr.FLAG} needs {vp.FLAG}")
+    counted = cd.selected(histogram=histogram, cie_diagram=cie_diagram, playback_scopes=playback_scopes)
+    if counted and not page_on:
+        raise ValueError(f"{cd.FLAGS[counted[0]]} needs {vp.FLAG}")
     optional_extensions = _optional_extensions(
         indicator_on, screenshot_on, count_on, crop, ratio_on, markers_on, colors_on, key_on, scopes_on, page_on, row_on)
     if not crop and not optional_extensions:
@@ -765,6 +782,8 @@ def build_xpan_image(
         scopes=scopes,
         video_menu=video_menu,
         quick_row=quick_row,
+        cie_diagram=cie_diagram,
+        playback_scopes=playback_scopes,
         manifest=manifest,
         target_contract=target_contract,
         xpan_contract=xpan_contract,
@@ -779,7 +798,8 @@ def build_xpan_image(
     if from_camera:
         camera_checksums = no_dump.load_checksums()
         camera_regions = _camera_regions(
-            target_contract, xpan_contract, indicator_on, screenshot_on, count_on, ratio_on, crop, markers_on, colors_on, key_on, scopes_on, page_on, row_on
+            target_contract, xpan_contract, indicator_on, screenshot_on, count_on, ratio_on, crop, markers_on, colors_on, key_on, scopes_on, page_on, row_on,
+            cd.uses_copy_unit(counted)
         )
         row_objects = _row_table_objects(ratio_on) if crop else ()
 
@@ -856,6 +876,8 @@ def build_xpan_image(
         configuration["video_menu"] = page_facts
     if row_on:
         configuration["quick_row"] = row_facts
+    for option in counted:
+        configuration[option] = cd.facts(option)
     if not crop:  # absent with the crop, for the same reason
         configuration["xpan_crop"] = False
     if from_camera:
@@ -1017,6 +1039,7 @@ def build_xpan_image(
         *sco.defines(scopes),
         *vp.defines(video_menu),
         *qr.defines(quick_row),
+        *cd.defines(counted),
         *feature_contract.defines(hooks_to_check),
         *([] if crop else [CROP_OFF_DEFINE]),
     ]
@@ -1043,7 +1066,7 @@ def build_xpan_image(
                       *(fc.C_MODULES if colors_on else ()),
                       *(fk.C_MODULES if key_on else ()),
                       *(sco.c_modules(page_on) if scopes_on else ()),
-                      *(qr.C_MODULES if row_on else ())]
+                      *(qr.C_MODULES if row_on else ()), *cd.c_modules(counted)]
     video_include = ["-I", VIDEO_SRC_DIR, "-I", VIDEO_INC_DIR] if any((VIDEO_SRC_DIR / f"{name}.c").is_file() for name in option_modules) else []
     c_sources += [(_option_source(f"{name}.c"), f"{name}.o") for name in dict.fromkeys(option_modules)]
     if indicator_on or screenshot_on:
@@ -1329,7 +1352,8 @@ def build_xpan_image(
     if scopes_on:
         for name in sco.c_modules(page_on):
             sco.check_object(name, run("nm", "-u", out / f"{name}.o"), run("objdump", "-d", out / f"{name}.o"),
-                             screenshot=screenshot_on, page=page_on, row=row_on, markers=markers_on)
+                             screenshot=screenshot_on, page=page_on, row=row_on, processor=bool(counted),
+                             playback="playback_scopes" in counted, markers=markers_on)
         scope_record = sco.verify_linked(
             data,
             symbols,
@@ -1367,7 +1391,8 @@ def build_xpan_image(
             raise ValueError("video menu retained without opt-in: " + ", ".join(retained))
     if row_on:
         for name in qr.C_MODULES:
-            qr.check_object(name, run("nm", "-u", out / f"{name}.o"), run("objdump", "-d", out / f"{name}.o"), qr.marker_imports(name, markers_on))
+            qr.check_object(name, run("nm", "-u", out / f"{name}.o"), run("objdump", "-d", out / f"{name}.o"),
+                            cd.quick_row_imports(name, counted) | qr.marker_imports(name, markers_on))
         row_record = qr.verify_linked(
             data,
             symbols,
@@ -1376,12 +1401,29 @@ def build_xpan_image(
             screenshot=screenshot_on,
             minimum_user_left=manifest["minimum_user_left"],
             remaining_user_bytes=layout["remaining_user_bytes"],
+            more_buttons=cd.buttons(counted),
         )
     else:
         row_record = None
         retained = [n for n in qr.SYMBOLS if n in symbols]
         if retained:
             raise ValueError("quick row retained without opt-in: " + ", ".join(retained))
+    if counted:
+        for name in cd.c_modules(counted):
+            cd.check_object(name, run("nm", "-u", out / f"{name}.o"), run("objdump", "-d", out / f"{name}.o"), counted)
+        counted_records = cd.verify_linked(
+            data,
+            symbols,
+            sizes,
+            counted,
+            minimum_user_left=manifest["minimum_user_left"],
+            remaining_user_bytes=layout["remaining_user_bytes"],
+        )
+    else:
+        counted_records = {}
+        retained = [n for n in cd.SYMBOLS if n in symbols]
+        if retained:
+            raise ValueError("counted diagrams retained without opt-in: " + ", ".join(retained))
 
     loc = lambda name: symbols["_resident_load_offset"] + symbols[name] - symbols["_resident_start"]
     props_expected = struct.pack(f"<{len(observer['properties'])}I", *observer["properties"])
@@ -1509,6 +1551,7 @@ def build_xpan_image(
         "scopes": scope_record,
         "video_menu": page_record,
         "quick_row": row_record,
+        **{option: counted_records.get(option) for option in cd.FLAGS},
         "shutter_feedback": shutter_feedback_record,
         "configuration": configuration,
         "host_build_ok": True,
@@ -1546,7 +1589,8 @@ def build_xpan_image(
                 "Canonical registration can assert on request OOM",
                 "Stock logging/ACK internals have no proven nonblocking bound",
                 "8-byte MechaCounter second word is outside FIRST_U32 prefix",
-                _worker_limitation(indicator_on, screenshot_on, count_on, crop, ratio_on, markers_on, colors_on, key_on, scopes_on, page_on, row_on),
+                _worker_limitation(indicator_on, screenshot_on, count_on, crop, ratio_on, markers_on, colors_on, key_on, scopes_on, page_on, row_on,
+                                   counted),
             ],
         },
     }

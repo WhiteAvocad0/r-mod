@@ -174,6 +174,33 @@ def legacy_parser():
             "depth-of-field button, and a diagram that a finger can move, on firmware 2.2.1 (default off; needs --video-menu)"
         ),
     )
+    ap.add_argument(
+        "--histogram",
+        choices=("off", "on"),
+        default=None,
+        help=(
+            "extras only: opt-in histogram as a diagram over the live picture, brightness or RGB as Canon's setting says, on "
+            "firmware 2.2.1 (default off; needs --video-menu)"
+        ),
+    )
+    ap.add_argument(
+        "--cie-diagram",
+        choices=("off", "on"),
+        default=None,
+        help=(
+            "extras only: opt-in CIE 1931 diagram of the colours in the live picture, one measurement at a time, on firmware "
+            "2.2.1 (default off; needs --video-menu)"
+        ),
+    )
+    ap.add_argument(
+        "--playback-scopes",
+        choices=("off", "on"),
+        default=None,
+        help=(
+            "extras only: opt-in diagrams over a photo or a clip that stands in playback, counted by the processor, on "
+            "firmware 2.2.1 (default off; needs --video-menu)"
+        ),
+    )
     return ap
 
 
@@ -197,7 +224,8 @@ def legacy_cli(argv):
                     ap.error("--crop-ratio requires --profile xpan-crop")
                 if all(v in (None, "off") for v in (args.record_indicator, args.record_stop_indicator, args.screenshot,
                                                     args.shutter_count, args.marker_lines, args.marker_frame, args.false_color,
-                                                    args.false_color_key, args.scopes, args.video_menu, args.quick_row)):
+                                                    args.false_color_key, args.scopes, args.video_menu, args.quick_row,
+                                                    args.histogram, args.cie_diagram, args.playback_scopes)):
                     ap.error(NO_EXTRA)
                 if args.scopes == "on" and args.shutter_count in ("total", "both") and args.video_menu != "on":
                     ap.error("--scopes cannot be combined with --shutter-count: Both need the entry Manual/software URL of Canon's "
@@ -208,6 +236,12 @@ def legacy_cli(argv):
                     ap.error("--video-menu needs --scopes: The pages set the waveform, RGB parade and vectorscope. Choose them too.")
                 if args.quick_row == "on" and args.video_menu != "on":
                     ap.error("--quick-row needs --video-menu: The row changes the settings of the pages in the menu. Choose them too.")
+                if args.histogram == "on" and args.video_menu != "on":
+                    ap.error("--histogram needs --video-menu: The histogram is chosen on the pages in the menu. Choose them too.")
+                if args.cie_diagram == "on" and args.video_menu != "on":
+                    ap.error("--cie-diagram needs --video-menu: The CIE diagram is chosen on the pages in the menu. Choose them too.")
+                if args.playback_scopes == "on" and args.video_menu != "on":
+                    ap.error("--playback-scopes needs --video-menu: The diagrams are chosen on the pages in the menu. Choose them too.")
             else:
                 if args.record_indicator is not None:
                     ap.error("--record-indicator requires --profile xpan-crop or extras")
@@ -235,6 +269,7 @@ def legacy_cli(argv):
         screenshot=args.screenshot, shutter_count=args.shutter_count, crop_ratio=args.crop_ratio, firmware=None,
         marker_lines=args.marker_lines, marker_frame=args.marker_frame, false_color=args.false_color,
         false_color_key=args.false_color_key, scopes=args.scopes, video_menu=args.video_menu, quick_row=args.quick_row,
+        histogram=args.histogram, cie_diagram=args.cie_diagram, playback_scopes=args.playback_scopes,
     ))
 
 
@@ -370,6 +405,18 @@ class ManifestLoadingTests(unittest.TestCase):
         self.assertEqual((row.values, row.default, row.profiles, row.needs), (("off", "on"), "off", ("extras",), "video_menu"))
         self.assertEqual(row.choice("on").status, "hardware-untested")
         self.assertIn("Software only", row.description)
+        histogram = m.options["histogram"]
+        self.assertEqual((histogram.values, histogram.default, histogram.profiles, histogram.needs), (("off", "on"), "off", ("extras",), "video_menu"))
+        self.assertEqual(histogram.choice("on").status, "hardware-untested")
+        self.assertIn("The processor", histogram.description)
+        cie_diagram = m.options["cie_diagram"]
+        self.assertEqual((cie_diagram.values, cie_diagram.default, cie_diagram.profiles, cie_diagram.needs), (("off", "on"), "off", ("extras",), "video_menu"))
+        self.assertEqual(cie_diagram.choice("on").status, "hardware-untested")
+        self.assertIn("The processor", cie_diagram.description)
+        playback_scopes = m.options["playback_scopes"]
+        self.assertEqual((playback_scopes.values, playback_scopes.default, playback_scopes.profiles, playback_scopes.needs), (("off", "on"), "off", ("extras",), "video_menu"))
+        self.assertEqual(playback_scopes.choice("on").status, "hardware-untested")
+        self.assertIn("the processor", playback_scopes.description)
         self.assertIn("earlier versions", m.status_levels["private-lab-verified"].text)
         self.assertIn("still needs a camera test", m.public_build_note)
         self.assertEqual(m.profiles["xpan-crop"].inputs_with("forbidden"), ("startup_wav", "shutter_wav"))
@@ -383,7 +430,7 @@ class ManifestLoadingTests(unittest.TestCase):
         self.assertFalse(m.profiles["shutter-feedback"].requires_option)
         self.assertEqual([o.id for o in m.options_for("extras")],
                          [o.id for o in m.options_for("xpan-crop") if o.id != "crop_ratio"] + ["marker_lines", "marker_frame", "false_color", "false_color_key", "scopes", "video_menu",
-                          "quick_row"])
+                          "quick_row", "histogram", "cie_diagram", "playback_scopes"])
         self.assertEqual(m.options["screenshot"].profiles, ("xpan-crop", "extras"))
         for option in m.options.values():
             self.assertNotIn("XPan profile only", option.unavailable_reason)

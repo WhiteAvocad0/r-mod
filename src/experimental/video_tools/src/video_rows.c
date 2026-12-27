@@ -15,7 +15,16 @@
 #endif
 
 static const char on_off[][VIDEO_WORDS_BYTES] DATA = {"On", "Off"};
-static const char kinds[][VIDEO_WORDS_BYTES] DATA = {"Waveform Monitor", "Vectorscope"};
+static const char kinds[][VIDEO_WORDS_BYTES] DATA = {
+    "Waveform Monitor", "Vectorscope",
+#ifdef R5_HISTOGRAM
+    "Histogram",
+#endif
+#ifdef R5_CIE
+    "CIE Diagram",
+#endif
+};
+_Static_assert(sizeof kinds / sizeof *kinds == VIDEO_KINDS, "a name for each diagram");
 static const char opacities[][VIDEO_WORDS_BYTES] DATA = {"Standard (60%)", "100%", "80%", "60%", "40%", "20%"};
 static const char sizes[][VIDEO_WORDS_BYTES] DATA = {"Normal", "2x", "Fullscreen"};
 static const char sides[][VIDEO_WORDS_BYTES] DATA = {"Right", "Left"};
@@ -199,6 +208,23 @@ const struct video_page_rows video_pages[VIDEO_ROW_PAGES] DATA = {
 #endif
 };
 
+#ifdef VIDEO_COUNTED_KINDS
+/* Rows that do nothing while the processor makes the diagram: it counts whole pictures, each one alone */
+CODE static const char *counted_grey(uint32_t setting)
+{
+    static const char waveform_only[] DATA = "Set WFM Function to Waveform Monitor to use this function.";
+    static const char vector_only[] DATA = "Set WFM Function to Vectorscope to use this function.";
+    static const char not_counted[] DATA = "Not available for Histogram and CIE Diagram.";
+    if (video_setting_chosen(VIDEO_SET_SCOPE_KIND) <= VIDEO_KIND_VECTOR)
+        return 0;
+    if (setting == VIDEO_SET_WAVEFORM_GAIN || setting == VIDEO_SET_WAVEFORM_LEVEL || setting == VIDEO_NUMBER)
+        return waveform_only;
+    if (setting == VIDEO_SET_VECTOR_GAIN)
+        return vector_only;
+    return setting == VIDEO_SET_TRACE_ATTACK || setting == VIDEO_SET_TRACE_PERSISTENCE ? not_counted : 0;
+}
+#endif
+
 #if VIDEO_HAS_MARKERS
 /* 1: this setting or number stands on the pages of a user marker, as that of marker 1 */
 CODE static uint32_t of_first_user(uint32_t kind, uint32_t n)
@@ -284,11 +310,18 @@ CODE static const char *marker_grey(uint32_t setting)
 /* Asked on Canon's GUI task each time a page is shown or a value was taken */
 CODE const char *video_row_grey(uint32_t setting)
 {
+#ifndef R5_PLAYBACK
     static const char movies[] DATA = "Not available in photo mode.";
+#endif
     static const char gain[] DATA = "Set Gain to 2x or 4x to use this function.";
     static const char type[] DATA = "Set Type to Select Line to use this function.";
     static const char size[] DATA = "Set Size to Normal or 2x to use this function.";
     static const char vector_gain[] DATA = "Set Gain to 1x or 2x to use this function.";
+#ifdef VIDEO_COUNTED_KINDS
+    const char *const counted = counted_grey(setting);
+    if (counted)
+        return counted;
+#endif
     static const char waveforms[] DATA = "Set WFM Function to Waveform Monitor to use this function.";
     static const char colours[] DATA = "Set Show on to LCD or VF to use this function.";
 #if VIDEO_HAS_MARKERS
@@ -302,12 +335,16 @@ CODE const char *video_row_grey(uint32_t setting)
     if (setting == VIDEO_SET_WAVEFORM_LINES)
         return video_setting_chosen(VIDEO_SET_SCOPE_KIND) ? waveforms : 0;
     if (setting <= VIDEO_SET_SCOPE_FINDER)
+#ifdef R5_PLAYBACK /* there they switch the diagram over a photo */
+        return 0;
+#else
         return scopes_state.hindered == SCOPES_PHOTOS ? movies : 0;
+#endif
     if (setting == VIDEO_NUMBER)
         return video_setting_chosen(VIDEO_SET_WAVEFORM_TYPE) == VIDEO_TYPE_ONE_LINE ? 0 : type;
     if (setting == VIDEO_SET_WAVEFORM_SIDE || setting == VIDEO_SET_VECTOR_SIDE)
         return video_setting_chosen(setting == VIDEO_SET_VECTOR_SIDE ? VIDEO_SET_VECTOR_SIZE : VIDEO_SET_WAVEFORM_SIZE) == VIDEO_FULLSCREEN ? size : 0;
     if (setting == VIDEO_SET_VECTOR_SIZE) /* scopes_look.c: eight times in all */
-        return video_setting_chosen(VIDEO_SET_VECTOR_GAIN) == VIDEO_GAIN_FOUR ? vector_gain : 0;
+        return !CIE_CHOSEN && video_setting_chosen(VIDEO_SET_VECTOR_GAIN) == VIDEO_GAIN_FOUR ? vector_gain : 0;
     return setting == VIDEO_SET_WAVEFORM_LEVEL && video_setting_chosen(VIDEO_SET_WAVEFORM_GAIN) == VIDEO_GAIN_NONE ? gain : 0;
 }

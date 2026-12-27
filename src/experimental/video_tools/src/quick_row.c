@@ -2,6 +2,9 @@
 /* No hardware: works with Canon's functions and memory.
  * When the quick row is there, and what its buttons do (quick_row.h). */
 #include "quick_row.h"
+#ifdef R5_CIE
+#include "counted_picture.h"
+#endif
 #include "scopes.h"
 #include "video_page.h"
 #include "video_panel.h"
@@ -64,7 +67,7 @@ CODE static uint32_t lies_under(uint32_t display, uint32_t vector, uint32_t size
 /* What the row shows of the diagram that is chosen */
 CODE static uint32_t look_of_diagram(uint32_t display)
 {
-    const uint32_t vector = video_setting_chosen(VIDEO_SET_SCOPE_KIND) == VIDEO_KIND_VECTOR;
+    const uint32_t vector = VIDEO_KIND_LIKE_VECTOR(video_setting_chosen(VIDEO_SET_SCOPE_KIND));
     const uint32_t size = video_setting_chosen(vector ? VIDEO_SET_VECTOR_SIZE : VIDEO_SET_WAVEFORM_SIZE);
     uint32_t look = size << LOOK_SIZE_AT | video_setting_chosen(vector ? VIDEO_SET_VECTOR_GAIN : VIDEO_SET_WAVEFORM_GAIN) << LOOK_GAIN_AT;
     look |= size == VIDEO_FULLSCREEN ? LOOK_FULL : 0u;
@@ -83,6 +86,12 @@ CODE static uint32_t look_now(uint32_t display, uint32_t open)
     look |= video_setting_chosen(VIDEO_SET_VECTOR_TYPE) == VIDEO_VECTOR_SPOT ? LOOK_SPOT : 0u;
     look |= video_setting_chosen(VIDEO_SET_MARKERS) >> display & 1u ? LOOK_MARKS : 0u;
     look |= quick_row_api.read(CANON_RECORDING_STATE) ? LOOK_CLIP : 0u;
+#ifdef R5_HISTOGRAM
+    look |= video_setting_chosen(VIDEO_SET_SCOPE_KIND) == VIDEO_KIND_HISTOGRAM ? LOOK_HISTOGRAM : 0u;
+#endif
+#ifdef R5_CIE
+    look |= video_setting_chosen(VIDEO_SET_SCOPE_KIND) == VIDEO_KIND_CIE ? LOOK_CIE : 0u;
+#endif
     return display == FINDER ? look | (S.focus + 1u) << LOOK_FOCUS_AT : look;
 }
 _Static_assert(VIDEO_SET_SCOPE_FINDER == VIDEO_SET_SCOPE_REAR + FINDER, "the switch of each display");
@@ -186,6 +195,11 @@ CODE void quick_row_put_line(uint32_t part)
 /* The place at which the focus begins in a row */
 CODE static uint32_t first_focus(uint32_t open)
 {
+#ifdef VIDEO_COUNTED_KINDS /* the row of the vectorscope has them in the viewfinder, one behind the other */
+    const uint32_t kind = video_setting_chosen(VIDEO_SET_SCOPE_KIND);
+    if (kind > VIDEO_KIND_VECTOR && (open == QUICK_FIRST || open == QUICK_VECTOR))
+        return open == QUICK_FIRST ? 2u : QUICK_HISTOGRAM_PLACE + kind - VIDEO_KIND_VECTOR - 1u;
+#endif
     if (open == QUICK_WAVEFORM)
         return 1u + video_setting_chosen(VIDEO_SET_WAVEFORM_TYPE);
     if (open == QUICK_VECTOR)
@@ -203,10 +217,28 @@ CODE static void go_to(uint32_t open)
     S.row = open;
 }
 
+#ifdef VIDEO_COUNTED_KINDS
+/* A diagram of the processor (counted.h): it has no row of its own. Both or none, as below. The CIE diagram is measured again when it is there already */
+CODE static void press_kind(uint32_t kind, uint32_t there)
+{
+#ifdef R5_CIE
+    if (there && kind == VIDEO_KIND_CIE)
+        counted_measure_again();
+#else
+    (void)there;
+#endif
+    if (may_change()) {
+        video_setting_choose(VIDEO_SET_SCOPE_KIND, kind);
+        video_setting_choose(VIDEO_SET_SCOPE_REAR + S.display, VIDEO_ON);
+    }
+    changed();
+}
+#endif
+
 /* A diagram: switches it on, and when it is on already, its own row opens */
 CODE static void press_diagram(uint32_t look, uint32_t vector)
 {
-    if ((look & LOOK_ON) && !(look & LOOK_VECTOR) == !vector) {
+    if ((look & LOOK_ON) && LOOK_OF_BUTTON(look) && !(look & LOOK_VECTOR_ROW) == !vector) {
         go_to(vector ? QUICK_VECTOR : QUICK_WAVEFORM);
         return;
     }
@@ -233,7 +265,12 @@ CODE static void press_look(uint32_t button, uint32_t look)
     case QUICK_GAIN: press_next(vector ? VIDEO_SET_VECTOR_GAIN : VIDEO_SET_WAVEFORM_GAIN, look >> LOOK_GAIN_AT & 3u); break;
     case QUICK_LINES: choose(VIDEO_SET_VECTOR_SCALE, look & LOOK_LINES ? VIDEO_OFF : VIDEO_ON); break;
     case QUICK_NORMAL:
-    case QUICK_SPOT: choose(VIDEO_SET_VECTOR_TYPE, button - QUICK_NORMAL); break;
+    case QUICK_SPOT:
+        choose(VIDEO_SET_VECTOR_TYPE, button - QUICK_NORMAL);
+#ifdef VIDEO_COUNTED_KINDS
+        choose(VIDEO_SET_SCOPE_KIND, VIDEO_KIND_VECTOR); /* in the viewfinder: in place of the diagram that stands in this row too */
+#endif
+        break;
     default: choose(VIDEO_SET_WAVEFORM_TYPE, button - QUICK_LINE); break;
     }
 }
@@ -267,6 +304,12 @@ CODE static void press(uint32_t button, uint32_t look)
             S.closing = 1u;
         }
         break;
+#ifdef R5_HISTOGRAM
+    case QUICK_HISTOGRAM: press_kind(VIDEO_KIND_HISTOGRAM, 0u); break;
+#endif
+#ifdef R5_CIE
+    case QUICK_CIE: press_kind(VIDEO_KIND_CIE, (look & LOOK_ON) && (look & LOOK_CIE)); break;
+#endif
     default:
         if (button >= QUICK_UP_10)
             quick_line_press(button);
@@ -423,7 +466,7 @@ CODE static void write_boxes(void)
 /* The focus goes to the next place that has a button, and around at the ends */
 CODE static void move(uint32_t right)
 {
-    const uint32_t look = look_now(S.display, S.row), places = quick_row_places(S.row);
+    const uint32_t look = look_now(S.display, S.row), places = quick_row_places(look);
     uint32_t to = S.focus;
     for (uint32_t i = 0u; i < places; ++i) {
         to = right ? (to + 1u < places ? to + 1u : 0u) : (to ? to : places) - 1u;
@@ -515,7 +558,7 @@ CODE static uint32_t button_long(uint32_t display)
 
 CODE static uint32_t full(void)
 {
-    const uint32_t vector = video_setting_chosen(VIDEO_SET_SCOPE_KIND) == VIDEO_KIND_VECTOR;
+    const uint32_t vector = VIDEO_KIND_LIKE_VECTOR(video_setting_chosen(VIDEO_SET_SCOPE_KIND));
     return video_setting_chosen(vector ? VIDEO_SET_VECTOR_SIZE : VIDEO_SET_WAVEFORM_SIZE) == VIDEO_FULLSCREEN;
 }
 

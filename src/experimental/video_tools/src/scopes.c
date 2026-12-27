@@ -7,6 +7,9 @@
  * has a limit. A map is shown only after its last picture has ended, and is written again only when it is off the screen. */
 #include "waveform_driver.h"
 #include "video_menu.h"
+#ifdef R5_COUNTED
+#include "counted.h"
+#endif
 #ifdef R5_VIDEO_MENU
 #include "scopes_trace.h"
 #include "video_settings.h"
@@ -339,6 +342,10 @@ CODE static uint32_t scope_now(uint32_t view)
     scopes_opening.wanted = view & SCOPES_MAY_OPEN;
     BARRIER(); /* Canon's display task on the other core reads it. The hook asks for the choice itself. */
     const uint32_t scope = view & SCOPES_VISIBLE ? video_choice() & VIDEO_SCOPE : 0u;
+#ifdef R5_COUNTED
+    if (counted_state.kind) /* a diagram of the processor still has the maps and the layer. It gives them back in this tick (counted.c) */
+        return 0u;
+#endif
 #ifdef R5_VIDEO_MENU
     return scope ? scope | (view & SCOPES_ON_FINDER) | video_settings_state.changes << CHANGES_AT : 0u;
 #else

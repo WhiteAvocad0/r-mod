@@ -63,6 +63,7 @@ import false_color_key as fk
 import scopes as sco
 import video_page as vp
 import quick_row as qr
+import counted as cd
 from toolchain import POLICY_PATH, admit_toolchain, controlled_environment
 
 PROVENANCE_FILENAMES = ("conversion.json", "pcm-facts.json")
@@ -80,6 +81,9 @@ FALSE_COLOR_KEY = FEATURES.options["false_color_key"]
 SCOPES = FEATURES.options["scopes"]
 VIDEO_MENU = FEATURES.options["video_menu"]
 QUICK_ROW = FEATURES.options["quick_row"]
+HISTOGRAM = FEATURES.options["histogram"]
+CIE_DIAGRAM = FEATURES.options["cie_diagram"]
+PLAYBACK_SCOPES = FEATURES.options["playback_scopes"]
 # Option id (also the build_image parameter it fills) -> its owner module and choice catalog.
 OPTION_CATALOGS = {
     "record_indicator": (ri, "CHOICES"),
@@ -94,6 +98,9 @@ OPTION_CATALOGS = {
     "scopes": (sco, "CHOICES"),
     "video_menu": (vp, "CHOICES"),
     "quick_row": (qr, "CHOICES"),
+    "histogram": (cd, "CHOICES"),
+    "cie_diagram": (cd, "CHOICES"),
+    "playback_scopes": (cd, "CHOICES"),
 }
 
 
@@ -390,6 +397,9 @@ def check_rom(
     scopes: str | None = None,
     video_menu: str | None = None,
     quick_row: str | None = None,
+    histogram: str | None = None,
+    cie_diagram: str | None = None,
+    playback_scopes: str | None = None,
     manifest: dict = M,
     target_contract: dict = TARGET_CONTRACT,
     xpan_contract: dict = XPAN_TARGET_CONTRACT,
@@ -405,6 +415,9 @@ def check_rom(
         "shutter_count": shutter_count, "crop_ratio": crop_ratio, "marker_lines": marker_lines, "marker_frame": marker_frame,
         "false_color": false_color,
         "false_color_key": false_color_key, "scopes": scopes, "video_menu": video_menu, "quick_row": quick_row,
+        "histogram": histogram,
+        "cie_diagram": cie_diagram,
+        "playback_scopes": playback_scopes,
     }
     violations = [
         v
@@ -430,6 +443,8 @@ def check_rom(
             scopes=scopes,
             video_menu=video_menu,
             quick_row=quick_row,
+            cie_diagram=cie_diagram,
+            playback_scopes=playback_scopes,
             manifest=manifest,
             target_contract=target_contract,
             xpan_contract=xpan_contract,
@@ -456,6 +471,9 @@ def check_rom(
         "scopes": sco.admit(scopes) if profile in SCOPES.profiles else None,
         "video_menu": vp.admit(video_menu) if profile in VIDEO_MENU.profiles else None,
         "quick_row": qr.admit(quick_row) if profile in QUICK_ROW.profiles else None,
+        "histogram": cd.admit("histogram", histogram) if profile in HISTOGRAM.profiles else None,
+        "cie_diagram": cd.admit("cie_diagram", cie_diagram) if profile in CIE_DIAGRAM.profiles else None,
+        "playback_scopes": cd.admit("playback_scopes", playback_scopes) if profile in PLAYBACK_SCOPES.profiles else None,
         "target": provenance["target"],
         "resolved_path": str(rom_resolved),
         "bytes": provenance["bytes"],
@@ -495,6 +513,9 @@ def build_image(
     scopes: str | None = None,
     video_menu: str | None = None,
     quick_row: str | None = None,
+    histogram: str | None = None,
+    cie_diagram: str | None = None,
+    playback_scopes: str | None = None,
     firmware: str | None = None,
 ) -> dict:
     """Execute an offline build for shutter-feedback (default), xpan-crop or extras (xpan-crop's extras, no crop).
@@ -509,6 +530,9 @@ def build_image(
             "screenshot": screenshot, "shutter_count": shutter_count, "crop_ratio": crop_ratio,
             "marker_lines": marker_lines, "marker_frame": marker_frame, "false_color": false_color,
             "false_color_key": false_color_key, "scopes": scopes, "video_menu": video_menu, "quick_row": quick_row,
+        "histogram": histogram,
+        "cie_diagram": cie_diagram,
+        "playback_scopes": playback_scopes,
         },
     )
     if error:
@@ -520,6 +544,9 @@ def build_image(
         "shutter_count": shutter_count, "crop_ratio": crop_ratio, "marker_lines": marker_lines, "marker_frame": marker_frame,
         "false_color": false_color,
         "false_color_key": false_color_key, "scopes": scopes, "video_menu": video_menu, "quick_row": quick_row,
+        "histogram": histogram,
+        "cie_diagram": cie_diagram,
+        "playback_scopes": playback_scopes,
     }, crop=profile == "xpan-crop")
     canon_names.check_header()
     if profile in XPAN_BUILD_PROFILES:
@@ -550,6 +577,9 @@ def build_image(
             scopes=scopes,
             video_menu=video_menu,
             quick_row=quick_row,
+            histogram=histogram,
+            cie_diagram=cie_diagram,
+            playback_scopes=playback_scopes,
             choice=choice,
             **({} if XPAN_BUILD_PROFILES[profile] else {"crop": False}),
         )
@@ -1182,6 +1212,9 @@ def main(argv: list[str] | None = None) -> int:
         scopes=args.scopes,
         video_menu=args.video_menu,
         quick_row=args.quick_row,
+        histogram=args.histogram,
+        cie_diagram=args.cie_diagram,
+        playback_scopes=args.playback_scopes,
         firmware=args.firmware,
     )
     print(firmware_tables.message(record["firmware"]), file=sys.stderr)
@@ -1218,6 +1251,9 @@ def main(argv: list[str] | None = None) -> int:
                 **({"scopes": (record.get("scopes") or {}).get("choice", "off")} if args.profile in SCOPES.profiles else {}),
                 **({"video_menu": (record.get("video_menu") or {}).get("choice", "off")} if args.profile in VIDEO_MENU.profiles else {}),
                 **({"quick_row": (record.get("quick_row") or {}).get("choice", "off")} if args.profile in QUICK_ROW.profiles else {}),
+                **({"histogram": (record.get("histogram") or {}).get("choice", "off")} if args.profile in HISTOGRAM.profiles else {}),
+                **({"cie_diagram": (record.get("cie_diagram") or {}).get("choice", "off")} if args.profile in CIE_DIAGRAM.profiles else {}),
+                **({"playback_scopes": (record.get("playback_scopes") or {}).get("choice", "off")} if args.profile in PLAYBACK_SCOPES.profiles else {}),
             }
         )
     )

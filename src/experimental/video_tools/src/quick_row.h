@@ -4,6 +4,7 @@
 #include <stdint.h>
 #include "live_dialog.h"
 #include "quick_row_canon.h"
+#include "video_settings.h"
 #include "video_tools.h"
 /* Declarations, no hardware.
  * Opt-in --quick-row (needs --video-menu): the most used settings of the diagrams as a row of buttons over the live picture, in standby and while
@@ -19,6 +20,7 @@
  * row of their own, with the types and the gain. There Select Line, pressed again, opens one more: Up and Down move the line by 10 or by 1, and go on by
  * themselves while they are held; Line shows its number and puts it in the middle. Place says Locked, and after a press Free: then a finger on the diagram moves it, on the rear screen, in standby and while recording,
  * and a tap on it does nothing. The buttons look like Canon's own touch icons over the live picture. It is locked again when the row closes.
+ * The diagrams of the processor (counted.h), in an image that has them, stand beside Wave and Vector, and in the viewfinder in the row of Vector.
  * Fullscreen has one place, so there is no side and no lock. Each button changes a setting of the menu (video_settings.h), so menu and row always
  * agree and the choice stays after power off.
  *
@@ -48,6 +50,12 @@ enum quick_button {
     QUICK_LINES,
     QUICK_GAIN, /* of the diagram that is chosen, as QUICK_SIZE */
     QUICK_MENU,
+#ifdef R5_HISTOGRAM
+    QUICK_HISTOGRAM,
+#endif
+#ifdef R5_CIE
+    QUICK_CIE,
+#endif
     QUICK_UP_10, QUICK_UP_1, QUICK_MIDDLE, QUICK_DOWN_1, QUICK_DOWN_10, /* of QUICK_LINE_NUMBER. Middle shows the number of the line */
 };
 /* All that the picture of the row depends on, in one word: the second one of its view (live_dialog.h). The first one is the display, and the third one the number
@@ -67,7 +75,31 @@ enum quick_button {
 #define LOOK_LINES 0x100000u  /* circle, cross, boxes and skin line of the vectorscope */
 #define LOOK_SPOT 0x200000u   /* its spot */
 #define LOOK_GAIN_AT 22u      /* 2 bits: gain of the diagram that is chosen */
-#define QUICK_PLACES 8u       /* the most of a row */
+#ifdef VIDEO_COUNTED_KINDS
+#define LOOK_HISTOGRAM 0x40000000u /* the histogram is chosen, which has the window of the waveform (counted.h), */
+#define LOOK_CIE 0x20000000u       /* or the CIE diagram, with LOOK_VECTOR: it has the window of the vectorscope */
+#else
+#define LOOK_HISTOGRAM 0u
+#define LOOK_CIE 0u
+#endif
+#define LOOK_COUNTED (LOOK_HISTOGRAM | LOOK_CIE)
+/* 1: the button of the waveform or of the vectorscope stands for what is chosen. On the rear screen the other diagrams have buttons beside these two; the
+ * one line of the viewfinder has no room for them, so there they stand in the row of the vectorscope. LOOK_VECTOR_ROW tells which of the two buttons. */
+#define LOOK_OF_BUTTON(look) (!((look) & LOOK_COUNTED) || ((look) & 15u << LOOK_FOCUS_AT))
+#define LOOK_VECTOR_ROW (LOOK_VECTOR | LOOK_COUNTED)
+#ifdef R5_HISTOGRAM
+#define QUICK_WITH_HISTOGRAM 1u
+#else
+#define QUICK_WITH_HISTOGRAM 0u
+#endif
+#ifdef R5_CIE
+#define QUICK_WITH_CIE 1u
+#else
+#define QUICK_WITH_CIE 0u
+#endif
+#define QUICK_PLACES (8u + QUICK_WITH_HISTOGRAM + QUICK_WITH_CIE) /* the most of a row */
+#define QUICK_HISTOGRAM_PLACE 4u /* in the vectorscope's row of the viewfinder */
+#define QUICK_CIE_PLACE (QUICK_HISTOGRAM_PLACE + QUICK_WITH_HISTOGRAM)
 #define QUICK_LINE_PLACES 7u  /* and of one line of it; the others stand above, at the right */
 /* Places in 720 x 480 steps, those for the finger multiples of 4 (quick_touch.c). The symbol stands between Canon's touch fields for exposure compensation, up to 486, and
  * ISO, from 563 on; the row between those of the AF method, up to 103, and the magnifier, from 632 on, and above the exposure. */
