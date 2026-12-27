@@ -8,7 +8,7 @@
 #include "firmware_table.h"
 
 _Static_assert(sizeof(unsigned) == 4, "ROM words are u32");
-_Static_assert(sizeof(struct firmware_table) == 32 && sizeof(struct firmware_row) == 24 && sizeof(struct firmware_image) == 24,
+_Static_assert(sizeof(struct firmware_table) == 32 && sizeof(struct firmware_row) == 24 && sizeof(struct firmware_image) == 32,
                "sizes in tools/firmware_tables.py");
 #ifdef OBSERVER_FIRMWARE
 #define ENTRY_CODE __attribute__((section(".entry_text")))

@@ -395,7 +395,8 @@ class HandoffSourceTests(unittest.TestCase):
     def test_the_search_runs_from_the_loaded_file(self):
         for script in (SRC / "handoff.ld", XPAN / "resident" / "handoff.ld"):
             text = script.read_text()
-            self.assertIn(".entry : { KEEP(*(.entry)) *(.entry_text) *(.entry_rodata) KEEP(*(.start_part_end)) }", text)
+            self.assertIn(".entry : { KEEP(*(.entry)) *(.entry_text) *(.entry_rodata) *start_message.o(.text .text.* .rodata .rodata.*) "
+                          "KEEP(*(.start_part_end)) }", text)
             for name in ("canon_start_prepare", "canon_start_known"):
                 self.assertIn(f"{name} >= ADDR(.entry) && {name} < _resident_load", text)
 

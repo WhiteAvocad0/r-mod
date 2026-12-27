@@ -34,7 +34,8 @@ from host_cc import find_host_cc  # noqa: E402
 from test_canon_start import code_of  # noqa: E402
 
 LOADER_BYTES, SUMMED = 0x100000, 0x40000
-HEAD, ROW, FACTS = 32, 24, 24  # bytes of struct firmware_table, firmware_row and firmware_image (firmware_table.h)
+HEAD, ROW, FACTS = 32, 24, 32  # bytes of struct firmware_table, firmware_row and firmware_image (firmware_table.h)
+MODEL, MODEL_PLACE = 0x80000999, LOADER_BYTES + SUMMED  # behind the invented ROMs
 CAUSE = {name: int(value) for name, value in re.findall(r"FIRMWARE_(\w+) = (\d+)", (SRC / "firmware_table.h").read_text())}
 STARTS, DAMAGED, STOPS = CAUSE["STARTS"], CAUSE["FILE_DAMAGED"], CAUSE["START_PART_DAMAGED"]
 OTHER_IMAGE = CAUSE["TABLES_OF_ANOTHER_IMAGE"]
@@ -49,7 +50,7 @@ def checksum(rom: bytes, start: int = LOADER_BYTES) -> int:
 def linked(home: bytes, seed: int = 3, size: int = 504) -> bytes:
     """An invented image as the linker leaves it: random words, facts at the end of the start part, footer."""
     raw = bytearray(random.Random(seed).randbytes(size) + struct.pack("<2I", image_format.FOOTER_MAGIC, image_format.PLACEHOLDER))
-    struct.pack_into("<6I", raw, START_BYTES - FACTS, 0x20201, checksum(home), LOADER_BYTES, len(raw), 0, 0)
+    struct.pack_into("<8I", raw, START_BYTES - FACTS, 0x20201, checksum(home), MODEL, MODEL_PLACE, LOADER_BYTES, len(raw), 0, 0)
     return bytes(raw)
 
 
@@ -136,6 +137,12 @@ class InTheCamera(unittest.TestCase):
     def test_on_its_home_firmware_nothing_is_changed_and_no_table_is_read(self):
         for behind in (self.tables, b"", bytes(64), b"\xff" * 64, bytes(HEAD) + self.tables[HEAD:]):
             self.assertEqual(self.start(IMAGE + behind, HOME_ROM), (STARTS, IMAGE + behind))
+
+    def test_the_number_of_the_camera_model_decides_nothing(self):
+        for model in (0, MODEL + 1, 0xFFFFFFFF):
+            word = struct.pack("<I", model)
+            self.assertEqual(self.start(IMAGE + self.tables, ROM + word)[0], STARTS)
+            self.assertEqual(self.start(IMAGE + self.tables, HOME_ROM + word)[0], STARTS)
 
     def test_the_right_one_of_several_tables(self):
         others = [(dataclasses.replace(FIRMWARE, **c), {**DIFFERENCES, "canon_a": 99}) for c in (
@@ -246,20 +253,27 @@ class StartCode(unittest.TestCase):
             parts = re.findall(r"\.ifdef FW_FIRMWARE_TABLES\n(.*?)\.endif\n", text, re.S)
             blocks.append(parts)
             self.assertIn(f"\n.equ FW_START_PART_DAMAGED, {STOPS}\n", text)
+            self.assertIn(f"\n.equ FW_CHECK_FAILED, {CAUSE['CHECK_FAILED']}\n", text)
             before, after = text.split(parts[0])
             self.assertTrue(before.endswith("check_image:\n cpsid if\n adr r8, _start\n.ifdef FW_FIRMWARE_TABLES\n"))
             self.assertTrue(after.startswith(".endif\n bne canon_start\n"))
             self.assertLess(after.index("blx startup_from_camera"), after.index("ldr r1, =_resident_start\n ldr r2"))
         self.assertEqual(*blocks)
-        start, facts = blocks[0]
+        start, compared, message, facts = blocks[0]
         start = start.split(".else\n")[0]
-        self.assertTrue(start.endswith(" blx firmware_start\n mov sp, r9\n cmp r0, #FW_START_PART_DAMAGED\n beq stage0_fail\n cmp r0, #0\n"))
+        self.assertTrue(start.endswith(" blx firmware_start\n mov sp, r9\n mov r10, r0\n cmp r10, #FW_START_PART_DAMAGED\n beq stage0_fail\n cmp r10, #0\n"))
         self.assertIsNone(re.search(r"^ (?:str|stm|push)", start, re.M), "the start code writes nothing here")
-        self.assertTrue(facts.endswith(" FW_HOME_FIRMWARE, FW_HOME_SUM, FW_MAIN_START-FW_ROM_BASE, _image_bytes, 0, 0\n"))
+        self.assertEqual(compared, " mov r10, #FW_CHECK_FAILED\n")
+        self.assertIn(" mov r0, r10\n mov r1, r11\n mov r2, r8\n ldr r3, =image_facts\n blx start_message\n mov sp, r9\n bic r0, r11, #1\n",
+                      message)
+        self.assertTrue(facts.endswith(" FW_HOME_FIRMWARE, FW_HOME_SUM, FW_CAMERA_MODEL, FW_CAMERA_MODEL_PLACE\n"
+                                       ".word FW_MAIN_START-FW_ROM_BASE, _image_bytes, 0, 0\n"))
 
     def test_lines_for_the_assembler(self):
         self.assertIn(f"FW_HOME_FIRMWARE, 0x20201\n.equ FW_HOME_SUM, {MANIFEST['signature']:#x}\n", ft.assembler_lines(MANIFEST))
         self.assertEqual(ft.version_word("0.32"), 0x20)
+        model, address = ft.camera_model()
+        self.assertIn(f"FW_CAMERA_MODEL, {model:#x}\n.equ FW_CAMERA_MODEL_PLACE, {address - 0xE0000000:#x}\n", ft.assembler_lines(MANIFEST))
 
 
 class Tables(unittest.TestCase):
@@ -328,7 +342,7 @@ class Tables(unittest.TestCase):
 
 class Attach(unittest.TestCase):
     """The proof at each build, with a linker made of Python."""
-    SYMBOLS = {"_start": 0x800000, "firmware_start": 0x800010, "_resident_load_offset": START_BYTES,
+    SYMBOLS = {"_start": 0x800000, "firmware_start": 0x800010, "start_message": 0x800020, "_resident_load_offset": START_BYTES,
                "_resident_start": 0x200000, "_resident_data_end": 0x200100, "_reserved_end": 0x200400, "_image_bytes": len(IMAGE)}
     HOME = {"canon_a": 0x100, ft.RESIDENT_BASE: 0x200000}
 
@@ -372,9 +386,16 @@ class Attach(unittest.TestCase):
             self.attach(self.choice({}))
 
     def test_the_c_code_has_to_lie_in_the_start_part(self):
-        with self.assertRaisesRegex(ValueError, "firmware_start outside the start part"):
-            self.attach(self.choice({"A": ""}), symbols={**self.SYMBOLS, "firmware_start": 0x200000})
+        for name in ("firmware_start", "start_message"):
+            with self.assertRaisesRegex(ValueError, name + " outside the start part"):
+                self.attach(self.choice({"A": ""}), symbols={**self.SYMBOLS, name: 0x200000})
 
+    def test_the_file_ends_before_the_memory_of_the_message(self):
+        header = (SRC / "start_message.h").read_text()
+        memory = int(re.search(r"START_MESSAGE_MEMORY (0x\w+?)u", header)[1], 16)
+        self.assertEqual(memory - MANIFEST["autoexec_base"], ft.MESSAGE_MEMORY)
+        with self.assertRaisesRegex(ValueError, "memory of the start message"):
+            self.attach(self.choice({"A": ""}), raw=linked(HOME_ROM, size=ft.MESSAGE_MEMORY - 8))
 
 
 class NumbersWithoutAName(unittest.TestCase):
@@ -444,7 +465,7 @@ class Files(unittest.TestCase):
         """Invented folders, so that the real files stay as they are."""
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        for name in ("FIRMWARE_DIR", "LOADER_DIR"):
+        for name in ("FIRMWARE_DIR", "LOADER_DIR", "CAMERA_DIR"):
             folder = Path(tmp.name) / name
             shutil.copytree(getattr(ft, name), folder)
             patch = mock.patch.object(ft, name, folder)
@@ -486,8 +507,8 @@ class Files(unittest.TestCase):
                 text = path.read_text(encoding="utf-8")
                 self.assertEqual(text, ft.file_text(json.loads(text)))
                 data = json.loads(text)
-                self.assertTrue(all(row["what"] for row in data["numbers"].values()))
-                self.assertTrue(all(row["purpose"] for group in data["code"].values() for row in group.values()))
+                self.assertTrue(all(row["what"] for row in data.get("numbers", {}).values()))
+                self.assertTrue(all(row["purpose"] for group in data.get("code", {}).values() for row in group.values()))
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(ft.main(["--check"]), 0)
 
@@ -525,7 +546,7 @@ class Files(unittest.TestCase):
 
     def test_a_missing_field_is_named_and_nothing_is_written(self):
         """Each time a good file with an old text stands in front of the bad one: it must not be written either."""
-        good, loader = self.some.read_text(encoding="utf-8"), min(self.loader.glob("*.json"))
+        good, camera, loader = self.some.read_text(encoding="utf-8"), ft.CAMERA_DIR / f"{ft.CAMERA}.json", min(self.loader.glob("*.json"))
         name = next(iter(json.loads(good)["numbers"]))
         first = max(self.loader.glob("*.json"))
         first.write_text(json.dumps({**json.loads(first.read_text(encoding="utf-8")), "about": "an older text"}))
@@ -542,7 +563,9 @@ class Files(unittest.TestCase):
                 (self.some, "numbers has the wrong form", lambda d: d.update(numbers=[])),
                 (self.some, "code: every image: startup_4k: checksum is missing",
                  lambda d: d["code"]["every image"]["startup_4k"].pop("checksum")),
-                (loader, "numbers is missing", lambda d: d.pop("numbers"))):
+                (loader, "numbers is missing", lambda d: d.pop("numbers")),
+                (camera, "model_address is missing", lambda d: d.pop("model_address")),
+                (camera, "numbers has the wrong form", lambda d: d.update(numbers=None))):
             whole = path.read_text(encoding="utf-8")
             data = json.loads(whole)
             change(data)
@@ -662,6 +685,27 @@ class Files(unittest.TestCase):
                 self.some.write_text(json.dumps({k: v for k, v in data.items() if k != key}))
                 with self.assertRaisesRegex(ValueError, "does not fit its checksum"):
                     ft.known()
+
+    def test_a_missing_file_of_the_camera_stops_the_tool(self):
+        (ft.CAMERA_DIR / f"{ft.CAMERA}.json").unlink()
+        self.some.write_text(json.dumps({**json.loads(self.some.read_text(encoding="utf-8")), "about": "an older text"}))
+        before = self.some.read_bytes()
+        for call in (lambda: ft.main([str(self.some)]), ft.camera_model):
+            with self.assertRaisesRegex(ValueError, f"{ft.CAMERA}.json: the file with the number of this camera model is missing"):
+                call()
+        self.assertEqual(self.some.read_bytes(), before)
+
+    def test_the_number_of_the_camera_model(self):
+        path = ft.CAMERA_DIR / f"{ft.CAMERA}.json"
+        good = json.loads(path.read_text())
+        for change in ({"model": "0x00000000"}, {"model": "0xFFFFFFFF"}, {"model_address": "0xE4000000"}, {"model_address": "0xE3FF9015"}):
+            path.write_text(json.dumps({**good, **change}))
+            with self.subTest(change=change):
+                with self.assertRaisesRegex(ValueError, "does not fit its checksum"):
+                    ft.camera_model()
+                ft.write_file(path)
+                with self.assertRaisesRegex(ValueError, "no number of a model"):
+                    ft.camera_model()
 
     def test_a_cut_file(self):
         text = self.some.read_text()

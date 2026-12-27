@@ -592,7 +592,8 @@ class HandoffSource(unittest.TestCase):
             block += " beq canon_start\n"
             self.assertTrue(before.endswith(" bne secondary_wait\n"))
             self.assertTrue(after.startswith(" ldr r0, =_resident_load_offset\n"))
-            self.assertTrue(block.endswith(" blx startup_from_camera\n mov sp, r9\n cmp r0, #0\n beq canon_start\n"))
+            self.assertTrue(block.endswith(" blx startup_from_camera\n mov sp, r9\n.ifdef FW_FIRMWARE_TABLES\n mov r10, #FW_CHECK_FAILED\n.endif\n"
+                                           " cmp r0, #0\n beq canon_start\n"))
             self.assertIn('startup_facts:\n.include "startup-facts.inc"\n', after)
             blocks.append(block)
         self.assertEqual(*blocks)
