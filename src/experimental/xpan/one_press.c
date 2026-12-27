@@ -25,7 +25,6 @@ struct one_press_defer one_press_defer;
 _Static_assert(OP_DEFER_MAX_AGE_TICKS + OP_TIMEOUT_TICKS == INJECT_PENDING_TICKS, "a deferred job's H3 never meets an expired screenshot");
 _Static_assert(OP_VIEW_XPAN != OP_NO_VIEW && OP_SOURCE_LAST_GOOD != OP_SOURCE_VIEW, "distinct codes");
 _Static_assert(OP_INFO_RELEASE == COMBO_INFO_RELEASE && OP_INFO_PRESS + 1u == OP_INFO_RELEASE, "INFO codes (COMBO_BUTTONS)");
-_Static_assert(OP_UIOPE_KEY_HANDLER == COMBO_UIOPE_MODE + 4u && OP_GUI_QUEUE == COMBO_GUI_CONTEXT, "Canon words");
 uint32_t one_press_clear_visit; /* S4 (one_press.h); writer: the worker */
 uint32_t one_press_auto;        /* the automatic INFO's press / release state (one_press.h OP_AUTO_*); writer: the worker */
 uint32_t one_press_visit_gen;   /* [0x5474] when the worker first saw this playback visit (S4) */

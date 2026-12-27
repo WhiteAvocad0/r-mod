@@ -24,6 +24,7 @@ for _path in (ROOT / "tools", XPAN_SRC / "tools", ROOT / "tests"):
         sys.path.insert(0, str(_path))
 
 import build as build_mod  # noqa: E402
+import canon_names  # noqa: E402
 import feature_contract  # noqa: E402
 import record_indicator as ri  # noqa: E402
 import screenshot as sc  # noqa: E402
@@ -435,13 +436,18 @@ class MockBuild(unittest.TestCase):
             self.assertFalse(out.exists())
 
 
+def flat(path):
+    """A source for a folder without the folders of the repository around it, with numbers in place of Canon's names."""
+    return canon_names.with_numbers(re.sub(r'"(?:\.\./)+r5_221/canon_names\.h"', '"canon_names.h"', path.read_text()))
+
+
 def preprocess(source: Path, include_dir: Path, *defines: str, asm: bool = False) -> subprocess.CompletedProcess:
     """Preprocess a copy of source placed in include_dir (in resident/ for a resident source), so that
     quoted includes resolve only there, never against the real source directory."""
     home = include_dir / "resident" if source.parent.name == "resident" else include_dir
     home.mkdir(exist_ok=True)
     copy_path = home / source.name
-    copy_path.write_text(source.read_text())
+    copy_path.write_text(flat(source))
     cmd = [find_host_cc(), "-E", "-P", *(["-x", "assembler-with-cpp"] if asm else ["-std=c11"]), "-nostdinc",
            "-DOBSERVER_FIRMWARE", "-DOBS_FIRMWARE", "-DR5_CROP_ONLY=1", *defines, "-I", str(include_dir), str(copy_path)]
     return subprocess.run(cmd, capture_output=True, text=True)
@@ -465,11 +471,12 @@ class CropOffGuards(unittest.TestCase):
         cls.include.mkdir()
         for name in (*cls.RUNTIME_HEADERS, *cls.EXTRA_HEADERS):
             source = XPAN_SRC / "resident" / name if name == "boot_mmu.h" else XPAN_SRC / name
-            (cls.include / name).write_text(source.read_text())
+            (cls.include / name).write_text(flat(source))
         for name in cls.STUBS:  # system and generated headers: their content is not under test
             (cls.include / name).write_text("")
         (cls.include / "resident").mkdir()
-        (cls.include / "resident" / "boot_mmu.h").write_text((XPAN_SRC / "resident" / "boot_mmu.h").read_text())
+        (cls.include / "resident" / "boot_mmu.h").write_text(flat(XPAN_SRC / "resident" / "boot_mmu.h"))
+        (cls.include / "canon_names.h").write_text(canon_names.HEADER.read_text())
 
     def check(self, relative, *defines, asm=False):
         on = preprocess(XPAN_SRC / relative, self.include, *defines, asm=asm)
@@ -538,11 +545,12 @@ class CropOffGuards(unittest.TestCase):
         full = Path(self.tmp.name) / "full"
         full.mkdir()
         for path in (*XPAN_SRC.glob("*.h"), *(XPAN_SRC / "resident").glob("*.h"), *(XPAN_SRC / "frame-row").glob("*.h")):
-            (full / path.name).write_text(path.read_text())
+            (full / path.name).write_text(flat(path))
         for name in (*self.STUBS, "menu-vector-source.h", "pcm_runtime.h"):
             (full / name).write_text("")
         (full / "resident").mkdir()
-        (full / "resident" / "boot_mmu.h").write_text((XPAN_SRC / "resident" / "boot_mmu.h").read_text())
+        (full / "resident" / "boot_mmu.h").write_text(flat(XPAN_SRC / "resident" / "boot_mmu.h"))
+        (full / "canon_names.h").write_text(canon_names.HEADER.read_text())
         for relative, asm in (("resident/boot_mmu.c", False), ("root_native.c", False), ("feature_pages.c", False),
                               ("one_press.c", False), ("menu_hooks.S", True)):
             absent = preprocess(XPAN_SRC / relative, full, "-DR5_SCREENSHOT=1", "-DR5_RECORD_INDICATOR=1", asm=asm)

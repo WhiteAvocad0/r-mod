@@ -30,6 +30,7 @@ for _p in (ROOT / "tools", ROOT / "tests", XPAN_TOOLS):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 
+import canon_names  # noqa: E402
 import record_indicator as ri  # noqa: E402
 import screenshot as sc  # noqa: E402
 from contracts import MANIFEST  # noqa: E402
@@ -44,7 +45,7 @@ I = ctypes.c_int32
 # --- constants, read from the C headers that own them ------------------------
 
 def _header(name: str) -> str:
-    return (XPAN_SRC / name).read_text()
+    return canon_names.with_numbers((XPAN_SRC / name).read_text())
 
 
 def defines(name: str, prefix: str) -> dict[str, int]:

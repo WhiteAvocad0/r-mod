@@ -1,5 +1,6 @@
 #ifndef ROOT_IFD_HOST
 #include "root_native.h"
+#include "../../r5_221/canon_names.h"
 #include "root_plan.h"
 #include "feature_pages.h"
 #include "multi_plan.h"
@@ -71,8 +72,8 @@ CODE static void publish_decision(unsigned value)
 }
 CODE static unsigned current_ram_supported(void)
 {
- const uint32_t words[4]={read_word(0xdffc4804),read_word(0xdffc4808),
-  read_word(0xdffc4884),read_word(0xdffc4888)};
+ const uint32_t words[4]={read_word(CANON_LOADER_PEER_WORD_1),read_word(CANON_LOADER_PEER_WORD_2),
+  read_word(CANON_LOADER_PEER_WORD_3),read_word(CANON_LOADER_PEER_WORD_4)};
  return root_ram_supported(words);
 }
 CODE static void take(unsigned core,const volatile struct boot_mmu_snapshot *s,uint32_t id)
@@ -119,7 +120,8 @@ CODE void root_primary_prepare(void)
   prepare_result=ROOT_BAD_CPU;cores[0].result=ROOT_BAD_CPU;
   __atomic_store_n(&cores[0].complete,1u,__ATOMIC_RELEASE);
  } else {
-  const uint32_t ram[4]={read_word(0xdffc4804),read_word(0xdffc4808),read_word(0xdffc4884),read_word(0xdffc4888)};
+  const uint32_t ram[4]={read_word(CANON_LOADER_PEER_WORD_1),read_word(CANON_LOADER_PEER_WORD_2),
+   read_word(CANON_LOADER_PEER_WORD_3),read_word(CANON_LOADER_PEER_WORD_4)};
   const struct root_input in={&s,id,(const volatile uint32_t *)ROOT_ORIGINAL,
    (const volatile uint32_t *)FEATURE_BOOT_VA,boot_shadow_page,ram,private_root,children,&shape,layout()};
   prepare_result=root_prepare(&in);

@@ -1,8 +1,9 @@
 /* Shared C/assembler layout for primary and published secondary boot snapshots. */
 #ifndef R5_BOOT_MMU_H
 #define R5_BOOT_MMU_H
-#define BOOT_MMU_TTBR1 0xdffc0000
-#define BOOT_MMU_L1_FIRST 0xdffc3800
+#include "../../../r5_221/canon_names.h"
+#define BOOT_MMU_TTBR1 CANON_TRANSLATION_TABLE
+#define BOOT_MMU_L1_FIRST CANON_TRANSLATION_TABLE_ROM
 #define BOOT_MMU_L1_WORDS 48
 #define BOOT_MMU_REGS_OBSERVED 1
 #define BOOT_MMU_TABLE_OBSERVED 2
