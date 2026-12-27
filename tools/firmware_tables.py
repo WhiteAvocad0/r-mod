@@ -33,8 +33,10 @@ ROOT = Path(__file__).resolve().parent.parent
 FIRMWARE_DIR = ROOT / "config" / "firmware"
 LOADER_DIR = ROOT / "config" / "boot_loader"
 CAMERA = "r5"  # its folder in both, as in src/r5_221; the numbers of another camera would go into a folder of their own
+CAMERA_DIR = ROOT / "config" / "camera"  # Canon's number of the model, only for the message on the screen
 FEATURES_PATH = ROOT / "config" / "features.json"
-SOURCES = tuple(ROOT / "src" / "r5_221" / n for n in ("firmware_table.h", "firmware_table.c"))
+SOURCES = tuple(ROOT / "src" / "r5_221" / n for n in (
+    "firmware_table.h", "firmware_table.c", "start_message.h", "start_message.c"))
 C_SOURCES = tuple((path, path.stem + ".o") for path in SOURCES if path.suffix == ".c")
 HOME = canon_names.HOME
 ALL = "all"
@@ -45,6 +47,7 @@ FOR_ASSEMBLER = ("-DCANON_LINKED=1",)
 FOR_C = (*FOR_ASSEMBLER, "-mlong-calls", "-include", canon_names.HEADER)
 
 MAGIC, FORMAT, NAME_BITS, MOST_ROWS, MOST_BYTES = 0x58495343, 6, 12, 32, 0x40000  # FIRMWARE_TABLE_... in firmware_table.h
+MESSAGE_MEMORY = 0x200000  # start_message.h: START_MESSAGE_MEMORY behind the start of autoexec.bin
 HEAD, ROW = struct.Struct("<8I"), struct.Struct("<6I")  # struct firmware_table and struct firmware_row there
 RESIDENT_BASE = "canon_resident_base"
 IN_FIRMWARE_JSON = {"signature": "FIRMWARE_SUM", "user_start": "FREE_MEMORY_START", "user_length": "FREE_MEMORY_BYTES",
@@ -62,11 +65,14 @@ NO_ADDRESS = frozenset((
     0xC8FC, 0x521D,  # tone_gen.c: factors of the sine
     0x157C,  # one_press.c: a value in the block that Canon's Resize gets, seen on a camera
     # instructions of the processor, whole or a part; the last one is also the mark of a finished image
-    0x4700, 0x4800, 0x6000, 0xD000, 0xF000, 0xF100, 0xF800, 0xE12FFF13,
+    0x4700, 0x4800, 0x6000, 0xD000, 0xF000, 0xF100, 0xF800, 0xF8DF, 0xE12FFF13,
     0x178780, 0x5FD3A,  # canon_start.c: sums over two functions of the boot loader
     0xE0000000, 0xE1000000,  # Canon's ROM and the end of its first 16 MiB, the same on every firmware
     0x1D406, 0x114406, 0xE005D406,  # multi_plan.c: page table entries, or their attributes
     0xDFFC4800,  # root_profile.c: the root of the page table, a register compared at the start
+    0xFF80,  # start_message.c: white
+    # start_message.h and start_message.c: distances inside the boot loader
+    0x1454, 0x2606, 0x284C, 0x284E, 0x2914, 0x2A1C, 0x39A6, 0x3A0C, 0x3BAA, 0x3BBE, 0x3BF6, 0x3DA0, 0x5454, 0x54E0, 0x6B2D8,
 ))
 # Written by the build, and looks like an address in RAM: tones, the length of the user's sounds, the version 2.2.1
 MADE_SAMPLES = {"capture-cue-bindings.c", "rec-tone-bindings.c"}
@@ -119,10 +125,11 @@ def _load(path: Path) -> dict:
 NEEDED = {  # the fields of each kind of file
     "firmware": ("program_crc32", "boot_loader", "started_on_camera", "not_yet", "numbers", "code"),
     "boot_loader": ("program_crc32", "numbers", "code"),
+    "camera": ("model", "model_address"),
 }
 
 
-FOLDERS = "config/firmware/CAMERA or config/boot_loader/CAMERA"
+FOLDERS = "config/firmware/CAMERA, config/boot_loader/CAMERA or config/camera"
 
 
 def _kind(data: dict) -> str | None:
@@ -135,7 +142,7 @@ def _kind(data: dict) -> str | None:
 def _complete(path: Path, data: dict, kind: str | None) -> dict:
     """Stops at a field that is missing or has the wrong form, and says which one. All that comes later relies on them."""
     if kind is None:
-        raise ValueError(f"{path}: the field firmware or boot_loader is missing")
+        raise ValueError(f"{path}: the field firmware, boot_loader or camera is missing")
 
     def need(row, where: str, *keys: str, form: type = str) -> None:
         """where: what stands in front of the field in the message"""
@@ -162,6 +169,9 @@ ABOUT = {
                 "on it too (docs/usage.md). The fields are explained in docs/porting.md.",
     "boot_loader": "What this file is for: the numbers of one boot loader of the EOS R5. A camera can keep its boot loader when its "
                    "firmware is updated, so the two have files of their own (docs/porting.md).",
+    "camera": "What this file is for: when R Mod does not start, the message on the screen can tell another camera from another firmware. "
+              "Nothing else uses it, the checksums alone decide. model: Canon's number of this camera model. model_address: where Canon's "
+              "ROM holds that number.",
 }
 ABOUT_NUMBERS = "numbers: where Canon's functions and data lie here, and how big some of them are. 'what' is from config/canon_names.tsv."
 ABOUT_CODE = ("code: the regions of Canon's code that the camera compares at each start before R Mod changes anything: where each one lies "
@@ -212,7 +222,7 @@ def write_file(path: Path, data: dict | None = None) -> None:
 
 def files() -> list[Path]:
     """All files that this tool writes."""
-    return [p for folder in (FIRMWARE_DIR, LOADER_DIR) for p in sorted(folder.glob("*/*.json"))]
+    return [p for folder in (FIRMWARE_DIR, LOADER_DIR) for p in sorted(folder.glob("*/*.json"))] + sorted(CAMERA_DIR.glob("*.json"))
 
 
 def _whole(path: Path, kind: str | None = None, new: dict[Path, dict] | None = None) -> dict:
@@ -225,6 +235,22 @@ def _whole(path: Path, kind: str | None = None, new: dict[Path, dict] | None = N
         raise ValueError(f"{path}: the content does not fit its checksum, so a number in it may be wrong. Take the file from the "
                          "repository again. If you changed it on purpose: python3 tools/firmware_tables.py FILE")
     return _complete(path, data, kind or _kind(data))
+
+
+def camera_model(camera: str = CAMERA) -> tuple[int, int]:
+    """Canon's number of this camera model, and where in Canon's ROM the camera holds it."""
+    return _model(CAMERA_DIR / f"{camera}.json")
+
+
+def _model(path: Path, new: dict[Path, dict] | None = None) -> tuple[int, int]:
+    """The same from this file. new: as in _whole"""
+    if not path.is_file():
+        raise ValueError(f"{path}: the file with the number of this camera model is missing")
+    data = _whole(path, "camera", new)
+    model, address = (no_dump.word(data[key], f"{path.name}: {key}") for key in ("model", "model_address"))
+    if model in (0, 0xFFFFFFFF) or address not in ROM or address % 4:
+        raise ValueError(f"{path.name}: no number of a model, or no word of Canon's ROM")
+    return model, address
 
 
 def _read(path: Path, name: str, names: dict[str, canon_names.Name], new: dict[Path, dict] | None = None) -> dict:
@@ -364,8 +390,10 @@ def version_word(version: str) -> int:
 
 
 def assembler_lines(manifest: dict) -> str:
-    """For firmware.inc: the image is for several firmwares, and which one the numbers in it belong to."""
-    return (f".equ FW_FIRMWARE_TABLES, 1\n.equ FW_HOME_FIRMWARE, {version_word(HOME):#x}\n"
+    """For firmware.inc: the image is for several firmwares, which one the numbers in it belong to, and the camera model."""
+    model, address = camera_model()
+    return (f".equ FW_CAMERA_MODEL, {model:#x}\n.equ FW_CAMERA_MODEL_PLACE, {address - ROM.start:#x}\n"
+            f".equ FW_FIRMWARE_TABLES, 1\n.equ FW_HOME_FIRMWARE, {version_word(HOME):#x}\n"
             f".equ FW_HOME_SUM, {manifest['signature']:#x}\n")
 
 
@@ -373,7 +401,7 @@ def inputs(choice: Choice) -> list[Path]:
     """The files that this build depends on, for its record."""
     files = [FIRMWARE_DIR / CAMERA / f"{f.firmware}.json" for f in choice.chosen]
     files += [LOADER_DIR / CAMERA / f"{f.boot_loader}.json" for f in choice.chosen]
-    return [*SOURCES, Path(__file__).resolve(), *dict.fromkeys(files)]
+    return [*SOURCES, Path(__file__).resolve(), CAMERA_DIR / f"{CAMERA}.json", *dict.fromkeys(files)]
 
 
 # --- names for the linker
@@ -596,8 +624,9 @@ def attach(run, out: Path, objects: list[Path], script: str, raw: bytes, symbols
     before its numbers are put in; run: the builder's own call of a tool."""
     start_bytes = symbols["_resident_load_offset"]
     image = with_checksums(raw, start_bytes)
-    if symbols["firmware_start"] - symbols["_start"] not in range(start_bytes):
-        raise ValueError("firmware_start outside the start part")
+    for name in ("firmware_start", "start_message"):
+        if symbols[name] - symbols["_start"] not in range(start_bytes):
+            raise ValueError(f"{name} outside the start part")
     home = home_numbers()
 
     def link(name: str, text: str, values: dict[str, int], *more: str) -> Path:
@@ -637,13 +666,16 @@ def attach(run, out: Path, objects: list[Path], script: str, raw: bytes, symbols
     if not rows:  # its start code looks for tables
         raise ValueError(f"these options work on firmware {HOME} only: build with {FLAG} {HOME}. " + "; ".join(
             f"{firmware}: {why}" for firmware, why in choice.left_out.items()))
-    return image + pack(image, start_bytes, where, rows)
+    data = image + pack(image, start_bytes, where, rows)
+    if len(data) > MESSAGE_MEMORY:
+        raise ValueError("the file reaches into the memory of the start message")
+    return data
 
 
 def main(argv: list[str] | None = None) -> int:
     """The command line."""
-    ap = argparse.ArgumentParser(description="Writes the texts and the checksum of files in config/firmware and config/boot_loader again, "
-                                             "and checks all of them.")
+    ap = argparse.ArgumentParser(description="Writes the texts and the checksum of files in config/firmware, config/boot_loader and "
+                                             "config/camera again, and checks all of them.")
     ap.add_argument("files", nargs="*", type=Path, metavar="FILE",
                     help="a file that was made or changed on purpose; without one all files get new texts, and a damaged one stops the tool")
     ap.add_argument("--check", action="store_true", help="only compare, write nothing")
@@ -658,6 +690,8 @@ def main(argv: list[str] | None = None) -> int:
     # Everything is checked before the first file is written, so a mistake in one of them leaves all as they are.
     cameras = sorted({p.name for folder in (FIRMWARE_DIR, LOADER_DIR) for p in folder.iterdir()})
     found = [f for camera in cameras for f in known(camera, new)]
+    for path in sorted({*CAMERA_DIR.glob("*.json"), *(CAMERA_DIR / f"{camera}.json" for camera in cameras)}):
+        _model(path, new)  # a build needs the file of its camera, so it must not be missing either
     texts = {path: file_text(data) for path, data in new.items()}
     for path, text in texts.items():
         if not args.check:

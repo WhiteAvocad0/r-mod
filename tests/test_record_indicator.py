@@ -1462,10 +1462,10 @@ def _synthetic_indicator_rom():
 # Updated for --crop-ratio: the hook and page limits and the live view row lookup in frame_row.c.
 # Updated for the ratio typed in the menu: only the same two limits (two more hooks and pages). The image is unchanged.
 # Updated for the way back to Canon on another firmware: canon_start.c is compiled and linked, handoff.ld places it
-# (and the facts at the end of the start part, which only an image for several versions has).
+# (and the facts and the start message, which only an image for several versions has).
 # Updated for Canon's names: generated C files have names in place of the same numbers. Image and commands are unchanged.
 DEFAULT_OFF_MOCK_IMAGE_SHA256 = "d947aeb135c56d02c169d967bb363bc3c48a7fbdfc6b49a47c52d648bbc2241a"
-DEFAULT_OFF_MOCK_DIGEST = "4a43357d85496bcfe9669965db2bb5fea50267573bd2f67cdb082cecb0fd7a25"
+DEFAULT_OFF_MOCK_DIGEST = "6509ce6745b7b1f3e260bdfa710ecebd79dff79e6c312b155f238b52057268d5"
 # Outputs that carry the source digest (every tracked input change moves it) or
 # temporary host paths; everything else must be byte-identical.
 DIGEST_OR_PATH_OUTPUTS = {"build.json", "build.log", "source-manifest.json", "observer-source.h",

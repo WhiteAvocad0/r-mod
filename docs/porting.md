@@ -1,6 +1,6 @@
 # Porting & Contribution Guide
 
-This project supports the **original Canon EOS R5**, tested on firmware `2.2.1` only. Other versions of its firmware can be [added with one file](#2-another-firmware-version-of-the-eos-r5). Other camera models (EOS R5 C, EOS R5 Mark II, EOS R6, EOS R6 Mark II, EOS R6 Mark III) are **unsupported** and require independent, target-specific ports.
+This project supports the **original Canon EOS R5**, tested on firmware `2.2.1` only. Other versions of its firmware can be [added with one file](#2-another-firmware-version-of-the-eos-r5). All other camera models are **unsupported** and require independent, target-specific ports; [section 2](#newer-firmware-and-other-cameras) names the candidates.
 
 > [!IMPORTANT]
 > **Read-Only Recon First — Never Cross-Flash**
@@ -39,7 +39,7 @@ A valid port to a new firmware version or model (such as an R6-family camera) mu
 
 ## 2. Another Firmware Version of the EOS R5
 
-A version is **one new file**, `config/firmware/r5/VERSION.json`. No other file changes: the builder, the app and the docs look into the folder. A boot loader that no camera had before is one file in `config/boot_loader/r5`. Another camera would get folders of its own beside `r5`, but needs its own port first (section 1).
+A version is **one new file**, `config/firmware/r5/VERSION.json`. No other file changes: the builder, the app and the tests look into the folder. A boot loader that no camera had before is one file in `config/boot_loader/r5`. Another camera would get folders of its own beside `r5` and a file in `config/camera` with Canon's number of the model, but needs its own port first ([below](#newer-firmware-and-other-cameras) and section 1).
 
 | Key | Content |
 | --- | --- |
@@ -60,6 +60,15 @@ A version is **one new file**, `config/firmware/r5/VERSION.json`. No other file 
 **A new address in the sources** needs a name: add a line to `config/canon_names.tsv`, run `python3 tools/canon_names.py`, use `CANON_NAME`, and add the number to the version files. A build for several versions stops at a number that can be an address and has no name.
 
 **If you have an open branch** from before the names: rebase, then replace each address you added by a name as above. Addresses that were already there have their names in the table; `python3 tools/canon_names.py --check` and a build without `--rom` find what is left.
+
+### Newer firmware and other cameras
+
+**A newer firmware of the EOS R5:** until it has a file, R Mod does not run on it. An image for several versions says so on the screen and then starts Canon's firmware; an image for one version (`--rom`, `--firmware 2.2.1`, `xpan-crop`) starts it without a message. Both can do so only with the known hand-over steps of the boot loader: if these are not there exactly, the camera stops. Both known boot loaders have them. To support the version, its file is added, and one more file if it brings a new boot loader. The builder and the start code stay as they are, unless Canon has changed the functions, data or boot loader steps that R Mod uses.
+
+**Other EOS R cameras:** the structure is prepared, the support is not. Numbers of other firmware versions and boot loaders stand apart from the code, in a folder for each camera model; so far there is only `r5`, and the builder uses only that one. The numbers of 2.2.1 are still in [`config/canon_names.tsv`](../config/canon_names.tsv) and in the target contracts. Candidates for ports are the cameras of the same processor generation (DIGIC X): EOS R3, R5 C, R6, R6 Mark II, R6 Mark III, R7, R8, R10, R50 and R50 V.
+
+> [!WARNING]
+> **None of these cameras is supported, and an image for the EOS R5 must never be used on them.** Each needs a port and camera tests of its own: other addresses and, on the R3, R6 Mark II, R7, R8, R10, R50 and R50 V, also other start code, because their boot loaders hand over to Canon's firmware in another way. The way back to Canon's firmware is not found there either, so the screen could stay dark until the battery is taken out. The boot loaders of the R5 C, R6 and R6 Mark III have not been compared, and the EOS R1 and R5 Mark II have not been examined at all.
 
 ---
 

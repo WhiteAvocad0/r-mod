@@ -175,7 +175,13 @@ ENTRY_CODE unsigned canon_start_decide(const struct canon_start_camera *camera, 
         return 0u;
     /* Not ready in time: Canon starts all the same. Its own start waits for the same copy without a limit (0xE0100800 on
      * 2.2.1), so a copy that is only slow still comes right there. */
+    /* An image for several firmwares has a message for this case, so it learns about it; the other one has nothing to tell. */
+#ifdef CANON_LINKED
+    if (!load(camera->base + prepare + 1u, camera->base + status + 1u))
+        return slot | CANON_START_LATE;
+#else
     (void)load(camera->base + prepare + 1u, camera->base + status + 1u);
+#endif
     return slot;
 }
 

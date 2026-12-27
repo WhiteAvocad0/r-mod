@@ -27,23 +27,26 @@ struct firmware_row {
 /* The end of the start part of the image, which runs where it was loaded. The two checksums are written after linking. */
 struct firmware_image {
     unsigned firmware, sum; /* the one that the numbers in the image belong to, 2.2.1 */
+    unsigned model, model_place; /* Canon's number of this camera model, and where the camera holds its own in Canon's ROM */
     unsigned loader_bytes; /* length of the boot loader in Canon's ROM, behind which Canon's program starts */
     unsigned bytes; /* length of the image without the tables, which follow it */
     unsigned rest_crc32; /* of the image behind the start part, without its last word, the check word of image_format.py */
     unsigned start_crc32; /* of the start part up to here */
 };
 
-/* Why R Mod does not start */
+/* Why R Mod does not start. The numbers are the codes in docs/usage.md; 4 and 8 have no case here. The checksums alone decide.
+ * FIRMWARE_OTHER_CAMERA is only a better word for FIRMWARE_UNKNOWN, which start_message.c finds. */
 enum firmware_start_cause {
     FIRMWARE_STARTS = 0,
     FIRMWARE_FILE_DAMAGED = 1,
     FIRMWARE_UNKNOWN = 2,
     FIRMWARE_LOADER_UNKNOWN = 3,
-    FIRMWARE_CHECK_FAILED = 5,
+    FIRMWARE_CHECK_FAILED = 5, /* FW_CHECK_FAILED in handoff.S */
     FIRMWARE_TABLE_DAMAGED = 6,
     FIRMWARE_TABLES_MISSING = 7,
     FIRMWARE_TABLES_OF_ANOTHER_IMAGE = 9,
-    FIRMWARE_START_PART_DAMAGED = 15 /* FW_START_PART_DAMAGED in handoff.S: the way back to Canon cannot be trusted, the camera stops */
+    FIRMWARE_OTHER_CAMERA = 10,
+    FIRMWARE_START_PART_DAMAGED = 15 /* FW_START_PART_DAMAGED there: the way back to Canon cannot be trusted, the camera stops */
 };
 
 /* What runs in this camera */
