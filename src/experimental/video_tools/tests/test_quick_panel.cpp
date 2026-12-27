@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* The settings as a panel over the live picture (video_panel.c), as a row of the quick row. All files of both are the real ones.
  * Real: video_panel.c, video_panel_go.c, video_panel_lines.c, quick_row.c, quick_row_items.c, quick_line.c, quick_hint.c, video_rows.c, video_settings.c,
- * video_line.c.
+ * video_line.c, video_marker_numbers.c.
  * Mocks: fingers, keys and Canon's window system (support/quick_row_camera.h).
  * Limits: two seconds for a reason, eight seconds without a key, a tap and SET while a clip begins or ends, lines that change below a finger. */
 #include "support/quick_row_camera.h"
@@ -228,7 +228,7 @@ TEST_F(Panel, select_line_opens_the_row_that_moves_it)
     for (int i = 0; i < 4; ++i)
         key(QUICK_KEY_RIGHT);
     key(QUICK_KEY_SET); /* Waveform Settings */
-    for (int i = 0; i < 5; ++i)
+    for (int i = 0; i < 6; ++i)
         key(QUICK_KEY_RIGHT);
     key(QUICK_KEY_SET);
     EXPECT_EQ(row(), QUICK_LINE_NUMBER);

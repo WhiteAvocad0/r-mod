@@ -1,11 +1,9 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """--marker-lines and --marker-frame: framing lines over the live picture.
 
-The hook inventory, the admission and the checks on a linked image. No ROM and no compiler for the camera is needed. What the C files do is tested in
-src/experimental/video_tools/tests.
+Host tests of the builder, hook inventory and linked image. The C tests are in src/experimental/video_tools/tests.
 """
 import copy
-import ctypes as C
 import json
 from pathlib import Path
 import struct
@@ -35,24 +33,12 @@ N = {name: canon_names.NAMES[name].number for name in (
     "DRAW_FRAME_CANVAS", "DRAW_FRAME_OBJECTS", "HOOK_DRAW_FRAME", "DRAW_FRAME_CLEAR")}
 
 
-class Line(C.Structure):
-    _fields_ = [(n, C.c_uint32) for n in ("x0", "y0", "x1", "y1")] + [("colour", C.c_uint8), ("thickness", C.c_uint8), ("unused", C.c_uint8 * 2)]
-
-
-class Entry(C.Structure):
-    _fields_ = [(n, C.c_uint32) for n in ("type", "item", "visible")]
-
-
-class Drawing(C.Structure):
-    _fields_ = [(n, C.c_uint32) for n in ("count", "canvas_w", "canvas_h")] + [("line", Line * 8)]
-
-
-class State(C.Structure):
-    _fields_ = [("turn", C.c_uint32), ("published", Drawing), ("drawn", Drawing), ("entries", Entry * 18),
-                ("looks", C.c_uint32 * 14), ("requests", C.c_uint32), ("wait", C.c_uint32), ("any", C.c_uint32)]
-
-
 class Builder(unittest.TestCase):
+    def test_size_of_the_two_lists_and_the_workers_memory(self):
+        drawing = 12 + 28 * (4 + 20)
+        look = 110 + 2 + 24
+        self.assertEqual(mk.STATE_BYTES, 4 + 2 * drawing + 38 * 12 + 3 * look + 28 * 10 + 4 * 4)
+
     def test_choices(self):
         self.assertEqual(mk.admit(None, None), ("off", "off"))
         for bad in (("cross", "off"), ("off", "2.35")):
@@ -118,9 +104,6 @@ class Builder(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "AF frames has not been compared"):
                 firmware_tables.Choice("1.8.1", options)
 
-    def test_state_size_matches_the_builder(self):
-        self.assertEqual(C.sizeof(State), mk.STATE_BYTES)
-
 
 class LinkedImage(unittest.TestCase):
     def image(self):
@@ -128,7 +111,8 @@ class LinkedImage(unittest.TestCase):
         symbols = {"_resident_start": start, "_resident_data_end": start + 0x1000, "_resident_load_offset": 0x40,
                    "_bss_start": 0x1A0000, "_bss_objects_end": 0x1A1000, "markers_state": 0x1A0100, "markers_api": start + 0x100,
                    "root_mod_active": start + 0x310, mk.HOOK_ENTRY: start + 0x400}
-        symbols.update({n: start + 0x200 + 16 * i for i, n in enumerate(("markers_draw", "markers_step", "markers_plan"))})
+        symbols.update({n: start + 0x200 + 16 * i for i, n in enumerate(("markers_draw", "markers_step", "markers_plan",
+                                                                         "markers_check", "markers_choices", "markers_start"))})
         data = bytearray(0x2000)
         entry = symbols[mk.HOOK_ENTRY]
         for at, raw in ((symbols["markers_api"], struct.pack("<3I", start + 0x301, start + 0x305, start + 0x311)),
@@ -176,18 +160,32 @@ class LinkedImage(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, message):
                 self.verify(d, s, z, h, left)
 
-    def test_object_check(self):
-        good = "         U markers_plan\n         U root_mod_active\n         U canon_draw_frame_canvas\n"
-        mk.check_object(good, "ldr r0, [pc]")
-        with self.assertRaisesRegex(ValueError, "unexpected imports: .*memcpy"):
-            mk.check_object(good + "         U memcpy\n", "")
-        with self.assertRaisesRegex(ValueError, "movt"):
-            mk.check_object(good, "  movt\tr0, #57471")
-        menu = good + "         U video_choice\n"
-        mk.check_object(menu, "", menu=True)
-        for objects, on in ((menu, False), (good, True)):
-            with self.assertRaisesRegex(ValueError, "unexpected imports"):
-                mk.check_object(objects, "", menu=on)
+    def test_each_marker_object_has_only_its_own_imports(self):
+        imports = {"markers": "markers_plan markers_check markers_choices root_mod_active canon_draw_frame_canvas",
+                   "markers_plan": "", "markers_choices": "markers_start"}
+        self.assertEqual(set(mk.C_MODULES), set(imports))
+        for name, names in imports.items():
+            self.assertIn(name + ".c", mk.SOURCE_NAMES)
+            good = "".join(f"         U {symbol}\n" for symbol in names.split())
+            mk.check_object(name, good, "ldr r0, [pc]")
+            for bad in ("memcpy", "memset", "__aeabi_uidiv", "video_choice"):
+                with self.assertRaisesRegex(ValueError, "unexpected imports: .*" + bad):
+                    mk.check_object(name, good + f"         U {bad}\n", "")
+            for op in ("movt", "sdiv", "udiv"):
+                with self.assertRaisesRegex(ValueError, op):
+                    mk.check_object(name, good, f"  {op}\tr0, r1, r2")
+            menu = good + "         U video_choice\n" if name == "markers" else good
+            mk.check_object(name, menu, "", menu=True)
+            if name == "markers":
+                with self.assertRaisesRegex(ValueError, "video_choice"):
+                    mk.check_object(name, good, "", menu=True)
+
+    def test_every_function_stays_below_128_bytes_of_stack(self):
+        small = "markers_plan.c:1:2:add_box\t48\tstatic\n"
+        mk.check_stack("markers_plan", small + "markers_plan.c:3:4:add_users\t120\tstatic\n")
+        for bad in ("", "128\tstatic", "136\tstatic", "32\tdynamic"):
+            with self.assertRaisesRegex(ValueError, "stack"):
+                mk.check_stack("markers_plan", small + "markers_plan.c:3:4:add_users\t" + bad if bad else "")
 
 
 if __name__ == "__main__":

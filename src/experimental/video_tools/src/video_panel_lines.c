@@ -79,7 +79,9 @@ CODE const struct video_row *video_panel_row(uint32_t page, uint32_t n)
 
 CODE uint32_t video_panel_setting(const struct video_row *row)
 {
-    return row->setting < VIDEO_OPENS ? row->setting : VIDEO_NOTHING;
+    if (row->setting < VIDEO_OPENS)
+        return row->setting;
+    return VIDEO_KIND(row->setting) == VIDEO_LONG ? row->setting - VIDEO_LONG : VIDEO_NOTHING;
 }
 
 CODE static uint32_t choices(const struct video_row *row)
@@ -99,7 +101,7 @@ CODE const char *video_panel_reason(const struct video_row *row)
 {
     static const char menu[] DATA = "Set this in the menu, before the clip.";
     const uint32_t setting = row->setting;
-    if (setting >= VIDEO_OPENS + VIDEO_ROW_PAGES && setting != VIDEO_NUMBER && setting != VIDEO_RESETS)
+    if (setting >= VIDEO_OPENS + VIDEO_ROW_PAGES && setting != VIDEO_NUMBER && setting != VIDEO_RESETS && VIDEO_KIND(setting) != VIDEO_LONG)
         return menu;
     return video_row_grey(setting);
 }
@@ -212,7 +214,11 @@ CODE static struct live_dialog_item *reason(struct live_dialog_item *at, const c
 CODE static const char *value_of(const struct video_row *row, const struct video_panel_view *v, uint32_t grey, char *number)
 {
     static const char dash[] DATA = "---";
-    const uint32_t setting = video_panel_setting(row);
+    uint32_t setting = video_panel_setting(row);
+#if VIDEO_HAS_MARKERS
+    if (setting == VIDEO_NOTHING && row->values)
+        setting = video_row_shows(row->setting); /* a row that opens a page and shows a value of it, as in the menu */
+#endif
     if (setting != VIDEO_NOTHING)
         return row->values[video_setting_chosen(setting)];
     if (row->setting != VIDEO_NUMBER)

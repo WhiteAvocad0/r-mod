@@ -81,7 +81,7 @@ CODE static uint32_t look_now(uint32_t display, uint32_t open)
     look |= S.free ? LOOK_FREE : 0u;
     look |= video_setting_chosen(VIDEO_SET_VECTOR_SCALE) == VIDEO_ON ? LOOK_LINES : 0u;
     look |= video_setting_chosen(VIDEO_SET_VECTOR_TYPE) == VIDEO_VECTOR_SPOT ? LOOK_SPOT : 0u;
-    look |= video_setting_chosen(VIDEO_SET_MARKERS) == VIDEO_ON ? LOOK_MARKS : 0u;
+    look |= video_setting_chosen(VIDEO_SET_MARKERS) >> display & 1u ? LOOK_MARKS : 0u;
     look |= quick_row_api.read(CANON_RECORDING_STATE) ? LOOK_CLIP : 0u;
     return display == FINDER ? look | (S.focus + 1u) << LOOK_FOCUS_AT : look;
 }
@@ -244,7 +244,11 @@ CODE static void press(uint32_t button, uint32_t look)
     case QUICK_OFF: choose(VIDEO_SET_SCOPE_REAR + S.display, VIDEO_OFF); break; /* which diagram it was stays chosen */
     case QUICK_WAVE:
     case QUICK_VECT: press_diagram(look, button == QUICK_VECT); break;
-    case QUICK_MARKS: choose(VIDEO_SET_MARKERS, look & LOOK_MARKS ? VIDEO_OFF : VIDEO_ON); break;
+    case QUICK_MARKS: /* on this display, as the diagram */
+        if (may_change())
+            video_marks_switch(S.display);
+        changed();
+        break;
     case QUICK_LOCK: S.free = !S.free; break;
     case QUICK_BACK: go_to(S.row == QUICK_LINE_NUMBER ? QUICK_WAVEFORM : QUICK_FIRST); break;
     case QUICK_ONE_LINE:

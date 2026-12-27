@@ -16,7 +16,17 @@
 #endif
 
 #define TYPE_LINE 4u /* of Canon's loop: item is a line with two ends */
-#define YELLOW 37u   /* entry of Canon's palettes of this layer */
+#define TYPE_RECTANGLE 5u
+#define PALETTES 4u
+#define PALETTE_BYTES (64u * 4u)
+#define MASK_75_ENTRY 40u
+#define MASK_25_ENTRY 41u
+#define BLACK_75 0xC0u
+#define BLACK_25 0x40u
+
+/* Entries of the palettes of the AF layer, in the order of the colours and masks in markers.h */
+static const uint8_t colours[MARKERS_COLOURS] DATA = {0, 37, 34, 33, 38, 35, 39, 32, 35, MASK_75_ENTRY, 36, MASK_25_ENTRY};
+
 #define REAR_WIDTH 1024u
 #define FINDER_WIDTH 1600u
 #define REQUESTS 10u /* a draw that is running clears a request at its end, so one can get lost: ask this many times, */
@@ -40,9 +50,9 @@
 struct markers_state markers_state;
 #define S markers_state
 
-_Static_assert(sizeof(struct markers_line) == 20u, "Canon's message to the drawing takes 20 bytes");
+_Static_assert(sizeof(struct markers_item) == 20u, "Canon's message to the drawing takes 20 bytes");
 _Static_assert(sizeof(struct markers_entry) == 12u, "Canon's loop goes on by 12 bytes");
-_Static_assert(sizeof(struct markers_state) == 632u, "tools/markers.py STATE_BYTES");
+_Static_assert(sizeof(struct markers_state) == 2532u, "tools/markers.py STATE_BYTES");
 
 #ifdef OBSERVER_FIRMWARE
 CODE static uint32_t native_read(uint32_t address)
@@ -125,36 +135,127 @@ CODE static uint32_t find_picture(struct markers_picture *p)
     return on_display(p, row) && (movie ? is_movie(p) : is_photo(p, row));
 }
 
-/* 1: the two looks ask for the same lines */
+#ifdef R5_VIDEO_MENU /* only there a mask can be chosen; without it Canon's palettes stay as they are */
+/* The four palettes begin just behind the width and height. Look at all eight words before writing any.
+ * A single foreign word leaves all four palettes alone. */
+enum { READY, FREE_WORDS, TAKEN };
+CODE static uint32_t palette_state(void)
+{
+    uint32_t missing = 0u, taken = 0u;
+    for (uint32_t i = 0u; i < PALETTES; ++i) {
+        uint32_t at = CANON_DRAW_FRAME_CANVAS + 8u + i * PALETTE_BYTES;
+        uint32_t dark = word(at + 4u * MASK_75_ENTRY), light = word(at + 4u * MASK_25_ENTRY);
+        missing |= !dark || !light;
+        taken |= (dark && dark != BLACK_75) || (light && light != BLACK_25);
+    }
+    return taken ? TAKEN : missing ? FREE_WORDS : READY;
+}
+
+/* Once after the boot checks, then again while a mask needs the entries. A lost pair can come back by itself. */
+CODE static uint32_t shades_ready(void)
+{
+    uint32_t state = palette_state();
+    if (state != FREE_WORDS)
+        return state == READY;
+    for (uint32_t i = 0u; i < PALETTES; ++i) {
+        uint32_t at = CANON_DRAW_FRAME_CANVAS + 8u + i * PALETTE_BYTES;
+        markers_api.write(at + 4u * MASK_75_ENTRY, BLACK_75);
+        markers_api.write(at + 4u * MASK_25_ENTRY, BLACK_25);
+    }
+    return palette_state() == READY;
+}
+
+#endif
+
+CODE static uint32_t extra_shade(uint16_t colour)
+{
+    return colour == MARKERS_MASK_75 || colour == MARKERS_MASK_25;
+}
+
+CODE static void look(struct markers_look *now)
+{
+    struct markers_settings *settings = &now->settings;
+    markers_choices(settings);
+    markers_check(settings);
+    now->shown = find_picture(&now->picture) &&
+                 (settings->show & (now->picture.canvas_w == REAR_WIDTH ? MARKERS_PANEL : MARKERS_FINDER));
+#ifdef R5_SCOPES /* such an image has an entry in Canon's menu that takes the lines away (video_menu.h) */
+    now->shown = now->shown && (video_choice() & VIDEO_MARKERS);
+#endif
+    now->fallback = 0u;
+#ifdef R5_VIDEO_MENU
+    uint32_t needs = now->shown && (extra_shade(settings->aspect) || extra_shade(settings->safe));
+    if (!S.started || needs) {
+        uint32_t ready = shades_ready();
+        S.started = 1u;
+        now->fallback = needs && !ready;
+    }
+#endif
+}
+
+_Static_assert(sizeof(struct markers_settings) == 110u, "compared byte by byte, no gaps between choices");
+
+/* Only one way to say "no lines", or each value of a passing row would make a new list. */
 CODE static uint32_t same_look(const struct markers_look *a, const struct markers_look *b)
 {
+    if (!a->shown || !b->shown)
+        return a->shown == b->shown;
     const struct markers_picture *p = &a->picture, *q = &b->picture;
-    return a->shown == b->shown && p->canvas_w == q->canvas_w && p->canvas_h == q->canvas_h && p->x == q->x && p->y == q->y &&
-           p->w == q->w && p->h == q->h;
+    if (p->canvas_w != q->canvas_w || p->canvas_h != q->canvas_h || p->x != q->x || p->y != q->y ||
+        p->w != q->w || p->h != q->h)
+        return 0u;
+    const uint8_t *x = (const uint8_t *)&a->settings, *y = (const uint8_t *)&b->settings;
+    for (uint32_t i = 0u; i < sizeof a->settings; ++i)
+        if (x[i] != y[i])
+            return 0u;
+    return 1u;
+}
+
+CODE static void keep(struct markers_look *to, const struct markers_look *from)
+{
+    volatile uint8_t *out = (volatile uint8_t *)to; /* the image has no memcpy */
+    const uint8_t *in = (const uint8_t *)from;
+    for (uint32_t i = 0u; i < sizeof *from; ++i)
+        out[i] = in[i];
+}
+
+/* Canon adds the thickness of a line to the right or below. A mask fills its rectangle without an outline. */
+CODE static void put_item(uint32_t i, const struct markers_box *box, uint32_t fallback)
+{
+    volatile struct markers_item *item = &S.published.item[i];
+    uint8_t colour = colours[box->colour];
+    item->place[0] = box->x;
+    item->place[1] = box->y;
+    item->look[2] = 0u;
+    item->look[3] = 0u;
+    if (box->colour >= MARKERS_MASK_100) {
+        S.published.type[i] = TYPE_RECTANGLE;
+        item->place[2] = box->w;
+        item->place[3] = box->h;
+        item->look[0] = 0u;
+        item->look[1] = fallback && extra_shade(box->colour) ? colours[MARKERS_MASK_50] : colour;
+    } else {
+        uint32_t level = box->w >= box->h;
+        S.published.type[i] = TYPE_LINE;
+        item->place[2] = level ? box->x + box->w - 1u : box->x;
+        item->place[3] = level ? box->y : box->y + box->h - 1u;
+        item->look[0] = colour;
+        item->look[1] = (uint8_t)(level ? box->h : box->w);
+    }
 }
 
 /* Plans the lines and hands them over. "turn" is odd from before the first change until after the last one, so
  * markers_draw() can tell a list that is only half written. */
 CODE static void publish(const struct markers_look *look)
 {
-    struct markers_box box[MARKERS_BOXES];
-    uint32_t count = look->shown ? markers_plan(&look->picture, box) : 0u; /* before turn is odd, to keep that time short */
+    uint32_t count = look->shown ? markers_plan(&look->settings, &look->picture, S.boxes) : 0u;
     __atomic_store_n(&S.turn, S.turn + 1u, __ATOMIC_RELAXED);
     __atomic_thread_fence(__ATOMIC_SEQ_CST); /* odd before anything changes */
-    for (uint32_t i = 0u; i < count; ++i) {
-        /* A box becomes a line by its two ends. Its shorter side is the thickness, which Canon adds to the right or below. */
-        volatile struct markers_line *line = &S.published.line[i];
-        uint32_t level = box[i].w >= box[i].h;
-        line->x0 = box[i].x;
-        line->y0 = box[i].y;
-        line->x1 = level ? box[i].x + box[i].w - 1u : box[i].x;
-        line->y1 = level ? box[i].y : box[i].y + box[i].h - 1u;
-        line->colour = YELLOW;
-        line->thickness = (uint8_t)(level ? box[i].h : box[i].w);
-    }
+    for (uint32_t i = 0u; i < count; ++i)
+        put_item(i, &S.boxes[i], look->fallback);
     S.published.count = count;
-    S.published.canvas_w = look->picture.canvas_w;
-    S.published.canvas_h = look->picture.canvas_h;
+    S.published.canvas_w = look->shown ? look->picture.canvas_w : 0u;
+    S.published.canvas_h = look->shown ? look->picture.canvas_h : 0u;
     __atomic_thread_fence(__ATOMIC_SEQ_CST); /* complete before turn is even */
     __atomic_store_n(&S.turn, S.turn + 1u, __ATOMIC_RELAXED);
     S.any |= count;
@@ -166,19 +267,19 @@ CODE void markers_step(void)
 {
     if (!markers_api.active())
         return; /* the boot checks refused the mod: without the hook there is nothing to ask Canon for */
-    struct markers_look now;
-    now.shown = find_picture(&now.picture);
-#ifdef R5_SCOPES /* such an image has an entry in Canon's menu that takes the lines away (video_menu.h) */
-    now.shown = now.shown && (video_choice() & VIDEO_MARKERS);
-#endif
-    if (!now.shown) /* only one way to say "no lines", or each value of a passing row would make a new list */
-        now.picture.canvas_w = now.picture.canvas_h = now.picture.x = now.picture.y = now.picture.w = now.picture.h = 0u;
-    /* Canon can be writing the row just now, so only what two looks in a row agree on counts */
-    if (same_look(&now, &S.before) && !same_look(&now, &S.used)) {
-        publish(&now);
-        S.used = now;
+    look(&S.now);
+    /* Two equal pictures and choices make a new list with the shade available now. If only the palette
+     * changes, wait for two looks at it too, so a passing change does not start another run of redraws. */
+    if (!same_look(&S.now, &S.before)) {
+        keep(&S.before, &S.now);
+    } else {
+        uint32_t steady = S.now.fallback == S.before.fallback;
+        S.before.fallback = S.now.fallback;
+        if (!same_look(&S.now, &S.used) || (steady && S.now.fallback != S.used.fallback)) {
+            publish(&S.now);
+            keep(&S.used, &S.now);
+        }
     }
-    S.before = now;
 
     /* Ask Canon to draw its layer again, but only while it is shown, and never before the first line of this start */
     if (S.wait)
@@ -215,8 +316,8 @@ CODE void markers_draw(struct markers_table *table)
         return; /* made for the other display */
     uint32_t n = 0u, from = table->entries;
     for (; n < S.drawn.count; ++n) {
-        S.entries[n].type = TYPE_LINE;
-        S.entries[n].item = (uint32_t)(uintptr_t)&S.drawn.line[n];
+        S.entries[n].type = S.drawn.type[n];
+        S.entries[n].item = (uint32_t)(uintptr_t)&S.drawn.item[n];
         S.entries[n].visible = 1u;
     }
     for (uint32_t i = 0u; i < MARKERS_CANON_ENTRIES; ++i, ++n, from += sizeof(struct markers_entry)) {

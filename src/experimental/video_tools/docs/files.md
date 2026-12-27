@@ -51,9 +51,10 @@ They are of two kinds, and the first sentence of each file says which:
 
 | File | What it is for | Works with |
 | --- | --- | --- |
-| `markers.c` | finds the live picture on the display and gives the framing lines to Canon's task that draws the AF frames | Canon's functions and memory |
-| `markers_plan.c` | where the framing lines go | only calculation |
-| `markers_hook.S` | hook in that task of Canon's, behind the AF frames | Canon's functions and memory |
+| `markers.c` | finds the picture, checks the palettes and gives lines and filled rectangles to Canon's task that draws the AF frames | Canon's functions and memory |
+| `markers_choices.c` | the choices of the menu, or the start values of the build | only calculation |
+| `markers_plan.c` | the start values, limits of the choices and places of all lines and masks | only calculation |
+| `markers_hook.S` | hands the list to that task before it draws the AF frames | Canon's functions and memory |
 
 ### False color and its key
 
@@ -76,7 +77,7 @@ They are of two kinds, and the first sentence of each file says which:
 | File | What it is for | Works with |
 | --- | --- | --- |
 | `scopes.c` | from the open unit to the diagram on the screen, and back after a fault | Canon's functions and memory |
-| `scopes_view.c` | may the unit be open, and is the plain live picture on a display | Canon's functions and memory |
+| `scopes_view.c` | may the unit be open, is the plain live picture on a display, and at which levels Canon's zebra begins | Canon's functions and memory |
 | `scopes_plan.c` | the words for the waveform unit and the layer, for each diagram | only calculation |
 | `scopes_look.c` | size, place, opacity, spot and range of levels as chosen in the menu | only calculation |
 | `scopes_marks.c` | the square in the live picture around the spot, and the line for Select Line | Canon's functions and memory |
@@ -95,10 +96,11 @@ They are of two kinds, and the first sentence of each file says which:
 | `video_file.inc` | reads and writes that file, with Canon's file functions. For its own 512 bytes it also asks Canon to empty the cache and to lend them to the card's hardware, as every file does that R Mod writes; that belongs to the file, so it is no driver | Canon's functions and memory |
 | `video_page.c` | the pages in Canon's menu | Canon's functions and memory |
 | `video_page_form.c` | the descriptions of these pages, from forms that are copied in the camera | Canon's functions and memory |
-| `video_number_page.c` | the page for the number of a line of the picture: opening, keys, fingers | Canon's functions and memory |
+| `video_number_page.c` | the page for a number, a line of the picture or a size of a framing line: opening, keys, fingers | Canon's functions and memory |
 | `video_number_form.c` | the description of that page, from two pages that are copied in the camera | Canon's functions and memory |
 | `video_rows.c` | the rows of the pages, their words and values | only calculation |
 | `video_settings.c` | the settings that were chosen | only calculation |
+| `video_marker_numbers.c` | the numbers of the framing lines that were typed: sizes, places and ratios | only calculation |
 | `video_settings_file.c` | their two files on the card | Canon's functions and memory |
 | `canon_histogram.c` | takes Canon's histogram away while a diagram is there | Canon's functions and memory |
 
@@ -148,8 +150,8 @@ Two rules, which `tests/test_video_tools_layout.py` checks: other code of R Mod 
 | `false_color.h` | false color: levels, and when the colors are there | `src` and the tests |
 | `false_color_key.h` | the key to the colors | `src` and the tests |
 | `level_ranges_driver.h` | what the driver of the level unit can do | `src` and the tests |
-| `live_dialog.h` | a dialog of R Mod's: its items, its requests, and Canon's table of dialogs | `src` and the tests |
-| `markers.h` | framing lines: calculation, and the list for Canon's task | `src` and the tests |
+| `live_dialog.h` | a dialog of R Mod's: its items, its requests, Canon's table of dialogs, and which way a dial was turned | `src` and the tests |
+| `markers.h` | framing lines, settings, calculation and the list for Canon's task | `src` and the tests |
 | `quick_row.h` | the quick row: buttons, fingers, keys | `src` and the tests |
 | `video_panel.h` | the panel with the settings while recording | `src` and the tests |
 | `scopes.h` | the diagrams: plan, states, view, lines | `src` and the tests |
@@ -161,4 +163,5 @@ Two rules, which `tests/test_video_tools_layout.py` checks: other code of R Mod 
 | `video_number_page.h` | the page for that number | `src` and the tests |
 | `video_page.h` | the pages: rows, descriptions, and the open page | `src` and the tests |
 | `video_settings.h` | the settings and their two files | `src` and the tests |
+| `video_marker_numbers.h` | the numbers of the framing lines, their ranges and their place in the file | `src` and the tests |
 | `waveform_driver.h` | what the drivers of the waveform unit and its layer can do | `src` and the tests |

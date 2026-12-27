@@ -65,8 +65,10 @@ struct scopes_plan {
 #endif
 };
 #ifdef R5_VIDEO_MENU
+/* Canon's numbers of two kinds of diagrams, in area[6] */
+#define SCOPES_ONE_LINE 1u
+#define SCOPES_YPBPR 2u
 /* The spot: a square in the middle of the live picture. In the 2048 x 1080 points that most movies have there; with 4096 x 2160 all is twice as much */
-#define SCOPES_ONE_LINE 1u /* Canon's number of this kind of diagram */
 #define SCOPES_SPOT_ON 0x100u
 #define SCOPES_SPOT_COLUMNS 2048u
 #define SCOPES_SPOT_LINES 1080u
@@ -95,6 +97,7 @@ uint32_t scopes_plan_make(uint32_t scope, uint32_t width, uint32_t height, struc
 void scopes_look(struct scopes_plan *plan, uint32_t scope, uint32_t finder);
 void scopes_look_size(const struct scopes_plan *plan, uint32_t size[2]);  /* width and height on the display, in its points */
 void scopes_look_place(struct scopes_plan *plan, uint32_t scope);         /* only its place, layer[8] and [9] */
+uint32_t scopes_look_signal(uint32_t signal); /* for the lines: SCOPES_SIGNAL_PQ_NITS when the picture is HDR PQ and its scale was chosen so */
 #ifdef R5_QUICK_ROW
 uint32_t scopes_look_free(const struct scopes_plan *plan, int32_t x, int32_t y); /* the place (video_settings.h) for a middle at x, y that stays in the picture */
 #endif
@@ -104,16 +107,23 @@ uint32_t scopes_look_free(const struct scopes_plan *plan, int32_t x, int32_t y);
 enum scopes_signal { /* which numbers stand for black, white and the colours in the live picture */
     SCOPES_SIGNAL_NORMAL, /* BT.709, 0 to 1023 */
     SCOPES_SIGNAL_LOG,    /* Canon Log, Canon Log 3: BT.2020, 64 to 940 */
-    SCOPES_SIGNAL_PQ      /* HDR PQ: BT.2020, 0 to 1023 */
+    SCOPES_SIGNAL_PQ,     /* HDR PQ: BT.2020, 0 to 1023 */
+    SCOPES_SIGNAL_PQ_NITS /* the same, and the lines of a waveform stand at brightnesses instead of percents: scopes_look_signal() */
 };
 /* Draws them into a map that the unit has finished and that is not on the screen yet */
 void scopes_lines_draw(const struct scopes_plan *plan, uint32_t scope, uint32_t signal, volatile uint32_t *map);
+#ifdef R5_VIDEO_MENU
+/* For a waveform or parade: a line with the name Z1 or Z2 at each of these percents of the picture signal, 0: no line. "scale" 1: the lines above too, each
+ * clear of the names and numbers of the other */
+void scopes_lines_zebra(const struct scopes_plan *plan, uint32_t signal, const uint32_t percent[2], uint32_t scale, volatile uint32_t *map);
+#endif
 
 /* ---- what the camera shows (scopes_view.c) ---- */
 uint32_t scopes_signal(void); /* enum scopes_signal of the picture on the display in use */
 #define SCOPES_MAY_OPEN 1u /* a movie mode, no error, no display on a cable, not hot, room in the recording buffer */
 #define SCOPES_VISIBLE 2u  /* and the plain live picture is on a display that shows the diagram */
 #ifdef R5_VIDEO_MENU
+void scopes_zebra(uint32_t percent[2]); /* the levels of Canon's Zebra 1 and 2, 0: not chosen in Canon's menu, or not known */
 #define SCOPES_ON_FINDER 4u /* with SCOPES_VISIBLE: it is in the viewfinder instead, and the diagram was chosen for there */
 #endif
 uint32_t scopes_view(void);

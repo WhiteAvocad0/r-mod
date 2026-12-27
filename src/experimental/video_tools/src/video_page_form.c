@@ -53,12 +53,23 @@ CODE static uint32_t word(uint32_t address)
 CODE uint32_t video_row_height(uint32_t page)
 {
     const uint32_t rows = video_pages[page].count;
+#if VIDEO_HAS_MARKERS
+    if (page >= VIDEO_PAGE_MARKERS) /* their lists of colours have eight values, and an open list needs the room of eight rows */
+        return ROW_HEIGHT_LEAST;
+#endif
     return rows <= 5u ? ROW_HEIGHT : rows <= 7u ? 44u : ROW_HEIGHT_LEAST;
 }
 
 CODE struct video_page_columns video_page_columns(uint32_t page)
 {
     static const struct video_page_columns first DATA = {350u, 322u, 364u}, extended DATA = {326u, 298u, 388u}, others DATA = {414u, 390u, 296u};
+#if VIDEO_HAS_MARKERS
+    static const struct video_page_columns frames DATA = {424u, 420u, 266u};
+    if (page == VIDEO_PAGE_FRAMES) /* long names */
+        return frames;
+    if (page >= VIDEO_PAGE_USER && page <= VIDEO_PAGE_USER_PLACE) /* long values */
+        return extended;
+#endif
     /* The pages with tabs have longer values than the others */
     return page == VIDEO_PAGE_FIRST ? first : page == VIDEO_PAGE_EXTENDED ? extended : others;
 }

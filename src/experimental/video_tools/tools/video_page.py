@@ -3,7 +3,7 @@
 
 The entry Battery info. of the Setup menu opens it. video_menu_hook.S answers Canon's two questions about the entry (tools/video_menu.py),
 video_page.c opens the page and hears what is chosen, video_page_form.c describes it for Canon, video_rows.c has its rows, video_settings.c the
-values and video_settings_file.c their two files on the card. Canon finds the description in the table of live_table.c, as it finds the key to the
+values, video_marker_numbers.c the numbers of the markers and video_settings_file.c their two files on the card. Canon finds the description in the table of live_table.c, as it finds the key to the
 colours of false color.
 
 Admits the choice, names the guard pages and checks the linked image: the bindings to Canon's functions, the names of the files, the places of the
@@ -35,21 +35,28 @@ IMPORTS = {  # what each object may take from the rest of the image
                           "video_page_state", "video_page_text", "video_page_title", "video_number_words"},
     "video_line": set(),
     "video_rows": {"scopes_state", "video_setting_chosen"},
-    "video_settings": {"video_choice_state"},
+    "video_settings": {"video_choice_state", "video_marker_from_file", "video_marker_to_file", "video_marker_use"},
+    "video_marker_numbers": set(),
     "canon_histogram": {"live_dialog_api", "live_dialog_cancelled", "live_request_answer", "live_request_claim", "live_request_free", "live_request_log",
                         "live_request_post", "live_request_timers", "scopes_api", "scopes_state", "video_setting_is"},
     "video_settings_file": {"root_mod_active", "video_page_busy", "video_settings_from_choice", "video_settings_from_file", "video_settings_state",
                             "video_settings_to_file", "video_settings_use"},
 }
+MARKER_IMPORTS = {  # and what they take more in an image with markers, for the pages of the markers
+    "video_page": {"video_marker_chosen", "video_marker_range", "video_number_words", "video_row_for", "video_row_shows"},
+    "video_number_page": {"video_marker_choose", "video_marker_chosen", "video_marker_range"},
+    "video_marker_numbers": {"video_settings_state"},
+}
 OWN_MODULES = tuple(IMPORTS)
 C_MODULES = (*OWN_MODULES, *LIVE_MODULES)
-SOURCE_NAMES = ("video_page.h", "video_page_canon.h", "video_settings.h", "canon_histogram.h", "canon_histogram_canon.h", "video_line.h", "video_number_page.h", "video_number_canon.h", *(f"{name}.c" for name in OWN_MODULES))
+SOURCE_NAMES = ("video_page.h", "video_page_canon.h", "video_settings.h", "canon_histogram.h", "canon_histogram_canon.h", "video_line.h", "video_marker_numbers.h", "video_number_page.h", "video_number_canon.h", *(f"{name}.c" for name in OWN_MODULES))
 TOOL_NAMES = ("video_page.py", GUARD_EXTENSION)
 
 SYMBOLS = ("video_page_step", "video_page_open", "video_page_form", "video_page_api", "video_page_state", "video_pages",
            "video_settings_use", "video_settings_state", "canon_histogram_step", "canon_histogram_api", "canon_histogram_state", "scopes_trace_run",
-           "scopes_trace_state", "scopes_marks_step", "scopes_marks_api", "scopes_marks_state", "video_number_api", "video_number_state")
+           "scopes_trace_state", "scopes_marks_step", "scopes_marks_api", "scopes_marks_state", "video_number_api", "video_number_state", "video_marker_state")
 OBJECTS = {"video_number_state": 188, "video_settings_state": 224, "canon_histogram_state": 92, "scopes_trace_state": 596, "scopes_marks_state": 56}  # bytes in our own memory
+NUMBERS = 30  # of the markers, places in the file, 2 bytes each
 FILE_PATHS = (b"B:/RMODTOOL.CFG\0", b"B:/RMODTOO2.CFG\0")
 OWN_CALLS = 4  # the first entries of struct video_page_api: read, write, ask and root_mod_active
 FRAME_CALLS = ("FRAME_OBJECT_MAKE", "FRAME_OBJECT_SET", "FRAME_OBJECT_SHOW")  # struct scopes_marks_api
@@ -79,9 +86,9 @@ def defines(choice: str) -> list[str]:
     return ["-DR5_VIDEO_MENU=1"] if enabled(choice) else []
 
 
-def page_bytes(*, row: bool = False) -> int:
-    """struct video_page_state: a piece for each page with rows."""
-    return 528 + 96 * (false_color_key.menu_pages(row=row) - 1)
+def page_bytes(*, colors: bool, markers: bool, row: bool = False) -> int:
+    """struct video_page_state: a piece for each page with rows, and what the markers need more."""
+    return 528 + 96 * (false_color_key.menu_pages(colors=colors, markers=markers, row=row) - 1) + 16 * markers
 
 
 def facts(choice: str) -> dict:
@@ -93,7 +100,7 @@ def facts(choice: str) -> dict:
             "kept_in": [path[3:-1].decode() for path in FILE_PATHS]}
 
 
-def check_object(name: str, undefined: str, disassembly: str, *, screenshot: bool, row: bool = False) -> None:
+def check_object(name: str, undefined: str, disassembly: str, *, screenshot: bool, row: bool = False, markers: bool = False) -> None:
     """One object alone: its imports (no function of a C library), and no address of Canon's inside an instruction."""
     if name in LIVE_MODULES:
         false_color_key.check_object(name, undefined, disassembly)
@@ -102,6 +109,7 @@ def check_object(name: str, undefined: str, disassembly: str, *, screenshot: boo
     imports = {n for n in imports if not n.startswith("canon_")}  # canon_names.h: the linker puts the numbers in
     # The files of the screenshot come first, so the file of the settings asks for them
     allowed = IMPORTS[name] | ({"one_press_state", "inject_guard"} if screenshot and name == "video_settings_file" else set())
+    allowed = allowed | MARKER_IMPORTS.get(name, set()) if markers else allowed
     allowed = quick_row.imports(name, allowed) if row else allowed
     if imports != allowed:
         raise ValueError(f"{name}: unexpected imports: " + ", ".join(sorted(imports ^ allowed)))
@@ -124,7 +132,7 @@ def _check_calls(data: bytes, symbols: dict) -> None:
             raise ValueError(f"linked {table} table mismatch")
 
 
-def verify_linked(data: bytes, symbols: dict, sizes: dict, t: dict, *, row: bool = False,
+def verify_linked(data: bytes, symbols: dict, sizes: dict, t: dict, *, row: bool = False, colors: bool = False, markers: bool = False,
                   minimum_user_left: int, remaining_user_bytes: int) -> dict:
     """Check the finalized image; return the linked record."""
     missing = [n for n in SYMBOLS if n not in symbols]
@@ -132,11 +140,12 @@ def verify_linked(data: bytes, symbols: dict, sizes: dict, t: dict, *, row: bool
         raise ValueError("symbols of the page missing from opt-in build: " + ", ".join(missing))
     if remaining_user_bytes < minimum_user_left:
         raise ValueError("video menu: Canon heap floor")
-    false_color_key.check_live(data, symbols, sizes, pages=false_color_key.menu_pages(row=row), row=row)
-    false_color_key.check_objects(symbols, sizes, {**OBJECTS, "video_page_state": page_bytes(row=row), **(quick_row.MENU_OBJECTS if row else {})})
+    false_color_key.check_live(data, symbols, sizes, pages=false_color_key.menu_pages(colors=colors, markers=markers, row=row), row=row)
+    false_color_key.check_objects(symbols, sizes, {**OBJECTS, "video_page_state": page_bytes(colors=colors, markers=markers, row=row),
+                                                   "video_marker_state": 2 * NUMBERS * (3 if markers else 1), **(quick_row.MENU_OBJECTS if row else {})})
     start, end = symbols["_resident_start"], symbols["_resident_data_end"]
     for name in SYMBOLS:
-        if name not in (*OBJECTS, "video_page_state") and not start <= symbols[name] < end:
+        if name not in (*OBJECTS, "video_page_state", "video_marker_state") and not start <= symbols[name] < end:
             raise ValueError(name + " outside resident initialized section")
     _check_calls(data, symbols)
     if any(data.count(path) != 1 for path in FILE_PATHS):

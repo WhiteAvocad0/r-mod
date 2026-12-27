@@ -101,12 +101,33 @@ TEST_F(QuickRow, OffAndOnAgainKeepsTheKind)
 TEST_F(QuickRow, SideAndMarks)
 {
     cam->open().press({"< Left", "Marks"});
-    expect_choices({{VIDEO_SET_WAVEFORM_SIDE, 1u}, {VIDEO_SET_MARKERS, OFF}});
+    expect_choices({{VIDEO_SET_WAVEFORM_SIDE, 1u}, {VIDEO_SET_MARKERS, 2u /* the viewfinder keeps its own */}});
     EXPECT_THAT(cam->bright(), ElementsAre("Waveform"));
     cam->press({"Right >", "Marks"});
-    expect_choices({{VIDEO_SET_WAVEFORM_SIDE, 0u}, {VIDEO_SET_MARKERS, ON}});
+    expect_choices({{VIDEO_SET_WAVEFORM_SIDE, 0u}, {VIDEO_SET_MARKERS, VIDEO_SHOW_BOTH}});
     cam->press({"Vectorscope", "< Left"});
     expect_choices({{VIDEO_SET_VECTOR_SIDE, 1u}, {VIDEO_SET_WAVEFORM_SIDE, 0u}});
+}
+
+/* The card can be ready later than the row. The button is that of the rear screen, so for the viewfinder the file still counts */
+TEST_F(QuickRow, MarksBeforeTheFileIsReadLeavesTheViewfinderToTheFile)
+{
+    const std::pair<uint32_t, uint32_t> files[] = {{0u, 0u}, {1u, 3u}, {2u, 0u}, {2u, 2u}, {3u, 4u}, {3u, 1u}}; /* the lines before; the byte of the file */
+    const uint32_t finder_in_file[] = {2u, 2u, 0u, 0u, 2u}; /* by the byte: never chosen, both, off, rear screen, viewfinder */
+    for (const auto &[presses, byte] : files) {
+        SCOPED_TRACE(::testing::Message() << presses << " presses, byte " << byte);
+        again();
+        cam->open();
+        for (uint32_t i = 0u; i < presses; ++i)
+            cam->press({"Marks"});
+        uint32_t words[VIDEO_SETTINGS_WORDS] = {VIDEO_SETTINGS};
+        words[1u + VIDEO_SET_MARKERS / 4u] = byte << 8u * (VIDEO_SET_MARKERS % 4u);
+        video_settings_from_file(words);
+        const uint32_t rear = presses ? presses % 2u == 0u : 1u; /* they are on at the start */
+        expect_choices({{VIDEO_SET_MARKERS, rear | finder_in_file[byte]}});
+        cam->press({"Marks"});
+        expect_choices({{VIDEO_SET_MARKERS, (rear ^ 1u) | finder_in_file[byte]}});
+    }
 }
 
 /* The size stands in the first row, the gain in the row of each diagram, and none of them changes another */
@@ -262,7 +283,7 @@ TEST_F(QuickRow, WhileAPageOfTheMenuIsOpenNoButtonChangesAnything)
     cam->open();
     cam->others.busy = 1u; /* it stays so for ever */
     cam->press({"Vectorscope", "WFM Off", "Marks", "< Left"});
-    expect_choices({{KIND, 0u}, {REAR, ON}, {VIDEO_SET_MARKERS, ON}, {VIDEO_SET_WAVEFORM_SIDE, 0u}});
+    expect_choices({{KIND, 0u}, {REAR, ON}, {VIDEO_SET_MARKERS, VIDEO_SHOW_BOTH}, {VIDEO_SET_WAVEFORM_SIDE, 0u}});
     EXPECT_EQ(video_settings_state.moving, 0u) << "and a page may open";
     cam->others.busy = 0u;
     cam->press({"Vectorscope"});

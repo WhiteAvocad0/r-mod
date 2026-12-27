@@ -61,6 +61,7 @@ class Option(unittest.TestCase):
         for bad, code in ((good + "         U memcpy\n", ""), ("", ""), (good, "movt r0, #1")):
             with self.assertRaises(ValueError):
                 qr.check_object("quick_keys", bad, code)
+        self.assertEqual((qr.marker_imports("video_panel_lines", True), qr.marker_imports("video_panel_lines", False)), ({"video_row_shows"}, set()))
         usual = "".join(f"         U {n}\n" for n in sco.PAGE_IMPORTS["scopes_look"])
         sco.check_object("scopes_look", usual, "", page=True)
         sco.check_object("scopes_look", usual + "         U video_place\n", "", page=True, row=True)
@@ -137,7 +138,7 @@ class Linked(unittest.TestCase):
     def test_the_pages_have_one_page_and_one_dialog_more(self):
         image = pages.Linked()
         data, symbols, sizes = image.image()
-        sizes = {**sizes, **qr.MENU_OBJECTS, "video_page_state": vp.page_bytes(row=True), "live_table": sizes["live_table"] + 8}
+        sizes = {**sizes, **qr.MENU_OBJECTS, "video_page_state": vp.page_bytes(colors=False, markers=False, row=True), "live_table": sizes["live_table"] + 8}
         for row in (True, False):
             check = lambda: vp.verify_linked(bytes(data), symbols, sizes, vp.facts("on"), row=row, minimum_user_left=1, remaining_user_bytes=2)
             if row:

@@ -829,6 +829,10 @@ void scopes_lines_draw(const struct scopes_plan *plan, uint32_t scope, uint32_t 
     Neighbours::now->lines(scope, signal, Neighbours::map_at(map));
 }
 #ifdef R5_VIDEO_MENU
+/* The brightness scale and the lines of the zebra have tests of their own (test_lines_of_a_map.cpp); here nobody has chosen them */
+uint32_t scopes_look_signal(uint32_t signal) { return signal; }
+void scopes_zebra(uint32_t *) { ADD_FAILURE() << "the zebra is not chosen"; }
+void scopes_lines_zebra(const struct scopes_plan *, uint32_t, const uint32_t *, uint32_t, volatile uint32_t *) { ADD_FAILURE() << "the zebra is not chosen"; }
 void scopes_look(struct scopes_plan *plan, uint32_t scope, uint32_t finder)
 {
     EXPECT_EQ(plan, &scopes_state.plan);

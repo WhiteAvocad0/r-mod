@@ -22,6 +22,15 @@ protected:
         scopes_state = {};
         video_settings_state = {};
     }
+    /* The setting whose value stands in this row */
+    static uint32_t setting_of(const MenuRow &row)
+    {
+#ifdef R5_MARKERS
+        return has_list(row) ? row.setting : video_row_shows(row.setting);
+#else
+        return row.setting;
+#endif
+    }
     static std::string grey(uint32_t setting)
     {
         const char *why = video_row_grey(setting);
@@ -54,7 +63,7 @@ TEST_F(VideoRows, AListHasAWordForEachValueOfItsSetting)
     for (const MenuRows &page : menu_pages())
         for (const MenuRow &row : page.rows)
             if (!row.values.empty()) {
-                EXPECT_EQ(video_setting_most(row.setting), row.values.size()) << row.name;
+                EXPECT_EQ(video_setting_most(setting_of(row)), row.values.size()) << row.name;
             }
 }
 
@@ -86,8 +95,10 @@ TEST_F(VideoRows, EachSettingHasOneRowAtMostAndEachPageOneWayToIt)
 
 TEST_F(VideoRows, AtTheStartOnlyTheLevelIsGrey)
 {
-    for (uint32_t setting = 0u; setting < VIDEO_SETTINGS; ++setting)
-        EXPECT_EQ(grey(setting), setting == VIDEO_SET_WAVEFORM_LEVEL ? "Set Gain to 2x or 4x to use this function." : "") << setting;
+    for (uint32_t setting = 0u; setting < VIDEO_SET_FALSE_COLOR; ++setting) /* those behind it: test_false_color_page.cpp and test_marker_pages.cpp */
+        if (setting != VIDEO_SET_COLOUR_KEY) {
+            EXPECT_EQ(grey(setting), setting == VIDEO_SET_WAVEFORM_LEVEL ? "Set Gain to 2x or 4x to use this function." : "") << setting;
+        }
 }
 
 /* Heat or a fault does not make the switches grey: Off is the way out of it */
@@ -128,6 +139,14 @@ TEST_F(VideoRows, ADiagramAsLargeAsThePictureHasNoSide)
             EXPECT_EQ(grey(own.second), size == VIDEO_FULLSCREEN ? "Set Size to Normal or 2x to use this function." : "") << size;
             EXPECT_EQ(grey(other.second), "") << size;
         }
+}
+
+TEST_F(VideoRows, TheLinesOfTheZebraBelongToTheWaveform)
+{
+    for (uint32_t kind : {VIDEO_KIND_VECTOR, 0u}) {
+        video_setting_choose(VIDEO_SET_SCOPE_KIND, kind);
+        EXPECT_EQ(grey(VIDEO_SET_WAVEFORM_LINES), kind ? "Set WFM Function to Waveform Monitor to use this function." : "") << kind;
+    }
 }
 
 /* The display would have to enlarge its cells eight times. The waveform has no such limit */

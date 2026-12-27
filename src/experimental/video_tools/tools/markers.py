@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Build-side owner of the framing lines over the live picture (--marker-lines, --marker-frame).
 
-Yellow lines help with framing: a cross on the middle, the thirds, and the edges of another aspect ratio. Which ones an
-image has is fixed when it is built. markers.c finds the live picture on the display, markers_plan.c says where the lines
-go, and markers_hook.S hands them to the task that draws Canon's AF frames.
+The build sets the yellow lines that markers_choices.c supplies at the start. markers.c finds the live picture on the
+display, markers_plan.c checks the settings and places the lines and masks, and markers_hook.S hands the list to
+the task that draws Canon's AF frames.
 
 Admits the two choices, names the hook extension and checks the linked image: the hook, its patch record, the bindings and
 the place of the state.
@@ -17,23 +17,29 @@ from contracts import thumb_branch
 
 OFF = "off"
 FLAGS = {"lines": "--marker-lines", "frame": "--marker-frame"}
-LINES = {OFF: 0, "center": 1, "grid": 2, "both": 3}  # R5_MARKER_LINES: MARKERS_CENTER, MARKERS_GRID in markers.h
+LINES = {OFF: 0, "center": 1, "grid": 2, "both": 3}  # R5_MARKER_LINES: bit 0 cross, bit 1 thirds
 # R5_MARKER_FRAME: width : height in thousandths
 RATIOS = {OFF: 0, "2.39": 2390, "1.85": 1850, "1:1": 1000, "4:5": 800, "9:16": 562}
 CHOICES = tuple(LINES)
 FRAME_CHOICES = tuple(RATIOS)
 HOOK_EXTENSION = "markers-hooks.json"
-C_MODULES = ("markers", "markers_plan")
+C_MODULES = ("markers", "markers_plan", "markers_choices")
 ASM_MODULES = (("markers_hook.S", "markers-hook.o"),)
-SOURCE_NAMES = ("markers.h", "markers_canon.h", "markers.c", "markers_plan.c", "markers_hook.S")
+SOURCE_NAMES = ("markers.h", "markers_canon.h", "markers.c", "markers_plan.c", "markers_choices.c", "markers_hook.S")
 TOOL_NAMES = ("markers.py", HOOK_EXTENSION)
 
 HOOK = (0xE0493116, 10, "002211460ef03bfc0024")
 HOOK_ENTRY = "markers_draw_entry"
 CLEAR = 0xE04A1995  # Canon's function that the replaced bytes call
-SYMBOLS = (HOOK_ENTRY, "markers_draw", "markers_step", "markers_plan", "markers_api", "markers_state")
-STATE_BYTES = 632  # struct markers_state
-IMPORTS = {"root_mod_active", "markers_plan"}  # what markers.o may take from the rest of the image
+SYMBOLS = (HOOK_ENTRY, "markers_draw", "markers_step", "markers_plan", "markers_check", "markers_choices", "markers_start",
+           "markers_api", "markers_state")
+STATE_BYTES = 2532  # struct markers_state
+IMPORTS = {
+    "markers": {"root_mod_active", "markers_plan", "markers_check", "markers_choices"},
+    "markers_plan": set(),
+    "markers_choices": {"markers_start"},
+}
+PAGE_IMPORTS = {"markers_choices": {"video_marker_used", "video_setting_used"}}  # with --video-menu the pages of the menu have the choices
 
 
 def _admit(choice: str | None, choices: dict[str, int], flag: str) -> str:
@@ -77,16 +83,27 @@ def check_hooks(hooks: list[dict], *, selected: bool) -> None:
         raise ValueError(f"marker hook inventory disagrees with {' and '.join(FLAGS.values())}")
 
 
-def check_object(undefined: str, disassembly: str, *, menu: bool = False) -> None:
-    """markers.o alone: its imports (no function of a C library), and no movt, so that each address in it is a loaded word.
-
-    menu: the image has the switch in Canon's menu (tools/video_menu.py), which the lines ask."""
+def check_object(name: str, undefined: str, disassembly: str, *, menu: bool = False, page: bool = False) -> None:
+    """Check each object's imports and instructions. Only the worker asks the switch in Canon's menu."""
     imports = {line.split()[-1] for line in undefined.splitlines() if line.strip()}
-    imports = {name for name in imports if not name.startswith("canon_")}  # canon_names.h: the linker puts the numbers in
-    if imports != IMPORTS | ({"video_choice"} if menu else set()):
-        raise ValueError("markers: unexpected imports: " + ", ".join(sorted(imports)))
-    if re.search(r"\bmovt\b", disassembly):
-        raise ValueError("markers: a movt constant in markers.o")
+    if name == "markers":
+        imports = {n for n in imports if not n.startswith("canon_")}  # addresses supplied by the linker
+    expected = (PAGE_IMPORTS.get(name, IMPORTS[name]) if page else IMPORTS[name]) | ({"video_choice"} if menu and name == "markers" else set())
+    if imports != expected:
+        raise ValueError(f"{name}: unexpected imports: " + ", ".join(sorted(imports ^ expected)))
+    instruction = re.search(r"\b(movt|[us]div)\b", disassembly)
+    if instruction:
+        raise ValueError(f"{name}: unexpected {instruction.group()} in {name}.o")
+
+
+def check_stack(name: str, usage: str) -> None:
+    """GCC's .su file gives the stack used by each function on its own."""
+    if not usage.strip():
+        raise ValueError(f"{name}: missing stack sizes")
+    for line in usage.splitlines():
+        place, size, kind = line.split("\t")
+        if kind != "static" or int(size) >= 128:
+            raise ValueError(f"{name}: stack must be fixed and below 128 bytes at {place}")
 
 
 def hook_code(at: int, draw: int) -> bytes:

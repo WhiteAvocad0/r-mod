@@ -12,7 +12,8 @@
  * eight ranges of brightness and paints a range in its colour. Canon's zebra uses two of the ranges (6 and 7). R Mod
  * gives the six free ones (0 to 5) their levels and colours. It reads no picture, copies none and draws nothing.
  *
- *   R5_FALSE_COLOR   on which displays, fixed when the image is built: sum of FALSE_COLOR_REAR and FALSE_COLOR_FINDER
+ *   R5_FALSE_COLOR   on which displays, chosen when the image is built: sum of FALSE_COLOR_REAR and FALSE_COLOR_FINDER. With --video-menu only the
+ *                    value at the start: the row "Show on" of the page False Color has the same sum
  *
  * The switch in the camera is Canon's own menu item Zebra: with it Canon switches the unit on or off at every picture.
  * R Mod only reads that word, so the choice is Canon's, is kept by Canon after power off, and works as always: with the
@@ -33,6 +34,12 @@ struct false_range {
 };
 /* The six ranges for a picture. gamma: Canon's number for its curve; clip: its brightest code of 10 bits, 65535 for none. */
 void false_color_levels(uint32_t gamma, uint32_t clip, struct false_range range[FALSE_RANGES]);
+#ifdef R5_VIDEO_MENU
+/* The same for what was chosen in the menu. FALSE_COLOR_AUTO: the curve of the picture. The others: always this curve, also over a picture that was made
+ * with another one, whose brightest code says nothing about it then. Any other number counts as FALSE_COLOR_AUTO. */
+enum { FALSE_COLOR_AUTO, FALSE_COLOR_STANDARD, FALSE_COLOR_LOG_3, FALSE_COLOR_PQ };
+void false_color_levels_chosen(uint32_t choice, uint32_t gamma, uint32_t clip, struct false_range range[FALSE_RANGES]);
+#endif
 
 /* ---- when the colours are there (false_color.c) ---- */
 struct false_color_state {

@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* The hint in the viewfinder (quick_hint.c): when it comes and goes, and that its words fit into a line.
- * Real: quick_hint.c, video_settings.c, video_line.c.
+ * Real: quick_hint.c, video_settings.c, video_marker_numbers.c, video_line.c.
  * Mocks: none.
  * Limits: one tick before the first second, three seconds in all, five looks and the sixth, the longest text. */
 #include <gtest/gtest.h>

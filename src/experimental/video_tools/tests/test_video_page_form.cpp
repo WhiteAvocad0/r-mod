@@ -39,20 +39,26 @@ protected:
         return out;
     }
     struct Columns { uint32_t value, list, width; };
-    /* Where the values and the open lists stand: long values need other places */
+    /* Where the values and the open lists stand: long names and long values need other places */
     static Columns columns_of(uint32_t page)
     {
         if (page == VIDEO_PAGE_FIRST)
             return {350u, 322u, 364u};
         if (page == VIDEO_PAGE_EXTENDED)
             return {326u, 298u, 388u};
+#ifdef R5_MARKERS
+        if (page == VIDEO_PAGE_FRAMES)
+            return {424u, 420u, 266u};
+        if (page == VIDEO_PAGE_USER || page == VIDEO_PAGE_USER_SIZE || page == VIDEO_PAGE_USER_PLACE)
+            return {326u, 298u, 388u};
+#endif
         return {414u, 390u, 296u};
     }
     static size_t words_of(uint32_t page)
     {
         size_t words = 19u + (has_tabs(page) ? 2u * 17u : 0u);
         for (const MenuRow &row : menu_pages()[page].rows)
-            words += row.values.empty() ? 17u : 39u;
+            words += has_list(row) ? 39u : 17u;
         return words;
     }
 };
@@ -66,7 +72,7 @@ TEST_F(VideoPageForm, TheHeadIsCanonsWithTheNumberOfOurItemsAndProperties)
         uint32_t properties = has_tabs(page) ? 12u : 0u;
         const auto &rows = menu_pages()[page].rows;
         for (const MenuRow &row : rows)
-            properties += row.values.empty() ? 6u : 16u;
+            properties += has_list(row) ? 16u : 6u;
         for (uint32_t i = 0u; i < head.size(); ++i)
             EXPECT_EQ(words[i], i == 1u ? 1u | static_cast<uint32_t>(rows.size() + (has_tabs(page) ? 2u : 0u)) << 16 : i == 2u ? properties : head[i]) << i;
     }
@@ -82,11 +88,11 @@ TEST_F(VideoPageForm, EachRowHasItsPlaceAndItsColumnsAndIsOtherwiseCanons)
         for (uint32_t n = 0u; n < rows.size(); ++n) {
             SCOPED_TRACE(rows[n].name);
             const DialogItem &item = items.at(n);
-            EXPECT_EQ(item.kind, rows[n].values.empty() ? 23u : 7u);
+            EXPECT_EQ(item.kind, has_list(rows[n]) ? 7u : 23u);
             EXPECT_EQ(item.number, 2u + n);
             EXPECT_EQ(std::vector<int32_t>({item.x, item.y}), std::vector<int32_t>({0, static_cast<int32_t>(92u + height * n)}));
             EXPECT_EQ(std::vector<uint32_t>({item.w, item.h}), std::vector<uint32_t>({720u, height}));
-            if (rows[n].values.empty()) {
+            if (!has_list(rows[n])) {
                 EXPECT_EQ(item.at(PLAIN_VALUE).words, Words({columns_of(page).value, 0u}));
             } else {
                 EXPECT_EQ(item.at(VALUE).words, Words({columns_of(page).value, 0u}));

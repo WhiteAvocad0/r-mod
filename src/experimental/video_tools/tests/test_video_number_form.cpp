@@ -59,7 +59,15 @@ TEST_F(NumberForm, is_canon_s_page_with_a_fourth_digit_and_the_line_of_text)
     for (const uint32_t copied : {4, 7, 10}) // the last digit once more, with field and frame
         items.push_back(items[copied]);
     items.push_back(line_items().back());
+#ifdef R5_MARKERS /* and the text once more, for a sign or a point */
+    items.push_back(line_items().back());
+    items.back().x = 200;
+    items.back().y = 220;
+    items.back().width = 24;
+    Words want = head(22, 116);
+#else
     Words want = head(21, 114);
+#endif
     const uint32_t places[4][3] = {{2, 5, 8}, {3, 6, 9}, {4, 7, 10}, {17, 18, 19}}; // field, frame, digit
     const uint32_t fields[4][2] = {{224, 62}, {286, 74}, {360, 74}, {434, 62}};     // side by side without a gap
     for (uint32_t n = 0; n < 4; ++n) {

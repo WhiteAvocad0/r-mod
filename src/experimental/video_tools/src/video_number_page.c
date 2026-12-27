@@ -94,17 +94,31 @@ CODE uint32_t video_movie_lines(void)
 /* The numbers that can be chosen */
 CODE static struct video_number numbers(void)
 {
+#if defined(R5_MARKERS) && R5_MARKERS
+    if (S.of != VIDEO_NUMBER_OF_LINE)
+        return video_marker_range(S.of);
+#endif
     const uint32_t last = video_line_number(VIDEO_LINE_PARTS - 1u, S.lines);
     return (struct video_number){0, (int32_t)last, last & 1u ? 1u : 2u, 0u};
 }
 
 CODE static int32_t number_now(void)
 {
+#if defined(R5_MARKERS) && R5_MARKERS
+    if (S.of != VIDEO_NUMBER_OF_LINE)
+        return video_marker_chosen(S.of);
+#endif
     return (int32_t)video_line_number(video_line(), S.lines);
 }
 
 CODE static void keep_number(void)
 {
+#if defined(R5_MARKERS) && R5_MARKERS
+    if (S.of != VIDEO_NUMBER_OF_LINE) {
+        video_marker_choose(S.of, S.number);
+        return;
+    }
+#endif
     video_line_choose(video_line_part((uint32_t)S.number, S.lines));
 }
 
@@ -117,6 +131,9 @@ CODE static void write_digits(uint32_t dialog)
 {
     for (uint32_t n = 0u; n < VIDEO_DIGITS; ++n)
         video_page_number(dialog, places[n][0], DIGIT_VALUE, video_number_digit(without_sign(S.number), n));
+#if defined(R5_MARKERS) && R5_MARKERS
+    video_page_text(dialog, NUMBER_SIGN, LINE_OF_TEXT, numbers().point ? "." : S.number < 0 ? "-" : "");
+#endif
 }
 
 CODE static void write_range(uint32_t dialog, const struct video_number *of)
@@ -336,6 +353,9 @@ CODE void video_number_open(uint32_t number, const char *title)
     fingers(dialog);
     focus(page, dialog, 0u);
     video_page_number(dialog, NUMBER_DIGIT, DIGIT_HIGHEST, video_number_digit(largest, 0u));
+#if defined(R5_MARKERS) && R5_MARKERS
+    B.move(dialog, of.point ? NUMBER_POINT_X : NUMBER_SIGN_X, NUMBER_SIGN_Y, NUMBER_SIGN);
+#endif
     write_digits(dialog);
     write_range(dialog, &of);
     A.show(page);

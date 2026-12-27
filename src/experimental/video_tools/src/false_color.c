@@ -2,6 +2,9 @@
 /* No hardware: works with Canon's functions and memory.
  * Opt-in --false-color (false_color.h): looks what the camera shows, and decides when the level unit of the display gets which ranges and colours. */
 #include "level_ranges_driver.h"
+#ifdef R5_VIDEO_MENU
+#include "video_settings.h"
+#endif
 #ifdef OBSERVER_FIRMWARE
 #define CODE __attribute__((section(".resident_text")))
 #define DATA __attribute__((section(".resident_rodata")))
@@ -75,10 +78,23 @@ CODE static uint32_t alert_holds(uint32_t display)
     return word(CANON_HIGHLIGHT_ALERT) && S.alert_still < ALERT_SILENT;
 }
 
+#ifdef R5_VIDEO_MENU
+/* The displays that were chosen in the menu, or none until the file with the settings was read */
+CODE static uint32_t displays(void)
+{
+    const uint32_t chosen = video_setting_used(VIDEO_SET_FALSE_COLOR);
+    return video_setting_is(VIDEO_SET_FALSE_COLOR, chosen) ? chosen : 0u;
+}
+#define LEVELS_OF(gamma, clip, range) false_color_levels_chosen(video_setting_used(VIDEO_SET_COLOUR_LEVELS), gamma, clip, range)
+#else
+#define displays() (uint32_t)R5_FALSE_COLOR
+#define LEVELS_OF false_color_levels
+#endif
+
 /* 1: the colours belong on this display now. The first no counts. */
 CODE static uint32_t wanted(uint32_t display)
 {
-    if (S.wait || !((uint32_t)R5_FALSE_COLOR >> display & 1u))
+    if (S.wait || !(displays() >> display & 1u))
         return 0u;
     /* Only the live picture itself: no menu, no playback, no settings screen of Canon's, and no error */
     if (word(CANON_ERROR_NUMBER) || word(CANON_GUI_MODE) || !movie_mode())
@@ -120,7 +136,7 @@ CODE static uint32_t levels_changed(uint32_t picture)
 {
     struct false_range next[FALSE_RANGES];
     uint32_t changed = 0u;
-    false_color_levels(word(picture + PICTURE_GAMMA) & 0xFFu, word(picture + PICTURE_CLIP) & 0xFFFFu, next);
+    LEVELS_OF(word(picture + PICTURE_GAMMA) & 0xFFu, word(picture + PICTURE_CLIP) & 0xFFFFu, next);
     for (uint32_t i = 0u; i < FALSE_RANGES; ++i) {
         changed |= next[i].from != S.range[i].from || next[i].to != S.range[i].to;
         S.range[i].from = next[i].from;

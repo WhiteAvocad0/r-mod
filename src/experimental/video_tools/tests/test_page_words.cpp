@@ -7,6 +7,7 @@
  * each page, in columns that end where the next one begins. */
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cstring>
 #include <string>
 
@@ -80,13 +81,49 @@ TEST(PageWords, EachTitleNameAndValueFits)
         EXPECT_LE(usual(video_pages[page].title) + LETTER, TITLE_LINE) << video_pages[page].title;
         for (uint32_t n = 0u; n < video_pages[page].count; ++n) {
             const struct video_row &row = video_pages[page].rows[n];
-            /* The three rows that open a page have no value, so their names could go on */
+            /* The rows that open a page have no value, so their names could go on */
             EXPECT_LE(ROW_SPACE + smaller(row.name) + (row.values ? LETTER : 0.), columns.value) << row.name;
-            for (uint32_t value = 0u; row.values && value < video_setting_most(static_cast<enum video_setting>(row.setting)); ++value) {
+            const uint32_t setting = row.setting < VIDEO_OPENS ? row.setting : video_row_shows(row.setting);
+            EXPECT_EQ(row.values != nullptr, setting != VIDEO_NOTHING) << row.name;
+            for (uint32_t value = 0u; row.values && value < video_setting_most(setting); ++value) {
                 EXPECT_LE(columns.value + smaller(row.values[value]) + LETTER, RIGHT_EDGE) << row.name << ": " << row.values[value];
                 EXPECT_LE(smaller(row.values[value]) + LETTER, columns.list_width) << row.name << ", open: " << row.values[value];
             }
         }
+    }
+}
+
+/* On the page of a long list its values are the names of the rows, with a word beside the one in use */
+TEST(PageWords, TheValuesOfALongListFitItsPage)
+{
+    uint32_t lists = 0u;
+    for (uint32_t page = 0u; page < VIDEO_ROW_PAGES; ++page)
+        for (uint32_t n = 0u; n < video_pages[page].count; ++n) {
+            const struct video_row &row = video_pages[page].rows[n];
+            if (row.setting < VIDEO_OPENS) {
+                EXPECT_LE(video_setting_most(row.setting), 8u) << row.name << ": the lists of this camera do not scroll";
+            }
+            if (VIDEO_KIND(row.setting) != VIDEO_LONG)
+                continue;
+            ++lists;
+            EXPECT_LE(usual(row.name) + LETTER, TITLE_LINE);
+            EXPECT_GT(video_setting_most(row.setting - VIDEO_LONG), static_cast<uint32_t>(VIDEO_CHOICES));
+            for (uint32_t value = 0u; value < video_setting_most(row.setting - VIDEO_LONG); ++value)
+                EXPECT_LE(ROW_SPACE + smaller(row.values[value]) + LETTER, video_page_columns(VIDEO_PAGE_CHOICES).value) << row.values[value];
+        }
+    EXPECT_EQ(lists, 5u);
+    EXPECT_LE(video_page_columns(VIDEO_PAGE_CHOICES).value + smaller("Selected") + LETTER, RIGHT_EDGE);
+}
+
+/* An open list ends above Canon's field "MENU", and so does each page */
+TEST(PageWords, NoRowAndNoListReachesTheFieldMenu)
+{
+    for (uint32_t page = 0u; page < VIDEO_ROW_PAGES; ++page) {
+        uint32_t most = video_pages[page].count;
+        for (uint32_t n = 0u; n < video_pages[page].count; ++n)
+            if (video_pages[page].rows[n].setting < VIDEO_OPENS)
+                most = std::max(most, video_setting_most(video_pages[page].rows[n].setting));
+        EXPECT_LE(92u + most * video_row_height(page), 401u) << page;
     }
 }
 

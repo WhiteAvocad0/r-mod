@@ -2,6 +2,7 @@
 #ifndef R5_VIDEO_SETTINGS_H
 #define R5_VIDEO_SETTINGS_H
 #include <stdint.h>
+#include "video_marker_numbers.h"
 #include "video_menu.h"
 /* Declarations, no hardware.
  * Part of --video-menu: what the user has chosen on R Mod's page in Canon's menu, one value for each setting.
@@ -14,9 +15,9 @@
  *
  * The file: a byte for each setting, its number + 1. 0 says "never chosen", and the start value counts. The place in the file is the number
  * below, so a number is never used for something else. New settings come at the end; an older file has 0 there. The first 20 bytes stand in one piece, the
- * others behind the words that came after those (VIDEO_WORD_ROWS). The number is the place in the list too, but for the types of the waveform: their list
- * can change, their numbers in the file never do (video_settings.c). A byte that this image does not know is kept, so that it is there again in an image
- * that does. */
+ * others behind the words that came after those (VIDEO_WORD_ROWS). The number is the place in the list too, but for the types of the waveform and
+ * the displays of the framing lines: their lists can change, their numbers in the file never do (video_settings.c). A byte that this image does not know is
+ * kept, so that it is there again in an image that does. */
 enum video_setting {
     VIDEO_SET_SCOPE_REAR,      /* the diagram on the rear screen: on, off */
     VIDEO_SET_SCOPE_FINDER,    /* and in the viewfinder */
@@ -32,14 +33,36 @@ enum video_setting {
     VIDEO_SET_VECTOR_GAIN,     /* the whole diagram, its middle twice, four times as large */
     VIDEO_SET_VECTOR_SCALE,    /* the circle, boxes and letters in it: on, off */
     VIDEO_SET_COLOUR_KEY,      /* the key to the colours of false color: on, off */
-    VIDEO_SET_MARKERS,         /* the framing lines on both displays: on, off */
+    VIDEO_SET_MARKERS,         /* on which displays the framing lines are: a bit for each */
     VIDEO_SET_CANON_HISTOGRAM, /* Canon's own histogram: away while a diagram is there, always there (canon_histogram.h) */
     VIDEO_SET_TRACE_ATTACK,    /* how bright few points of the picture are in the diagram: as counted, brighter, brightest (scopes_trace.h) */
     VIDEO_SET_TRACE_PERSISTENCE, /* what was there before goes at once, soon, slowly */
     VIDEO_SET_VECTOR_TYPE,     /* the whole picture; the same with a spot */
     VIDEO_SET_VECTOR_SIZE,     /* as VIDEO_SET_WAVEFORM_SIZE; the two larger ones not with VIDEO_GAIN_FOUR */
+    VIDEO_SET_WAVEFORM_HDR_SCALE, /* what the lines of an HDR PQ picture stand for: percent of the signal, brightness in nits */
+    VIDEO_SET_WAVEFORM_LINES,  /* more lines in the waveform: none, the levels of Canon's zebra */
+    VIDEO_SET_FALSE_COLOR,     /* on which displays the colours are: a bit for each, as R5_FALSE_COLOR, whose value counts at the start */
+    VIDEO_SET_COLOUR_LEVELS,   /* for which kind of picture their levels are: that on the display, or one that is always meant (false_color.h) */
+    /* The markers, with the values of markers.h. Their numbers stand in video_marker_numbers.h */
+    VIDEO_SET_MARKER_CENTER,   /* a colour, or off, as in all of them */
+    VIDEO_SET_MARKER_CENTER_TYPE,
+    VIDEO_SET_MARKER_HORIZONTAL,
+    VIDEO_SET_MARKER_VERTICAL,
+    VIDEO_SET_MARKER_GRID,
+    VIDEO_SET_MARKER_ASPECT,   /* or a mask */
+    VIDEO_SET_MARKER_RATIO,
+    VIDEO_SET_MARKER_SAFE,     /* or a mask */
+    VIDEO_SET_MARKER_SAFE_BASIS, /* what the safe area is a part of: the whole picture, the part inside the aspect marker */
+    VIDEO_SET_MARKER_SAFE_PERCENT,
+    VIDEO_SET_USER_COLOUR,     /* from here on: user marker 1, then the same five of 2 and of 3 */
+    VIDEO_SET_USER_SIZE,
+    VIDEO_SET_USER_AREA,
+    VIDEO_SET_USER_RATIO,
+    VIDEO_SET_USER_PLACE,
+    VIDEO_SET_USER_2,
+    VIDEO_SET_OF_USER = VIDEO_SET_USER_2 - VIDEO_SET_USER_COLOUR,
     /* Buttons and touch, with --quick-row. None of these makes a diagram begin anew */
-    VIDEO_SET_SCOPE_TAP,       /* what a tap on the diagram on the rear screen does: nothing, twice as large
+    VIDEO_SET_SCOPE_TAP = VIDEO_SET_USER_COLOUR + 3 * VIDEO_SET_OF_USER, /* what a tap on the diagram on the rear screen does: nothing, twice as large
                                 * and back, also Fullscreen (quick_tap.c) */
     VIDEO_SET_QUICK_BUTTON,    /* which button opens the quick row when it is held: depth of field, SET, Magnify (quick_hold.c) */
     VIDEO_SET_QUICK_HINT,      /* the hint in the viewfinder which button that is: on until it has been used there, off (quick_hint.c) */
@@ -49,6 +72,7 @@ enum video_setting {
 #define VIDEO_OFF 1u
 #define VIDEO_KIND_VECTOR 1u
 #define VIDEO_HISTOGRAM_HIDE 0u
+#define VIDEO_SHOW_BOTH 3u /* of VIDEO_SET_MARKERS: rear screen 1, viewfinder 2 */
 enum { VIDEO_TYPE_LINE, VIDEO_TYPE_SPOT, VIDEO_TYPE_ONE_LINE, VIDEO_TYPE_RGB, VIDEO_TYPE_YPBPR };
 #define VIDEO_VECTOR_SPOT 1u
 #define VIDEO_GAIN_NONE 0u
@@ -56,6 +80,8 @@ enum { VIDEO_TYPE_LINE, VIDEO_TYPE_SPOT, VIDEO_TYPE_ONE_LINE, VIDEO_TYPE_RGB, VI
 #define VIDEO_NORMAL 0u     /* of VIDEO_SET_WAVEFORM_SIZE and VIDEO_SET_VECTOR_SIZE */
 #define VIDEO_FULLSCREEN 2u /* such a diagram has one place */
 #define VIDEO_LEVELS_TWICE 5u  /* 0 to 50 %: with a higher first level and half of the levels Canon's function stops the camera */
+#define VIDEO_SCALE_NITS 1u /* of VIDEO_SET_WAVEFORM_HDR_SCALE */
+#define VIDEO_LINES_ZEBRA 1u /* of VIDEO_SET_WAVEFORM_LINES */
 #define VIDEO_SETTINGS_ROOM 64u  /* bytes, a multiple of 4 */
 #define VIDEO_SETTINGS_FIRST 20u /* so many of them stand in the first piece of the file, for ever */
 enum { VIDEO_TAP_OFF, VIDEO_TAP_TWICE, VIDEO_TAP_FULLSCREEN };
@@ -108,13 +134,17 @@ uint32_t video_setting_chosen(uint32_t setting); /* what the menu shows */
 uint32_t video_setting_is(uint32_t setting, uint32_t value); /* 1: this value counts for the tools. 0 for each value until it is known */
 uint32_t video_setting_used(uint32_t setting);   /* the value that counts for the tools, the start value until it is known */
 void video_setting_choose(uint32_t setting, uint32_t value); /* Canon's GUI task */
+#ifdef R5_QUICK_ROW
+void video_marks_switch(uint32_t display); /* worker, a button of the quick row: the framing lines on this display only, 0 rear screen, 1 viewfinder */
+#endif
 
 /* Worker, called by video_settings_file.c */
 void video_settings_use(void); /* the chosen values count from now on, and video_choice_state.choice is made from them */
 #define VIDEO_WORD_PLACES (1u + VIDEO_SETTINGS_FIRST / 4u) /* how many settings, their first bytes; then the places of both diagrams, 0 without --quick-row */
 #define VIDEO_WORD_LINE (VIDEO_WORD_PLACES + 1u)
 #define VIDEO_WORD_ROWS (VIDEO_WORD_LINE + 1u) /* the bytes of the settings from VIDEO_SETTINGS_FIRST on */
-#define VIDEO_SETTINGS_WORDS (VIDEO_WORD_ROWS + (VIDEO_SETTINGS_ROOM - VIDEO_SETTINGS_FIRST) / 4u)
+#define VIDEO_WORD_NUMBERS (VIDEO_WORD_ROWS + (VIDEO_SETTINGS_ROOM - VIDEO_SETTINGS_FIRST) / 4u) /* video_marker_to_file() */
+#define VIDEO_SETTINGS_WORDS (VIDEO_WORD_NUMBERS + VIDEO_MARKER_WORDS)
 void video_settings_to_file(volatile uint32_t *words); /* VIDEO_SETTINGS_WORDS */
 void video_settings_from_file(const uint32_t *words); /* the same words */
 void video_settings_from_choice(uint32_t choice, uint32_t before); /* over them: the choice of an image without the menu, and the one it had found, or 0 */

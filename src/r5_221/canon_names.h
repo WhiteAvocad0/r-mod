@@ -23,6 +23,7 @@ extern unsigned char canon_picture_histogram[];
 extern unsigned char canon_picture_close[];
 extern unsigned char canon_setting_movie_size[];
 extern unsigned char canon_setting_always_basic[];
+extern unsigned char canon_setting_zebra[];
 extern unsigned char canon_memory_lists_crc32[];
 extern unsigned char canon_shutter_context_count[];
 extern unsigned char canon_free_memory_bytes[];
@@ -265,6 +266,7 @@ extern unsigned char canon_text_manual_url[];
 #define CANON_PICTURE_ON_DISPLAY CANON_FIXED(0x00001C34) /* where the object of DVCTRL has the picture that the rear screen shows, 36 bytes: curve +0xC, brightest code +0x14; the viewfinder's comes next */
 #define CANON_GUI_MODE_IS_PLAYBACK CANON_FIXED(0x00002002) /* value of GUI_MODE in playback */
 #define CANON_GUI_MODE_IS_MENU CANON_FIXED(0x00002003) /* value of GUI_MODE in the menu */
+#define CANON_SETTING_ZEBRA CANON_NUMBER(canon_setting_zebra, 0x0000216C) /* place in the object of GUI_SETTINGS: Canon's zebra, 16 bytes: on, patterns, level of Zebra 1, level of Zebra 2 */
 #define CANON_MEMORY_LISTS_CRC32 CANON_NUMBER(canon_memory_lists_crc32, 0x632173EC) /* CRC-32 of Canon's five lists of memory users, 844 bytes */
 #define CANON_MEMORY_WINDOW_2 CANON_FIXED(0x60000000) /* memory window 2 as the processor sees it, not cached */
 #define CANON_SCOPE_MAPS CANON_FIXED(0x60060000) /* free part of a block that Canon keeps there for a program, which ends at +0x56340 of the window; the block ends at +0x100000 */
