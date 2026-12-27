@@ -33,6 +33,7 @@ import crop_ratio  # noqa: E402
 import false_color  # noqa: E402
 import false_color_key  # noqa: E402
 import markers  # noqa: E402
+import quick_row  # noqa: E402
 import record_indicator  # noqa: E402
 import scopes  # noqa: E402
 import screenshot  # noqa: E402
@@ -887,7 +888,9 @@ class CalledNames(unittest.TestCase):
                  ("false_color", self.modules(false_color.C_MODULES, ()), ("false_color",)),
                  ("false_color_key", self.modules(false_color_key.C_MODULES, ()), ("false_color", "false_color_key")),
                  ("scopes", self.modules(scopes.C_MODULES, scopes.ASM_MODULES), ("scopes",)),
-                 ("video_menu", self.modules(scopes.c_modules(True), scopes.ASM_MODULES), ("scopes", "video_menu")))
+                 ("video_menu", self.modules(scopes.c_modules(True), scopes.ASM_MODULES), ("scopes", "video_menu")),
+                 ("quick_row", self.modules((*scopes.c_modules(True), *quick_row.C_MODULES), (*scopes.ASM_MODULES, ("quick_touch_hook.S", None))),
+                  ("scopes", "video_menu", "quick_row")))
         found, contracts, seen, missing = ft.known(), (no_dump.TARGET_CONTRACT, no_dump.XPAN_TARGET_CONTRACT), set(), set()
         for paths, regions, firmwares in (
                 (runtime, no_dump.regions(*contracts), found),

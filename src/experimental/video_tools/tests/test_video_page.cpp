@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* R Mod's pages in Canon's menu (video_page.c): the entry, the steps in which a page opens, tabs, lists, grey rows, and every way in which a page can go.
  * The pages have their real rows and descriptions, in Canon's own table; Canon's functions are mocks with a small model behind them (video_page_canon.h).
- * Built for an image with the pages.
+ * Built for an image with the pages, and for one with the quick row too.
  * Real: video_page.c, video_page_form.c, video_rows.c, video_settings.c, live_table.c, video_line.c.
  * Limits: the first and the last item of each page, one before and one behind them; a value behind the last one of each list; values of another length than
  * four bytes; a second (50 ticks) until a page counts as lost; answers of Canon's that are 0 or odd; Canon's functions beside the ROM. */
@@ -63,7 +63,7 @@ constexpr uint32_t NOT_OURS = 100u, USED = 101u, GOES_ON = 102u;
 constexpr uint32_t TAKEN = 1u, LEFT = 2u; /* why a list closes */
 constexpr uint32_t SECOND = 52u;          /* ticks, with one or two more */
 constexpr uint32_t PLAIN_TEXT = 0x0000000Bu, PLAIN_NAME = 0x010C0B00u, PLAIN_VALUE = 0x010C4300u, LIST_NAME = 0x010C0D00u;
-constexpr uint32_t MENU = 0x2003u, LIVE_PICTURE = 0u;
+constexpr uint32_t MENU = CANON_GUI_MODE_IS_MENU, LIVE_PICTURE = 0u;
 constexpr uint32_t NUMBER = VIDEO_PAGE_NUMBER, FIRST = VIDEO_PAGE_FIRST, WAVEFORM = VIDEO_PAGE_WAVEFORM, VECTOR = VIDEO_PAGE_VECTOR, EXTENDED = VIDEO_PAGE_EXTENDED, TRACE = VIDEO_PAGE_TRACE;
 using Kinds = std::vector<uint32_t>;
 
@@ -140,6 +140,9 @@ protected:
     {
         static const std::map<uint32_t, std::pair<uint32_t, uint32_t>> ways = {
             {WAVEFORM, {FIRST, 4u}}, {VECTOR, {FIRST, 5u}}, {TRACE, {EXTENDED, 0u}},
+#ifdef R5_QUICK_ROW
+            {VIDEO_PAGE_TOUCH, {EXTENDED, 4u}},
+#endif
         };
         if (page == FIRST)
             return;
@@ -179,6 +182,14 @@ protected:
             answers.push_back(event(page, item, action, 1u));
         return answers;
     }
+    /* The rows that this page shows while no diagram has been moved */
+    static uint32_t rows_of(uint32_t page)
+    {
+        uint32_t rows = 0u;
+        for (const MenuRow &row : menu_pages()[page].rows)
+            rows += row.setting != VIDEO_RESETS;
+        return rows;
+    }
     /* From now on: these steps, in Canon's own order. The page number is known only when it is made */
     void expect_opening(uint32_t page)
     {
@@ -193,8 +204,8 @@ protected:
         EXPECT_CALL(*canon, title(uppermost, TEXT));
         EXPECT_CALL(*canon, menu_field(uppermost, 0u));
         EXPECT_CALL(*canon, touch(uppermost));
-        EXPECT_CALL(*canon, rows(uppermost, menu_pages()[page].rows.size()));
-        EXPECT_CALL(*canon, touch_fields(uppermost, menu_pages()[page].rows.size()));
+        EXPECT_CALL(*canon, rows(uppermost, rows_of(page)));
+        EXPECT_CALL(*canon, touch_fields(uppermost, rows_of(page)));
         EXPECT_CALL(*canon, lists(uppermost, lists));
         if (has_tabs(page)) {
             EXPECT_CALL(*canon, tabs(uppermost, 2u));
@@ -356,7 +367,7 @@ TEST_F(VideoPage, EachPageHasItsNamesValuesAndLists)
         const CanonPage &there = go(page);
         std::vector<uint32_t> items, lists;
         for (uint32_t n = 0u; n < want.rows.size(); ++n) {
-            if (n < menu_pages()[page].rows.size())
+            if (n < rows_of(page))
                 items.push_back(2u + n);
             if (has_list(want.rows[n]))
                 lists.push_back(2u + n);
@@ -1279,6 +1290,66 @@ TEST_F(VideoPageLine, WhenCanonDoesNotMakeItThePageWithTheRowStays)
     press(WAVEFORM, ROW);
     EXPECT_EQ(number_page.page, 0u);
 }
+
+#ifdef R5_QUICK_ROW
+/* ---- with the quick row ---- */
+
+TEST_F(VideoPage, ResetPositionIsThereOnlyWhileADiagramStandsSomewhereElse)
+{
+    const uint32_t row = static_cast<uint32_t>(menu_pages()[EXTENDED].rows.size()) - 1u, item = 2u + row;
+    shown();
+    EXPECT_EQ(go(EXTENDED).hidden, std::set<uint32_t>({item}));
+    EXPECT_EQ(canon->page(EXTENDED).rows.size(), row);
+    for (uint32_t vector : {0u, 1u}) {
+        video_place_choose(vector, VIDEO_PLACE(400u, 200u));
+        CanonPage &there = go(EXTENDED);
+        EXPECT_TRUE(there.hidden.empty());
+        EXPECT_EQ(there.rows.size(), row + 1u);
+        for (uint32_t twice = 1u; twice <= 2u; ++twice) {
+            press(EXTENDED, row);
+            EXPECT_EQ(video_place(0u) | video_place(1u), 0u);
+            EXPECT_EQ(there.properties.at({item, PLAIN_VALUE}), with_end("Done"));
+            EXPECT_EQ(there.drawn, twice);
+        }
+        EXPECT_EQ(there.rows.size(), row + 1u); /* it stays until the page opens the next time */
+        EXPECT_EQ(go(EXTENDED).hidden, std::set<uint32_t>({item}));
+    }
+}
+
+TEST_F(VideoPage, ResetPositionPutsBothDiagramsBack)
+{
+    shown();
+    video_place_choose(0u, VIDEO_PLACE(400u, 200u));
+    video_place_choose(1u, VIDEO_PLACE(600u, 300u));
+    CanonPage &there = go(EXTENDED);
+    press(EXTENDED, static_cast<uint32_t>(menu_pages()[EXTENDED].rows.size()) - 1u);
+    EXPECT_EQ(video_place(0u), 0u);
+    EXPECT_EQ(video_place(1u), 0u);
+    EXPECT_EQ(there.drawn, 1u);
+}
+
+TEST_F(VideoPage, PositionInTheMenuBringsAMovedDiagramBack)
+{
+    shown();
+    for (const auto &[page, row, vector] : {std::tuple<uint32_t, uint32_t, uint32_t>{WAVEFORM, 1u, 0u}, {VECTOR, 1u, 1u}}) {
+        video_place_choose(0u, VIDEO_PLACE(400u, 200u));
+        video_place_choose(1u, VIDEO_PLACE(500u, 300u));
+        go(page);
+        pick(page, row, 0u); /* the side that was chosen before */
+        EXPECT_EQ(video_place(vector), 0u);
+        EXPECT_NE(video_place(1u - vector), 0u);
+    }
+}
+
+TEST_F(VideoPage, TheQuickRowOpensTheFirstPageAsItsEntryDoes)
+{
+    shown();
+    InSequence order;
+    expect_opening(FIRST);
+    video_page_from_row();
+    EXPECT_EQ(canon->kinds(), Kinds({FIRST}));
+}
+#endif
 
 } // namespace
 

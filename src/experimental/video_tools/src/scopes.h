@@ -100,6 +100,9 @@ uint32_t scopes_plan_make(uint32_t scope, uint32_t width, uint32_t height, struc
 void scopes_look(struct scopes_plan *plan, uint32_t scope, uint32_t finder);
 void scopes_look_size(const struct scopes_plan *plan, uint32_t size[2]);  /* width and height on the display, in its points */
 void scopes_look_place(struct scopes_plan *plan, uint32_t scope);         /* only its place, layer[8] and [9] */
+#ifdef R5_QUICK_ROW
+uint32_t scopes_look_free(const struct scopes_plan *plan, int32_t x, int32_t y); /* the place (video_settings.h) for a middle at x, y that stays in the picture */
+#endif
 #endif
 
 /* ---- the lines (scopes_lines.c) ---- */
@@ -119,6 +122,9 @@ uint32_t scopes_signal(void); /* enum scopes_signal of the picture on the displa
 #define SCOPES_ON_FINDER 4u /* with SCOPES_VISIBLE: it is in the viewfinder instead, and the diagram was chosen for there */
 #endif
 uint32_t scopes_view(void);
+#ifdef R5_QUICK_ROW
+uint32_t scopes_clean_page(void); /* 1: INFO shows the page without displays on the rear screen, where nothing of ours belongs */
+#endif
 /* Why no diagram can be shown, for the name of the entry in Canon's menu (video_menu.c) */
 enum scopes_hindrance {
     SCOPES_NOTHING,

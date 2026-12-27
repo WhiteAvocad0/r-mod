@@ -12,6 +12,7 @@ This page says what each file of the video tools is for, which of them work on t
 | [Dialog over the live picture](#dialog-over-the-live-picture) | Fields and words that Canon's window system draws |
 | [Waveform, RGB parade and vectorscope](#waveform-rgb-parade-and-vectorscope) | From the open waveform unit to the diagram on the screen |
 | [Entries, pages and settings in Canon's menu](#entries-pages-and-settings-in-canons-menu) | What is chosen in the camera, and its files on the card |
+| [Quick row](#quick-row) | Buttons over the live picture |
 | [4. Headers of the border, in inc](#4-headers-of-the-border-in-inc) | What other code may use, and what is Canon's |
 | [5. Headers of the code, in src](#5-headers-of-the-code-in-src) | What only the video tools use themselves |
 
@@ -102,6 +103,25 @@ They are of two kinds, and the first sentence of each file says which:
 | `video_settings_file.c` | their two files on the card | Canon's functions and memory |
 | `canon_histogram.c` | takes Canon's histogram away while a diagram is there | Canon's functions and memory |
 
+### Quick row
+
+| File | What it is for | Works with |
+| --- | --- | --- |
+| `quick_row.c` | when the quick row is there, and what its buttons do | Canon's functions and memory |
+| `quick_row_items.c` | which button stands where, and its words | only calculation |
+| `quick_touch.c` | which finger on the screen is ours | Canon's functions and memory |
+| `quick_touch_hook.S` | hook for Canon's touch events | Canon's functions and memory |
+| `quick_line.c` | the buttons that move the line of Select Line, and what one does that is held | only calculation |
+| `quick_drag.c` | the diagram follows a finger | only calculation |
+| `quick_tap.c` | a tap on the diagram changes its size | only calculation |
+| `quick_keys.c` | the keys of the quick row: whose press it is, and what it does | Canon's functions and memory |
+| `quick_hold.c` | another key in place of the depth-of-field button | Canon's functions and memory |
+| `video_panel.c` | the panel with the settings while recording, as a row of the quick row | only calculation |
+| `video_panel_go.c` | the way through the pages of the panel | only calculation |
+| `video_panel_lines.c` | which line of the panel stands where, and its words | only calculation |
+| `quick_hint.c` | the hint in the viewfinder which button opens the row | only calculation |
+| `quick_menu.c` | the button Menu of the row | Canon's functions and memory |
+
 ## 4. Headers of the border, in inc
 
 Two rules, which `tests/test_video_tools_layout.py` checks: other code of R Mod includes only `video_tools.h`, and what is Canon's is declared only here. The table `struct NAME_api` with the functions that a part calls stands in `NAME_canon.h`, with the types that these functions need. So a unit test can put its own functions in the place of Canon's, and a port to another camera sees here what it has to find. In assembly code the hooks use Canon's names themselves, and `xpan/combo_observe_hook.S` calls `quick_touch_take`, which `video_tools.h` declares.
@@ -113,6 +133,7 @@ Two rules, which `tests/test_video_tools_layout.py` checks: other code of R Mod 
 | `false_color_canon.h` | Canon's functions for the level unit of a display | `src` and the tests |
 | `live_dialog_canon.h` | Canon's functions for a dialog, and its timers | `src` and the tests |
 | `markers_canon.h` | memory for the framing lines | `src` and the tests |
+| `quick_row_canon.h` | Canon's function that sends a key | `src` and the tests |
 | `scopes_canon.h` | Canon's functions for the waveform unit and its layer, and where the maps lie in memory | `src` and the tests |
 | `scopes_marks_canon.h` | Canon's functions for the objects on the layer of the AF frames | `src` and the tests |
 | `video_file_canon.h` | Canon's functions for files on the card | `src` and the tests |
@@ -130,6 +151,8 @@ Two rules, which `tests/test_video_tools_layout.py` checks: other code of R Mod 
 | `level_ranges_driver.h` | what the driver of the level unit can do | `src` and the tests |
 | `live_dialog.h` | a dialog of R Mod's: its items, its requests, and Canon's table of dialogs | `src` and the tests |
 | `markers.h` | framing lines: calculation, and the list for Canon's task | `src` and the tests |
+| `quick_row.h` | the quick row: buttons, fingers, keys | `src` and the tests |
+| `video_panel.h` | the panel with the settings while recording | `src` and the tests |
 | `scopes.h` | the diagrams: plan, states, view, lines | `src` and the tests |
 | `scopes_marks.h` | the marks in the live picture for spot and line | `src` and the tests |
 | `scopes_trace.h` | Attack and Persistence | `src` and the tests |

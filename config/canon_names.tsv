@@ -11,6 +11,8 @@ DIALOG_MENU_PAGE	number	0x00000110	number of Canon's page of the menu for the ze
 DIALOG_NUMBER_PAGE	number	0x000001FF	number of Canon's page with a number of three digits
 DIALOG_LINE_PAGE	number	0x00000250	number of Canon's page with a line of text above such digits
 DIALOG_COUNT	number	0x0000026D	how many dialogs the table DIALOGS has
+PICTURE_HISTOGRAM	number	0x00000623	number of Canon's picture of a histogram in its frame
+PICTURE_CLOSE	number	0x00000750	number of Canon's X that closes the magnified view
 TEXT_ID_CERTIFICATION_LOGO	fixed	0x00000899	menu text number of "Certification Logo Display"
 TEXT_ID_BATTERY_INFO	fixed	0x00000947	menu text number of "Battery info."
 SETTING_MOVIE_SIZE	number	0x00000F60	place in the object of GUI_SETTINGS: one byte, the size of a movie
@@ -22,6 +24,7 @@ SETTING_ALWAYS_BASIC	number	0x00001088	place in the object of GUI_SETTINGS: 1 wh
 TEXT_ID_MANUAL_URL	fixed	0x0000150A	menu text number of "Manual/software URL"
 PICTURE_ON_DISPLAY	fixed	0x00001C34	where the object of DVCTRL has the picture that the rear screen shows, 36 bytes: curve +0xC, brightest code +0x14; the viewfinder's comes next
 GUI_MODE_IS_PLAYBACK	fixed	0x00002002	value of GUI_MODE in playback
+GUI_MODE_IS_MENU	fixed	0x00002003	value of GUI_MODE in the menu
 MEMORY_LISTS_CRC32	number	0x632173EC	CRC-32 of Canon's five lists of memory users, 844 bytes
 MEMORY_WINDOW_2	fixed	0x60000000	memory window 2 as the processor sees it, not cached
 SCOPE_MAPS	fixed	0x60060000	free part of a block that Canon keeps there for a program, which ends at +0x56340 of the window; the block ends at +0x100000
@@ -73,6 +76,7 @@ DISPLAY_OUTPUT	ram	0x000106D8	the kind of display in use: 0 rear screen, 1 viewf
 DISPLAY_MEMORY_USE	ram	0x000106EC	bit 2: 4K over HDMI is asked for
 LIVE_TRIGGER	ram	0x0001193C	address of the register that starts each picture of the live view
 SHUTTER_CONTEXT	ram	0x0001259C	pointer to the object that holds the release counter
+DOF_BUTTON	ram	0x000128C8	pointer to the record with the buttons of the camera; the byte +0xE3 is 1 while the depth-of-field button is down
 WAVEFORM_MEMORY_RIGHT	ram	0x00013A04	its second byte is 1 while the waveform unit may write into memory window 2
 LOGGED_WORD_158D0	ram	0x000158D0	only written to the log at the start; meaning not known
 LIVE_VIEW_DIALOG	ram	0x00016AD4	Canon's dialog of the live view, 0 while there is none
@@ -119,7 +123,7 @@ DRAW_FRAME_OBJECTS	ram	0x001863B0	the ten objects that DrawFrame draws, 12 bytes
 HOOK_ROOT_PEER	place	0xE0100C54	hook root_peer_shim: the second core is checked before Canon goes on
 HOOK_LOG_COPY	place	0xE02A73E6	hook export_refresh_precopy: right before Canon copies its log
 HOOK_DRAW_FRAME	place	0xE0493116	hook markers_draw_entry: DrawFrame, before it clears the layer and draws its objects
-HOOK_GUI_EVENT	place	0xE04A8028	hook combo_gui_dispatch_entry: Canon's function for GUI events of class 0
+HOOK_GUI_EVENT	place	0xE04A8028	hook combo_gui_dispatch_entry and quick_touch_entry: Canon's function for GUI events of class 0
 HOOK_DEVELOP_END	place	0xE0549258	hook inject_develop_end_entry: INDEV_DevelopEnd
 HOOK_RECORDING_STATE	place	0xE07C6FBC	hook rec_state_entry: GUI_SetRecordingState
 MEMCPY	place	0xE080A04C	copies memory; ARM code, so without the Thumb bit

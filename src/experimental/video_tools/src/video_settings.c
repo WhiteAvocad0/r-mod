@@ -28,6 +28,8 @@ static const struct { uint8_t values, start; } settings[VIDEO_SETTINGS] DATA = {
     [VIDEO_SET_MARKERS] = {2u, VIDEO_ON},         [VIDEO_SET_CANON_HISTOGRAM] = {2u, VIDEO_HISTOGRAM_HIDE},
     [VIDEO_SET_TRACE_ATTACK] = {3u, 0u},          [VIDEO_SET_TRACE_PERSISTENCE] = {3u, 0u},
     [VIDEO_SET_VECTOR_TYPE] = {2u, 0u},           [VIDEO_SET_VECTOR_SIZE] = {3u, VIDEO_NORMAL},
+    [VIDEO_SET_SCOPE_TAP] = {3u, VIDEO_TAP_OFF},  [VIDEO_SET_QUICK_BUTTON] = {3u, VIDEO_BUTTON_DOF},
+    [VIDEO_SET_QUICK_HINT] = {2u, VIDEO_ON},
 };
 
 /* The number of each type of the waveform in the file. A new type gets the next number, wherever it stands in the list, so a file means the same type to
@@ -40,6 +42,7 @@ static const uint8_t type_in_file[] DATA = {
 
 /* The other task sees what was written before this point first */
 #define BARRIER() __atomic_thread_fence(__ATOMIC_SEQ_CST)
+
 
 /* The byte of the file. What the menu has chosen since the start goes before what the file says. */
 CODE static uint32_t raw(uint32_t setting)
@@ -118,10 +121,31 @@ CODE void video_line_choose(uint32_t part)
     S.count = S.count + 1u;
 }
 
+#ifdef R5_QUICK_ROW
+CODE uint32_t video_place(uint32_t vector)
+{
+    return S.place[vector] & VIDEO_PLACE_BITS;
+}
+
+CODE void video_place_choose(uint32_t vector, uint32_t place)
+{
+    if (S.place[vector] == (place | VIDEO_PLACE_SINCE_START)) /* the same place still counts once: the file with another one may come later */
+        return;
+    S.place[vector] = place | VIDEO_PLACE_SINCE_START;
+    BARRIER(); /* the place before the count */
+    S.count = S.count + 1u;
+}
+#endif
+
 CODE void video_setting_choose(uint32_t setting, uint32_t value)
 {
     if (value >= video_setting_values(setting))
         return;
+#ifdef R5_QUICK_ROW
+    /* Right or Left, also the one that was chosen before: a diagram that was moved goes there */
+    if (setting == VIDEO_SET_WAVEFORM_SIDE || setting == VIDEO_SET_VECTOR_SIDE)
+        video_place_choose(setting == VIDEO_SET_VECTOR_SIDE, 0u);
+#endif
     if (value == video_setting_chosen(setting))
         return;
     /* First the level, then the gain that does not have it: it becomes the highest one that is left */
@@ -150,7 +174,7 @@ CODE void video_settings_use(void)
     uint32_t changed = 0u;
     for (uint32_t i = 0u; i < VIDEO_SETTINGS; ++i) {
         const uint32_t now = video_setting_chosen(i) + 1u;
-        changed |= now != S.used[i];
+        changed |= i < VIDEO_SET_SCOPE_TAP && now != S.used[i]; /* those from there on do not change a diagram */
         __atomic_store_n(&S.used[i], (uint8_t)now, __ATOMIC_RELAXED);
     }
     const uint32_t line = video_line();
@@ -197,7 +221,11 @@ CODE void video_settings_to_file(volatile uint32_t *words)
         words[word_of(i)] = four;
     }
     words[0] = count;
+#ifdef R5_QUICK_ROW
+    words[VIDEO_WORD_PLACES] = video_place(0u) | video_place(1u) << 16;
+#else
     words[VIDEO_WORD_PLACES] = 0u;
+#endif
     words[VIDEO_WORD_LINE] = line_word();
 }
 
@@ -210,6 +238,11 @@ CODE void video_settings_from_file(const uint32_t *words)
         S.stored[VIDEO_SET_VECTOR_GAIN] = VIDEO_GAIN_NONE + 1u;
         S.stored[VIDEO_SET_VECTOR_SIZE] = VIDEO_FULLSCREEN + 1u;
     }
+#ifdef R5_QUICK_ROW
+    for (uint32_t vector = 0u; vector < 2u; ++vector) /* whatever the file says: scopes_look.c keeps the diagram inside the picture */
+        if (!(S.place[vector] & VIDEO_PLACE_SINCE_START))
+            S.place[vector] = words[VIDEO_WORD_PLACES] >> 16u * vector & VIDEO_PLACE_BITS;
+#endif
     S.line_stored = words[VIDEO_WORD_LINE] & (VIDEO_LINE_CHOSEN | (VIDEO_LINE_CHOSEN - 1u));
     BARRIER(); /* the values before the count */
     S.read = S.read + 1u;

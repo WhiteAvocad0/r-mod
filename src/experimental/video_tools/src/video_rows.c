@@ -25,6 +25,10 @@ static const char gains[][VIDEO_WORDS_BYTES] DATA = {"1x", "2x", "4x"};
 static const char histograms[][VIDEO_WORDS_BYTES] DATA = {"Hide with Scope", "Show"};
 static const char attacks[][VIDEO_WORDS_BYTES] DATA = {"Normal", "High", "Max"};
 static const char persistences[][VIDEO_WORDS_BYTES] DATA = {"Off", "Short", "Long"};
+#ifdef R5_QUICK_ROW
+static const char taps[][VIDEO_WORDS_BYTES] DATA = {"Off", "2x", "2x and Fullscreen"};
+static const char buttons[][VIDEO_WORDS_BYTES] DATA = {"DOF button", "SET button", "Magnify button"};
+#endif
 static const char levels[][VIDEO_WORDS_BYTES] DATA = {"0%", "15%", "30%", "45%", "50%", "60%", "75%"};
 
 static const struct video_row first[] DATA = {
@@ -60,7 +64,18 @@ static const struct video_row extended[] DATA = {
 #if defined(R5_MARKERS) && R5_MARKERS
     {VIDEO_SET_MARKERS, "Markers", on_off},
 #endif
+#ifdef R5_QUICK_ROW
+    {VIDEO_OPENS + VIDEO_PAGE_TOUCH, "Button and Touch", 0},
+    {VIDEO_RESETS, "Reset Position", 0},
+#endif
 };
+#ifdef R5_QUICK_ROW
+static const struct video_row touch[] DATA = {
+    {VIDEO_SET_QUICK_BUTTON, "Quick Row Button", buttons},
+    {VIDEO_SET_QUICK_HINT, "Viewfinder Hint", on_off},
+    {VIDEO_SET_SCOPE_TAP, "Tap on Scope", taps},
+};
+#endif
 static const struct video_row trace[] DATA = {
     {VIDEO_SET_TRACE_ATTACK, "Attack", attacks},
     {VIDEO_SET_TRACE_PERSISTENCE, "Persistence", persistences},
@@ -76,6 +91,9 @@ const struct video_page_rows video_pages[VIDEO_ROW_PAGES] DATA = {
     [VIDEO_PAGE_VECTOR] = {"Vectorscope Settings", vector, ROWS(vector)},
     [VIDEO_PAGE_EXTENDED] = {"Extended Settings", extended, ROWS(extended)}, /* the name of its tab */
     [VIDEO_PAGE_TRACE] = {"Trace and Lines", trace, ROWS(trace)},
+#ifdef R5_QUICK_ROW
+    [VIDEO_PAGE_TOUCH] = {"Button and Touch", touch, ROWS(touch)},
+#endif
 };
 
 /* Asked on Canon's GUI task each time a page is shown or a value was taken */

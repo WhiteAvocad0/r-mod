@@ -165,6 +165,15 @@ def legacy_parser():
             "2.2.1 (default off; needs --scopes; with it --shutter-count is possible too)"
         ),
     )
+    ap.add_argument(
+        "--quick-row",
+        choices=("off", "on"),
+        default=None,
+        help=(
+            "extras only: opt-in row of buttons for the diagrams over the live picture, opened by a tap or by holding the "
+            "depth-of-field button, and a diagram that a finger can move, on firmware 2.2.1 (default off; needs --video-menu)"
+        ),
+    )
     return ap
 
 
@@ -188,7 +197,7 @@ def legacy_cli(argv):
                     ap.error("--crop-ratio requires --profile xpan-crop")
                 if all(v in (None, "off") for v in (args.record_indicator, args.record_stop_indicator, args.screenshot,
                                                     args.shutter_count, args.marker_lines, args.marker_frame, args.false_color,
-                                                    args.false_color_key, args.scopes, args.video_menu)):
+                                                    args.false_color_key, args.scopes, args.video_menu, args.quick_row)):
                     ap.error(NO_EXTRA)
                 if args.scopes == "on" and args.shutter_count in ("total", "both") and args.video_menu != "on":
                     ap.error("--scopes cannot be combined with --shutter-count: Both need the entry Manual/software URL of Canon's "
@@ -196,7 +205,9 @@ def legacy_cli(argv):
                 if args.false_color_key == "on" and args.false_color in (None, "off"):
                     ap.error("--false-color-key needs --false-color: The key explains the colours of false color. Choose false color too.")
                 if args.video_menu == "on" and args.scopes != "on":
-                    ap.error("--video-menu needs --scopes: The page sets the waveform, RGB parade and vectorscope. Choose them too.")
+                    ap.error("--video-menu needs --scopes: The pages set the waveform, RGB parade and vectorscope. Choose them too.")
+                if args.quick_row == "on" and args.video_menu != "on":
+                    ap.error("--quick-row needs --video-menu: The row changes the settings of the pages in the menu. Choose them too.")
             else:
                 if args.record_indicator is not None:
                     ap.error("--record-indicator requires --profile xpan-crop or extras")
@@ -223,7 +234,7 @@ def legacy_cli(argv):
         record_indicator=args.record_indicator, record_stop_indicator=args.record_stop_indicator,
         screenshot=args.screenshot, shutter_count=args.shutter_count, crop_ratio=args.crop_ratio, firmware=None,
         marker_lines=args.marker_lines, marker_frame=args.marker_frame, false_color=args.false_color,
-        false_color_key=args.false_color_key, scopes=args.scopes, video_menu=args.video_menu,
+        false_color_key=args.false_color_key, scopes=args.scopes, video_menu=args.video_menu, quick_row=args.quick_row,
     ))
 
 
@@ -355,6 +366,10 @@ class ManifestLoadingTests(unittest.TestCase):
         self.assertEqual((menu.values, menu.default, menu.profiles, menu.needs), (("off", "on"), "off", ("extras",), "scopes"))
         self.assertEqual(menu.choice("on").status, "hardware-untested")
         self.assertIn("Software only", menu.description)
+        row = m.options["quick_row"]
+        self.assertEqual((row.values, row.default, row.profiles, row.needs), (("off", "on"), "off", ("extras",), "video_menu"))
+        self.assertEqual(row.choice("on").status, "hardware-untested")
+        self.assertIn("Software only", row.description)
         self.assertIn("earlier versions", m.status_levels["private-lab-verified"].text)
         self.assertIn("still needs a camera test", m.public_build_note)
         self.assertEqual(m.profiles["xpan-crop"].inputs_with("forbidden"), ("startup_wav", "shutter_wav"))
@@ -367,7 +382,8 @@ class ManifestLoadingTests(unittest.TestCase):
         self.assertFalse(m.profiles["xpan-crop"].requires_option)
         self.assertFalse(m.profiles["shutter-feedback"].requires_option)
         self.assertEqual([o.id for o in m.options_for("extras")],
-                         [o.id for o in m.options_for("xpan-crop") if o.id != "crop_ratio"] + ["marker_lines", "marker_frame", "false_color", "false_color_key", "scopes", "video_menu"])
+                         [o.id for o in m.options_for("xpan-crop") if o.id != "crop_ratio"] + ["marker_lines", "marker_frame", "false_color", "false_color_key", "scopes", "video_menu",
+                          "quick_row"])
         self.assertEqual(m.options["screenshot"].profiles, ("xpan-crop", "extras"))
         for option in m.options.values():
             self.assertNotIn("XPan profile only", option.unavailable_reason)

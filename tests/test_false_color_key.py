@@ -82,12 +82,13 @@ class LinkedImage(unittest.TestCase):
 
     def test_with_the_pages_in_the_menu_the_table_has_a_place_more_for_each(self):
         data, symbols, sizes = self.image()
-        def verify(more):
+        def verify(more, **options):
             fk.verify_linked(bytes(data), symbols, {**sizes, "live_table": sizes["live_table"] + 4 * more}, fk.facts("on"), page=True, minimum_user_left=1,
-                             remaining_user_bytes=2)
-        verify(6)
-        with self.assertRaisesRegex(ValueError, "live_table outside owned BSS"):
-            verify(5)
+                             remaining_user_bytes=2, **options)
+        for pages, options in ((6, {}), (8, {"row": True})):  # tests/test_page_room.cpp of the module: as many as there are
+            verify(pages, **options)
+            with self.assertRaisesRegex(ValueError, "live_table outside owned BSS"):
+                verify(pages - 1, **options)
         good = "".join(f"         U {n}\n" for n in fk.IMPORTS["false_color_key"])
         fk.check_object("false_color_key", good + "         U video_setting_is\n", "", page=True)
         with self.assertRaisesRegex(ValueError, "unexpected imports"):

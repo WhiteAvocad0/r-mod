@@ -14,7 +14,7 @@
  * unreadable one is written first. When neither can be read, the start values count and nothing is written, until one of them is read, or found missing or
  * damaged.
  *
- * Writing: as soon as the page has closed, or two seconds after the last change while it stays open, into both files, one after the other. Each is
+ * Writing: as soon as the page or the quick row has closed, or two seconds after the last change while it stays open, into both files, one after the other. Each is
  * read again, and only the right content counts as written. Else the next try comes after a minute, and the pauses get longer, so a locked or full card is not written to over and over.
  * Until power off the values count all the same. Both files get the same values, taken once: what is chosen while they are written comes with the next write.
  *
@@ -224,7 +224,7 @@ CODE static uint32_t still_no_file(void)
     return files != FILES_READ;
 }
 
-/* Writes a change as soon as the page has closed, or when it is two seconds old */
+/* Writes a change as soon as the page or the quick row has closed, or when it is two seconds old */
 CODE static void keep(void)
 {
     const uint32_t now = content();

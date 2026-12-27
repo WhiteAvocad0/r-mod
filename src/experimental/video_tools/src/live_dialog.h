@@ -26,18 +26,39 @@
 enum {
     LIVE_ITEM_FIELD, /* a filled rectangle with a white edge */
     LIVE_ITEM_WORD,  /* white letters with a black edge, in the middle */
+#ifdef R5_QUICK_ROW
+    LIVE_ITEM_BUTTON,  /* the ground of Canon's own touch icons over the live picture, with round corners; "colour": enum live_button */
+    LIVE_ITEM_PICTURE, /* a picture of Canon's, white with a black edge; "colour": its number */
+    LIVE_ITEM_GROUND,  /* a black rectangle through which nothing is seen */
+    LIVE_ITEM_TEXT,    /* one line at "text", up to LIVE_TEXT_LETTERS letters */
+#endif
 };
+/* Canon's look of such a button: as usual, half transparent; chosen; and as usual on a LIVE_ITEM_GROUND */
+enum live_button { LIVE_BUTTON_USUAL, LIVE_BUTTON_CHOSEN, LIVE_BUTTON_SOLID };
+#ifdef R5_QUICK_ROW
+#define LIVE_TEXT_LETTERS 47u
+enum { LIVE_TEXT_LEFT, LIVE_TEXT_MIDDLE, LIVE_TEXT_RIGHT, LIVE_TEXT_GREY = 4 /* added */ };
+#endif
 struct live_dialog_item {
     uint16_t kind;
     int16_t x, y;
     uint16_t w, h;
-    uint16_t colour; /* of a field: its number in Canon's table of 512 colours */
+    uint16_t colour; /* of a field: its number in Canon's table of 512 colours; for the other kinds see above */
     uint16_t points; /* size of the letters */
+#ifdef R5_QUICK_ROW
+    union {
+        char word[8];
+        const char *text; /* stays until live_dialog_write() has written it */
+    };
+#else
     char word[8];    /* up to 7 letters */
+#endif
 };
 #define LIVE_DIALOG_HEAD_BYTES 76u
 #define LIVE_FIELD_BYTES 72u
 #define LIVE_WORD_BYTES 92u
+#define LIVE_BUTTON_BYTES 80u
+#define LIVE_PICTURE_BYTES 88u
 #define LIVE_DIALOG_MODEL 66u /* Canon's histogram dialog, a window over the whole screen */
 /* 1: its head and window are as we know them. "canon" is Canon's table of dialogs */
 uint32_t live_dialog_model_ok(uint32_t canon);
@@ -46,10 +67,17 @@ uint32_t live_dialog_model_ok(uint32_t canon);
 uint32_t live_dialog_write(uint32_t canon, const struct live_dialog_item *item, uint32_t count, uint32_t *out, uint32_t room);
 
 /* ---- when it is there (live_dialog.c) ---- */
-enum { LIVE_KEY_OF_FALSE_COLOR, LIVE_VIDEO_PAGE /* the first page of the menu, made by video_page.c */ };
-#ifdef R5_VIDEO_MENU
-#define LIVE_VIDEO_PAGES 6 /* VIDEO_PAGES */
-#define LIVE_DIALOGS (0u + LIVE_VIDEO_PAGE + LIVE_VIDEO_PAGES) /* how many places the table has: the key, and the pages */
+#ifdef R5_QUICK_ROW
+#define LIVE_TOUCH_PAGES 1
+#else
+#define LIVE_TOUCH_PAGES 0
+#endif
+#define LIVE_VIDEO_PAGES (6 + LIVE_TOUCH_PAGES) /* VIDEO_PAGES: a page is there only with its tool */
+enum { LIVE_KEY_OF_FALSE_COLOR, LIVE_VIDEO_PAGE /* the first page of the menu, made by video_page.c */, LIVE_QUICK_ROW = LIVE_VIDEO_PAGE + LIVE_VIDEO_PAGES };
+#ifdef R5_QUICK_ROW
+#define LIVE_DIALOGS (LIVE_QUICK_ROW + 1u) /* the key, the pages, and the quick row */
+#elif defined(R5_VIDEO_MENU)
+#define LIVE_DIALOGS (0u + LIVE_QUICK_ROW) /* how many places the table has: the key, and the pages */
 #else
 #define LIVE_DIALOGS 1u
 #endif

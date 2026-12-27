@@ -12,6 +12,9 @@
 #ifdef R5_VIDEO_MENU
 #include "video_page.h"
 #endif
+#ifdef R5_QUICK_ROW
+#include "quick_row.h"
+#endif
 #include "hw_jpeg_inject.h"
 #include "root_native.h"
 #if defined(R5_SCREENSHOT) && R5_SCREENSHOT
@@ -71,7 +74,7 @@ INLINE uint32_t file_is_none(uint32_t unread)
     return 0u;
 }
 
-/* A change is written as soon as the menu or the page has closed. While it stays open the two quiet seconds count, so that a power off takes no more than a change of
+/* A change is written as soon as the menu, the page or the quick row has closed. While it stays open the two quiet seconds count, so that a power off takes no more than a change of
  * that time. The long pauses after a failed write stay as they are. */
 INLINE void file_after_a_change(void)
 {
@@ -140,10 +143,13 @@ CODE static uint32_t native_idle(void)
 }
 
 /* The live picture is back when Canon's menu has closed. In another mode that never has it, the two seconds count. R Mod's own page says itself
- * whether it is open; behind it Canon's menu goes on, and no clip can begin there. */
+ * whether it is open; behind it Canon's menu goes on, and no clip can begin there. The quick row stands over the live picture and closes by itself
+ * after 8 seconds without an input. */
 CODE static uint32_t native_choosing(void)
 {
-#ifdef R5_VIDEO_MENU
+#if defined(R5_QUICK_ROW)
+    return video_page_busy() || quick_row_state.row != QUICK_CLOSED;
+#elif defined(R5_VIDEO_MENU)
     return video_page_busy();
 #else
     return word(CANON_GUI_MODE) != 0u;

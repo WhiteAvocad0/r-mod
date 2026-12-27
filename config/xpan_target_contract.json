@@ -2323,5 +2323,21 @@
       "bytes": 4096,
       "sha256": "58887bb25e2a25ce43d976cac882d019cdb37c62e65448e3d562ee01a986fa62"
     }
+  ],
+  "quick_row_code_fingerprints": [
+    {
+      "name": "quick_row_page_e04a7000",
+      "purpose": "GUI: sends an event, takes the events in turn",
+      "address": 3762974720,
+      "bytes": 4096,
+      "sha256": "8e5a08199fba4191a016d05c19b0479c6740b06eff4dd9bf19d5f45f9a5193eb"
+    },
+    {
+      "name": "quick_row_page_e04a8000",
+      "purpose": "GUI: hands out the events of fingers and keys; the hook of the quick row",
+      "address": 3762978816,
+      "bytes": 4096,
+      "sha256": "58aa0fc82adeb7b54428fc4320f8b847329d8a66552ba97eb705bb365320ea11"
+    }
   ]
 }

@@ -32,7 +32,7 @@ LIVE_SYMBOLS = ("live_dialog_api", "live_dialog_step", "live_dialog_write", "liv
 SYMBOLS = (*OWN_SYMBOLS, *LIVE_SYMBOLS)
 STATE_BYTES = 1140  # struct false_color_key_state
 TABLE_BYTES = 4 * (1 + 621 + 1)  # live_table: a count, Canon's dialogs and the key
-MENU_PAGES = 6  # VIDEO_PAGES in video_page.h: so many places more with --video-menu
+MENU_PAGES = 6  # VIDEO_PAGES in video_page.h: so many places more with --video-menu, and one more with --quick-row
 OBJECTS = {"false_color_key_state": STATE_BYTES}  # in our own memory, and live_table
 OWN_CALLS = 3  # the first entries of struct live_dialog_api: read, write and log
 # Canon's functions behind them, in their order there
@@ -86,14 +86,14 @@ def check_objects(symbols: dict, sizes: dict, objects: dict[str, int]) -> None:
             raise ValueError(name + " outside owned BSS")
 
 
-def menu_pages() -> int:
-    """VIDEO_PAGES in video_page.h: so many places more with --video-menu."""
-    return 6
+def menu_pages(*, row: bool = False) -> int:
+    """VIDEO_PAGES in video_page.h: so many places more with --video-menu. row: --quick-row brings the page Button and Touch."""
+    return 6 + row
 
 
-def check_live(data: bytes, symbols: dict, sizes: dict, *, pages: int) -> None:
+def check_live(data: bytes, symbols: dict, sizes: dict, *, pages: int, row: bool = False) -> None:
     """The shared part: Canon's table with our dialogs in it, and the functions of the window system."""
-    check_objects(symbols, sizes, {"live_table": TABLE_BYTES + 4 * pages})
+    check_objects(symbols, sizes, {"live_table": TABLE_BYTES + 4 * (pages + row)})
     start, end = symbols["_resident_start"], symbols["_resident_data_end"]
     for name in LIVE_SYMBOLS:
         if name != "live_table" and not start <= symbols[name] < end:
@@ -105,7 +105,7 @@ def check_live(data: bytes, symbols: dict, sizes: dict, *, pages: int) -> None:
         raise ValueError("linked live dialog API table mismatch")
 
 
-def verify_linked(data: bytes, symbols: dict, sizes: dict, t: dict, *, page: bool = False,
+def verify_linked(data: bytes, symbols: dict, sizes: dict, t: dict, *, page: bool = False, row: bool = False,
                   minimum_user_left: int, remaining_user_bytes: int) -> dict:
     """Check the finalized image; return the linked record."""
     missing = [n for n in SYMBOLS if n not in symbols]
@@ -114,7 +114,7 @@ def verify_linked(data: bytes, symbols: dict, sizes: dict, t: dict, *, page: boo
     if remaining_user_bytes < minimum_user_left:
         raise ValueError("colour key: Canon heap floor")
     check_objects(symbols, sizes, OBJECTS)
-    check_live(data, symbols, sizes, pages=menu_pages() if page else 0)
+    check_live(data, symbols, sizes, pages=menu_pages(row=row) if page else 0, row=row)
     if not symbols["_resident_start"] <= symbols["false_color_key_step"] < symbols["_resident_data_end"]:
         raise ValueError("false_color_key_step outside resident initialized section")
     return {**t, "state_address": symbols["false_color_key_state"], "table_address": symbols["live_table"], "remaining_user_bytes": remaining_user_bytes,

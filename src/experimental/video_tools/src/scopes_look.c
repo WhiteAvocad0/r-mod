@@ -116,6 +116,35 @@ CODE void scopes_look_size(const struct scopes_plan *plan, uint32_t size[2])
     size[1] = lines << (larger & 1u) << (larger >> 1 & 2u);
 }
 
+#ifdef R5_QUICK_ROW
+/* The live picture on the rear screen, with some points left free at each side */
+#define FREE_LEFT 4
+#define FREE_RIGHT 1012
+#define FREE_TOP 56
+#define FREE_BOTTOM 628
+
+CODE static uint32_t inside(int32_t at, int32_t first, int32_t last)
+{
+    return (uint32_t)(at < first ? first : at > last ? last : at);
+}
+
+/* The corner of a diagram whose middle is to be at x, y: all of it stays inside the picture, and it begins at a column as the others do */
+CODE static void free_corner(const uint32_t size[2], int32_t x, int32_t y, uint32_t corner[2])
+{
+    const int32_t width = (int32_t)size[0], height = (int32_t)size[1];
+    corner[0] = (inside(x - width / 2, FREE_LEFT, FREE_RIGHT - width) & ~15u) + 4u;
+    corner[1] = inside(y - height / 2, FREE_TOP, FREE_BOTTOM - height) & ~3u;
+}
+
+CODE uint32_t scopes_look_free(const struct scopes_plan *plan, int32_t x, int32_t y)
+{
+    uint32_t size[2], corner[2];
+    scopes_look_size(plan, size);
+    free_corner(size, x, y, corner);
+    return VIDEO_PLACE(corner[0] + size[0] / 2u, corner[1] + size[1] / 2u);
+}
+#endif
+
 /* Fullscreen stands in the middle of the live picture, the others where the user has moved them, or at the right or left */
 CODE void scopes_look_place(struct scopes_plan *plan, uint32_t scope)
 {
@@ -127,6 +156,13 @@ CODE void scopes_look_place(struct scopes_plan *plan, uint32_t scope)
         corner[0] = displays[finder].middle_x - size[0] / 2u;
         return;
     }
+#ifdef R5_QUICK_ROW
+    const uint32_t place = finder ? 0u : video_place(vector);
+    if (place) {
+        free_corner(size, (int32_t)VIDEO_PLACE_X(place), (int32_t)VIDEO_PLACE_Y(place), corner);
+        return;
+    }
+#endif
     const uint32_t left = video_setting_used(vector ? VIDEO_SET_VECTOR_SIDE : VIDEO_SET_WAVEFORM_SIDE);
     corner[0] = left ? displays[finder].left : displays[finder].right - size[0];
 }

@@ -184,6 +184,9 @@ CODE static void show(uint32_t map)
     if (video_setting_is(SCOPES_DIAGRAM(S.scope) == SCOPES_VECTORSCOPE ? VIDEO_SET_VECTOR_SCALE : VIDEO_SET_WAVEFORM_SCALE, VIDEO_ON))
 #endif
     scopes_lines_draw(&S.plan, SCOPES_DIAGRAM(S.scope), scopes_signal(), scopes_api.map(map)); /* its last picture has ended, and nobody sees it yet */
+#ifdef R5_QUICK_ROW
+    scopes_look_place(&S.plan, SCOPES_DIAGRAM(S.scope)); /* a finger can have moved it since the last map */
+#endif
     BARRIER();
     if (waveform_layer_show(map))
         lose(SCOPES_NO_LAYER);

@@ -34,6 +34,9 @@
 #endif
 enum {
     VIDEO_PAGE_FIRST, VIDEO_PAGE_WAVEFORM, VIDEO_PAGE_VECTOR, VIDEO_PAGE_EXTENDED, VIDEO_PAGE_TRACE,
+#ifdef R5_QUICK_ROW
+    VIDEO_PAGE_TOUCH, /* buttons and touch over the live picture */
+#endif
     VIDEO_PAGE_NUMBER, VIDEO_PAGES
 };
 #define VIDEO_ROW_PAGES VIDEO_PAGE_NUMBER /* those before it have rows; that one is made by video_number_page.c */
@@ -44,6 +47,7 @@ enum {
 #define VIDEO_WORDS_BYTES 24u /* of a name or a value, with the zero at its end */
 #define VIDEO_OPENS 0x100u    /* + a page: the row opens it. Else the row is a list */
 #define VIDEO_NUMBER 0x1FFu   /* SET opens the page for the line of the picture; the row shows its number */
+#define VIDEO_RESETS 0x200u   /* SET puts the diagrams back that a finger has moved. The last row of a page, and there only while one stands somewhere else */
 struct video_row {
     uint32_t setting; /* enum video_setting, or one of the kinds above */
     char name[VIDEO_WORDS_BYTES];
@@ -61,8 +65,15 @@ extern const struct video_page_rows video_pages[VIDEO_ROW_PAGES];
 #else
 #define VIDEO_KEY_ROWS 0u
 #endif
-#define VIDEO_LIST_ROWS (18u + VIDEO_KEY_ROWS + VIDEO_HAS_MARKERS)
-#define VIDEO_PLAIN_ROWS 4u
+#ifdef R5_QUICK_ROW
+#define VIDEO_TOUCH_LISTS 3u
+#define VIDEO_TOUCH_ROWS 2u /* the one that opens their page, and Reset Position */
+#else
+#define VIDEO_TOUCH_LISTS 0u
+#define VIDEO_TOUCH_ROWS 0u
+#endif
+#define VIDEO_LIST_ROWS (18u + VIDEO_TOUCH_LISTS + VIDEO_KEY_ROWS + VIDEO_HAS_MARKERS)
+#define VIDEO_PLAIN_ROWS (4u + VIDEO_TOUCH_ROWS)
 const char *video_row_grey(uint32_t setting); /* why this row has no effect now, or 0. On Canon's GUI task */
 
 /* ---- the descriptions (video_page_form.c) ----
@@ -115,4 +126,7 @@ void video_page_number(uint32_t dialog, uint32_t item, uint32_t property, uint32
 
 uint32_t video_page_open(void); /* 1: a page is open; on each task */
 uint32_t video_page_busy(void); /* 1: a page is open, or is being opened; worker */
+#ifdef R5_QUICK_ROW
+void video_page_from_row(void); /* Canon's GUI task, while Canon's menu stands: opens the first page, as its entry does (quick_menu.c) */
+#endif
 #endif

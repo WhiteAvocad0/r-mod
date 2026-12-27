@@ -94,8 +94,12 @@ CODE static uint32_t no(uint32_t why, uint32_t value)
  * be no diagram before the next live view. Nothing is shown until then. */
 CODE uint32_t scopes_chosen(void)
 {
+#ifdef R5_QUICK_ROW
+    return 1u; /* the quick row can switch the diagram on at any moment, and an open unit that nobody starts counts nothing */
+#else
     const uint32_t choice = video_choice_state.choice;
     return !choice || (choice & VIDEO_SCOPE);
+#endif
 }
 
 /* The worker allows it, and a diagram is chosen */

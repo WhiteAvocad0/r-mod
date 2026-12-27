@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* May the waveform unit be open, and is the plain live picture on a display that shows the diagram (scopes_view.c)? Each answer ends as soon as its reason is
- * over. Built for images without the menu and with it.
+ * over. Built for images without the menu, with it, and with the quick row.
  * Real: scopes_view.c. Mocks: Canon's memory and the settings of the user (support/chosen_settings.h).
  * Limits: each word of Canon's that has to have one value, with its neighbours and the highest one; the addresses of four records at the edges of the
  * memory; the pages 0 to 3 of INFO; 75 % of the buffer of the recorder; the numbers of the curves, which are one byte. */
@@ -386,6 +386,20 @@ TEST_F(ScopesView, EachDisplayHasTheSignalOfItsOwnPicture)
     EXPECT_EQ(scopes_signal(), static_cast<uint32_t>(SCOPES_SIGNAL_LOG));
     scopes_state.display = FINDER;
     EXPECT_EQ(scopes_signal(), static_cast<uint32_t>(SCOPES_SIGNAL_PQ));
+}
+#endif
+
+#ifdef R5_QUICK_ROW
+TEST_F(ScopesView, TheQuickRowAsksForTheCleanPage)
+{
+    EXPECT_EQ(scopes_clean_page(), 0u);
+    info_page(0u, 1u, 0u);
+    EXPECT_EQ(scopes_clean_page(), 1u);
+    scopes_state.display = FINDER;
+    EXPECT_EQ(scopes_clean_page(), 0u);
+    scopes_state.display = REAR;
+    canon_memory()[CANON_GUI_SETTINGS] = 0u;
+    EXPECT_EQ(scopes_clean_page(), 0u);
 }
 #endif
 
