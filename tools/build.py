@@ -46,6 +46,7 @@ from contracts import (
     validate_target_contract_consistency,
     validate_write_buffer,
 )
+import canon_names
 import features
 from image_format import finalize_image, inspect_image
 import no_dump
@@ -220,10 +221,11 @@ def shutter_worker_source_header(sw: dict) -> str:
     return (
         "\n".join(
             [
-                f"#define SOUND_WORKER_CREATE_TASK_ADDR {hex(sw['create_task'])}u",
-                f"#define SOUND_WORKER_START_TASK_ADDR {hex(sw['start_task'])}u",
-                f"#define SOUND_WORKER_DELETE_TASK_ADDR {hex(sw['delete_task'])}u",
-                f"#define SOUND_WORKER_SLEEP_MS_ADDR {hex(sw['sleep_ms'])}u",
+                '#include "canon_names.h"',
+                f"#define SOUND_WORKER_CREATE_TASK_ADDR {canon_names.spelled(sw['create_task'])}",
+                f"#define SOUND_WORKER_START_TASK_ADDR {canon_names.spelled(sw['start_task'])}",
+                f"#define SOUND_WORKER_DELETE_TASK_ADDR {canon_names.spelled(sw['delete_task'])}",
+                f"#define SOUND_WORKER_SLEEP_MS_ADDR {canon_names.spelled(sw['sleep_ms'])}",
                 f"#define SOUND_WORKER_CFG_STACK_BYTES {sw['stack_bytes']}u",
                 f"#define SOUND_WORKER_CFG_PRIORITY {sw['priority']}",
                 f"#define SOUND_WORKER_CFG_OPTIONS {sw['options']}u",
@@ -261,10 +263,11 @@ def observer_source_header(observer: dict, source_id: str) -> str:
         raise ValueError("invalid counter_field_offset")
     prop_list = ", ".join(hex(p) + "u" for p in properties)
     lines = [
+        '#include "canon_names.h"',
         "#define OBSERVER_SOURCE_ID " + json.dumps(source_id),
         "#define OBSERVER_PROTOCOL " + json.dumps(protocol),
         *(
-            f"#define OBSERVER_{name.upper()} {hex(observer[name])}u"
+            f"#define OBSERVER_{name.upper()} {canon_names.spelled(observer[name])}"
             for name in (
                 "beep_property",
                 "class",
@@ -446,6 +449,7 @@ def build_image(
     )
     if error:
         raise ValueError(error)
+    canon_names.check_header()
     if profile in XPAN_BUILD_PROFILES:
         from xpan_build import build_xpan_image
 
@@ -546,6 +550,7 @@ def build_image(
         ]
         + provenance_paths
         + shutter_provenance_paths
+        + list(canon_names.INPUTS)
         + (list(no_dump.INPUTS) if from_camera else [])
     )
     fingerprint = lambda: {str(p): hash_regular_file(p) for p in tracked}
@@ -661,7 +666,7 @@ def build_image(
         "}\n"
         'const struct observer_api observer_api __attribute__((section(".resident_rodata"))) = {\n'
         + "".join(
-            " (" + type_name + ")" + hex(observer[name]) + ",\n"
+            " (" + type_name + ")" + canon_names.spelled(observer[name]) + ",\n"
             for name, type_name in (
                 ("register_slave", "observer_register_fn"),
                 ("ack", "observer_ack_fn"),

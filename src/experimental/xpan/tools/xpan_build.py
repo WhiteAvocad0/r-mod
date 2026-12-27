@@ -43,6 +43,7 @@ from contracts import (
 )
 from image_format import finalize_image, inspect_image
 from input_files import hash_regular_file, read_regular_file
+import canon_names
 import no_dump
 from toolchain import POLICY_PATH, admit_toolchain, controlled_environment
 
@@ -307,6 +308,7 @@ def _tracked_input_paths() -> list[Path]:
         )
     )
     paths.append(TOOLS_DIR / "audio_profile.py")
+    paths.extend(canon_names.INPUTS)
     return paths
 
 
@@ -777,7 +779,7 @@ def build_xpan_image(
         "}\n"
         'const struct observer_api observer_api __attribute__((section(".resident_rodata"))) = {\n'
         + "".join(
-            " (" + type_name + ")" + hex(observer[name]) + ",\n"
+            " (" + type_name + ")" + canon_names.spelled(observer[name]) + ",\n"
             for name, type_name in (
                 ("register_slave", "observer_register_fn"),
                 ("ack", "observer_ack_fn"),

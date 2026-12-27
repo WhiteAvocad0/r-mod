@@ -9,7 +9,8 @@ starts Canon's own firmware when one differs. Only then it copies the pieces fro
 loaded image. The image then holds no copy of anything from Canon's ROM.
 
 Run as a script by whoever changes a code region or its text. It writes config/region_checksums.json complete, so nobody edits that
-file by hand: name and purpose of a region come from the two target contracts in config, its checksum from a dump (--rom).
+file by hand: name and purpose of a region come from the two target contracts in config, the names of Canon's functions in it from
+config/canon_names.tsv, its checksum from a dump (--rom).
 Without --rom the checksums stay as they are. --check writes nothing and says whether the file is up to date."""
 from __future__ import annotations
 
@@ -25,6 +26,7 @@ TOOLS_DIR = Path(__file__).resolve().parent
 ROOT = TOOLS_DIR.parent
 sys.path[:0] = [str(p) for p in (TOOLS_DIR, ROOT / "src" / "experimental" / "xpan" / "tools") if str(p) not in sys.path]
 
+import canon_names
 from contracts import (
     MANIFEST, TARGET_CONTRACT, XPAN_TARGET_CONTRACT, admit_xpan_rom_with_provenance, patch_startup,
 )
@@ -77,6 +79,7 @@ ABOUT = (
     "checksum: begin with 0; for each word rotate the value right by one bit, then XOR the word. So a region of one word is its own "
     "checksum. This always finds a change inside one single word. Changes in several words can cancel each other out, so "
     "not every damage is found. It is no protection against somebody who changes the code on purpose.",
+    "holds: which names of config/canon_names.tsv, the addresses that R Mod's sources use, lie in the region.",
     "0x00000000 and 0xFFFFFFFF are real results: in the page tables each entry stands 16 times, and such a pattern cancels out.",
     "This file is written by tools/no_dump.py, do not edit it. The texts are the 'purpose' of each region in "
     "config/target_contract.json and config/xpan_target_contract.json. After a change there: python3 tools/no_dump.py, for a new "
@@ -163,6 +166,9 @@ def described(contracts: tuple[dict, dict] = (TARGET_CONTRACT, XPAN_TARGET_CONTR
                 raise ValueError(f"{entry['name']}: two regions with this name")
             names.add(entry["name"])
             group[key(entry)] = first[key(entry)] = {"name": entry["name"], "purpose": entry["purpose"]}
+            if names_in := [n.name for n in canon_names.NAMES.values() if n.kind in ("fixed", "place", "code", "text")
+                            and entry["address"] <= n.number < entry["address"] + entry["bytes"]]:
+                first[key(entry)]["holds"] = names_in
     return out
 
 

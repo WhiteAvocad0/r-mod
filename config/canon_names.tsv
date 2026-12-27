@@ -1,0 +1,125 @@
+# Every address and number of Canon's firmware that R Mod's sources use, by name, with the number of EOS R5 firmware 2.2.1.
+# Run tools/canon_names.py after a change: it writes src/r5_221/canon_names.h. Other firmwares: config/firmware/r5/, one file for each.
+# Kinds: fixed: the same on every firmware, may stand inside an instruction; number: a value or a border, no address of Canon;
+# ram: word or object in Canon's memory; place: address in Canon's ROM, not called; code: Canon's function or a return address, with the
+# Thumb bit; text: text in the ROM; bytes: Canon's instructions as they stand in memory.
+name	kind	2.2.1	what it is
+TEXT_ID_CERTIFICATION_LOGO	fixed	0x00000899	menu text number of "Certification Logo Display"
+KERNEL_ROUTE_CPU	fixed	0x00001008	kernel word: the core that DebugMsg writes its line for
+KERNEL_INTERRUPT_DEPTH	fixed	0x0000100C	kernel word: not 0 while an interrupt is handled
+KERNEL_CURRENT_TASK	fixed	0x00001028	kernel word: the running task
+KERNEL_DISPATCH_LOCK	fixed	0x0000102C	kernel word: not 0 while no task may be switched
+TEXT_ID_MANUAL_URL	fixed	0x0000150A	menu text number of "Manual/software URL"
+GUI_MODE_IS_PLAYBACK	fixed	0x00002002	value of GUI_MODE in playback
+TRANSLATION_TABLE	fixed	0xDFFC0000	first-level translation table of Canon's boot loader (TTBR1)
+TRANSLATION_TABLE_ROM	fixed	0xDFFC3800	its entries for 0xE0000000 and up, Canon's ROM
+LOADER_PEER_WORD_1	fixed	0xDFFC4804	boot loader word about the second core, compared before the page tables change
+LOADER_PEER_WORD_2	fixed	0xDFFC4808	as LOADER_PEER_WORD_1
+LOADER_PEER_WORD_3	fixed	0xDFFC4884	as LOADER_PEER_WORD_1
+LOADER_PEER_WORD_4	fixed	0xDFFC4888	as LOADER_PEER_WORD_1
+SECOND_CORE_START	fixed	0xDFFC4FA0	boot loader word: where the second core waits for its start address
+CAMIF_PREPARE	fixed	0xE0005B79	boot loader: prepares the CamIF processor, called once at the start
+MAIN_START	fixed	0xE0100000	start of Canon's main program, also its first page
+INIT_TASK	fixed	0xE010021F	Canon's init callback, called by init_wrapper
+SHUTTER_CONTEXT_COUNT	number	0x00001A14	distance of the release counter behind the start of the object that SHUTTER_CONTEXT points to
+FREE_MEMORY_BYTES	number	0x00112D70	length of Canon's free memory
+FREE_MEMORY_START	number	0x001994A8	start of Canon's free memory, from which R Mod takes its part
+RESIDENT_BASE	number	0x001994B0	where R Mod's own part lies: in the free memory, not an address of Canon
+OBJECTS_START	number	0x002AC218	start of Canon's object pool, behind the free memory
+FIRMWARE_SUM	number	0x22C94093	sum of the first 256 KiB of Canon's main program, says which firmware runs
+PROPERTY_MANAGER	ram	0x0000513C	pointer to the property manager, 0 until it is ready
+GUI_QUEUE	ram	0x00005474	GUI event queue: +0 and +8 count its clearings, +4 its length
+GUI_MODE	ram	0x00008F40	what the GUI shows, for example playback
+UIOPE_MODE	ram	0x000092D0	UiOpe: which part of Canon's GUI gets a key; +4 is its key handler
+JOB_STATE_MAIN	ram	0x0000A0D4	state of the photo job, main bits: 0 when nothing is taken or written
+JOB_STATE_SUB	ram	0x0000A0D8	state of the photo job, further bits
+AUDIO_CONTEXT	ram	0x00010230	pointer to the object that plays Canon's beeps
+AUDIOCTRL	ram	0x00010234	pointer to the AudioCtrl object
+AUDIO_IC	ram	0x00010240	pointer to the object of the audio chip
+DISPLAY_MASKS	ram	0x00010684	pointer to the object whose word +0x18 says which displays are on
+DVCTRL	ram	0x000106A4	pointer to the display controller object with the pictures of LCD and viewfinder
+SHUTTER_CONTEXT	ram	0x0001259C	pointer to the object that holds the release counter
+LOGGED_WORD_158D0	ram	0x000158D0	only written to the log at the start; meaning not known
+RECORDING_STATE	ram	0x00016DD4	movie recording: 0 idle, 1 button pressed, 3 recording
+GUI_SETTINGS	ram	0x000171DC	pointer to the object with the GUI's copy of the settings, +0x18C0 is the aspect ratio
+GUI_DEVELOP_STATE	ram	0x00017454	state of a development started in the GUI, 0 when idle
+AUDIO_OUTPUT	ram	0x00019140	pointer to the object of the audio output
+AUDIO_ICU_CACHE	ram	0x00019158	which parameter table the audio output uses (+0) and whether it is set (+4)
+VMIX_STATE	ram	0x000199C8	state of the video mixer
+AUDIO_AK_PARAMETERS	ram	0x00028C78	pointer to the parameter table of the AK chip
+AUDIO_VAIF_PARAMETERS	ram	0x00028C84	pointer to the parameter table of the VAIF output
+LOGGED_WORD_30830	ram	0x00030830	only written to the log at the start; meaning not known
+LOGGED_WORD_30840	ram	0x00030840	only written to the log at the start; meaning not known
+PLAYBACK_IMAGE	ram	0x0013F1D0	handle of the image that playback shows
+RENDERER_SLOTS	ram	0x00150AA8	pictures of the GUI renderer, 6 records of 12 bytes
+VMIX_OUTPUTS	ram	0x00150B80	outputs of the video mixer, 4 records of 52 bytes
+HOOK_ROOT_PEER	place	0xE0100C54	hook root_peer_shim: the second core is checked before Canon goes on
+HOOK_LOG_COPY	place	0xE02A73E6	hook export_refresh_precopy: right before Canon copies its log
+HOOK_GUI_EVENT	place	0xE04A8028	hook combo_gui_dispatch_entry: Canon's function for GUI events of class 0
+HOOK_DEVELOP_END	place	0xE0549258	hook inject_develop_end_entry: INDEV_DevelopEnd
+HOOK_RECORDING_STATE	place	0xE07C6FBC	hook rec_state_entry: GUI_SetRecordingState
+MEMCPY	place	0xE080A04C	copies memory; ARM code, so without the Thumb bit
+HOOK_MENU_TEXT	place	0xE0B5D22C	hook q_label_entry and shutter_label_entry: Canon's function that returns a menu text
+HOOK_JPEG_ENCODE	place	0xE0CCB284	hook inject_encode_entry: the hardware JPEG encoder starts
+CAMIF_CHECK_READY	code	0xE000D077	boot loader: 0 when the CamIF processor is ready, 1 while it is busy
+HOOK_ROOT_PEER_CALL_1	code	0xE0168BC9	first function that Canon calls at HOOK_ROOT_PEER
+INIT_FACTORY	code	0xE027DC79	starts Canon's init task, called by create_wrapper
+LOG_COPY_CALLER	code	0xE02A5915	return address of the one caller for which the log report is renewed
+HOOK_ROOT_PEER_CALL_2	code	0xE03DADEB	second function that Canon calls at HOOK_ROOT_PEER
+TASK_CREATE	code	0xE047E975	RawCreateCore: makes a task
+TASK_DELETE	code	0xE047E9F9	delete_task_core: removes a task that was not started
+TASK_START	code	0xE047EA9F	start_task_core: starts a task that was made
+GUI_POST_EVENT	code	0xE04A787B	posts a GUI event (class, code, arg2, arg3)
+TO_UNCACHED	code	0xE04E1FE1	the address of the same memory outside the cache
+INDEV_DEVELOP_START	code	0xE0548F8B	INDEV_DevelopStart(handle, block, startCBR, doneCBR, flag)
+GUI_RELEASE_FILE	code	0xE07104F5	gives back the file of a development started in the GUI
+SET_GUI_DEVELOP_BUSY	code	0xE07C5F53	guiSetInnerDevelopBusy(value)
+GET_GUI_DEVELOP_BUSY	code	0xE07C5F79	reads what SET_GUI_DEVELOP_BUSY has set
+SET_INDEV_BUSY	code	0xE07C5F7F	SetINDEVBusyOnDevelop(value)
+GET_INDEV_BUSY	code	0xE07C5F95	reads what SET_INDEV_BUSY has set
+FIO_OPEN	code	0xE07E1E4B	FIO_OpenFile(path, 0): file, or -1
+FIO_CREATE	code	0xE07E1F0B	FIO_CreateFile(path): file, or -1
+FIO_REMOVE	code	0xE07E207D	FIO_RemoveFile(path)
+FIO_READ	code	0xE07E2111	FIO_ReadFile(file, buffer, bytes)
+FIO_READ_LARGE	code	0xE07E2429	reads into memory given by a 64-bit bus address (file, unused, low, high, bytes)
+FIO_WRITE	code	0xE07E25F9	FIO_WriteFile(file, buffer, bytes), buffer outside the cache
+FIO_WRITE_LARGE	code	0xE07E283F	writes from memory given by a 64-bit bus address (file, unused, low, high, bytes)
+FIO_CLOSE	code	0xE07E2D6F	FIO_CloseFile(file)
+FIO_GET_SIZE	code	0xE07E2F87	size of a file as a 64-bit number (path, size): 0, or -1
+FIO_FLUSH	code	0xE07E40EF	writes everything to the card ("B:/")
+FIO_MOUNT_CHECK	code	0xE07E4861	1 when the card ("B:/") can be used
+RSC_CHUNK_BYTES	code	0xE07EA32F	GetSizeOfMemoryChunk(chunk)
+RSC_CHUNK_ADDRESS	code	0xE07EA36B	GetMemoryAddressOfMemoryChunk(chunk)
+RSC_FIRST_CHUNK	code	0xE07EA5C9	GetFirstChunkFromSuite(suite)
+MAP_CPU_BUFFER	code	0xE07F068B	bus address of a buffer, for FIO_READ_LARGE and FIO_WRITE_LARGE
+UNMAP_CPU_BUFFER	code	0xE07F0719	ends MAP_CPU_BUFFER
+AUDIO_STATE_QUERY	code	0xE07F14DB	state of an audio object: 1 ready, -1 wrong handle
+SLEEP_MS	code	0xE07F1703	sleeps for a number of milliseconds
+PROPERTY_REGISTER	code	0xE07F1FCB	asks for a call at each change of some properties
+PROPERTY_ACKNOWLEDGE	code	0xE07F2575	answers such a call (token, property)
+PROPERTY_GET	code	0xE07F265F	reads a property (number, address of the pointer, address of the length)
+DCACHE_INVALIDATE	code	0xE0808DD9	gives up a range of the data cache (start, bytes)
+DCACHE_CLEAN	code	0xE0808E41	writes a range of the data cache back
+CACHE_INVALIDATE	code	0xE0808F15	gives up a range of the instruction and data cache
+SEMAPHORE_CREATE	code	0xE0809E39	CreateBinarySemaphore(name, initial)
+SEMAPHORE_TAKE	code	0xE0809F35	TakeSemaphore(semaphore, timeout): 0 taken
+SEMAPHORE_GIVE	code	0xE0809FAF	GiveSemaphore(semaphore)
+DEBUG_MESSAGE	code	0xE080A2D5	DebugMsg: writes a line to Canon's log
+BZERO	code	0xE080B0ED	fills a range with zeros
+UIOPE_POST_KEY	code	0xE08ABFF5	key handler of UiOpe that posts the key as a GUI event
+AUDIO_BEEP_START	code	0xE08B1971	SE_BeepStart: plays a sound
+RSC_ALLOCATE	code	0xE099D297	AllocateContinuousMemoryResource(bytes, callback, context, type)
+RSC_FREE	code	0xE099D2C5	FreeMemoryResource(suite, callback, context)
+FM_RESIZE_INFO	code	0xE0A08BD1	FM_GetFileObjectForResize(handle, info): odd means error
+REC_PRESS_CALLER	code	0xE0B0B883	return address behind the call that a press of the REC button makes
+REC_CONFIRMED_CALLER	code	0xE0B0BD2D	return address behind the call that a really started recording makes
+TEXT_CERTIFICATION_LOGO	text	0xE35B07BC	the English text "Certification Logo Display", only compared
+TEXT_MANUAL_URL	text	0xE368A9D9	the English text "Manual/software URL", only compared
+BYTES_ROOT_PEER	bytes	67f0b8ffdaf2c7f8	Canon's 8 bytes at HOOK_ROOT_PEER, two calls
+BYTES_LOG_COPY	bytes	3a465946304662f12ee6	Canon's 10 bytes at HOOK_LOG_COPY
+BRANCH_CACHE_CLEAN_1	bytes	08f3f2f6	the branch at +88 of Canon's startup block, which is led to R Mod
+BRANCH_CACHE_INVALIDATE_1	bytes	08f357f7	the branch at +98 of Canon's startup block, which is led to R Mod
+BRANCH_CACHE_CLEAN_2	bytes	08f3d7f6	the branch at +142 of Canon's startup block, which is led to R Mod
+BRANCH_CACHE_INVALIDATE_2	bytes	08f33cf7	the branch at +152 of Canon's startup block, which is led to R Mod
+BRANCH_BZERO	bytes	0af3d8f7	the branch at +312 of Canon's startup block, which is led to R Mod
+BRANCH_CREATE	bytes	7df16dfd	the branch at +410 of Canon's startup block, which is led to R Mod
