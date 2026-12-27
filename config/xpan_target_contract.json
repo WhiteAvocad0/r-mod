@@ -2339,5 +2339,21 @@
       "bytes": 4096,
       "sha256": "58aa0fc82adeb7b54428fc4320f8b847329d8a66552ba97eb705bb365320ea11"
     }
+  ],
+  "cie_diagram_code_fingerprints": [
+    {
+      "name": "cie_diagram_memory_copy",
+      "purpose": "copies in memory by the copy unit, and waits for it",
+      "address": 3762023142,
+      "bytes": 728,
+      "sha256": "f6bab3d139cbbc98c99f390c16ea789eea8b240751410bedce6b3340dd22b6a1"
+    },
+    {
+      "name": "cie_diagram_copy_channel",
+      "purpose": "says which channel of the copy unit is for a use",
+      "address": 3762168432,
+      "bytes": 28,
+      "sha256": "5e53e770c4822832e3b4f68f151266d46ff6d67272548ae0c42364fc94839cc8"
+    }
   ]
 }

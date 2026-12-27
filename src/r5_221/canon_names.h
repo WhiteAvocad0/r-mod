@@ -38,14 +38,20 @@ extern unsigned char canon_property_manager[] __attribute__((aligned(4)));
 extern unsigned char canon_gui_queue[] __attribute__((aligned(4)));
 extern unsigned char canon_live_path[] __attribute__((aligned(4)));
 extern unsigned char canon_dialog_table[] __attribute__((aligned(4)));
+extern unsigned char canon_memory_copy_channels[] __attribute__((aligned(4)));
 extern unsigned char canon_display_device[] __attribute__((aligned(4)));
 extern unsigned char canon_gui_display[] __attribute__((aligned(4)));
 extern unsigned char canon_gui_mode[] __attribute__((aligned(4)));
+extern unsigned char canon_playback_images[] __attribute__((aligned(4)));
+extern unsigned char canon_playback_waits[] __attribute__((aligned(4)));
 extern unsigned char canon_uiope_mode[] __attribute__((aligned(4)));
 extern unsigned char canon_movie_recorder[] __attribute__((aligned(4)));
 extern unsigned char canon_job_state_main[] __attribute__((aligned(4)));
 extern unsigned char canon_job_state_sub[] __attribute__((aligned(4)));
+extern unsigned char canon_histogram_count[] __attribute__((aligned(4)));
 extern unsigned char canon_live_view_path[] __attribute__((aligned(4)));
+extern unsigned char canon_histogram_ways[] __attribute__((aligned(4)));
+extern unsigned char canon_histogram_way[] __attribute__((aligned(4)));
 extern unsigned char canon_live_view_magnify_1[] __attribute__((aligned(4)));
 extern unsigned char canon_live_view_magnify_2[] __attribute__((aligned(4)));
 extern unsigned char canon_audio_context[] __attribute__((aligned(4)));
@@ -60,6 +66,8 @@ extern unsigned char canon_live_trigger[] __attribute__((aligned(4)));
 extern unsigned char canon_shutter_context[] __attribute__((aligned(4)));
 extern unsigned char canon_dof_button[] __attribute__((aligned(4)));
 extern unsigned char canon_waveform_memory_right[] __attribute__((aligned(4)));
+extern unsigned char canon_finder_memory_right[] __attribute__((aligned(4)));
+extern unsigned char canon_rear_memory_right[] __attribute__((aligned(4)));
 extern unsigned char canon_logged_word_158d0[] __attribute__((aligned(4)));
 extern unsigned char canon_live_view_dialog[] __attribute__((aligned(4)));
 extern unsigned char canon_live_view_over[] __attribute__((aligned(4)));
@@ -68,6 +76,10 @@ extern unsigned char canon_recording_state[] __attribute__((aligned(4)));
 extern unsigned char canon_gui_settings[] __attribute__((aligned(4)));
 extern unsigned char canon_menu_colours[] __attribute__((aligned(4)));
 extern unsigned char canon_gui_develop_state[] __attribute__((aligned(4)));
+extern unsigned char canon_playback_view[] __attribute__((aligned(4)));
+extern unsigned char canon_playback_dialog[] __attribute__((aligned(4)));
+extern unsigned char canon_playback_enlarged[] __attribute__((aligned(4)));
+extern unsigned char canon_playback_player[] __attribute__((aligned(4)));
 extern unsigned char canon_audio_output[] __attribute__((aligned(4)));
 extern unsigned char canon_audio_icu_cache[] __attribute__((aligned(4)));
 extern unsigned char canon_live_frame_at_work[] __attribute__((aligned(4)));
@@ -87,6 +99,7 @@ extern unsigned char canon_histogram_dialog[] __attribute__((aligned(4)));
 extern unsigned char canon_info_page[] __attribute__((aligned(4)));
 extern unsigned char canon_reason_page[] __attribute__((aligned(4)));
 extern unsigned char canon_menu_page_started[] __attribute__((aligned(4)));
+extern unsigned char canon_playback_clip_open[] __attribute__((aligned(4)));
 extern unsigned char canon_audio_ak_parameters[] __attribute__((aligned(4)));
 extern unsigned char canon_audio_vaif_parameters[] __attribute__((aligned(4)));
 extern unsigned char canon_waveform_receiver[] __attribute__((aligned(4)));
@@ -95,7 +108,11 @@ extern unsigned char canon_logged_word_30830[] __attribute__((aligned(4)));
 extern unsigned char canon_logged_word_30840[] __attribute__((aligned(4)));
 extern unsigned char canon_counter_receiver[] __attribute__((aligned(4)));
 extern unsigned char canon_interrupt_handlers[] __attribute__((aligned(4)));
+extern unsigned char canon_display_memories[] __attribute__((aligned(4)));
+extern unsigned char canon_playback_info_page[] __attribute__((aligned(4)));
 extern unsigned char canon_playback_image[] __attribute__((aligned(4)));
+extern unsigned char canon_playback_block[] __attribute__((aligned(4)));
+extern unsigned char canon_playback_drawn[] __attribute__((aligned(4)));
 extern unsigned char canon_renderer_slots[] __attribute__((aligned(4)));
 extern unsigned char canon_vmix_outputs[] __attribute__((aligned(4)));
 extern unsigned char canon_live_picture_size[] __attribute__((aligned(4)));
@@ -124,7 +141,9 @@ extern unsigned char canon_level_unit_range_on[];
 extern unsigned char canon_level_unit_set_colour[];
 extern unsigned char canon_init_factory[];
 extern unsigned char canon_log_copy_caller[];
+extern unsigned char canon_memory_copy[];
 extern unsigned char canon_hook_root_peer_call_2[];
+extern unsigned char canon_memory_copy_channel[];
 extern unsigned char canon_task_create[];
 extern unsigned char canon_task_delete[];
 extern unsigned char canon_task_start[];
@@ -299,14 +318,20 @@ extern unsigned char canon_text_manual_url[];
 #define CANON_GUI_QUEUE CANON_NUMBER(canon_gui_queue, 0x00005474) /* GUI event queue: +0 and +8 count its clearings, +4 its length */
 #define CANON_LIVE_PATH CANON_NUMBER(canon_live_path, 0x00006898) /* how the live view is open: 0 and 1 with one picture, 2 and 3 with two halves of a picture, 4 closed */
 #define CANON_DIALOG_TABLE CANON_NUMBER(canon_dialog_table, 0x00006900) /* address of the table in which Canon finds its dialogs by number */
+#define CANON_MEMORY_COPY_CHANNELS CANON_NUMBER(canon_memory_copy_channels, 0x00007388) /* one record of 0x20 bytes for each channel of the copy unit; +0x10 is not 0 when the channel is set up */
 #define CANON_DISPLAY_DEVICE CANON_NUMBER(canon_display_device, 0x00008EDC) /* the display in use: 1 is the viewfinder */
 #define CANON_GUI_DISPLAY CANON_NUMBER(canon_gui_display, 0x00008EE0) /* the display of the GUI: 0 rear screen, 1 viewfinder, higher ones on a cable */
 #define CANON_GUI_MODE CANON_NUMBER(canon_gui_mode, 0x00008F40) /* what the GUI shows, for example playback */
+#define CANON_PLAYBACK_IMAGES CANON_NUMBER(canon_playback_images, 0x00008F78) /* how many images playback shows, 4 and more in the index */
+#define CANON_PLAYBACK_WAITS CANON_NUMBER(canon_playback_waits, 0x00009294) /* 1 while playback waits for the file of an image */
 #define CANON_UIOPE_MODE CANON_NUMBER(canon_uiope_mode, 0x000092D0) /* UiOpe: which part of Canon's GUI gets a key; +4 is its key handler */
 #define CANON_MOVIE_RECORDER CANON_NUMBER(canon_movie_recorder, 0x00009FB4) /* pointer to the object of the movie recorder; +0x28 leads to the one with the level of its buffer */
 #define CANON_JOB_STATE_MAIN CANON_NUMBER(canon_job_state_main, 0x0000A0D4) /* state of the photo job, main bits: 0 when nothing is taken or written */
 #define CANON_JOB_STATE_SUB CANON_NUMBER(canon_job_state_sub, 0x0000A0D8) /* state of the photo job, further bits */
+#define CANON_HISTOGRAM_COUNT CANON_NUMBER(canon_histogram_count, 0x0000AE44) /* pointer to Canon's record of its last count of the live picture: +4 points, from +8 on the addresses of four tables of 256 words: brightness, red, green, blue */
 #define CANON_LIVE_VIEW_PATH CANON_NUMBER(canon_live_view_path, 0x0000B9F4) /* pointer to Canon's record of the live view; from +0x18C on: where the picture is on the display */
+#define CANON_HISTOGRAM_WAYS CANON_NUMBER(canon_histogram_ways, 0x0000BA68) /* pointer to Canon's three ways to its histogram, 0x118 bytes each; from +0x98 on: width in memory, width and height of the picture, width, height, x and y of the part that is counted */
+#define CANON_HISTOGRAM_WAY CANON_NUMBER(canon_histogram_way, 0x0000BA70) /* number of the way in use, 0 to 2 */
 #define CANON_LIVE_VIEW_MAGNIFY_1 CANON_NUMBER(canon_live_view_magnify_1, 0x0000BB6C) /* not 0 while the live picture is magnified */
 #define CANON_LIVE_VIEW_MAGNIFY_2 CANON_NUMBER(canon_live_view_magnify_2, 0x0000BB70) /* as LIVE_VIEW_MAGNIFY_1 */
 #define CANON_AUDIO_CONTEXT CANON_NUMBER(canon_audio_context, 0x00010230) /* pointer to the object that plays Canon's beeps */
@@ -321,6 +346,8 @@ extern unsigned char canon_text_manual_url[];
 #define CANON_SHUTTER_CONTEXT CANON_NUMBER(canon_shutter_context, 0x0001259C) /* pointer to the object that holds the release counter */
 #define CANON_DOF_BUTTON CANON_NUMBER(canon_dof_button, 0x000128C8) /* pointer to the record with the buttons of the camera; the byte +0xE3 is 1 while the depth-of-field button is down */
 #define CANON_WAVEFORM_MEMORY_RIGHT CANON_NUMBER(canon_waveform_memory_right, 0x00013A04) /* its second byte is 1 while the waveform unit may write into memory window 2 */
+#define CANON_FINDER_MEMORY_RIGHT CANON_NUMBER(canon_finder_memory_right, 0x00013A60) /* its highest byte is 1 while the layers of the viewfinder may read memory window 2 */
+#define CANON_REAR_MEMORY_RIGHT CANON_NUMBER(canon_rear_memory_right, 0x00013A64) /* its second byte is 1 while those of the rear screen may */
 #define CANON_LOGGED_WORD_158D0 CANON_NUMBER(canon_logged_word_158d0, 0x000158D0) /* only written to the log at the start; meaning not known */
 #define CANON_LIVE_VIEW_DIALOG CANON_NUMBER(canon_live_view_dialog, 0x00016AD4) /* Canon's dialog of the live view, 0 while there is none */
 #define CANON_LIVE_VIEW_OVER CANON_NUMBER(canon_live_view_over, 0x00016AE4) /* what stands over the live picture: 3 Quick Control, 61 a message */
@@ -329,6 +356,10 @@ extern unsigned char canon_text_manual_url[];
 #define CANON_GUI_SETTINGS CANON_NUMBER(canon_gui_settings, 0x000171DC) /* pointer to the object with the GUI's copy of the settings, +0x18C0 is the aspect ratio */
 #define CANON_MENU_COLOURS CANON_NUMBER(canon_menu_colours, 0x000173DC) /* number of the function of the menu whose group of colours the pages take */
 #define CANON_GUI_DEVELOP_STATE CANON_NUMBER(canon_gui_develop_state, 0x00017454) /* state of a development started in the GUI, 0 when idle */
+#define CANON_PLAYBACK_VIEW CANON_NUMBER(canon_playback_view, 0x00017674) /* the kind of view of playback: 1 is one image */
+#define CANON_PLAYBACK_DIALOG CANON_NUMBER(canon_playback_dialog, 0x00017680) /* the dialog over the image in playback, 0 for none */
+#define CANON_PLAYBACK_ENLARGED CANON_NUMBER(canon_playback_enlarged, 0x00017684) /* 0 while the image in playback is not enlarged */
+#define CANON_PLAYBACK_PLAYER CANON_NUMBER(canon_playback_player, 0x00017B70) /* pointer to the player for clips: +0x1C is 0 without a clip, 1 while it stands, higher while it moves */
 #define CANON_AUDIO_OUTPUT CANON_NUMBER(canon_audio_output, 0x00019140) /* pointer to the object of the audio output */
 #define CANON_AUDIO_ICU_CACHE CANON_NUMBER(canon_audio_icu_cache, 0x00019158) /* which parameter table the audio output uses (+0) and whether it is set (+4) */
 #define CANON_LIVE_FRAME_AT_WORK CANON_NUMBER(canon_live_frame_at_work, 0x00019858) /* not 0 while a picture of the live view is at work */
@@ -348,6 +379,7 @@ extern unsigned char canon_text_manual_url[];
 #define CANON_INFO_PAGE CANON_NUMBER(canon_info_page, 0x000229F4) /* which page of displays INFO has chosen in the live view */
 #define CANON_REASON_PAGE CANON_NUMBER(canon_reason_page, 0x00023A78) /* the page of Canon's screen that says why something cannot be used, odd or 0: it did not open */
 #define CANON_MENU_PAGE_STARTED CANON_NUMBER(canon_menu_page_started, 0x00023B28) /* the page of the menu on which an entry was started last */
+#define CANON_PLAYBACK_CLIP_OPEN CANON_NUMBER(canon_playback_clip_open, 0x0002482C) /* 1 while playback has a clip open */
 #define CANON_AUDIO_AK_PARAMETERS CANON_NUMBER(canon_audio_ak_parameters, 0x00028C78) /* pointer to the parameter table of the AK chip */
 #define CANON_AUDIO_VAIF_PARAMETERS CANON_NUMBER(canon_audio_vaif_parameters, 0x00028C84) /* pointer to the parameter table of the VAIF output */
 #define CANON_WAVEFORM_RECEIVER CANON_NUMBER(canon_waveform_receiver, 0x0002FCE8) /* who is told when the waveform unit has written a map, 0 for nobody */
@@ -356,7 +388,11 @@ extern unsigned char canon_text_manual_url[];
 #define CANON_LOGGED_WORD_30840 CANON_NUMBER(canon_logged_word_30840, 0x00030840) /* only written to the log at the start; meaning not known */
 #define CANON_COUNTER_RECEIVER CANON_NUMBER(canon_counter_receiver, 0x0003A814) /* who is told when the counter of the waveform unit is empty */
 #define CANON_INTERRUPT_HANDLERS CANON_NUMBER(canon_interrupt_handlers, 0x000FDF58) /* handler and argument of each interrupt, 8 bytes each; +0x1600 the cores that take it, two bits each */
+#define CANON_DISPLAY_MEMORIES CANON_NUMBER(canon_display_memories, 0x0012CDF0) /* pointers to the managers of picture memory of rear screen and viewfinder: +0x68 the address, low and high word, of the picture that is shown */
+#define CANON_PLAYBACK_INFO_PAGE CANON_NUMBER(canon_playback_info_page, 0x0013F1C0) /* which page of displays INFO has chosen in playback: 2 is the one with the histogram */
 #define CANON_PLAYBACK_IMAGE CANON_NUMBER(canon_playback_image, 0x0013F1D0) /* handle of the image that playback shows */
+#define CANON_PLAYBACK_BLOCK CANON_NUMBER(canon_playback_block, 0x0014062C) /* width and height of the block of memory into which playback draws an image */
+#define CANON_PLAYBACK_DRAWN CANON_NUMBER(canon_playback_drawn, 0x0014081C) /* x, y, width and height of the image in that block, without the black sides */
 #define CANON_RENDERER_SLOTS CANON_NUMBER(canon_renderer_slots, 0x00150AA8) /* pictures of the GUI renderer, 6 records of 12 bytes */
 #define CANON_VMIX_OUTPUTS CANON_NUMBER(canon_vmix_outputs, 0x00150B80) /* outputs of the video mixer, 4 records of 52 bytes */
 #define CANON_LIVE_PICTURE_SIZE CANON_NUMBER(canon_live_picture_size, 0x00154BE4) /* size of the live picture in strips: four words for its width, four for its height */
@@ -385,7 +421,9 @@ extern unsigned char canon_text_manual_url[];
 #define CANON_LEVEL_UNIT_SET_COLOUR CANON_NUMBER(canon_level_unit_set_colour, 0xE01F4B13) /* colour of a range (display, range, Y, Cb, Cr) */
 #define CANON_INIT_FACTORY CANON_NUMBER(canon_init_factory, 0xE027DC79) /* starts Canon's init task, called by create_wrapper */
 #define CANON_LOG_COPY_CALLER CANON_NUMBER(canon_log_copy_caller, 0xE02A5915) /* return address of the one caller for which the log report is renewed */
+#define CANON_MEMORY_COPY CANON_NUMBER(canon_memory_copy, 0xE03BED35) /* copies in memory by the copy unit and waits for it: place to, place from, both as low and high word, bytes, channel, mode; 0 good. A high word outside 1 to 5 stops the camera */
 #define CANON_HOOK_ROOT_PEER_CALL_2 CANON_NUMBER(canon_hook_root_peer_call_2, 0xE03DADEB) /* second function that Canon calls at HOOK_ROOT_PEER */
+#define CANON_MEMORY_COPY_CHANNEL CANON_NUMBER(canon_memory_copy_channel, 0xE03E2271) /* which channel of the copy unit is for this use; 5: copies in memory */
 #define CANON_TASK_CREATE CANON_NUMBER(canon_task_create, 0xE047E975) /* RawCreateCore: makes a task */
 #define CANON_TASK_DELETE CANON_NUMBER(canon_task_delete, 0xE047E9F9) /* delete_task_core: removes a task that was not started */
 #define CANON_TASK_START CANON_NUMBER(canon_task_start, 0xE047EA9F) /* start_task_core: starts a task that was made */

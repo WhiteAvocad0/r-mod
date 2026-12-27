@@ -70,6 +70,7 @@ SYMBOLS = ("quick_row_step", "quick_row_items", "quick_row_api", "quick_row_stat
            "video_panel_step", "video_panel_state")
 OBJECTS = {"quick_row_state": 3388, "quick_line_state": 16, "quick_touch_state": 72, "quick_keys_state": 112, "quick_menu_state": 96, "quick_drag_state": 28,
            "quick_tap_state": 8, "quick_hold_state": 28, "quick_hint_state": 12, "video_panel_state": 108}  # bytes in our own memory
+ROW_BYTES = (3388, 3724, 4060)  # quick_row_state again, by the number of buttons for diagrams that the processor makes (counted.py)
 MENU_OBJECTS = {"video_settings_state": 232}  # with the places of both diagrams
 
 
@@ -183,14 +184,14 @@ def _check_hook(data: bytes, symbols: dict, screenshot: bool) -> None:
 
 
 def verify_linked(data: bytes, symbols: dict, sizes: dict, t: dict, *, screenshot: bool,
-                  minimum_user_left: int, remaining_user_bytes: int) -> dict:
-    """Check the finalized image; return the linked record."""
+                  minimum_user_left: int, remaining_user_bytes: int, more_buttons: int = 0) -> dict:
+    """Check the finalized image; return the linked record. more_buttons: diagrams of counted.py in it."""
     missing = [n for n in SYMBOLS if n not in symbols]
     if missing:
         raise ValueError("symbols of the quick row missing from opt-in build: " + ", ".join(missing))
     if remaining_user_bytes < minimum_user_left:
         raise ValueError("quick row: Canon heap floor")
-    false_color_key.check_objects(symbols, sizes, OBJECTS)
+    false_color_key.check_objects(symbols, sizes, {**OBJECTS, "quick_row_state": ROW_BYTES[more_buttons]})
     start, end = symbols["_resident_start"], symbols["_resident_data_end"]
     for name in SYMBOLS:
         if name not in OBJECTS and not start <= symbols[name] < end:

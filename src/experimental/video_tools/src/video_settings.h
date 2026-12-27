@@ -21,7 +21,7 @@
 enum video_setting {
     VIDEO_SET_SCOPE_REAR,      /* the diagram on the rear screen: on, off */
     VIDEO_SET_SCOPE_FINDER,    /* and in the viewfinder */
-    VIDEO_SET_SCOPE_KIND,      /* waveform, vectorscope */
+    VIDEO_SET_SCOPE_KIND,      /* waveform, vectorscope, and in an image that has them the diagrams of counted.h */
     VIDEO_SET_SCOPE_OPACITY,   /* how much of the picture the whole diagram hides (scopes_look.c) */
     VIDEO_SET_WAVEFORM_SIZE,   /* normal, twice as large, as large as the picture allows */
     VIDEO_SET_WAVEFORM_SIDE,   /* right, left */
@@ -71,6 +71,33 @@ enum video_setting {
 #define VIDEO_ON 0u /* in each list with "On" and "Off" */
 #define VIDEO_OFF 1u
 #define VIDEO_KIND_VECTOR 1u
+/* The diagrams of counted.h. The list of the row has no gap for one that is not in the image, but in the file each has the same number in all images */
+#ifdef R5_HISTOGRAM
+#define VIDEO_KIND_HISTOGRAM 2u
+#define VIDEO_KIND_CIE 3u
+#else
+#define VIDEO_KIND_CIE 2u
+#endif
+#define VIDEO_KIND_CIE_IN_FILE 3u
+#if defined(R5_HISTOGRAM) || defined(R5_CIE)
+#define VIDEO_COUNTED_KINDS 1 /* the list has one of them */
+#endif
+#ifdef R5_CIE
+#define CIE_CHOSEN (video_setting_chosen(VIDEO_SET_SCOPE_KIND) == VIDEO_KIND_CIE)
+#else
+#define CIE_CHOSEN 0u
+#endif
+#ifdef R5_CIE
+#define VIDEO_KINDS (VIDEO_KIND_CIE + 1u)
+#else
+#define VIDEO_KINDS VIDEO_KIND_CIE
+#endif
+/* The diagrams with the window of the vectorscope, and with its settings for size and place */
+#ifdef R5_CIE
+#define VIDEO_KIND_LIKE_VECTOR(kind) ((kind) == VIDEO_KIND_VECTOR || (kind) == VIDEO_KIND_CIE)
+#else
+#define VIDEO_KIND_LIKE_VECTOR(kind) ((kind) == VIDEO_KIND_VECTOR)
+#endif
 #define VIDEO_HISTOGRAM_HIDE 0u
 #define VIDEO_SHOW_BOTH 3u /* of VIDEO_SET_MARKERS: rear screen 1, viewfinder 2 */
 enum { VIDEO_TYPE_LINE, VIDEO_TYPE_SPOT, VIDEO_TYPE_ONE_LINE, VIDEO_TYPE_RGB, VIDEO_TYPE_YPBPR };

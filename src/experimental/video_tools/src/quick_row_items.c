@@ -33,15 +33,25 @@
 #define MARK_HEIGHT 5u /* the bar under a button of the viewfinder that says "on": there the colour of the button is the focus */
 
 struct words { char is[8], below[8]; }; /* one line, or two */
-/* The rows of the viewfinder that differ. First: no finger, so no lock. Waveform: one line, so no Menu; the first row has it */
+/* The rows of the viewfinder that differ. First: no finger, so no lock. Waveform: one line, so no Menu; the first row has it. Vectorscope: with the
+ * diagrams of the processor, and so no Menu either */
 enum {
     ROWS_OF_FINDER = QUICK_PANEL, /* they stand behind all the others */
     ROW_FIRST_FINDER = ROWS_OF_FINDER + QUICK_FIRST,
     ROW_WAVEFORM_FINDER = ROWS_OF_FINDER + QUICK_WAVEFORM,
+#ifdef VIDEO_COUNTED_KINDS
+    ROW_VECTOR_FINDER = ROWS_OF_FINDER + QUICK_VECTOR,
+#endif
 };
 
 static const uint8_t first[] DATA = {
     QUICK_OFF, QUICK_WAVE, QUICK_VECT,
+#ifdef R5_HISTOGRAM
+    QUICK_HISTOGRAM,
+#endif
+#ifdef R5_CIE
+    QUICK_CIE,
+#endif
 #if defined(R5_MARKERS) && R5_MARKERS
     QUICK_MARKS,
 #endif
@@ -57,10 +67,26 @@ static const uint8_t first_finder[] DATA = {
 static const uint8_t waveform[] DATA = {QUICK_BACK, QUICK_LINE, QUICK_LINE_SPOT, QUICK_ONE_LINE, QUICK_RGB, QUICK_YPBPR, QUICK_GAIN, QUICK_MENU};
 static const uint8_t vector[] DATA = {QUICK_BACK, QUICK_NORMAL, QUICK_SPOT, QUICK_LINES, QUICK_GAIN, QUICK_MENU};
 static const uint8_t line_number[] DATA = {QUICK_BACK, QUICK_UP_10, QUICK_UP_1, QUICK_MIDDLE, QUICK_DOWN_1, QUICK_DOWN_10};
+#ifdef VIDEO_COUNTED_KINDS
+static const uint8_t vector_finder[] DATA = {
+    QUICK_BACK, QUICK_NORMAL, QUICK_SPOT, QUICK_LINES,
+#ifdef R5_HISTOGRAM
+    [QUICK_HISTOGRAM_PLACE] = QUICK_HISTOGRAM,
+#endif
+#ifdef R5_CIE
+    [QUICK_CIE_PLACE] = QUICK_CIE,
+#endif
+    QUICK_GAIN,
+};
+_Static_assert(sizeof vector_finder <= QUICK_LINE_PLACES, "the viewfinder has one line");
+#endif
 static const struct { const uint8_t *buttons; uint32_t count; } rows[] DATA = {
     [QUICK_CLOSED] = {0, 0u}, [QUICK_FIRST] = {first, sizeof first}, [QUICK_WAVEFORM] = {waveform, sizeof waveform}, [QUICK_VECTOR] = {vector, sizeof vector},
     [QUICK_LINE_NUMBER] = {line_number, sizeof line_number}, [QUICK_PANEL] = {0, 0u}, /* it has lines, no places */
     [ROW_FIRST_FINDER] = {first_finder, sizeof first_finder}, [ROW_WAVEFORM_FINDER] = {waveform, sizeof waveform - 1u},
+#ifdef VIDEO_COUNTED_KINDS
+    [ROW_VECTOR_FINDER] = {vector_finder, sizeof vector_finder},
+#endif
 };
 _Static_assert(sizeof first <= QUICK_PLACES && sizeof waveform <= QUICK_PLACES && sizeof vector <= QUICK_LINE_PLACES &&
                sizeof first_finder <= QUICK_LINE_PLACES && sizeof waveform - 1u <= QUICK_LINE_PLACES && sizeof line_number <= QUICK_LINE_PLACES,
@@ -69,7 +95,11 @@ _Static_assert(sizeof first <= QUICK_PLACES && sizeof waveform <= QUICK_PLACES &
 CODE static uint32_t row_of(uint32_t look)
 {
     const uint32_t row = look & LOOK_ROW, focus = look >> LOOK_FOCUS_AT & 15u;
+#ifdef VIDEO_COUNTED_KINDS
+    return focus && row != QUICK_CLOSED && row <= QUICK_VECTOR ? ROWS_OF_FINDER + row : row;
+#else
     return focus && (row == QUICK_FIRST || row == QUICK_WAVEFORM) ? ROWS_OF_FINDER + row : row;
+#endif
 }
 
 CODE uint32_t quick_row_places(uint32_t look)
@@ -78,13 +108,14 @@ CODE uint32_t quick_row_places(uint32_t look)
 }
 
 /* The place, the side and the size mean nothing without a diagram, and Fullscreen has one place. The vectorscope at Gain 4x has one size
- * (video_setting_values()) */
+ * (video_setting_values()), and the diagrams of the processor have no gain */
 CODE static uint32_t is_empty(uint32_t look, uint32_t button)
 {
     switch (button) {
     case QUICK_LOCK:
     case QUICK_SIDE: return !(look & LOOK_ON) || (look & LOOK_FULL);
-    case QUICK_SIZE: return !(look & LOOK_ON) || ((look & LOOK_VECTOR) && (look >> LOOK_GAIN_AT & 3u) == GAIN_FOUR);
+    case QUICK_SIZE: return !(look & LOOK_ON) || ((look & (LOOK_VECTOR | LOOK_CIE)) == LOOK_VECTOR && (look >> LOOK_GAIN_AT & 3u) == GAIN_FOUR);
+    case QUICK_GAIN: return look & LOOK_COUNTED;
     default: return 0u;
     }
 }
@@ -105,13 +136,19 @@ CODE static uint32_t is_on(uint32_t look, uint32_t button)
     if (button >= QUICK_LINE && button <= QUICK_YPBPR)
         return button - QUICK_LINE == type;
     switch (button) {
+#ifdef R5_HISTOGRAM
+    case QUICK_HISTOGRAM: return on && (look & LOOK_HISTOGRAM);
+#endif
+#ifdef R5_CIE
+    case QUICK_CIE: return on && (look & LOOK_CIE);
+#endif
     case QUICK_OFF: return !on;
-    case QUICK_WAVE: return on && !(look & LOOK_VECTOR);
-    case QUICK_VECT: return on && (look & LOOK_VECTOR);
+    case QUICK_WAVE: return on && LOOK_OF_BUTTON(look) && !(look & LOOK_VECTOR_ROW);
+    case QUICK_VECT: return on && LOOK_OF_BUTTON(look) && (look & LOOK_VECTOR_ROW);
     case QUICK_MARKS: return look & LOOK_MARKS;
     case QUICK_LOCK: return look & LOOK_FREE;
-    case QUICK_NORMAL: return !(look & LOOK_SPOT);
-    case QUICK_SPOT: return look & LOOK_SPOT;
+    case QUICK_NORMAL: return !(look & (LOOK_SPOT | LOOK_COUNTED));
+    case QUICK_SPOT: return (look & LOOK_SPOT) && !(look & LOOK_COUNTED);
     case QUICK_LINES: return look & LOOK_LINES;
     default: return 0u;
     }
@@ -126,6 +163,12 @@ CODE static const struct words *words_of(uint32_t look, uint32_t button)
         [QUICK_RGB] = {"RGB", ""}, [QUICK_YPBPR] = {"YPbPr", ""},
         [QUICK_NORMAL] = {"Normal", ""}, [QUICK_SPOT] = {"Spot", ""}, [QUICK_LINES] = {"Lines", ""}, [QUICK_MENU] = {"Menu", ""},
         [QUICK_UP_10] = {"Up", "10"}, [QUICK_UP_1] = {"Up", "1"}, [QUICK_DOWN_1] = {"Down", "1"}, [QUICK_DOWN_10] = {"Down", "10"},
+#ifdef R5_HISTOGRAM
+        [QUICK_HISTOGRAM] = {"Histo-", "gram"},
+#endif
+#ifdef R5_CIE
+        [QUICK_CIE] = {"CIE", ""},
+#endif
     };
     static const struct words sides[] DATA = {{"< Left", ""}, {"Right >", ""}};
     static const struct words sizes[] DATA = {{"Size", "Normal"}, {"Size", "2x"}, {"Full-", "screen"}};

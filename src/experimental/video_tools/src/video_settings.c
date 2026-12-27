@@ -30,7 +30,7 @@ _Static_assert(VIDEO_SETTINGS <= VIDEO_SETTINGS_ROOM && VIDEO_SETTINGS_ROOM % 4u
 /* How many values, and which one counts until another is chosen */
 static const struct { uint8_t values, start; } settings[VIDEO_SETTINGS] DATA = {
     [VIDEO_SET_SCOPE_REAR] = {2u, VIDEO_ON},      [VIDEO_SET_SCOPE_FINDER] = {2u, VIDEO_OFF},
-    [VIDEO_SET_SCOPE_KIND] = {2u, 0u},            [VIDEO_SET_SCOPE_OPACITY] = {6u, 0u},
+    [VIDEO_SET_SCOPE_KIND] = {VIDEO_KINDS, 0u},   [VIDEO_SET_SCOPE_OPACITY] = {6u, 0u},
     [VIDEO_SET_WAVEFORM_SIZE] = {3u, 0u},         [VIDEO_SET_WAVEFORM_SIDE] = {2u, 0u},
     [VIDEO_SET_WAVEFORM_TYPE] = {5u, VIDEO_TYPE_LINE},         [VIDEO_SET_WAVEFORM_GAIN] = {3u, VIDEO_GAIN_NONE},
     [VIDEO_SET_WAVEFORM_LEVEL] = {7u, 0u},        [VIDEO_SET_WAVEFORM_SCALE] = {2u, VIDEO_ON},
@@ -66,7 +66,12 @@ static const uint8_t displays_in_file[] DATA = {[VIDEO_SHOW_BOTH] = 0u, [0] = 1u
 /* The other task sees what was written before this point first */
 #define BARRIER() __atomic_thread_fence(__ATOMIC_SEQ_CST)
 
-CODE static uint32_t value_of(uint32_t setting, uint32_t byte);
+/* A value that is not among the first "values" of the list, from a damaged file or another version, counts as the start value: this one alone */
+CODE static uint32_t value_of(uint32_t setting, uint32_t byte, uint32_t values)
+{
+    return byte && byte <= values ? byte - 1u : settings[setting].start;
+}
+
 #define MARKS_LEFT 4u /* of the byte of VIDEO_SET_MARKERS in "menu", from this bit on: the displays that no button has switched, for which the file counts */
 
 /* The byte of the file. What the menu has chosen since the start goes before what the file says. */
@@ -76,15 +81,9 @@ CODE static uint32_t raw(uint32_t setting)
 #ifdef R5_QUICK_ROW
     const uint32_t left = setting == VIDEO_SET_MARKERS ? chosen >> MARKS_LEFT : 0u;
     if (left)
-        return 1u + ((((chosen & ((1u << MARKS_LEFT) - 1u)) - 1u) & ~left) | (value_of(setting, S.stored[setting]) & left));
+        return 1u + ((((chosen & ((1u << MARKS_LEFT) - 1u)) - 1u) & ~left) | (value_of(setting, S.stored[setting], settings[setting].values) & left));
 #endif
     return chosen ? chosen : S.stored[setting];
-}
-
-/* A value that the list does not have, from a damaged file or another version, counts as the start value: this one alone */
-CODE static uint32_t value_of(uint32_t setting, uint32_t byte)
-{
-    return byte && byte <= video_setting_values(setting) ? byte - 1u : settings[setting].start;
 }
 
 CODE uint32_t video_setting_most(uint32_t setting)
@@ -101,21 +100,31 @@ CODE static uint32_t vector_is_larger(void)
 
 /* The two highest first levels are there only while a quarter of the levels fills the height.
  * Gain 4x and a larger size of the vectorscope would enlarge its cells eight times. The layer has a bit for twice and one for four times, and nobody has
- * seen it with both, so the one is not there while the other is chosen. If a file has both, the size counts, and the gain begins at 1x again. */
+ * seen it with both, so the one is not there while the other is chosen. If a file has both, the size counts, and the gain begins at 1x again.
+ * With the CIE diagram, which has this size too but no gain, both can be stored: they stay as they are, and the vectorscope has its gain, at size Normal. */
+#ifdef R5_CIE
+#define BOTH_KEPT (raw(VIDEO_SET_VECTOR_GAIN) == VIDEO_GAIN_FOUR + 1u)
+#define CIE_NOW (value_of(VIDEO_SET_SCOPE_KIND, raw(VIDEO_SET_SCOPE_KIND), VIDEO_KINDS) == VIDEO_KIND_CIE)
+#else
+#define BOTH_KEPT 0
+#define CIE_NOW 0
+#endif
+/* Asks only for bytes, never for what is chosen: that depends on this answer */
 CODE uint32_t video_setting_values(uint32_t setting)
 {
     if (setting == VIDEO_SET_WAVEFORM_LEVEL && raw(VIDEO_SET_WAVEFORM_GAIN) != VIDEO_GAIN_FOUR + 1u)
         return VIDEO_LEVELS_TWICE;
-    if (setting == VIDEO_SET_VECTOR_GAIN && vector_is_larger())
+    if (setting == VIDEO_SET_VECTOR_GAIN && vector_is_larger() && !BOTH_KEPT)
         return VIDEO_GAIN_FOUR;
-    if (setting == VIDEO_SET_VECTOR_SIZE && video_setting_chosen(VIDEO_SET_VECTOR_GAIN) == VIDEO_GAIN_FOUR)
+    if (setting == VIDEO_SET_VECTOR_SIZE && !CIE_NOW && raw(VIDEO_SET_VECTOR_GAIN) == VIDEO_GAIN_FOUR + 1u && (!vector_is_larger() || BOTH_KEPT))
         return VIDEO_NORMAL + 1u;
     return settings[setting].values;
 }
 
 CODE uint32_t video_setting_chosen(uint32_t setting)
 {
-    return value_of(setting, raw(setting));
+    const uint32_t byte = raw(setting); /* first the byte, then what can be chosen: another task can write in between */
+    return value_of(setting, byte, byte ? video_setting_values(setting) : 0u);
 }
 
 CODE uint32_t video_setting_is(uint32_t setting, uint32_t value)
@@ -200,13 +209,18 @@ CODE void video_setting_choose(uint32_t setting, uint32_t value)
     S.count = S.count + 1u;
 }
 
-/* The diagram as scopes.h numbers it, or 0: it is off on both displays. Y, Pb, Pr is the parade with other signals. */
+/* The diagram of the waveform unit as scopes.h numbers it, or 0: it is off on both displays, or the processor makes it (counted.h). Y, Pb, Pr is the
+ * parade with other signals. */
 CODE static uint32_t scope_used(void)
 {
     if (!video_setting_is(VIDEO_SET_SCOPE_REAR, VIDEO_ON) && !video_setting_is(VIDEO_SET_SCOPE_FINDER, VIDEO_ON))
         return 0u;
     if (video_setting_is(VIDEO_SET_SCOPE_KIND, VIDEO_KIND_VECTOR))
         return SCOPES_VECTORSCOPE;
+#ifdef VIDEO_COUNTED_KINDS
+    if (video_setting_used(VIDEO_SET_SCOPE_KIND) > VIDEO_KIND_VECTOR) /* not of the unit: counted.c */
+        return 0u;
+#endif
     return video_setting_used(VIDEO_SET_WAVEFORM_TYPE) < VIDEO_TYPE_RGB ? SCOPES_WAVEFORM : SCOPES_PARADE;
 }
 
@@ -227,10 +241,29 @@ CODE void video_settings_use(void)
     video_choice_state.choice = VIDEO_CHOSEN | scope_used() | (video_setting_used(VIDEO_SET_MARKERS) ? VIDEO_MARKERS : 0u);
 }
 
+#if defined(R5_CIE) && !defined(R5_HISTOGRAM)
+/* The CIE diagram has another place in the list of this image than in the file. The histogram, which this image does not have, takes the place behind the
+ * list: it counts as never chosen, and in the file it stays. So both change places, on the way in and on the way out. */
+CODE static uint32_t other_kind(uint32_t byte)
+{
+    if (byte == VIDEO_KIND_CIE + 1u)
+        return VIDEO_KIND_CIE_IN_FILE + 1u;
+    return byte == VIDEO_KIND_CIE_IN_FILE + 1u ? VIDEO_KIND_CIE + 1u : byte;
+}
+_Static_assert(VIDEO_KINDS == VIDEO_KIND_CIE_IN_FILE, "the place behind the list is the number of the CIE diagram in the file");
+#define KIND_FOR_FILE(byte) other_kind(byte)
+#define KIND_FROM_FILE(byte) other_kind(byte)
+#else
+#define KIND_FOR_FILE(byte) (byte)
+#define KIND_FROM_FILE(byte) (byte)
+#endif
+
 /* The byte of the file for one of the memory */
 CODE static uint32_t byte_for_file(uint32_t setting)
 {
     const uint32_t byte = raw(setting);
+    if (setting == VIDEO_SET_SCOPE_KIND)
+        return KIND_FOR_FILE(byte);
     if (setting == VIDEO_SET_MARKERS && byte && byte <= DISPLAYS)
         return displays_in_file[byte - 1u] + 1u;
     return setting == VIDEO_SET_WAVEFORM_TYPE && byte && byte <= TYPES ? type_in_file[byte - 1u] + 1u : byte;
@@ -239,6 +272,8 @@ CODE static uint32_t byte_for_file(uint32_t setting)
 /* And back */
 CODE static uint32_t byte_from_file(uint32_t setting, uint32_t byte)
 {
+    if (setting == VIDEO_SET_SCOPE_KIND)
+        return KIND_FROM_FILE(byte);
     if (setting == VIDEO_SET_WAVEFORM_TYPE)
         for (uint32_t type = 0u; type < TYPES; ++type)
             if (byte == type_in_file[type] + 1u)

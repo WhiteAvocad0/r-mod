@@ -183,6 +183,8 @@ video_tools_test(video_choice CODE video_choice.c)
 video_tools_test(video_settings_file CODE video_settings_file.c video_settings.c video_marker_numbers.c DEFINES R5_VIDEO_MENU=1)
 video_tools_test(video_settings_file_quick TEST test_video_settings_file.cpp CODE video_settings_file.c video_settings.c video_marker_numbers.c
                  DEFINES R5_VIDEO_MENU=1 R5_QUICK_ROW=1)
+video_tools_test(video_settings_file_counted TEST test_video_settings_file.cpp CODE video_settings_file.c video_settings.c video_marker_numbers.c
+                 DEFINES R5_VIDEO_MENU=1 R5_COUNTED=1 R5_HISTOGRAM=1 R5_CIE=1)
 video_tools_test(video_menu CODE video_menu.c)
 video_tools_test(video_menu_markers TEST test_video_menu.cpp CODE video_menu.c DEFINES R5_MARKERS=1)
 video_tools_test(video_rows CODE video_rows.c video_settings.c video_marker_numbers.c DEFINES R5_VIDEO_MENU=1)
@@ -240,6 +242,11 @@ video_tools_test(quick_hint CODE quick_hint.c video_settings.c video_marker_numb
 video_tools_test(live_text CODE live_dialog_items.c DEFINES R5_QUICK_ROW=1)
 video_tools_test(quick_tap CODE quick_tap.c quick_hold.c quick_touch.c quick_drag.c scopes_plan.c scopes_look.c ${ROW_FILES} DEFINES ${ROW_OPTIONS})
 video_tools_test(quick_panel CODE ${ROW_FILES} DEFINES ${ROW_OPTIONS})
+# And with the diagrams of the processor, which stand in the windows of the waveform and of the vectorscope
+set(ROW_WITH_COUNTED ${ROW_OPTIONS} R5_COUNTED=1 R5_HISTOGRAM=1 R5_CIE=1)
+video_tools_test(quick_tap_counted TEST test_quick_tap.cpp CODE quick_tap.c quick_hold.c quick_touch.c quick_drag.c scopes_plan.c scopes_look.c ${ROW_FILES}
+                 DEFINES ${ROW_WITH_COUNTED})
+video_tools_test(quick_panel_counted TEST test_quick_panel.cpp CODE ${ROW_FILES} DEFINES ${ROW_WITH_COUNTED})
 set(PANEL_OPTIONS ${ROW_OPTIONS} R5_FALSE_COLOR=3 R5_FALSE_COLOR_KEY=1 R5_MARKERS=1)
 video_tools_test(video_panel_lines CODE video_panel_lines.c live_dialog_items.c video_rows.c video_settings.c video_marker_numbers.c video_line.c
                  DEFINES ${PANEL_OPTIONS})
@@ -255,3 +262,24 @@ foreach(marks 0 1)
 endforeach()
 video_tools_test(quick_row CODE ${ROW_FILES} quick_touch.c quick_drag.c quick_keys.c quick_hold.c quick_tap.c quick_menu.c live_dialog.c live_dialog_items.c
                  scopes_look.c scopes_plan.c DEFINES ${ROW_OPTIONS} R5_MARKERS=1)
+
+# ---- the diagrams of the processor ----
+set(COUNTED R5_VIDEO_MENU=1 R5_COUNTED=1 R5_HISTOGRAM=1 R5_CIE=1 R5_PLAYBACK=1)
+video_tools_test(counted CODE counted.c DEFINES ${COUNTED} R5_QUICK_ROW=1)
+video_tools_test(counted_histogram CODE counted_histogram.c scopes_plan.c scopes_look.c video_line.c DEFINES ${COUNTED})
+video_tools_test(counted_handover
+  CODE counted.c counted_histogram.c counted_cie.c counted_unit.c counted_measure.c scopes.c scopes_plan.c scopes_look.c video_line.c waveform_layer_driver.c video_settings.c video_marker_numbers.c
+       video_rows.c
+  DEFINES ${COUNTED})
+video_tools_test(picture_windows
+  CODE counted.c counted_histogram.c counted_cie.c counted_unit.c counted_measure.c live_picture.c playback_picture.c picture_lines_driver.c scopes_plan.c scopes_look.c
+       video_line.c video_settings.c video_marker_numbers.c
+  DEFINES ${COUNTED})
+video_tools_test(counted_cie CODE counted_cie.c scopes_plan.c scopes_look.c video_line.c DEFINES ${COUNTED})
+video_tools_test(counted_measure CODE counted_measure.c DEFINES ${COUNTED})
+video_tools_test(counted_unit CODE counted_unit.c scopes_plan.c scopes_look.c video_line.c DEFINES ${COUNTED})
+video_tools_test(playback_picture CODE playback_picture.c DEFINES ${COUNTED})
+video_tools_test(live_picture CODE live_picture.c DEFINES ${COUNTED})
+video_tools_test(picture_lines_driver CODE picture_lines_driver.c DEFINES ${COUNTED})
+video_tools_test(counted_settings CODE video_settings.c video_marker_numbers.c video_line.c video_rows.c DEFINES R5_VIDEO_MENU=1 R5_COUNTED=1 R5_CIE=1)
+video_tools_test(counted_row CODE ${ROW_FILES} DEFINES ${COUNTED} R5_QUICK_ROW=1 R5_MARKERS=1)

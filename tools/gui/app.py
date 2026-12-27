@@ -153,18 +153,26 @@ OPTION_TEXT = {
                    "Setup menu, behind Battery info. Leaves room for the shutter count. Software only."),
     "quick_row": ("Quick row for the diagrams", "Buttons over the live picture for the diagrams, by a tap or by holding a button: depth of field, "
                   "SET or Magnify. Moves a diagram with a finger, and opens the page above while you record. Needs that page. Software only."),
+    "histogram": ("Histogram as a diagram", "Canon’s histogram, larger and where the waveform stands, brightness or RGB. Drawn by the processor. "
+                  "Needs the page above. Never in your recording."),
+    "cie_diagram": ("CIE diagram", "Which colours the picture has, in the CIE 1931 chart. Counted by the processor, one measurement at a time. "
+                  "Needs the page above. Never in your recording."),
+    "playback_scopes": ("Diagrams in playback", "The chosen diagram over photos and paused clips too, counted by the processor once for each image. "
+                  "Needs the page above. Changes nothing in your files."),
     "crop_ratio": ("Change the ratio in the camera", "Five crop shapes with your own names. Press INFO at XPan to "
                    "switch, or the trash button in the menu to change one. Needs XPan."),
 }
 OPTION_ORDER = ("crop_ratio", "screenshot", "record_indicator", "record_stop_indicator", "shutter_count",
-                "marker_lines", "marker_frame", "false_color", "false_color_key", "scopes", "video_menu", "quick_row")
+                "marker_lines", "marker_frame", "false_color", "false_color_key", "scopes", "video_menu", "quick_row",
+                "histogram", "cie_diagram",
+                "playback_scopes")
 CHOICE_TEXT = {"ding": "Ding", "chirp2": "Chirp", "2k150loud": "Beep", "dong": "Dong", "rate": "On",
                "total": "Total", "both": "Total + mechanical"}
 # The same for a choice whose value means something else at another option
 OPTION_CHOICE_TEXT = {("marker_lines", "both"): "Center + grid", ("marker_lines", "center"): "Center", ("marker_lines", "grid"): "Grid",
                       ("false_color", "lcd"): "Screen", ("false_color", "vf"): "Viewfinder",
                       ("false_color", "both"): "Screen + viewfinder", ("false_color_key", "on"): "On", ("scopes", "on"): "On",
-                      ("video_menu", "on"): "On", ("quick_row", "on"): "On"}
+                      ("video_menu", "on"): "On", ("quick_row", "on"): "On", ("histogram", "on"): "On", ("cie_diagram", "on"): "On", ("playback_scopes", "on"): "On"}
 
 
 def choice_text(option_id, choice):

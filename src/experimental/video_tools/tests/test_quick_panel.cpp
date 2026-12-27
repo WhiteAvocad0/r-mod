@@ -20,12 +20,26 @@ protected:
         canon_memory()[CANON_RECORDING_STATE] = RECORDING;
         tick(2u);
     }
+    /* The last button of the open row: with the diagrams of the processor it stands in the second line */
+    static void tap_menu()
+    {
+        const uint32_t places = quick_row_places(row()), lower = std::min(places, QUICK_LINE_PLACES);
+        ASSERT_EQ(quick_row_button(row(), places - 1u), QUICK_MENU);
+        if (places == lower) {
+            tap(places - 1u, places);
+            return;
+        }
+        down(field(QUICK_AT_UPPER, x_of(places - lower - 1u, places - lower), QUICK_UPPER_TOP + 20u));
+        tick(3u);
+        up(true);
+        tick(2u);
+    }
     static void open_rear()
     {
         down(field(QUICK_AT_SYMBOL, QUICK_SYMBOL_LEFT + 9u, QUICK_SYMBOL_TOP + 9u));
         up(true);
         tick(2u);
-        tap(6u, 7u);
+        tap_menu();
         ASSERT_EQ(row(), QUICK_PANEL);
     }
     static void open_finder()
@@ -88,9 +102,30 @@ TEST_F(Panel, menu_opens_it_only_in_a_clip)
     down(field(QUICK_AT_SYMBOL, QUICK_SYMBOL_LEFT + 9u, QUICK_SYMBOL_TOP + 9u));
     up(true);
     tick(2u);
-    tap(6u, 7u);
+    tap_menu();
     EXPECT_EQ(camera.menus, 1u);
     is_gone();
+}
+
+/* The focus stands on Menu when the clip begins: the button stays there, bright, and only means the panel from now on */
+TEST_F(Panel, set_on_menu_works_also_when_a_clip_has_begun_meanwhile)
+{
+    in_a_clip(FINDER);
+    canon_memory()[CANON_RECORDING_STATE] = 0u;
+    camera.button = true;
+    tick(2u);
+    key(QUICK_KEY_LEFT);
+    key(QUICK_KEY_LEFT);
+    const uint32_t focus = quick_row_state.focus;
+    for (const uint32_t state : {1u, 2u, RECORDING}) {
+        canon_memory()[CANON_RECORDING_STATE] = state;
+        tick();
+        EXPECT_EQ(quick_row_state.focus, focus);
+        EXPECT_EQ(quick_row_button(quick_row_state.live.drawn[1], focus), QUICK_MENU) << state;
+    }
+    key(QUICK_KEY_SET);
+    EXPECT_EQ(row(), QUICK_PANEL);
+    EXPECT_EQ(camera.menus, 0u);
 }
 
 TEST_F(Panel, a_finger_changes_a_setting_and_the_line_shows_it)
@@ -280,14 +315,19 @@ TEST_F(Panel, it_opens_beside_the_diagram_and_stays_there)
 
 TEST_F(Panel, the_vectorscope_counts_when_it_is_the_one)
 {
-    video_setting_choose(VIDEO_SET_SCOPE_KIND, VIDEO_KIND_VECTOR);
-    video_setting_choose(VIDEO_SET_VECTOR_SIDE, 1u);
-    tick(2u);
-    open_rear();
-    EXPECT_EQ(4u * (quick_touch_state.box[QUICK_AT_PANEL] & 255u), VIDEO_PANEL_RIGHT);
-    video_setting_choose(VIDEO_SET_VECTOR_SIZE, VIDEO_FULLSCREEN);
-    tick(2u);
-    EXPECT_TRUE(camera.solid);
+    for (uint32_t kind = 0u; kind < VIDEO_KINDS; ++kind) {
+        SCOPED_TRACE(kind);
+        const bool vector = kind == 1u || kind == 3u; /* Vectorscope and CIE Diagram, in the order of the menu: Waveform Monitor, Vectorscope, Histogram, CIE Diagram */
+        in_a_clip();
+        video_setting_choose(VIDEO_SET_SCOPE_KIND, kind);
+        video_setting_choose(VIDEO_SET_VECTOR_SIDE, 1u);
+        tick(2u);
+        open_rear();
+        EXPECT_EQ(4u * (quick_touch_state.box[QUICK_AT_PANEL] & 255u), vector ? VIDEO_PANEL_RIGHT : VIDEO_PANEL_LEFT);
+        video_setting_choose(VIDEO_SET_VECTOR_SIZE, VIDEO_FULLSCREEN);
+        tick(2u);
+        EXPECT_EQ(camera.solid, vector != 0u);
+    }
 }
 
 /* While a clip runs the settings file is not read, so that can happen when the clip has ended below the open panel */

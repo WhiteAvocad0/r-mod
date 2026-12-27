@@ -29,6 +29,7 @@ import canon_names  # noqa: E402
 import firmware_tables as ft  # noqa: E402
 import image_format  # noqa: E402
 import no_dump  # noqa: E402
+import counted  # noqa: E402
 import crop_ratio  # noqa: E402
 import false_color  # noqa: E402
 import false_color_key  # noqa: E402
@@ -884,13 +885,16 @@ class CalledNames(unittest.TestCase):
         crop = every + self.modules(sum(xpan_build._modules(True)[:2], ()), xpan_build._modules(True)[2])
         optional = {m.__name__: self.modules(m.C_MODULES, m.ASM_MODULES) for m in (record_indicator, screenshot, shutter_count, crop_ratio)}
         # Each video tool: one of its options, its files, and the lists of regions that an image with it compares.
+        page = scopes.c_modules(True)
         video = (("marker_lines", self.modules(markers.C_MODULES, markers.ASM_MODULES), ("markers",)),
                  ("false_color", self.modules(false_color.C_MODULES, ()), ("false_color",)),
                  ("false_color_key", self.modules(false_color_key.C_MODULES, ()), ("false_color", "false_color_key")),
                  ("scopes", self.modules(scopes.C_MODULES, scopes.ASM_MODULES), ("scopes",)),
-                 ("video_menu", self.modules(scopes.c_modules(True), scopes.ASM_MODULES), ("scopes", "video_menu")),
-                 ("quick_row", self.modules((*scopes.c_modules(True), *quick_row.C_MODULES), (*scopes.ASM_MODULES, ("quick_touch_hook.S", None))),
-                  ("scopes", "video_menu", "quick_row")))
+                 ("video_menu", self.modules(page, scopes.ASM_MODULES), ("scopes", "video_menu")),
+                 ("quick_row", self.modules((*page, *quick_row.C_MODULES), (*scopes.ASM_MODULES, ("quick_touch_hook.S", None))),
+                  ("scopes", "video_menu", "quick_row")),
+                 *((o, self.modules((*page, *counted.c_modules((o,))), scopes.ASM_MODULES),
+                    ("scopes", "video_menu", *(("cie_diagram",) if counted.uses_copy_unit((o,)) else ()))) for o in counted.FLAGS))
         found, contracts, seen, missing = ft.known(), (no_dump.TARGET_CONTRACT, no_dump.XPAN_TARGET_CONTRACT), set(), set()
         for paths, regions, firmwares in (
                 (runtime, no_dump.regions(*contracts), found),

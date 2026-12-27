@@ -114,6 +114,25 @@ TEST_F(VideoSettings, WhenGain4xMeetsALargerSizeTheSizeCounts)
         }
 }
 
+/* Each byte that the file can have for the size with each for the gain, a good one, the first behind the list and the highest: which two count, and what can be
+ * chosen then. A gain of 4x keeps the size Normal, a larger size leaves no 4x, and a byte that the list does not have is the start value. A fourth gain is the
+ * size Fullscreen, from before the size had a byte of its own */
+TEST_F(VideoSettings, EachByteOfTheSizeWithEachOfTheGain)
+{
+    for (const uint32_t size : {0u, 1u, 2u, 3u, 4u, 5u, 0x7Fu, 0x80u, 0xFFu})
+        for (const uint32_t gain : {0u, 1u, 2u, 3u, 4u, 5u, 0x7Fu, 0x80u, 0xFFu}) {
+            SCOPED_TRACE(::testing::Message() << "size " << size << " gain " << gain);
+            SetUp();
+            video_settings_from_file(file(VIDEO_SETTINGS, {{VIDEO_SET_VECTOR_SIZE, size}, {VIDEO_SET_VECTOR_GAIN, gain}}).data());
+            const uint32_t byte = gain == 4u ? VIDEO_FULLSCREEN + 1u : size;
+            const bool larger = byte == 2u || byte == 3u, four = gain == 3u && !larger;
+            EXPECT_EQ(video_setting_chosen(VIDEO_SET_VECTOR_SIZE), larger ? byte - 1u : VIDEO_NORMAL);
+            EXPECT_EQ(video_setting_chosen(VIDEO_SET_VECTOR_GAIN), four ? VIDEO_GAIN_FOUR : gain == 2u ? 1u : VIDEO_GAIN_NONE);
+            EXPECT_EQ(video_setting_values(VIDEO_SET_VECTOR_SIZE), four ? 1u : 3u);
+            EXPECT_EQ(video_setting_values(VIDEO_SET_VECTOR_GAIN), larger ? 2u : 3u);
+        }
+}
+
 /* The first value behind the end of each list, the next one and the highest of all: nothing changes */
 TEST_F(VideoSettings, NoListHasAValueBehindItsEnd)
 {

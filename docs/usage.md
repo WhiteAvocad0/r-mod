@@ -26,6 +26,9 @@
 | [Waveform, RGB parade and vectorscope (`--scopes`)](#waveform-rgb-parade-and-vectorscope---scopes) | Diagrams of brightness and color, made by Canon's hardware |
 | [Page for the video tools (`--video-menu`)](#page-for-the-video-tools---video-menu) | All settings of the video tools, in Canon's menu |
 | [Quick row (`--quick-row`)](#quick-row---quick-row) | The most used settings over the live picture, by finger or key |
+| [Histogram as a diagram (`--histogram`)](#histogram-as-a-diagram---histogram) | How many points are dark or bright, larger than Canon shows it |
+| [CIE diagram (`--cie-diagram`)](#cie-diagram---cie-diagram) | Which colors the picture has, measured once |
+| [Diagrams in playback (`--playback-scopes`)](#diagrams-in-playback---playback-scopes) | The same diagrams over a photo or a clip that stands |
 | [7. Disclaimer, Known Limits, and Recovery](#7-disclaimer-known-limits-and-recovery) | What is not proven, and the way back to a plain Canon camera |
 
 ---
@@ -158,7 +161,7 @@ python3 tools/build.py \
   --output build/r5-xpan-indicator
 ```
 
-To get the extras **without the XPan crop**, use `--profile extras` with at least one of `--record-indicator`, `--record-stop-indicator`, `--screenshot`, `--shutter-count`, `--marker-lines`, `--marker-frame`, `--false-color` and `--scopes` (no WAV files; `--false-color-key` goes with `--false-color`, `--video-menu` with `--scopes`, `--quick-row` with `--video-menu`). It builds the same extras on the same resident runtime and leaves Canon's `16:9` option, framing, playback and review as they are. Two of these builds passed an owner check on 16 December 2026; see [Extras without XPan](#extras-without-xpan---profile-extras).
+To get the extras **without the XPan crop**, use `--profile extras` with at least one of `--record-indicator`, `--record-stop-indicator`, `--screenshot`, `--shutter-count`, `--marker-lines`, `--marker-frame`, `--false-color` and `--scopes` (no WAV files; `--false-color-key` goes with `--false-color`, `--video-menu` with `--scopes`, `--quick-row`, `--histogram`, `--cie-diagram` and `--playback-scopes` with `--video-menu`). It builds the same extras on the same resident runtime and leaves Canon's `16:9` option, framing, playback and review as they are. Two of these builds passed an owner check on 16 December 2026; see [Extras without XPan](#extras-without-xpan---profile-extras).
 
 ```sh
 python3 tools/build.py \
@@ -242,7 +245,7 @@ Neither the builder nor the assistant enables the camera's BootDisk setting, wri
 
 ### Extras without XPan (`--profile extras`)
 
-`--profile extras` builds the opt-in extras of `xpan-crop` (the [movie record indicator](#movie-record-indicator---record-indicator), the [one-press screenshot](#one-press-screenshot---screenshot) and the [shutter count](#shutter-count-in-the-menu---shutter-count)) **without the XPan crop**. Only this profile has the [framing lines](#framing-lines-over-the-live-picture---marker-lines---marker-frame), the [false color](#false-color---false-color) with its [key](#key-to-the-colors---false-color-key) and the [waveform and vectorscope](#waveform-rgb-parade-and-vectorscope---scopes) with a [page in the menu](#page-for-the-video-tools---video-menu) for all of them and a [quick row](#quick-row---quick-row) over the live picture. Each extra is selected on its own; the profile needs at least one of them, and `tools/build.py` refuses `--profile extras` with every option absent or `off`. `--startup-wav` and `--shutter-wav` are forbidden, as in `xpan-crop`. Every existing `--profile xpan-crop` command line builds what it built before.
+`--profile extras` builds the opt-in extras of `xpan-crop` (the [movie record indicator](#movie-record-indicator---record-indicator), the [one-press screenshot](#one-press-screenshot---screenshot) and the [shutter count](#shutter-count-in-the-menu---shutter-count)) **without the XPan crop**. Only this profile has the [framing lines](#framing-lines-over-the-live-picture---marker-lines---marker-frame), the [false color](#false-color---false-color) with its [key](#key-to-the-colors---false-color-key) and the [waveform and vectorscope](#waveform-rgb-parade-and-vectorscope---scopes) with a [page in the menu](#page-for-the-video-tools---video-menu) for all of them, a [quick row](#quick-row---quick-row) over the live picture, and with a [histogram](#histogram-as-a-diagram---histogram) and a [CIE diagram](#cie-diagram---cie-diagram) as further diagrams, all of them [in playback](#diagrams-in-playback---playback-scopes) too. Each extra is selected on its own; the profile needs at least one of them, and `tools/build.py` refuses `--profile extras` with every option absent or `off`. `--startup-wav` and `--shutter-wav` are forbidden, as in `xpan-crop`. Every existing `--profile xpan-crop` command line builds what it built before.
 
 - **What is in the image.** The same boot handoff, private MMU root, headless worker and report export as `xpan-crop`, two runtime hooks (the second-core check in the boot page at `0xE0100C54` and the report refresh at `0xE02A73E6`) and the hooks of the selected extras. No crop module, menu entry, framing row, menu vector or crop hook is linked; the build fails if any crop symbol is.
 - **Sizes.** `3` hooks, `3` pages, `3` L2 tables and `122` witness pages with either or both record cues; `5/5/5/142` with the screenshot; `6/6/6/144` with the cues and the screenshot; `3/3/3/131` with the shutter count alone; `7/7/7/152` with all of these. The framing lines add one hook and one page, and an L2 table unless the screenshot has it already; the false color and its key add only compared pages. The waveform, parade and vectorscope add five hooks and four pages.
@@ -537,10 +540,10 @@ Two pages stand side by side, **Assistance Functions** and **Extended Settings**
 
 | Row | Values | What it sets |
 | --- | --- | --- |
-| `WFM: LCD` | On, Off | The diagram on the rear screen. Gray outside movies. |
-| `WFM: VF` | **Off**, On | The diagram in the viewfinder. Gray outside movies. With both Off Canon's hardware for it stays closed from the next live view on. |
+| `WFM: LCD` | On, Off | The diagram on the rear screen. Gray outside movies, but not with [`--playback-scopes`](#diagrams-in-playback---playback-scopes). |
+| `WFM: VF` | **Off**, On | The diagram in the viewfinder. Gray outside movies as well. With both Off Canon's hardware for it stays closed from the next live view on. |
 | `WFM Opacity Level` | Standard (60%), 100%, 80%, 60%, 40%, 20% | How much of the picture the diagram hides. |
-| `WFM Function` | Waveform Monitor, Vectorscope | Which diagram. |
+| `WFM Function` | Waveform Monitor, Vectorscope; with [`--histogram`](#histogram-as-a-diagram---histogram) also Histogram, with [`--cie-diagram`](#cie-diagram---cie-diagram) also CIE Diagram | Which diagram. |
 | `Waveform Settings`, `Vectorscope Settings` | | Open the pages below. |
 
 #### Waveform Settings
@@ -708,6 +711,8 @@ python3 tools/build.py --profile extras \
 | `WFM Off` | No diagram on this display. Which one it was stays chosen. |
 | `Waveform`, `Vectorscope` | Shows the waveform or the vectorscope. Pressed again it opens a row of its own: `Line`, `Line +Spot`, `Select Line`, `RGB`, `YPbPr` for the waveform; `Normal`, `Spot` and `Lines` on and off for the vectorscope; `Gain` for both; `Back` to the first row. |
 | `Select Line` | In the row of the waveform. Shows one line of the picture; pressed again it opens the row for the number of the line: `Up 10`, `Up 1`, `Down 1`, `Down 10` move it, and `Line` shows the number and puts it in the middle. Up is a smaller number, as the lines count from the top; from 4K on `Up 1` and `Down 1` go two lines, because there are only even ones. A button that is held, by a finger or with SET, goes on by itself after half a second. The orange line follows at each step, the diagram a moment later. While SET is held the number on the button stays; it is right again at the release. |
+| `Histogram` | The [histogram](#histogram-as-a-diagram---histogram), in a build that has it. In the viewfinder it stands in the row of `Vectorscope`, which has no `Menu` then. |
+| `CIE` | The [CIE diagram](#cie-diagram---cie-diagram), in a build that has it. Pressed again it measures anew. In the viewfinder it stands in the row of `Vectorscope` too. |
 | `Marks` | The [framing lines](#markers) on and off, on the display where the row stands, in a build that has them. |
 | `Place Locked`, `Place Free` | Only on the rear screen. Free: a finger on the diagram moves it, also while you record; a tap on it does nothing then. It is locked again when the row closes. |
 | `< Left`, `Right >` | The other side. A diagram that was moved goes back to that side. |
@@ -738,6 +743,72 @@ Canon opens no menu during a clip. So the button `Menu` of the row then opens th
 - The words are English in every language of the camera.
 
 **Evidence boundary:** the row worked on an EOS R5 with `2.2.1`, with the buttons in Canon's look. The row for the number of the line, the tap on the diagram, SET or Magnify as the button, the hint and the panel have run in host tests only.
+
+### Histogram as a diagram (`--histogram`)
+
+Shows how many points of the picture are dark and how many are bright, as Canon's histogram does, but larger, in the viewfinder too, and where you want it. An option of [`extras`](#extras-without-xpan---profile-extras), off by default, for firmware `2.2.1` only. It needs the [pages in the menu](#page-for-the-video-tools---video-menu):
+
+```sh
+python3 tools/build.py --profile extras \
+  --toolchain /path/to/arm-none-eabi-15.2.1/bin \
+  --firmware 2.2.1 --scopes on --video-menu on --quick-row on --histogram on \
+  --output build/r5-video-tools-histogram
+```
+
+- **To choose it:** `Histogram` in the row `WFM Function` of the menu, or the button `Histogram` of the [quick row](#quick-row---quick-row). It takes the place of the waveform or the vectorscope.
+- **Brightness or colors:** Canon's own setting `Histogram disp` says it. Brightness is one gray diagram, dark at the left; RGB is red, green and blue side by side, each from dark to bright.
+- **How high:** a column is full when one of the 256 levels has 1/32 of all points of the picture. So a plain wall is cut at the top, and small parts can be seen.
+- **Size, place and opacity** are those of the waveform: `Size`, `Position` and `Scale` on the page `Waveform Settings`, the buttons of the quick row, and a finger. `Gain`, `Y Position`, `Select Line`, `Attack` and `Persistence` do nothing for it and are gray, and the quick row has no `Gain` while it is chosen.
+- **The processor makes it,** not the waveform unit, which rests meanwhile. It reads the numbers that Canon counts for its own histogram, whether that one is on the screen or not, and draws in small parts, so that keys and live picture stay quick. At most 12 diagrams come in a second, fewer than the waveform has.
+- When Canon counts nothing for half a second, the diagram goes, and it comes back by itself with the next numbers.
+- **Never in your recording,** and in movie mode only, as the other diagrams.
+
+**Evidence boundary:** host tests only; on no camera yet. Not known is above all whether Canon counts each picture in 8K and in 4K 100p/120p too.
+
+### CIE diagram (`--cie-diagram`)
+
+Shows which colors the picture has, so you see before you record or grade whether a color is more than a screen can show. The diagram is the CIE 1931 chart: the horseshoe holds all colors that the eye sees, and the two triangles in it are BT.709 (usual screens) and BT.2020 (HDR). A light point is a color of your picture; one outside a triangle cannot be shown there as it is. An option of [`extras`](#extras-without-xpan---profile-extras), off by default, for firmware `2.2.1` only. It needs the [pages in the menu](#page-for-the-video-tools---video-menu):
+
+```sh
+python3 tools/build.py --profile extras \
+  --toolchain /path/to/arm-none-eabi-15.2.1/bin \
+  --firmware 2.2.1 --scopes on --video-menu on --quick-row on --cie-diagram on \
+  --output build/r5-video-tools-cie
+```
+
+- **To choose it:** `CIE Diagram` in the row `WFM Function` of the menu, or the button `CIE` of the [quick row](#quick-row---quick-row).
+- **One measurement, not a running diagram.** The processor looks at the picture point by point, and that takes too long for each picture. So it measures once, which takes a moment, and then the diagram stands. Hold the camera still for it: a picture that moves is measured from several pictures.
+- **To measure again:** press `CIE` in the quick row once more, or leave the page in the menu. It also measures by itself after another movie mode, another gamma or another display.
+- **Colors as they are recorded:** in Canon Log and HDR PQ the light is worked out from the curve first. In HLG there is no diagram. Points that are nearly black are left out, because they have no color that can be told.
+- **Size, place and opacity** are those of the vectorscope: `Size` and `Position`, the buttons of the quick row, and a finger. `Scale` on the page `Vectorscope Settings` switches the horseshoe and the triangles. `Gain`, `Attack` and `Persistence` do nothing for it and are gray. A larger size that you choose for it leaves the vectorscope's Gain 4x as it is: with that gain the vectorscope has the size Normal.
+- **Keys and live picture stay quick:** the work is done in portions of at most 8 milliseconds, 4 while you record, and the waveform unit rests meanwhile.
+- When the picture cannot be read, the diagram stays away and the next try comes after 5 seconds, for as long as it is chosen.
+- **Never in your recording,** and in movie mode only, as the other diagrams.
+
+**Evidence boundary:** host tests only; on no camera yet. Not known are above all how long a measurement takes, and whether the viewfinder, 8K and 4K 100p/120p give the picture in the same form.
+
+### Diagrams in playback (`--playback-scopes`)
+
+Shows the diagram that you have chosen over a photo or a clip in playback too, so you can check the exposure and the colors of what you have already recorded. An option of [`extras`](#extras-without-xpan---profile-extras), off by default, for firmware `2.2.1` only. It needs the [pages in the menu](#page-for-the-video-tools---video-menu):
+
+```sh
+python3 tools/build.py --profile extras \
+  --toolchain /path/to/arm-none-eabi-15.2.1/bin \
+  --firmware 2.2.1 --scopes on --video-menu on --quick-row on --playback-scopes on \
+  --output build/r5-video-tools-playback
+```
+
+- **All diagrams:** waveform, RGB parade, YPbPr and vectorscope, and the [histogram](#histogram-as-a-diagram---histogram) and the [CIE diagram](#cie-diagram---cie-diagram) when the build has them.
+- **The settings are those of the live view:** type, size, side, gain, scale, opacity and attack. `WFM: LCD` and `WFM: VF` switch the diagram on each display, and with this option they can be set in photo mode too. There is no quick row in playback: choose in the menu.
+- **The processor counts the image,** because the camera's waveform hardware works for the live picture only. It does so once for each image, in portions of at most 8 milliseconds, so the keys stay quick; a moment after the image the diagram is there. With the next image the old diagram goes at once.
+- **Over a clip** the diagram stands when the clip is opened or paused, not while it runs.
+- **Away** in the index, while the image is enlarged, under a dialog, over HDMI in 4K, and on the INFO page with Canon's histogram. So INFO also gives you the image alone.
+- **What is shown is counted:** the image as Canon has drawn it for the display, without its black sides, not the raw data of a RAW photo.
+- **`Spot` and `Select Line` count the whole image here,** because nothing on the image could show which part of it they count. They are kept for the live view. `Persistence` does nothing, because nothing moves.
+- When an image cannot be read, the diagram stays away. The next image is tried at once, and the same one again and again for as long as it is there.
+- **Nothing in your photos and clips is changed.**
+
+**Evidence boundary:** host tests only; on no camera yet. Not known are above all how long the count takes, and whether each kind of photo and clip, and the viewfinder, give the image in the form that is expected.
 
 ---
 

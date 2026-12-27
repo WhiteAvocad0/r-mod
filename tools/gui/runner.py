@@ -156,7 +156,10 @@ def summarize(output_dir: Path) -> BuildSummary:
                        false_color_key=(record.get("false_color_key") or {}).get("choice", "off"),
                        scopes=(record.get("scopes") or {}).get("choice", "off"),
                        video_menu=(record.get("video_menu") or {}).get("choice", "off"),
-                       quick_row=(record.get("quick_row") or {}).get("choice", "off"))
+                       quick_row=(record.get("quick_row") or {}).get("choice", "off"),
+                       histogram=(record.get("histogram") or {}).get("choice", "off"),
+                       cie_diagram=(record.get("cie_diagram") or {}).get("choice", "off"),
+                       playback_scopes=(record.get("playback_scopes") or {}).get("choice", "off"))
     if profile == "xpan-crop":
         options["crop_ratio"] = (record.get("crop_ratio") or {}).get("choice", "off")
     caller_hashes = record.get("caller_input_hashes") or {}

@@ -100,7 +100,8 @@ def facts(choice: str) -> dict:
             "kept_in": [path[3:-1].decode() for path in FILE_PATHS]}
 
 
-def check_object(name: str, undefined: str, disassembly: str, *, screenshot: bool, row: bool = False, markers: bool = False) -> None:
+def check_object(name: str, undefined: str, disassembly: str, *, screenshot: bool, row: bool = False, playback: bool = False,
+                 markers: bool = False) -> None:
     """One object alone: its imports (no function of a C library), and no address of Canon's inside an instruction."""
     if name in LIVE_MODULES:
         false_color_key.check_object(name, undefined, disassembly)
@@ -111,6 +112,8 @@ def check_object(name: str, undefined: str, disassembly: str, *, screenshot: boo
     allowed = IMPORTS[name] | ({"one_press_state", "inject_guard"} if screenshot and name == "video_settings_file" else set())
     allowed = allowed | MARKER_IMPORTS.get(name, set()) if markers else allowed
     allowed = quick_row.imports(name, allowed) if row else allowed
+    if playback and name == "video_rows":  # its rows are not grey in photo mode, so it does not ask what hinders the diagram (tools/counted.py)
+        allowed = allowed - {"scopes_state"}
     if imports != allowed:
         raise ValueError(f"{name}: unexpected imports: " + ", ".join(sorted(imports ^ allowed)))
     if re.search(r"\bmovt\b", disassembly):

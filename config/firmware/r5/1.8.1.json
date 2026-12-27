@@ -16,7 +16,10 @@
     "false_color_key": "Canon's code for the windows of its GUI has not been compared on this firmware yet",
     "scopes": "Canon's code for the waveform unit has not been compared on this firmware yet",
     "video_menu": "Canon's code for the pages of its menu has not been compared on this firmware yet",
-    "quick_row": "Canon's code for fingers and keys has not been compared on this firmware yet"
+    "quick_row": "Canon's code for fingers and keys has not been compared on this firmware yet",
+    "histogram": "Canon's code for the waveform unit has not been compared on this firmware yet",
+    "cie_diagram": "Canon's code for the waveform unit has not been compared on this firmware yet",
+    "playback_scopes": "Canon's code for the waveform unit has not been compared on this firmware yet"
   },
   "numbers": {
     "SHUTTER_CONTEXT_COUNT": {"number": "0x00001A10", "what": "distance of the release counter behind the start of the object that SHUTTER_CONTEXT points to"},
@@ -373,5 +376,5 @@
       "shutter_count_mechanical_english": {"address": "0xE35B05F4", "checksum": "0x12E5CAE1", "purpose": "the menu text \"Certification Logo Display\", in place of which the shutter's movements are shown"}
     }
   },
-  "crc32": "0xA6BD1336"
+  "crc32": "0x2C07CC6D"
 }

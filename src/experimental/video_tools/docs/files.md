@@ -39,6 +39,7 @@ Everything of the video tools stands in `src/experimental/video_tools`:
 | `memory_right_driver.c` | lets the waveform unit write into memory, while a diagram is chosen | **Canon's hardware** |
 | `waveform_driver.c` | runs the open waveform unit: settings, memory for the next diagram, stop | **Canon's hardware** |
 | `waveform_layer_driver.c` | shows and hides the layer of the display with the diagram | **Canon's hardware** |
+| `picture_lines_driver.c` | brings one line of a picture into the memory of the processor, with Canon's copy unit | **Canon's hardware** |
 
 ## 3. Files that do not work on hardware
 
@@ -103,6 +104,13 @@ They are of two kinds, and the first sentence of each file says which:
 | `video_settings.c` | the settings that were chosen | only calculation |
 | `video_marker_numbers.c` | the numbers of the framing lines that were typed: sizes, places and ratios | only calculation |
 | `video_settings_file.c` | their two files on the card | Canon's functions and memory |
+| `counted.c` | which diagram of the processor belongs over the picture, and a part of its next map in each tick | only calculation |
+| `counted_histogram.c` | the histogram, from the numbers that Canon counts, in playback from the points of the image | Canon's functions and memory |
+| `counted_cie.c` | the CIE diagram: which cell a color belongs to, horseshoe and triangles | only calculation |
+| `counted_measure.c` | a measurement of the picture in portions, from the empty counts to the finished map | Canon's functions and memory |
+| `live_picture.c` | which live picture there is, and how its colors are coded | Canon's functions and memory |
+| `playback_picture.c` | does playback show an image that stands, where it lies, and how its colors are coded | Canon's functions and memory |
+| `counted_unit.c` | waveform, parade and vectorscope of an image in playback, counted as the waveform unit does it | only calculation |
 | `canon_histogram.c` | takes Canon's histogram away while a diagram is there | Canon's functions and memory |
 
 ### Quick row
@@ -132,9 +140,11 @@ Two rules, which `tests/test_video_tools_layout.py` checks: other code of R Mod 
 | --- | --- | --- |
 | `video_tools.h` | the functions that R Mod calls in the video tools: the steps of the worker, and where the hooks lead | all code of R Mod, and `src` |
 | `canon_histogram_canon.h` | Canon's function that shows or hides its histogram | `src` and the tests |
+| `counted_canon.h` | Canon's log, for the diagrams that the processor makes | `src` and the tests |
 | `false_color_canon.h` | Canon's functions for the level unit of a display | `src` and the tests |
 | `live_dialog_canon.h` | Canon's functions for a dialog, and its timers | `src` and the tests |
 | `markers_canon.h` | memory for the framing lines | `src` and the tests |
+| `picture_lines_canon.h` | Canon's functions for its copy unit | `src` and the tests |
 | `quick_row_canon.h` | Canon's function that sends a key | `src` and the tests |
 | `scopes_canon.h` | Canon's functions for the waveform unit and its layer, and where the maps lie in memory | `src` and the tests |
 | `scopes_marks_canon.h` | Canon's functions for the objects on the layer of the AF frames | `src` and the tests |
@@ -148,6 +158,8 @@ Two rules, which `tests/test_video_tools_layout.py` checks: other code of R Mod 
 | Header | What it holds | Who may include it |
 | --- | --- | --- |
 | `canon_histogram.h` | when Canon's histogram is away | `src` and the tests |
+| `counted.h` | the diagrams that the processor makes: which, when, and the histogram | `src` and the tests |
+| `counted_picture.h` | the CIE diagram, and all in playback: the picture, its lines, the counts and the portions | `src` and the tests |
 | `false_color.h` | false color: levels, and when the colors are there | `src` and the tests |
 | `false_color_key.h` | the key to the colors | `src` and the tests |
 | `level_ranges_driver.h` | what the driver of the level unit can do | `src` and the tests |

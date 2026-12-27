@@ -57,7 +57,7 @@ CODE void quick_tap(uint32_t contact)
     const uint32_t vector = (scopes_state.scope & VIDEO_SCOPE) == SCOPES_VECTORSCOPE, setting = vector ? VIDEO_SET_VECTOR_SIZE : VIDEO_SET_WAVEFORM_SIZE;
     const uint32_t tap = video_setting_chosen(VIDEO_SET_SCOPE_TAP), now = video_setting_chosen(setting);
     if (tap == VIDEO_TAP_OFF || quick_drag_moved(contact) || !quick_drag_diagram() || now != video_setting_used(setting) ||
-        vector != (video_setting_chosen(VIDEO_SET_SCOPE_KIND) == VIDEO_KIND_VECTOR)) /* the last choice is not on the screen yet */
+        vector != VIDEO_KIND_LIKE_VECTOR(video_setting_chosen(VIDEO_SET_SCOPE_KIND))) /* the last choice is not on the screen yet */
         return;
     /* A Fullscreen of the menu ends with a tap in any case. The vectorscope at Gain 4x has one size, so nothing changes */
     const uint32_t sizes = least(video_setting_values(setting), tap == VIDEO_TAP_FULLSCREEN ? VIDEO_FULLSCREEN + 1u : VIDEO_FULLSCREEN);
