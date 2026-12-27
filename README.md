@@ -33,7 +33,7 @@ We are now building **Magic Lantern for the EOS R5**, with R Mod's features in i
 | Camera | Status |
 | --- | --- |
 | EOS R5, firmware `2.2.1` | Works. Tested on one camera. |
-| EOS R5 on [other firmware](docs/usage.md#firmware-versions) | Can be built without XPan, the video tools from `1.8.1` on. Built and checked on a PC, on no camera yet. |
+| EOS R5 on [other firmware](docs/usage.md#firmware-versions) | Can be built without XPan, the video tools from `1.8.1` on. Prepared, not run on a camera yet. |
 | Every other EOS R camera, including the R5 C, R5 Mark II and R6 series | Not yet |
 
 > [!CAUTION]
@@ -93,7 +93,7 @@ python3 -m unittest discover -s tests
 - [XPan in detail](docs/xpan.md)
 - [Screenshots in detail](docs/screenshot.md)
 - [Address list](docs/addresses.md)
-- [Video tools: the files](src/experimental/video_tools/docs/files.md)
+- [Video tools](src/experimental/video_tools/README.md), with a user guide in [English](src/experimental/video_tools/docs/user-guide.md), [简体中文](src/experimental/video_tools/docs/user-guide.zh_CN.md), [Español](src/experimental/video_tools/docs/user-guide.es.md), [Deutsch](src/experimental/video_tools/docs/user-guide.de.md) and [Français](src/experimental/video_tools/docs/user-guide.fr.md)
 - [Large cards (SDXC)](docs/sdxc.md)
 - [Porting guide](docs/porting.md)
 

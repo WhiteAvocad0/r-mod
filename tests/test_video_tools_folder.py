@@ -76,5 +76,38 @@ class Index(unittest.TestCase):
         self.assertEqual(len(set(chapters)), len(chapters))
 
 
+class WhatIsTested(unittest.TestCase):
+    """The table "What is tested and how" in the README, and the heads of the test files."""
+
+    def setUp(self):
+        self.rows = {}
+        for line in (TESTS / "README.md").read_text(encoding="utf-8").splitlines():
+            match = re.fullmatch(r"\| `([a-z_0-9]+\.(?:c|inc))` \| (.+) \| (.+) \| (.+) \|", line)
+            if match:
+                name, does, tried, tests = match.groups()
+                self.assertNotIn(name, self.rows)
+                links = re.findall(r"\[([^\]]+)\]\(([^)]+)\)", tests)
+                self.assertTrue(links and all(text == link for text, link in links), line)
+                self.rows[name] = [link for _, link in links]
+        self.files = {path.name for path in TESTS.glob("test_*.cpp")}
+
+    def test_each_c_file_has_its_row(self):
+        self.assertEqual(sorted(self.rows), sorted(path.name for path in (MODULE / "src").iterdir() if path.suffix in (".c", ".inc")))
+
+    def test_each_test_file_stands_in_it_and_is_there(self):
+        self.assertEqual({name for names in self.rows.values() for name in names}, self.files)
+
+    def test_a_test_file_names_the_file_that_it_tests(self):
+        for name, tests in self.rows.items():
+            for test in tests:
+                self.assertIn(name, (TESTS / test).read_text(encoding="utf-8"), test)
+
+    def test_the_head_of_each_test_file_says_what_is_real_and_which_limits_it_covers(self):
+        for name in self.files:
+            head, _, _ = (TESTS / name).read_text(encoding="utf-8").partition("#include")
+            for word in ("Real:", "Limits:"):
+                self.assertIn(word, head, name)
+
+
 if __name__ == "__main__":
     unittest.main()

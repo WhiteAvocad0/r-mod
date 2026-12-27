@@ -5,8 +5,13 @@ import re
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-PAGES = ("docs/usage.md", "src/experimental/video_tools/docs/files.md")
+VIDEO_TOOLS = "src/experimental/video_tools/"
+PAGES = ("docs/usage.md", VIDEO_TOOLS + "README.md", VIDEO_TOOLS + "docs/architecture.md", VIDEO_TOOLS + "docs/files.md",
+         VIDEO_TOOLS + "docs/pictures/README.md",
+         *(VIDEO_TOOLS + f"docs/user-guide{language}.md" for language in ("", ".zh_CN", ".es", ".de", ".fr")))
 HEAD = "| Chapter | What you find there |"
+HEADS = {".zh_CN.md": "| 章节 | 内容 |", ".es.md": "| Capítulo | Contenido |", ".de.md": "| Kapitel | Inhalt |",
+         ".fr.md": "| Chapitre | Contenu |"}  # of a page in another language
 
 
 def headlines(page: str) -> list[tuple[int, str]]:
@@ -20,9 +25,13 @@ def anchor(words: str) -> str:
     return re.sub(r"[^\w\- ]", "", words.lower()).replace(" ", "-")
 
 
-def index(page: str) -> list[tuple[str, str]]:
-    """(words, anchor) of each row of the first table."""
-    rows = page.split(HEAD + "\n", 1)[1].split("\n\n", 1)[0].splitlines()[1:]
+def head(name: str) -> str:
+    return next((words for end, words in HEADS.items() if name.endswith(end)), HEAD)
+
+
+def index(page: str, first: str = HEAD) -> list[tuple[str, str]]:
+    """(words, anchor) of each row of the table that begins with this line."""
+    rows = page.split(first + "\n", 1)[1].split("\n\n", 1)[0].splitlines()[1:]
     return [re.fullmatch(r"\| \[(.+)\]\(#([^)]+)\) \| .+ \|", row).groups() for row in rows]
 
 
@@ -30,12 +39,12 @@ class Index(unittest.TestCase):
     def test_it_names_exactly_the_chapters(self):
         for name in PAGES:
             page = (ROOT / name).read_text(encoding="utf-8")
-            self.assertEqual(index(page), [(words, anchor(words)) for level, words in headlines(page) if level in (2, 3)], name)
+            self.assertEqual(index(page, head(name)), [(words, anchor(words)) for level, words in headlines(page) if level in (2, 3)], name)
 
     def test_it_stands_before_the_first_chapter(self):
         for name in PAGES:
             page = (ROOT / name).read_text(encoding="utf-8")
-            self.assertLess(page.index(HEAD), page.index("\n## "), name)
+            self.assertLess(page.index(head(name)), page.index("\n## "), name)
             self.assertEqual([level for level, _ in headlines(page)].count(1), 1, name)
             self.assertLessEqual(max(level for level, _ in headlines(page)), 4, name)
 

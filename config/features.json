@@ -191,7 +191,7 @@
         {"value": "off", "label": "Off (no lines)", "status": null},
         {"value": "center", "label": "Center cross", "status": "hardware-untested"},
         {"value": "grid", "label": "Grid of thirds", "status": "hardware-untested"},
-        {"value": "both", "label": "Center cross and grid", "status": "hardware-untested", "status_detail": "The lines were seen over the live picture on an EOS R5 with firmware 2.2.1. The aspect ratios of photos, recording and long use are not checked yet."}
+        {"value": "both", "label": "Center cross and grid", "status": "hardware-untested", "status_detail": "On an EOS R5 with firmware 2.2.1 an automatic test showed lines in 16 movie modes, in standby and while recording. The aspect ratios of photos are not checked yet."}
       ]
     },
     {
@@ -205,7 +205,7 @@
       "cli_help": "extras only: opt-in yellow lines at the edges of another aspect ratio, never in the recording (default off; width:height, 2.39 is 2.39:1)",
       "choices": [
         {"value": "off", "label": "Off (no lines)", "status": null},
-        {"value": "2.39", "label": "2.39:1", "status": "hardware-untested", "status_detail": "The lines were seen over the live picture on an EOS R5 with firmware 2.2.1. The aspect ratios of photos, recording and long use are not checked yet."},
+        {"value": "2.39", "label": "2.39:1", "status": "hardware-untested", "status_detail": "On an EOS R5 with firmware 2.2.1 an automatic test showed lines in 16 movie modes, in standby and while recording. The aspect ratios of photos are not checked yet."},
         {"value": "1.85", "label": "1.85:1", "status": "hardware-untested"},
         {"value": "1:1", "label": "1:1", "status": "hardware-untested"},
         {"value": "4:5", "label": "4:5", "status": "hardware-untested"},
@@ -225,7 +225,7 @@
         {"value": "off", "label": "Off (no colours)", "status": null},
         {"value": "lcd", "label": "Rear screen", "status": "hardware-untested"},
         {"value": "vf", "label": "Viewfinder", "status": "hardware-untested"},
-        {"value": "both", "label": "Rear screen and viewfinder", "status": "hardware-untested"}
+        {"value": "both", "label": "Rear screen and viewfinder", "status": "hardware-untested", "status_detail": "On an EOS R5 with firmware 2.2.1 an automatic test had the colours on in 16 movie modes, in standby and while recording. The levels were not compared with a gray card."}
       ]
     },
     {
@@ -255,7 +255,7 @@
       "cli_help": "extras only: opt-in waveform, RGB parade and vectorscope over the live picture in movie mode, chosen in the camera's Setup menu and counted by the camera's own waveform unit, on firmware 1.8.1 or newer (default off; with --shutter-count only when --video-menu is on too)",
       "choices": [
         {"value": "off", "label": "Off (no diagram)", "status": null},
-        {"value": "on", "label": "All three, chosen in the Setup menu", "status": "hardware-untested", "status_detail": "On an EOS R5 with firmware 2.2.1 the waveform and an earlier vectorscope without lines were seen over the live picture. The lines and the RGB parade were not seen on a camera yet. Recording and how long it runs are not measured yet."}
+        {"value": "on", "label": "All three, chosen in the Setup menu", "status": "hardware-untested", "status_detail": "On an EOS R5 with firmware 2.2.1 an automatic test showed all three in 14 movie modes, in standby and while recording. The longest clip was 4 minutes, with an earlier state of the code. The values were not compared with a known signal."}
       ]
     },
     {
@@ -292,7 +292,7 @@
       "id": "histogram",
       "flag": "--histogram",
       "label": "Histogram as a diagram",
-      "description": "Draws Canon's histogram as a diagram of its own over the live picture, larger than Canon's and where the waveform would stand. Choose it on R Mod's page in the row WFM Function, or in the quick row. Brightness, or red, green and blue side by side, as Canon's own setting Histogram disp says. Size, Position and Opacity of the waveform hold for it, and a finger moves it. In standby and while you record, on the rear screen and in the viewfinder, about 12 times a second. The processor draws it from the numbers that Canon counts for its own histogram; the waveform hardware rests meanwhile. Never in your recording. Movie mode only. Needs firmware 1.8.1 or newer; it has run on no camera yet.",
+      "description": "Draws Canon's histogram as a diagram of its own over the live picture, larger than Canon's and where the waveform would stand. Choose it on R Mod's page in the row WFM Function, or in the quick row. Brightness, or red, green and blue side by side, as Canon's own setting Histogram disp says. Size, Position and Opacity of the waveform hold for it, and a finger moves it. In standby and while you record, on the rear screen and in the viewfinder, about 12 times a second. The processor draws it from the numbers that Canon counts for its own histogram; the waveform hardware rests meanwhile. Never in your recording. Movie mode only. Needs firmware 1.8.1 or newer; it has run on a camera with 2.2.1 only.",
       "profiles": ["extras"],
       "unavailable_reason": "The histogram needs a build without XPan and without custom sounds (use extras).",
       "needs": {"option": "video_menu", "reason": "The histogram is chosen on the pages in the menu. Choose them too."},
@@ -300,14 +300,14 @@
       "cli_help": "extras only: opt-in histogram as a diagram over the live picture, brightness or RGB as Canon's setting says, on firmware 1.8.1 or newer (default off; needs --video-menu)",
       "choices": [
         {"value": "off", "label": "Off (Canon's own histogram only)", "status": null},
-        {"value": "on", "label": "On", "status": "hardware-untested"}
+        {"value": "on", "label": "On", "status": "hardware-untested", "status_detail": "On an EOS R5 with firmware 2.2.1 an automatic test showed it in five movie modes, among them 8K MP4 and 4K at 120p. With Canon Log 3 and HDR PQ it was checked in standby only. While recording in 4K at 120p it is not proven."}
       ]
     },
     {
       "id": "cie_diagram",
       "flag": "--cie-diagram",
       "label": "CIE diagram",
-      "description": "Shows which colours the live picture has, in the CIE 1931 chart: the horseshoe of all colours that the eye sees, and in it the triangles of BT.709 (usual screens) and BT.2020 (HDR). Colours outside a triangle cannot be shown there as they are. Choose it on R Mod's page in the row WFM Function, or in the quick row. The processor counts the picture point by point, and that takes too long for each picture. So it is one measurement, which takes a moment, and then the diagram stands. Press CIE in the quick row again for the next one; it is also measured again when you close the menu or change the movie mode. Hold the camera still for it. It shows the colours as they are recorded, in Canon Log and HDR PQ too; not with HLG. Size, Position and Opacity of the vectorscope hold for it, and Scale switches the horseshoe and the triangles. In standby and while you record, on the rear screen and in the viewfinder; the waveform hardware rests meanwhile. Never in your recording. Movie mode only. Needs firmware 1.8.1 or newer; it has run on no camera yet.",
+      "description": "Shows which colours the live picture has, in the CIE 1931 chart: the horseshoe of all colours that the eye sees, and in it the triangles of BT.709 (usual screens) and BT.2020 (HDR). Colours outside a triangle cannot be shown there as they are. Choose it on R Mod's page in the row WFM Function, or in the quick row. The processor counts the picture point by point, and that takes too long for each picture. So it is one measurement, which takes a moment, and then the diagram stands. Press CIE in the quick row again for the next one; it is also measured again when you close the menu or change the movie mode. Hold the camera still for it. It shows the colours as they are recorded, in Canon Log and HDR PQ too; not with HLG. Size, Position and Opacity of the vectorscope hold for it, and Scale switches the horseshoe and the triangles. In standby and while you record, on the rear screen and in the viewfinder; the waveform hardware rests meanwhile. Never in your recording. Movie mode only. Needs firmware 1.8.1 or newer; it has run on a camera with 2.2.1 only.",
       "profiles": ["extras"],
       "unavailable_reason": "The CIE diagram needs a build without XPan and without custom sounds (use extras).",
       "needs": {"option": "video_menu", "reason": "The CIE diagram is chosen on the pages in the menu. Choose them too."},
@@ -315,14 +315,14 @@
       "cli_help": "extras only: opt-in CIE 1931 diagram of the colours in the live picture, one measurement at a time, on firmware 1.8.1 or newer (default off; needs --video-menu)",
       "choices": [
         {"value": "off", "label": "Off (no CIE diagram)", "status": null},
-        {"value": "on", "label": "On", "status": "hardware-untested"}
+        {"value": "on", "label": "On", "status": "hardware-untested", "status_detail": "On an EOS R5 with firmware 2.2.1 an automatic test measured it in Full HD and 8K MP4, in standby and while recording, and with Canon Log 3 and HDR PQ in standby only. In 4K at 120p no measurement was finished; this is repaired, and the camera has not run the repair yet. The colours were not compared with a reference."}
       ]
     },
     {
       "id": "playback_scopes",
       "flag": "--playback-scopes",
       "label": "Diagrams in playback",
-      "description": "Shows the diagram that you have chosen over a photo or a clip in playback too, so you can check the exposure of what you have already recorded: waveform, RGB parade, YPbPr or vectorscope, and histogram and CIE diagram when they are in the build. The settings are those of the live view: type, size, side, gain, scale and opacity, and WFM: LCD and WFM: VF switch it on each display. The camera's waveform hardware works for the live picture only, so the processor counts the image, once for each one; a moment after the image the diagram is there. Over a clip it stands when the clip is opened or paused, not while it runs. It is away in the index, while the image is enlarged, under a dialog, and on the INFO page with Canon's histogram, so INFO also gives you the image alone. In the menu WFM: LCD and WFM: VF can now be set in photo mode too. Nothing in your photos and clips is changed. Needs firmware 1.8.1 or newer; it has run on no camera yet.",
+      "description": "Shows the diagram that you have chosen over a photo or a clip in playback too, so you can check the exposure of what you have already recorded: waveform, RGB parade, YPbPr or vectorscope, and histogram and CIE diagram when they are in the build. The settings are those of the live view: type, size, side, gain, scale and opacity, and WFM: LCD and WFM: VF switch it on each display. The camera's waveform hardware works for the live picture only, so the processor counts the image, once for each one; a moment after the image the diagram is there. Over a clip it stands when the clip is opened or paused, not while it runs. It is away in the index, while the image is enlarged, under a dialog, and on the INFO page with Canon's histogram, so INFO also gives you the image alone. In the menu WFM: LCD and WFM: VF can now be set in photo mode too. Nothing in your photos and clips is changed. Needs firmware 1.8.1 or newer; it has run on a camera with 2.2.1 only.",
       "profiles": ["extras"],
       "unavailable_reason": "The diagrams in playback need a build without XPan and without custom sounds (use extras).",
       "needs": {"option": "video_menu", "reason": "The diagrams are chosen on the pages in the menu. Choose them too."},
@@ -330,7 +330,7 @@
       "cli_help": "extras only: opt-in diagrams over a photo or a clip that stands in playback, counted by the processor, on firmware 1.8.1 or newer (default off; needs --video-menu)",
       "choices": [
         {"value": "off", "label": "Off (live view only)", "status": null},
-        {"value": "on", "label": "On", "status": "hardware-untested"}
+        {"value": "on", "label": "On", "status": "hardware-untested", "status_detail": "On an EOS R5 with firmware 2.2.1 an automatic test showed five diagrams over the start image of a clip. Photos and a paused clip were not tested."}
       ]
     }
   ]
