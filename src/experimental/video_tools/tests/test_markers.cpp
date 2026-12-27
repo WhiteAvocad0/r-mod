@@ -292,7 +292,25 @@ TEST_F(Markers, AfterFailedBootChecksNotEvenAWordIsRead)
     EXPECT_EQ(markers_state.turn, 0u);
 }
 
+#ifdef R5_SCOPES
+TEST_F(Markers, TheMenuSwitchesThem)
+{
+    const std::pair<uint32_t, bool> words[] = {{0u, false}, {0x111u, true}, {0x101u, false}, {0x110u, true}, {0x103u, false}}; /* 0: not known yet */
+    for (const auto &[word, shown] : words) {
+        ON_CALL(camera, choice).WillByDefault(Return(word));
+        requests.clear();
+        tick(20u);
+        EXPECT_EQ(draw().has_value(), shown) << std::hex << word;
+        EXPECT_EQ(requests.empty(), word == 0u);
+    }
+}
+#endif
+
 } // namespace
 
 extern "C" {
+#ifdef R5_SCOPES
+uint32_t video_choice(void);
+uint32_t video_choice(void) { return Camera::now->choice(); }
+#endif
 }

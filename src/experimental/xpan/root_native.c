@@ -7,6 +7,9 @@
 #include "boot_policy.h"
 #include "observer.h"
 #include "observer-source.h"
+#ifdef R5_SCOPES
+#include "video_tools.h"
+#endif
 #define CODE __attribute__((section(".resident_text")))
 #define DATA __attribute__((section(".resident_rodata")))
 _Static_assert(sizeof(uintptr_t)==4,"native pointers");
@@ -132,6 +135,9 @@ CODE void root_primary_prepare(void)
    reference_checksum=feature_reference_checksums[0];
    clean(private_root,sizeof private_root);clean(children,sizeof children);
    for(unsigned i=0;i<FEATURE_PAGE_COUNT;i++)clean((const volatile void *)(uintptr_t)feature_targets[i].pa,4096u);
+#ifdef R5_SCOPES
+   clean(scopes_lists,sizeof scopes_lists); /* a page of Canon's leads there now */
+#endif
    take(0,&s,id);
   }
  }
@@ -200,7 +206,7 @@ static const char u_fmt[] DATA="R5G1 U=%u R=%u A=%u B=%u";
 static const char t_fmt[] DATA="R5G1 T=%08X U=%08X R=%08X C=%08X";
 static const char l_fmt[] DATA="R5G1 L=%u P=%u D=%u C=%08X";
 #if (defined(R5_SHUTTER_COUNT) && R5_SHUTTER_COUNT) || (defined(R5_CROP_RATIO) && R5_CROP_RATIO) || \
-    (defined(R5_MARKERS) && R5_MARKERS) || defined(R5_FALSE_COLOR)
+    (defined(R5_MARKERS) && R5_MARKERS) || defined(R5_FALSE_COLOR) || defined(R5_SCOPES)
 /* 1 once the primary core published the mod decision; 0 on stock mapping (a page checksum or the plan failed). */
 CODE unsigned root_mod_active(void)
 {

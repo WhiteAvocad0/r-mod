@@ -77,9 +77,9 @@ The job `video-tools-clang-tidy` writes the findings of clang-tidy into its summ
 
 ## Mocks and access files
 
-- `support/NAME_canon.h`: the mocks of Canon's functions, one header for each `inc/NAME_canon.h`, with the same name. It stands for exactly the table of functions that is declared there. For one table the mock comes with a small model of the camera and has the name of that: `level_unit.h` (`false_color_canon.h`).
+- `support/NAME_canon.h`: the mocks of Canon's functions, one header for each `inc/NAME_canon.h`, with the same name. It stands for exactly the table of functions that is declared there. For two tables the mock comes with a small model of the camera and has the name of that: `level_unit.h` (`false_color_canon.h`) and `canon_unit.h`, a waveform unit that Canon can close at any moment, beside the plain mock in `scopes_canon.h`.
 - the other headers in `support/`: Canon's memory (`canon_memory.h`), small models of what stands behind the functions and the words and colours that several tests expect.
-- `support/*.cpp`: what is compiled once for all programs, because that is faster: the precompiled header with GoogleTest and gmock, and Canon's memory. `CMakeLists.txt` links them to each program by itself.
+- `support/*.cpp`: what is compiled once for all programs, because that is faster: the precompiled header with GoogleTest and gmock, Canon's memory, and the mock of the waveform unit. `CMakeLists.txt` links them to each program by itself.
 - `access/`: small C files that include a C file of the video tools, to reach what is `static` in it. Such a file stands after `ACCESS` in `CMakeLists.txt`, and the C file then not after `CODE`.
 
 No image and no guard page takes a file from this folder; `tests/test_video_tools_folder.py` checks that.

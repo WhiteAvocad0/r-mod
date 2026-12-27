@@ -13,7 +13,7 @@
 #if defined(R5_CROP_RATIO) && R5_CROP_RATIO
 #include "crop_store.h"
 #endif
-#if (defined(R5_MARKERS) && R5_MARKERS) || defined(R5_FALSE_COLOR)
+#if (defined(R5_MARKERS) && R5_MARKERS) || defined(R5_FALSE_COLOR) || defined(R5_SCOPES)
 #include "video_tools.h"
 #endif
 
@@ -257,6 +257,10 @@ CODE void sound_worker_entry(void *arg)
         /* --crop-ratio: load the stored ratio once, save a changed one while Canon is idle. */
         crop_store_step();
 #endif
+#ifdef R5_SCOPES
+        /* --scopes: read the choice of the video tools from the card once, and write it after a change while Canon is idle. */
+        video_choice_step();
+#endif
 #if defined(R5_MARKERS) && R5_MARKERS
         /* --marker-lines, --marker-frame: look where the live picture is, and plan the lines anew when it has moved. */
         markers_step();
@@ -268,6 +272,10 @@ CODE void sound_worker_entry(void *arg)
 #ifdef R5_FALSE_COLOR_KEY
         /* --false-color-key: the key to these colours, while they are on the display. */
         false_color_key_step();
+#endif
+#ifdef R5_SCOPES
+        /* --scopes: give the waveform unit its next map, and show the finished one. */
+        scopes_step();
 #endif
         boot_mmu_tick();
         if (sound_worker_api.sleep_ms) {

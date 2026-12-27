@@ -15,7 +15,8 @@
     "marker_lines": "Canon's layer for the AF frames has not been compared on this firmware yet",
     "marker_frame": "Canon's layer for the AF frames has not been compared on this firmware yet",
     "false_color": "Canon's code for the level ranges of the display has not been compared on this firmware yet",
-    "false_color_key": "Canon's code for the windows of its GUI has not been compared on this firmware yet"
+    "false_color_key": "Canon's code for the windows of its GUI has not been compared on this firmware yet",
+    "scopes": "Canon's code for the waveform unit has not been compared on this firmware yet"
   },
   "numbers": {
     "SHUTTER_CONTEXT_COUNT": {"number": "0x00001A08", "what": "distance of the release counter behind the start of the object that SHUTTER_CONTEXT points to"},
@@ -56,7 +57,7 @@
     "HOOK_DEVELOP_END": {"number": "0xE04912D0", "what": "hook inject_develop_end_entry: INDEV_DevelopEnd"},
     "HOOK_RECORDING_STATE": {"number": "0xE07D3A8E", "what": "hook rec_state_entry: GUI_SetRecordingState"},
     "MEMCPY": {"number": "0xE0814710", "what": "copies memory; ARM code, so without the Thumb bit"},
-    "HOOK_MENU_TEXT": {"number": "0xE0B56DEC", "what": "hook q_label_entry and shutter_label_entry: Canon's function that returns a menu text"},
+    "HOOK_MENU_TEXT": {"number": "0xE0B56DEC", "what": "hook q_label_entry, shutter_label_entry and video_menu_text_entry: Canon's function that returns a menu text"},
     "HOOK_JPEG_ENCODE": {"number": "0xE0C9EFCC", "what": "hook inject_encode_entry: the hardware JPEG encoder starts"},
     "HOOK_ROOT_PEER_CALL_1": {"number": "0xE016633D", "what": "first function that Canon calls at HOOK_ROOT_PEER"},
     "INIT_FACTORY": {"number": "0xE0272A55", "what": "starts Canon's init task, called by create_wrapper"},
@@ -372,5 +373,5 @@
       "shutter_count_mechanical_english": {"address": "0xE35B055C", "checksum": "0x12E5CAE1", "purpose": "the menu text \"Certification Logo Display\", in place of which the shutter's movements are shown"}
     }
   },
-  "crc32": "0xF133D186"
+  "crc32": "0xA29C8B76"
 }

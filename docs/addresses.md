@@ -269,3 +269,43 @@ There is no hook. The pages `false_color_code_fingerprints` in `config/xpan_targ
 | `GUI_DISPLAY`, `LIVE_VIEW_DIALOG` | `0x00008EE0`, `0x00016AD4` | Fixed RAM slots | The display of the GUI: 0 rear screen, 1 viewfinder. Canon's dialog of the live view, 0: none. Read only. |
 
 **The row in Canon's log**, written at a change: `R5LD O=owner A=asked D=there W=why N=made`. `O` 0 is the key. `W`: 0 nothing, 1 not wanted any more, 2 not written (Canon's histogram dialog or the colours are not as known), 3 no table, 4 Canon made no dialog, 5 no timer, 6 too few free timers, 7 the timer was never called, 8 the dialog was deleted by somebody else, 9 a new dialog does not say that it is ours, so it was removed at once.
+
+## 14. Waveform and Vectorscope (opt-in `--scopes`)
+
+The pages `scopes_code_fingerprints` in `config/xpan_target_contract.json` are admitted only when the option is selected. All numbers are in `config/canon_names.tsv`; those that carry the design:
+
+| Name | Address / Value | Type | Role |
+| --- | --- | --- | --- |
+| `HOOK_WAVEFORM_OPEN` | `0xE09B6258` (8 bytes) | ROM code, hook | Canon prepares the live view and stores four zeros into its parameters. The last one, at `+0x5C`, keeps the waveform unit closed; with a yes from `scopes_may_open` it becomes 1. |
+| `HOOK_MEMORY_LISTS` | `0xE08DEE70` (4 bytes) | ROM data, one word | The address of Canon's five lists of memory users. It leads to `scopes_lists`, a copy made in the camera with the waveform unit (number `0x46`) added to memory window 2. The lists have to have the known CRC-32 and a free place; without them R Mod changes no page and does not start. |
+| `LIVE_PARAMETERS` | `0x000105B4` | Fixed RAM slot | Pointer to those parameters. R Mod writes one word there: `+0x5C` back to 0 when the unit is open, so that Canon does not wait for it at every picture. |
+| `LIVE_UNITS` | `0x0001E704` | Fixed RAM slot | `+0` place in the ring of pictures, `+8` bit 25: the unit is open, `+0x58` bit 4: Canon waits for it. Read only. |
+| `WAVEFORM_MEMORY_RIGHT`, `MEMORY_CONFIG` | `0x00013A04`, `0x00004F48` | Fixed RAM slots | The unit may write into window 2, asked before each address that it gets. Read only. |
+| `SCOPE_MAPS` | `0x60060000` | Memory window 2 | Four diagrams of 81,920 bytes, with free space before, between and behind them. A cell has 10 bits: the count in the upper 8, below it the quarter of the line. The processor writes 255 into the cells of the lines, after the unit has finished a diagram and before the display gets it (`scopes_lines.c`). The unit itself counts up to 254, and 255 has a colour of its own on the layer; that this colour is used is concluded from the settings and not seen yet. |
+| `DVCTRL`, `PICTURE_ON_DISPLAY` | `0x000106A4`, `+0x1C34` | Fixed RAM slot, offset | Canon's record of the picture on the rear screen; its word at `+0xC` names the curve: 2 Canon Log, 3 HDR PQ, 5 Canon Log 3. The lines follow it. Read only. |
+| `WAVEFORM_AREA`, `WAVEFORM_LEVELS`, `COUNTER_MATRIX`, `WAVEFORM_SPOT`, `WAVEFORM_LINE`, `WAVEFORM_START`, `WAVEFORM_ON_DONE` | `0xE09ED089`, `0xE09ED25F`, `0xE0A3C75D`, `0xE09ED2AD`, `0xE09ED2B1`, `0xE0A21899`, `0xE0A218FD` | ROM Thumb entries (odd) | The unit: size and kind, range of brightness, colours, a second trace, a single line, where to write (all 0 stops it), whom to call at the end of each diagram. |
+| `TASK_TO_CORE` | `0xE07E730F` | ROM Thumb entry (odd) | `SetCurrentTaskBound`: binds the task that calls it to core 0 or 1. Canon closes the unit in a task on core 1, and a call for a closed unit stops the camera. So the worker goes to core 1 for each function that calls the unit, asks and calls there with the interrupts off, and goes back to core 0 (`waveform_driver.c`). Only from a task, with the interrupts on. |
+| `MICROSECOND_TIMER` | `0xC021000C` | Register, read only | A timer that Canon keeps running for its log. It counts down by one each microsecond. R Mod measures with it how long the interrupts of core 1 are off for a call, and in a build with the menu how long Attack and Persistence take. |
+| `WAVEFORM_LAYER_COLOUR`, `WAVEFORM_LAYER_OPACITY`, `WAVEFORM_LAYER_SHOW` | `0xE07E11EF`, `0xE07E120B`, `0xE07E11F3` | ROM Thumb entries (odd) | Its layer on the display. Not 0: refused. |
+| `DISPLAY_LAYER_ON`, `DISPLAY_LAYER_OFF` | `0xE07DFD47`, `0xE07E0129` | ROM Thumb entries (odd) | Show and hide layers of the rear screen for one caller; R Mod uses number 998. |
+| `INFO_PAGE`, `INFO_PAGES` | `0x000229F4`, `0x00173690` | Fixed RAM slots | The page that INFO has chosen, and what each page shows. Read only. |
+| `LIVE_PATH` | `0x00006898` | Fixed RAM slot | How the live view is open: 0 and 1 with one picture; 2 and 3 with two outputs at the same time (8K MP4, 4K at 100p and 120p), a path that never connects the unit; 4 closed. Read only. |
+
+The choice in Canon's Setup menu:
+
+| Name | Address / Value | Type | Role |
+| --- | --- | --- | --- |
+| `HOOK_MENU_TEXT` | `0xE0B5D22C` (8 bytes) | ROM code, hook | Canon's function that returns a menu text by its number. `video_menu_text_entry` answers for `0x150A` (Manual/software URL) and, in a build with framing lines, `0x0899` (Certification Logo Display). The same place as with `--shutter-count`, so a build has one of the two options. |
+| `HOOK_MENU_START` | `0xE0A31578` (8 bytes `70b50d46594c0146`, resume `0xE0A31581`) | ROM code, hook | Looks up what an entry of the menu starts: number, three words with conditions, function. `video_menu_start_entry` answers for the entries `0xB9` and `0x7C` with a function of R Mod, all others go on to Canon's table `MENU_STARTS` (`0xE1CFD018`, 182 records). |
+| Answer `0x19` | - | Return value | From a start function: no page was opened. Canon goes on with the menu as it is. |
+| `MENU_PAGE_STARTED`, `MENU_DIALOG_OF_PAGE` | `0x00023B28`, `0xE09D0A19` | Fixed RAM slot, ROM Thumb entry (odd) | The page on which SET was pressed, and its dialog (0: none is open). |
+| `MENU_ROW`, `MENU_NAME_ROW`, `DIALOG_DRAW` | `0xE0A56383`, `0xE0A3146B`, `0xE07C8329` | ROM Thumb entries (odd) | Entry and item of row 0 to 6; `(dialog, item, entry)` gives a row its name again; draws the dialog. |
+
+**The row in Canon's log**, written at a change and once a second at most: `R5SC S=state W=why R=refused V=value A=asked G=given C=core T=time`. A reason that is over before its row could be written is written all the same, and the present state in the row after it.
+
+| Word | Meaning |
+| --- | --- |
+| `S` | 0 the unit is closed, 1 and 2 it is taken over from Canon's live view, 3 ready, 4 counting, 5 stopping, 6 a fault, a new try follows |
+| `W` | 0 nothing, 1 Canon's first setting did not end, 2 Canon used the unit again, 3 no new pictures, 4 no right to write, 5 no diagram was finished, 6 unknown size of the picture, 7 other parameters, 8 the layer refused |
+| `R`, `V` | why the last live view was opened without the unit: the line of the table `conditions` in `waveform_open_driver.c`, counted from 1, and what stood there; one more than the table has lines: another kind of live view, or a value that changed during the question. 0: it was opened with the unit, or the diagram is off |
+| `A`, `G` | numbers of live views since the start: the last one, and the last one that was opened with the unit |

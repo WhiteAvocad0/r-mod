@@ -32,7 +32,7 @@
 #if defined(R5_SHUTTER_COUNT) && R5_SHUTTER_COUNT && defined(R5_XPAN_CROP_OFF) && R5_XPAN_CROP_OFF
 extern void shutter_label_entry(void); /* shutter_label_hook.S */
 #endif
-#if defined(R5_MARKERS) && R5_MARKERS
+#if (defined(R5_MARKERS) && R5_MARKERS) || defined(R5_SCOPES)
 #include "video_tools.h"
 #endif
 #define CODE __attribute__((section(".resident_text")))
@@ -50,6 +50,10 @@ CODE unsigned feature_prepare_pages(void)
  prepared=0;
  for(unsigned n=0;n<FEATURE_WITNESS_COUNT;n++)
   if(root_page_checksum((const volatile uint32_t *)(uintptr_t)feature_witnesses[n].va)!=feature_witnesses[n].checksum)return 3u;
+#ifdef R5_SCOPES
+ /* Canon's lists are the known ones now, and no page has a hook yet: the copy that one of the patches leads to. */
+ if(!scopes_lists_prepare())return 3u;
+#endif
  /* Called only by the admitted primary before its first translation change.
   * All destinations are source-symbol-owned initialized/BSS reservations. */
  for(unsigned n=0;n<FEATURE_PAGE_COUNT;n++) {

@@ -60,6 +60,7 @@ import crop_ratio as cr
 import markers as mk
 import false_color as fc
 import false_color_key as fk
+import scopes as sco
 from toolchain import POLICY_PATH, admit_toolchain, controlled_environment
 
 PROVENANCE_FILENAMES = ("conversion.json", "pcm-facts.json")
@@ -74,6 +75,7 @@ MARKER_LINES = FEATURES.options["marker_lines"]
 MARKER_FRAME = FEATURES.options["marker_frame"]
 FALSE_COLOR = FEATURES.options["false_color"]
 FALSE_COLOR_KEY = FEATURES.options["false_color_key"]
+SCOPES = FEATURES.options["scopes"]
 # Option id (also the build_image parameter it fills) -> its owner module and choice catalog.
 OPTION_CATALOGS = {
     "record_indicator": (ri, "CHOICES"),
@@ -85,6 +87,7 @@ OPTION_CATALOGS = {
     "marker_frame": (mk, "FRAME_CHOICES"),
     "false_color": (fc, "CHOICES"),
     "false_color_key": (fk, "CHOICES"),
+    "scopes": (sco, "CHOICES"),
 }
 
 
@@ -152,7 +155,9 @@ def _requires_option_message(v: features.Violation) -> str:
 
 def _pair_message(v: features.Violation) -> str:
     one, other = (FEATURES.options[o] for o in v.subjects)
-    return f"{one.flag} needs {other.flag}: {one.needs_reason}"
+    if v.kind == features.OPTION_NEEDS_OPTION:
+        return f"{one.flag} needs {other.flag}: {one.needs_reason}"
+    return f"{one.flag} cannot be combined with {other.flag}: {one.not_with_reason}"
 
 
 def _api_message(v: features.Violation) -> str:
@@ -165,7 +170,7 @@ def _api_message(v: features.Violation) -> str:
         return f"Unsupported build profile: {profile!r}"
     if v.kind == features.PROFILE_REQUIRES_OPTION:
         return _requires_option_message(v)
-    if v.kind == features.OPTION_NEEDS_OPTION:
+    if v.kind in (features.OPTIONS_EXCLUDE, features.OPTION_NEEDS_OPTION):
         return _pair_message(v)
     if v.kind == features.FORBIDDEN_INPUT:
         return f"--profile {profile} forbids {' and '.join(_flags(FEATURES.profiles[profile].inputs_with('forbidden')))}"
@@ -203,7 +208,7 @@ def cli_selection_error(args: argparse.Namespace) -> str | None:
         return f"the following arguments are required for --profile {args.profile}: {', '.join(_flags(v.subjects))}"
     if v.kind == features.PROFILE_REQUIRES_OPTION:
         return _requires_option_message(v)
-    if v.kind == features.OPTION_NEEDS_OPTION:
+    if v.kind in (features.OPTIONS_EXCLUDE, features.OPTION_NEEDS_OPTION):
         return _pair_message(v)
     raise ValueError(f"unexpected selection violation {v.kind}")
 
@@ -376,6 +381,7 @@ def check_rom(
     marker_frame: str | None = None,
     false_color: str | None = None,
     false_color_key: str | None = None,
+    scopes: str | None = None,
     manifest: dict = M,
     target_contract: dict = TARGET_CONTRACT,
     xpan_contract: dict = XPAN_TARGET_CONTRACT,
@@ -390,7 +396,7 @@ def check_rom(
         "record_indicator": record_indicator, "record_stop_indicator": record_stop_indicator, "screenshot": screenshot,
         "shutter_count": shutter_count, "crop_ratio": crop_ratio, "marker_lines": marker_lines, "marker_frame": marker_frame,
         "false_color": false_color,
-        "false_color_key": false_color_key,
+        "false_color_key": false_color_key, "scopes": scopes,
     }
     violations = [
         v
@@ -413,6 +419,7 @@ def check_rom(
             marker_frame=marker_frame,
             false_color=false_color,
             false_color_key=false_color_key,
+            scopes=scopes,
             manifest=manifest,
             target_contract=target_contract,
             xpan_contract=xpan_contract,
@@ -436,6 +443,7 @@ def check_rom(
                    mk.admit(marker_lines, marker_frame) if profile in MARKER_LINES.profiles else (None, None))),
         "false_color": fc.admit(false_color) if profile in FALSE_COLOR.profiles else None,
         "false_color_key": fk.admit(false_color_key) if profile in FALSE_COLOR_KEY.profiles else None,
+        "scopes": sco.admit(scopes) if profile in SCOPES.profiles else None,
         "target": provenance["target"],
         "resolved_path": str(rom_resolved),
         "bytes": provenance["bytes"],
@@ -472,6 +480,7 @@ def build_image(
     marker_frame: str | None = None,
     false_color: str | None = None,
     false_color_key: str | None = None,
+    scopes: str | None = None,
     firmware: str | None = None,
 ) -> dict:
     """Execute an offline build for shutter-feedback (default), xpan-crop or extras (xpan-crop's extras, no crop).
@@ -485,7 +494,7 @@ def build_image(
             "record_indicator": record_indicator, "record_stop_indicator": record_stop_indicator,
             "screenshot": screenshot, "shutter_count": shutter_count, "crop_ratio": crop_ratio,
             "marker_lines": marker_lines, "marker_frame": marker_frame, "false_color": false_color,
-            "false_color_key": false_color_key,
+            "false_color_key": false_color_key, "scopes": scopes,
         },
     )
     if error:
@@ -496,7 +505,7 @@ def build_image(
         "record_indicator": record_indicator, "record_stop_indicator": record_stop_indicator, "screenshot": screenshot,
         "shutter_count": shutter_count, "crop_ratio": crop_ratio, "marker_lines": marker_lines, "marker_frame": marker_frame,
         "false_color": false_color,
-        "false_color_key": false_color_key,
+        "false_color_key": false_color_key, "scopes": scopes,
     }, crop=profile == "xpan-crop")
     canon_names.check_header()
     if profile in XPAN_BUILD_PROFILES:
@@ -524,6 +533,7 @@ def build_image(
             marker_frame=marker_frame,
             false_color=false_color,
             false_color_key=false_color_key,
+            scopes=scopes,
             choice=choice,
             **({} if XPAN_BUILD_PROFILES[profile] else {"crop": False}),
         )
@@ -1153,6 +1163,7 @@ def main(argv: list[str] | None = None) -> int:
         marker_frame=args.marker_frame,
         false_color=args.false_color,
         false_color_key=args.false_color_key,
+        scopes=args.scopes,
         firmware=args.firmware,
     )
     print(firmware_tables.message(record["firmware"]), file=sys.stderr)
@@ -1186,6 +1197,7 @@ def main(argv: list[str] | None = None) -> int:
                    if args.profile in FALSE_COLOR.profiles else {}),
                 **({"false_color_key": (record.get("false_color_key") or {}).get("choice", "off")}
                    if args.profile in FALSE_COLOR_KEY.profiles else {}),
+                **({"scopes": (record.get("scopes") or {}).get("choice", "off")} if args.profile in SCOPES.profiles else {}),
             }
         )
     )

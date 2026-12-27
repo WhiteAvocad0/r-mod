@@ -1960,5 +1960,162 @@
       "bytes": 4096,
       "sha256": "f29a51fb2554dd4b337d841720aec2f44a6a4f31e868cc84af0601fe3ad94b7b"
     }
+  ],
+  "scopes_note": "Opt-in --scopes only: where Canon opens the waveform unit and loads its lists of memory users, Canon's functions of the unit and of its layer, and the lists. Then what the two entries in Canon's menu need, which choose the diagram and the framing lines: names and rows of the menu, and the file functions for the choice. Verified only when the option is selected.",
+  "scopes_code_fingerprints": [
+    {
+      "name": "scopes_page_e0455000",
+      "purpose": "Canon's menu starts an entry here, and leaves the menu as it is when the entry opens no page",
+      "address": 3762638848,
+      "bytes": 4096,
+      "sha256": "2fa8761f958a669d41c56bb01f1f99fe40fdd942604f403ae17337dc8ac333bd"
+    },
+    {
+      "name": "scopes_page_e07c8000",
+      "purpose": "Canon's function that draws a dialog",
+      "address": 3766255616,
+      "bytes": 4096,
+      "sha256": "fe4667f58112994e9f372b2ad06f87c3b844306ed8993bfa611a3d9ac2aa823c"
+    },
+    {
+      "name": "scopes_page_e07ca000",
+      "purpose": "Canon's functions for the items of a dialog",
+      "address": 3766263808,
+      "bytes": 4096,
+      "sha256": "22c9785e5dfc5c9c06b6e0e5894ccb8bd34cdb03a32c8e557a848273419b1f67"
+    },
+    {
+      "name": "scopes_page_e07df000",
+      "purpose": "Canon shows a layer of the rear screen again",
+      "address": 3766349824,
+      "bytes": 4096,
+      "sha256": "a7a388a65d1f60869adc639ba79396c815a0ebac7b0ee0bf9918163652d1b6c3"
+    },
+    {
+      "name": "scopes_page_e07e0000",
+      "purpose": "Canon hides a layer of the rear screen",
+      "address": 3766353920,
+      "bytes": 4096,
+      "sha256": "219e2ce4ec6afb964e7efd63c092281b913ba3bb8e2d2aefbd2c6c7831bd0d91"
+    },
+    {
+      "name": "scopes_page_e07e1000",
+      "purpose": "Canon's functions of the layer with the diagram: colours, opacity, map and place",
+      "address": 3766358016,
+      "bytes": 4096,
+      "sha256": "863e8585bfba9a603aecaddee39699ce9c72b97c881a5f6d24bfc0aa1a792900"
+    },
+    {
+      "name": "scopes_page_e07e2000",
+      "purpose": "file functions: read, write, close, remove",
+      "address": 3766362112,
+      "bytes": 4096,
+      "sha256": "ce31c4b5de2cf3f6d5852767ca47969c082d33e4d77d8ffdfbbf2e79fca034c6"
+    },
+    {
+      "name": "scopes_page_e07e4000",
+      "purpose": "file functions: write out to the card, is the card ready",
+      "address": 3766370304,
+      "bytes": 4096,
+      "sha256": "bc97544aad1b3f3143bba9bbe0fbe707dd11357ce75c5107eed9dbdeb634688a"
+    },
+    {
+      "name": "scopes_page_e07e7000",
+      "purpose": "Canon's function that binds a task to one of the two cores",
+      "address": 3766382592,
+      "bytes": 4096,
+      "sha256": "08661451e2ff87b35ba00c0bed7135e4efd04495831dbc74b9f1e7591a362462"
+    },
+    {
+      "name": "scopes_page_e07f0000",
+      "purpose": "gives the bus address of a buffer, and gives it back; for the file functions",
+      "address": 3766419456,
+      "bytes": 4096,
+      "sha256": "f548230ac45804a7544dd53cce667c7c0767f193c41c02d3c5169d249bda024c"
+    },
+    {
+      "name": "scopes_page_e08de000",
+      "purpose": "Canon loads its lists of memory users here; the word with their address is replaced",
+      "address": 3767394304,
+      "bytes": 4096,
+      "sha256": "6e1d1bdb60cf159559629b677b967e53cb953be5b6d2b09218127797be21609b"
+    },
+    {
+      "name": "scopes_page_e09b6000",
+      "purpose": "Canon prepares the live view here; the hook opens the waveform unit with it",
+      "address": 3768279040,
+      "bytes": 4096,
+      "sha256": "0e878b4d34eef87c991d222b8d9178c7cec0b6234d575961f44271e41c9b0578"
+    },
+    {
+      "name": "scopes_page_e09d0000",
+      "purpose": "Canon's function that finds the dialog of a page of the menu",
+      "address": 3768385536,
+      "bytes": 4096,
+      "sha256": "b29044de8f480afc1a6b6f7a437bde1eb6d44633faecb58115ea632b06fea7cf"
+    },
+    {
+      "name": "scopes_page_e09ed000",
+      "purpose": "Canon's functions for the size, the levels, the spot and the line of the waveform unit",
+      "address": 3768504320,
+      "bytes": 4096,
+      "sha256": "79f121943ce0f11d127d52499f49b090c620060678cba3525ccb8a7f24c92a25"
+    },
+    {
+      "name": "scopes_page_e0a21000",
+      "purpose": "Canon's functions that start and stop the waveform unit and tell when a map is written",
+      "address": 3768717312,
+      "bytes": 4096,
+      "sha256": "91462cb9e72bea26b615a667702f036d9d08bc097cf47a7a7f93196e5a5bae0f"
+    },
+    {
+      "name": "scopes_page_e0a31000",
+      "purpose": "Canon's functions that name a row of the menu and look up what an entry starts; hook for the two entries",
+      "address": 3768782848,
+      "bytes": 4096,
+      "sha256": "a972bb4b2c7e87491c0195cb3cba603b450bb16464d1fe5e50fce59f3dcd521a"
+    },
+    {
+      "name": "scopes_page_e0a3c000",
+      "purpose": "Canon's function for the matrix of the counter",
+      "address": 3768827904,
+      "bytes": 4096,
+      "sha256": "065c5d3ac24b9dcd78b3a8d8c0f9d83e82c66ea4c9619f9a84cd96d39bee5444"
+    },
+    {
+      "name": "scopes_page_e0a56000",
+      "purpose": "Canon's function that says which entry stands in a row of the menu",
+      "address": 3768934400,
+      "bytes": 4096,
+      "sha256": "b4d7ea7302d8c1f552aa439e2961ef400ee9680e3023008bc4537730e3a0fd2c"
+    },
+    {
+      "name": "scopes_page_e0b2f000",
+      "purpose": "Canon's functions that look an entry of the menu up",
+      "address": 3769823232,
+      "bytes": 4096,
+      "sha256": "e2ec25e557d23108df7fb1ade1a94f9dd51fff7075c8f08ab5d2c0ccfe002f3c"
+    },
+    {
+      "name": "scopes_page_e0b40000",
+      "purpose": "here Canon keeps on which page of the menu an entry was started",
+      "address": 3769892864,
+      "bytes": 4096,
+      "sha256": "93007371b370512c05d997bff7b3a70a7031af641174b0728b067d6713808ae1"
+    },
+    {
+      "name": "scopes_page_e0d4e000",
+      "purpose": "Canon's lists of memory users, which R Mod copies in the camera and to which it adds the waveform unit",
+      "address": 3772047360,
+      "bytes": 4096,
+      "sha256": "ce90c7229359630a246d4cf5b920c27372430c24873b0866547e44f19ba3819d"
+    },
+    {
+      "name": "scopes_page_e1cfd000",
+      "purpose": "Canon's table of what the entries of the menu start",
+      "address": 3788492800,
+      "bytes": 4096,
+      "sha256": "790d5e4116691bd8426848ca6778c97fd6aa70d6c58f05eda663989014f3f579"
+    }
   ]
 }

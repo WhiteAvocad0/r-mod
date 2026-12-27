@@ -23,6 +23,7 @@
 | [Framing lines over the live picture (`--marker-lines`, `--marker-frame`)](#framing-lines-over-the-live-picture---marker-lines---marker-frame) | Center, thirds and the edges of another ratio |
 | [False color (`--false-color`)](#false-color---false-color) | Six colors that show how a movie is exposed |
 | [Key to the colors (`--false-color-key`)](#key-to-the-colors---false-color-key) | What each of these colors means, over the live picture |
+| [Waveform, RGB parade and vectorscope (`--scopes`)](#waveform-rgb-parade-and-vectorscope---scopes) | Diagrams of brightness and color, made by Canon's hardware |
 | [7. Disclaimer, Known Limits, and Recovery](#7-disclaimer-known-limits-and-recovery) | What is not proven, and the way back to a plain Canon camera |
 
 ---
@@ -155,7 +156,7 @@ python3 tools/build.py \
   --output build/r5-xpan-indicator
 ```
 
-To get the extras **without the XPan crop**, use `--profile extras` with at least one of `--record-indicator`, `--record-stop-indicator`, `--screenshot`, `--shutter-count`, `--marker-lines`, `--marker-frame` and `--false-color` (no WAV files; `--false-color-key` goes with `--false-color`). It builds the same extras on the same resident runtime and leaves Canon's `16:9` option, framing, playback and review as they are. Two of these builds passed an owner check on 16 December 2026; see [Extras without XPan](#extras-without-xpan---profile-extras).
+To get the extras **without the XPan crop**, use `--profile extras` with at least one of `--record-indicator`, `--record-stop-indicator`, `--screenshot`, `--shutter-count`, `--marker-lines`, `--marker-frame`, `--false-color` and `--scopes` (no WAV files; `--false-color-key` goes with `--false-color`). It builds the same extras on the same resident runtime and leaves Canon's `16:9` option, framing, playback and review as they are. Two of these builds passed an owner check on 16 December 2026; see [Extras without XPan](#extras-without-xpan---profile-extras).
 
 ```sh
 python3 tools/build.py \
@@ -239,10 +240,10 @@ Neither the builder nor the assistant enables the camera's BootDisk setting, wri
 
 ### Extras without XPan (`--profile extras`)
 
-`--profile extras` builds the opt-in extras of `xpan-crop` (the [movie record indicator](#movie-record-indicator---record-indicator), the [one-press screenshot](#one-press-screenshot---screenshot) and the [shutter count](#shutter-count-in-the-menu---shutter-count)) **without the XPan crop**. Only this profile has the [framing lines](#framing-lines-over-the-live-picture---marker-lines---marker-frame) and the [false color](#false-color---false-color) with its [key](#key-to-the-colors---false-color-key). Each extra is selected on its own; the profile needs at least one of them, and `tools/build.py` refuses `--profile extras` with every option absent or `off`. `--startup-wav` and `--shutter-wav` are forbidden, as in `xpan-crop`. Every existing `--profile xpan-crop` command line builds what it built before.
+`--profile extras` builds the opt-in extras of `xpan-crop` (the [movie record indicator](#movie-record-indicator---record-indicator), the [one-press screenshot](#one-press-screenshot---screenshot) and the [shutter count](#shutter-count-in-the-menu---shutter-count)) **without the XPan crop**. Only this profile has the [framing lines](#framing-lines-over-the-live-picture---marker-lines---marker-frame), the [false color](#false-color---false-color) with its [key](#key-to-the-colors---false-color-key) and the [waveform and vectorscope](#waveform-rgb-parade-and-vectorscope---scopes). Each extra is selected on its own; the profile needs at least one of them, and `tools/build.py` refuses `--profile extras` with every option absent or `off`. `--startup-wav` and `--shutter-wav` are forbidden, as in `xpan-crop`. Every existing `--profile xpan-crop` command line builds what it built before.
 
 - **What is in the image.** The same boot handoff, private MMU root, headless worker and report export as `xpan-crop`, two runtime hooks (the second-core check in the boot page at `0xE0100C54` and the report refresh at `0xE02A73E6`) and the hooks of the selected extras. No crop module, menu entry, framing row, menu vector or crop hook is linked; the build fails if any crop symbol is.
-- **Sizes.** `3` hooks, `3` pages, `3` L2 tables and `122` witness pages with either or both record cues; `5/5/5/142` with the screenshot; `6/6/6/144` with the cues and the screenshot; `3/3/3/131` with the shutter count alone; `7/7/7/152` with all of these. The framing lines add one hook and one page, and an L2 table unless the screenshot has it already; the false color and its key add only compared pages.
+- **Sizes.** `3` hooks, `3` pages, `3` L2 tables and `122` witness pages with either or both record cues; `5/5/5/142` with the screenshot; `6/6/6/144` with the cues and the screenshot; `3/3/3/131` with the shutter count alone; `7/7/7/152` with all of these. The framing lines add one hook and one page, and an L2 table unless the screenshot has it already; the false color and its key add only compared pages. The waveform, parade and vectorscope add four hooks and four pages.
 - **ROM admission** is the base R5 `2.2.1` admission, the `3` boot MMU table slices, all `156` XPan code pages (the runtime hooks sit in two of them, and the screenshot calls Canon code in pages only this list covers), the `3` single functions that the shared hooks call, and the regions of the selected extras. The menu vector resource and the framing table are not read; the framing table's page is still one of the `156`.
 - **Screenshot difference.** Without the crop there is no playback cache that recognises an XPan photo. If an XPan photo from an earlier `xpan-crop` build is shown when the JPEG is made, Canon's Resize starts on it and the dry run cancels it: a click, then three low bips, and no JPEG. The last good photo is not substituted. Show a 3:2 JPEG photo and press INFO.
 - **Evidence boundary.** On 16 December 2026 two `extras` images passed an owner check on one R5 (64 GB exFAT card): `b02aa6c6` (both record cues, the screenshot and both counts) and `56302b95` (both counts alone). On the first, the start `ding` sounded, RATE in ▶ gave a 2400×1600 JPEG, a burst was saved without gaps, and photos taken in `16:9` kept Canon's stock crop. **Not confirmed on an `extras` image:** the `dong`, RATE outside ▶, RATE on an XPan photo, and the cues or the screenshot on their own. Every other selection of these has host tests only; each video tool has its own evidence boundary below. Treat the first boot as a test: use a card you can remove, and check that the camera starts, that `16:9` and ▶ behave as stock, and then the extras you chose.
@@ -401,7 +402,7 @@ python3 tools/build.py --profile extras \
 - **Software only.** R Mod calculates where the lines go, and Canon's own code draws them on the layer of the AF frames. No unit of the camera's hardware is used for it.
 - **Never in the photo or the movie.** The lines are only on the camera's screens.
 - For photos (3:2, 16:9, 4:3, 1:1) and movies (16:9, 17:9), also while you record. They follow the recorded part of the picture: with 1:1 chosen in the camera, the cross is on the middle of the square.
-- **Always on.** There is no menu item and no button for them: a build either has them or not.
+- **Always on,** unless the build has [`--scopes`](#waveform-rgb-parade-and-vectorscope---scopes) too: then an entry of Canon's Setup menu switches them.
 - **Not shown** while a photo is magnified, in playback and over HDMI. With a ratio that the picture has already, `--marker-frame` shows nothing.
 - Not with the XPan crop, and not with custom sounds.
 - Firmware 2.2.1 only so far: the build leaves out the others and says why.
@@ -462,6 +463,55 @@ Each field has its color and a word, from dark to bright: `Black`, `Low`, `18%`,
 - Firmware 2.2.1 only: on the others this part of Canon's code was not compared yet, and the build leaves them out.
 
 **Evidence boundary:** host tests only. No camera test has looked at the key yet.
+
+### Waveform, RGB parade and vectorscope (`--scopes`)
+
+A diagram over the live picture of a movie shows how bright the picture is, or its colors. An option of [`extras`](#extras-without-xpan---profile-extras), off by default, for firmware `2.2.1` only:
+
+```sh
+python3 tools/build.py --profile extras --firmware 2.2.1 \
+  --toolchain /path/to/arm-none-eabi-15.2.1/bin \
+  --scopes on \
+  --output build/r5-scopes
+```
+
+The image has all three diagrams. **You choose in the camera:** on the page of Canon's Setup menu that has **Firmware**, the entry **Manual/software URL** has another name now, and each press of SET goes to the next line of this table:
+
+| Name of the entry | What it shows |
+| --- | --- |
+| `Scope: Waveform` | How bright each part of the picture is. Left to right is left to right in the picture, the bottom is black, the top is white. |
+| `Scope: RGB parade` | The same three times side by side: how much red, green and blue. |
+| `Scope: Vectorscope` | The colors. The direction from the middle is the color, the distance is how strong it is. Gray, black and white are in the middle. |
+| `Scope: Off` | Nothing. From the next live view on Canon's hardware for it stays closed too, as without R Mod. |
+
+#### How to read the diagram
+
+A bright place in the diagram means that many points of the picture are like that. Gray lines below the trace help to read it:
+
+- **Waveform and parade:** lines with their numbers at 0, 25, 50, 75 and 100 percent of the picture signal. In Canon Log and Canon Log 3 they stand where these curves have 0 and 100 percent (codes 64 and 940 of 1023), so a part of the diagram is above and below them.
+- **Vectorscope:** a box with letters where each color of a 75 % color bar has to be: `R` red, `Mg` magenta, `B` blue, `Cy` cyan, `G` green, `Yl` yellow. The cross stands on gray: a white wall that lies beside it has a color cast. The line between `R` and `Yl` is the usual line for skin, light or dark; it stands at the same place in every kind of picture, 33 degrees left of the upper half of the cross. The places are calculated from the published standards: BT.709 for the normal picture, BT.2020 for Canon Log, Canon Log 3 and HDR PQ.
+
+#### Hardware, conditions and limits of the diagrams
+
+- **Works with Canon's hardware.** The EOS R5 has the waveform unit of Canon's cinema cameras, but no menu for it. The unit looks at every point of the live picture, counts, and writes the diagram into memory; a layer of the display shows it. R Mod opens the unit together with the live view, gives it its settings through Canon's own functions, and hands it a new piece of memory for each diagram. The processor never looks at the picture: it only writes the lines and letters into the finished diagram. Some other models probably do not have this unit: [list](porting.md#which-models-have-a-waveform-unit).
+- **When no diagram is possible, the name of the entry says why:** `Waveform: movie mode only`, `: not with HDMI`, `: camera too hot`, `: not in 8K/4K 100p` or `: fault, retrying`. The last two stand there after the live view has been open, and until a diagram is shown again. For developers, Canon's own log in the camera's memory gets a row `R5SC` with the reason in numbers ([meaning](addresses.md#14-waveform-and-vectorscope-opt-in---scopes)).
+- **Framing lines in the same build get a switch.** With [`--marker-lines` or `--marker-frame`](#framing-lines-over-the-live-picture---marker-lines---marker-frame) the entry **Certification Logo Display** is called `Markers: On` or `Markers: Off`, and SET switches the lines. Canon does not show this entry in the fully automatic modes.
+- **Both choices are kept** after power off, in the file `RMODTOOL.CFG` on the SD card and once more in `RMODCOPY.CFG`. They are written one after the other when the menu closes, or two seconds after the last change while the menu stays open, and each is read again to see that it is right. Nothing is begun on the card while a clip is recorded or a photo is saved. When the card cannot be written, R Mod tries it again after 1, 2, 4, 8 and then every 16 minutes; the choice counts all the same until power off. Without the first file, or when it is damaged, the second one counts; without both, the waveform and the lines are on. If the power goes before the files are written, the change is lost and the choice before it comes back.
+- **Two of Canon's screens cannot be opened** while R Mod runs: the web address of the manual, and the certification logos if the build has framing lines. Without the card they are back.
+- The names are English in every language of the camera.
+- **Not together with `--shutter-count`:** that option shows its number in the same entry. The build is refused.
+- **Canon's INFO button hides the diagram.** It is there on each page of displays, and away on the page without any. That page has to be switched on in Canon's menu for the INFO button.
+- **Only in movie mode, on the rear screen,** in standby and while you record. It goes away in the menus, in Quick Control, in playback, and while the picture is magnified. Not in the viewfinder.
+- **Never in the movie, and not on HDMI.** With a display on the cable the unit stays closed.
+- **Not in 8K MP4, and not in 4K at 100p and 120p.** Canon runs the live view there through a path with two outputs at the same time, and this path never connects the waveform unit. In all other movie modes, 8K RAW too, it has one output, and the unit is opened together with it. The unit itself is not the limit: it could count a copy of the live picture from memory instead, which needs code of its own.
+- **Not in photo mode.** Two of the four hardware blocks that the diagrams need have no power in the photo live view. A block without power must not be touched, because that stops the camera, so R Mod leaves the unit closed.
+- **The recording comes first.** When the camera's recording buffer is more than three quarters full, the unit stops until the clip has ended. It also stops while the camera warns of heat.
+- After a fault the diagram goes away and comes back by itself, after 2, 5 and then every 10 seconds.
+- It stands at the right, beside Canon's symbols there, over a dark ground through which the picture can be seen; 512 x 256 points for the waveform, 384 x 256 for the parade, 256 x 256 for the vectorscope. The brightness of the trace cannot be set.
+- Other firmware versions: Canon's code for the unit has not been compared there. A build for one of them is refused with that reason; a build without `--firmware` starts on `2.2.1` only.
+- Not with the XPan crop, and not with custom sounds.
+
+**Evidence boundary:** on an EOS R5 with `2.2.1` an automatic test showed the waveform, the RGB parade and the vectorscope in 14 movie modes, in standby and while recording; the longest clip was 4 minutes. A person saw the waveform and the vectorscope over the live picture. That was a larger build with more video tools. This build, with its two entries in the Setup menu, was used with an earlier state of the code only, and that its file is written when the menu closes has run in host tests only. Nobody has compared the values with a known signal on a camera.
 
 ---
 

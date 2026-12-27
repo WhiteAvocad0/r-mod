@@ -34,6 +34,7 @@ import false_color  # noqa: E402
 import false_color_key  # noqa: E402
 import markers  # noqa: E402
 import record_indicator  # noqa: E402
+import scopes  # noqa: E402
 import screenshot  # noqa: E402
 import shutter_count  # noqa: E402
 import xpan_build  # noqa: E402
@@ -838,6 +839,8 @@ class CalledNames(unittest.TestCase):
         "LOG_COPY_CALLER": "return address, tells who writes to the log",
         "REC_CONFIRMED_CALLER": "return address, tells why the state of the recording changes",
         "UIOPE_POST_KEY": "one_press.c compares it with a word in Canon's memory",
+        "COUNTER_INTERRUPT": "waveform_open_driver.c compares it with Canon's table of interrupts",
+        "WAVEFORM_INTERRUPT": "waveform_open_driver.c compares it with Canon's table of interrupts",
     }
     DEFINE = re.compile(r"^[ \t]*#[ \t]*define[ \t]+(\w+)((?:[^\n]*\\\n)*[^\n]*)", re.M)
 
@@ -882,7 +885,8 @@ class CalledNames(unittest.TestCase):
         # Each video tool: one of its options, its files, and the lists of regions that an image with it compares.
         video = (("marker_lines", self.modules(markers.C_MODULES, markers.ASM_MODULES), ("markers",)),
                  ("false_color", self.modules(false_color.C_MODULES, ()), ("false_color",)),
-                 ("false_color_key", self.modules(false_color_key.C_MODULES, ()), ("false_color", "false_color_key")))
+                 ("false_color_key", self.modules(false_color_key.C_MODULES, ()), ("false_color", "false_color_key")),
+                 ("scopes", self.modules(scopes.C_MODULES, scopes.ASM_MODULES), ("scopes",)))
         found, contracts, seen, missing = ft.known(), (no_dump.TARGET_CONTRACT, no_dump.XPAN_TARGET_CONTRACT), set(), set()
         for paths, regions, firmwares in (
                 (runtime, no_dump.regions(*contracts), found),

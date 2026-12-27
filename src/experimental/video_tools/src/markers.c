@@ -3,6 +3,9 @@
  * Opt-in --marker-lines and --marker-frame (markers.h): finds the live picture on the display, and hands the planned
  * lines to Canon's DrawFrame task. */
 #include "markers.h"
+#ifdef R5_SCOPES
+#include "video_menu.h"
+#endif
 #ifdef OBSERVER_FIRMWARE
 #include "root_native.h"
 #define CODE __attribute__((section(".resident_text")))
@@ -165,6 +168,9 @@ CODE void markers_step(void)
         return; /* the boot checks refused the mod: without the hook there is nothing to ask Canon for */
     struct markers_look now;
     now.shown = find_picture(&now.picture);
+#ifdef R5_SCOPES /* such an image has an entry in Canon's menu that takes the lines away (video_menu.h) */
+    now.shown = now.shown && (video_choice() & VIDEO_MARKERS);
+#endif
     if (!now.shown) /* only one way to say "no lines", or each value of a passing row would make a new list */
         now.picture.canvas_w = now.picture.canvas_h = now.picture.x = now.picture.y = now.picture.w = now.picture.h = 0u;
     /* Canon can be writing the row just now, so only what two looks in a row agree on counts */

@@ -183,6 +183,11 @@ class LinkedImage(unittest.TestCase):
             mk.check_object(good + "         U memcpy\n", "")
         with self.assertRaisesRegex(ValueError, "movt"):
             mk.check_object(good, "  movt\tr0, #57471")
+        menu = good + "         U video_choice\n"
+        mk.check_object(menu, "", menu=True)
+        for objects, on in ((menu, False), (good, True)):
+            with self.assertRaisesRegex(ValueError, "unexpected imports"):
+                mk.check_object(objects, "", menu=on)
 
 
 if __name__ == "__main__":
