@@ -245,7 +245,7 @@ Neither the builder nor the assistant enables the camera's BootDisk setting, wri
 
 ### Extras without XPan (`--profile extras`)
 
-`--profile extras` builds the opt-in extras of `xpan-crop` (the [movie record indicator](#movie-record-indicator---record-indicator), the [one-press screenshot](#one-press-screenshot---screenshot) and the [shutter count](#shutter-count-in-the-menu---shutter-count)) **without the XPan crop**. Only this profile has the [framing lines](#framing-lines-over-the-live-picture---marker-lines---marker-frame), the [false color](#false-color---false-color) with its [key](#key-to-the-colors---false-color-key) and the [waveform and vectorscope](#waveform-rgb-parade-and-vectorscope---scopes) with a [page in the menu](#page-for-the-video-tools---video-menu) for all of them, a [quick row](#quick-row---quick-row) over the live picture, and with a [histogram](#histogram-as-a-diagram---histogram) and a [CIE diagram](#cie-diagram---cie-diagram) as further diagrams, all of them [in playback](#diagrams-in-playback---playback-scopes) too. Each extra is selected on its own; the profile needs at least one of them, and `tools/build.py` refuses `--profile extras` with every option absent or `off`. `--startup-wav` and `--shutter-wav` are forbidden, as in `xpan-crop`. Every existing `--profile xpan-crop` command line builds what it built before.
+`--profile extras` builds the opt-in extras of `xpan-crop` (the [movie record indicator](#movie-record-indicator---record-indicator), the [one-press screenshot](#one-press-screenshot---screenshot) and the [shutter count](#shutter-count-in-the-menu---shutter-count)) **without the XPan crop**. Only this profile has the [framing lines](#framing-lines-over-the-live-picture---marker-lines---marker-frame), the [false color](#false-color---false-color) with its [key](#key-to-the-colors---false-color-key) and the [waveform and vectorscope](#waveform-rgb-parade-and-vectorscope---scopes) with a [page in the menu](#page-for-the-video-tools---video-menu) for all of them, a [quick row](#quick-row---quick-row) over the live picture, and with a [histogram](#histogram-as-a-diagram---histogram) and a [CIE diagram](#cie-diagram---cie-diagram) as further diagrams, all of them [in playback](#diagrams-in-playback---playback-scopes) too. How to read and set these video tools is in their user guide: [English](../src/experimental/video_tools/docs/user-guide.md), [简体中文](../src/experimental/video_tools/docs/user-guide.zh_CN.md), [Español](../src/experimental/video_tools/docs/user-guide.es.md), [Deutsch](../src/experimental/video_tools/docs/user-guide.de.md), [Français](../src/experimental/video_tools/docs/user-guide.fr.md). Each extra is selected on its own; the profile needs at least one of them, and `tools/build.py` refuses `--profile extras` with every option absent or `off`. `--startup-wav` and `--shutter-wav` are forbidden, as in `xpan-crop`. Every existing `--profile xpan-crop` command line builds what it built before.
 
 - **What is in the image.** The same boot handoff, private MMU root, headless worker and report export as `xpan-crop`, two runtime hooks (the second-core check in the boot page at `0xE0100C54` and the report refresh at `0xE02A73E6`) and the hooks of the selected extras. No crop module, menu entry, framing row, menu vector or crop hook is linked; the build fails if any crop symbol is.
 - **Sizes.** `3` hooks, `3` pages, `3` L2 tables and `122` witness pages with either or both record cues; `5/5/5/142` with the screenshot; `6/6/6/144` with the cues and the screenshot; `3/3/3/131` with the shutter count alone; `7/7/7/152` with all of these. The framing lines add one hook and one page, and an L2 table unless the screenshot has it already; the false color and its key add only compared pages. The waveform, parade and vectorscope add five hooks and four pages.
@@ -414,11 +414,11 @@ python3 tools/build.py --profile extras \
 
 The options set the yellow lines that you see at the start. In a build with the [page for the video tools](#page-for-the-video-tools---video-menu) every line can be chosen and changed in the camera, on the page [Markers](#markers): also dots, single lines through the middle, 16 ratios, dark masks, a safe area and three frames of your own.
 
-**Evidence boundary:** an earlier build with `--marker-lines both --marker-frame 2.39` started on an EOS R5 with `2.2.1`, and a person saw the lines over the live picture. In a larger build with more video tools an automatic test showed them in 16 movie modes, in standby and while recording. The other choices and each aspect ratio of photos have run in host tests only.
+**Evidence boundary:** on an EOS R5 with `2.2.1` the lines were shown in 16 movie modes, in standby and while recording, by an automatic test, and a person saw them over the live picture. Each aspect ratio of photos and the other choices have run in host tests only.
 
 ### False color (`--false-color`)
 
-Six colors over the live picture of a movie show at a glance how it is exposed. An option of [`extras`](#extras-without-xpan---profile-extras), off by default:
+Six colors over the live picture of a movie show at a glance how it is exposed ([user guide](../src/experimental/video_tools/docs/user-guide.md#8-false-color)). An option of [`extras`](#extras-without-xpan---profile-extras), off by default:
 
 ```sh
 python3 tools/build.py --profile extras \
@@ -448,7 +448,7 @@ Everything between them stays as it is.
 - Not with the XPan crop, and not with custom sounds.
 - Firmware 2.2.1 only so far: the build leaves out the others and says why.
 
-**Evidence boundary:** on an EOS R5 with `2.2.1` the colors were on in 16 movie modes, in standby and while recording, by an automatic test. That was a larger build with more video tools; this option without them has run in host tests only. The levels were not compared with a gray card.
+**Evidence boundary:** on an EOS R5 with `2.2.1` the colors were on in 16 movie modes, in standby and while recording, by an automatic test. Their levels were not compared with a gray card.
 
 ### Key to the colors (`--false-color-key`)
 
@@ -473,7 +473,7 @@ Each field has its color and a word, from dark to bright: `Black`, `Low`, `18%`,
 
 ### Waveform, RGB parade and vectorscope (`--scopes`)
 
-A diagram over the live picture of a movie shows how bright the picture is, or its colors. An option of [`extras`](#extras-without-xpan---profile-extras), off by default, for firmware `2.2.1` only:
+A diagram over the live picture of a movie shows how bright the picture is, or its colors ([user guide](../src/experimental/video_tools/docs/user-guide.md#3-waveform)). An option of [`extras`](#extras-without-xpan---profile-extras), off by default, for firmware `2.2.1` only:
 
 ```sh
 python3 tools/build.py --profile extras --firmware 2.2.1 \
@@ -518,11 +518,11 @@ A bright place in the diagram means that many points of the picture are like tha
 - Other firmware versions: Canon's code for the unit has not been compared there. A build for one of them is refused with that reason; a build without `--firmware` starts on `2.2.1` only.
 - Not with the XPan crop, and not with custom sounds.
 
-**Evidence boundary:** on an EOS R5 with `2.2.1` an automatic test showed the waveform, the RGB parade and the vectorscope in 14 movie modes, in standby and while recording; the longest clip was 4 minutes. A person saw the waveform and the vectorscope over the live picture. That was a larger build with more video tools. This build, with its two entries in the Setup menu, was used with an earlier state of the code only. A later test, with a larger build too, showed in 4K at 30p that Canon gets its own memory list with the diagrams off and the one with the waveform unit while a diagram is chosen, each time after Canon had loaded its lists anew. With all diagrams off nothing changed in the memory of the diagrams in 8K MP4 at 30p, in 4K at 120p and in 4K at 30p, in standby and while recording; a write of the same content, or one that is changed back between two looks 0.7 seconds apart, would not be seen. That the file with the choice and its copy are written when the menu closes has run in host tests only. Nobody has compared the values with a known signal on a camera.
+**Evidence boundary:** on an EOS R5 with `2.2.1` an automatic test showed the waveform, the RGB parade and the vectorscope in 14 movie modes, in standby and while recording. The longest clip was 4 minutes, with an earlier state of the code. A person saw the waveform and the vectorscope over the live picture. Nobody has compared the values with a known signal on a camera.
 
 ### Page for the video tools (`--video-menu`)
 
-Sets the video tools of a build on pages of their own in Canon's menu, with the keys, the dials and touch, instead of one entry for each tool. An option of [`extras`](#extras-without-xpan---profile-extras), off by default, for firmware `2.2.1` only. It needs [`--scopes`](#waveform-rgb-parade-and-vectorscope---scopes):
+Sets the video tools of a build on pages of their own in Canon's menu, with the keys, the dials and touch, instead of one entry for each tool ([user guide](../src/experimental/video_tools/docs/user-guide.md#14-menu-pages)). An option of [`extras`](#extras-without-xpan---profile-extras), off by default, for firmware `2.2.1` only. It needs [`--scopes`](#waveform-rgb-parade-and-vectorscope---scopes):
 
 ```sh
 python3 tools/build.py --profile extras \
@@ -605,7 +605,7 @@ The levels of Canon Log 3 come from Canon's published curve, those of HDR PQ fro
 
 #### Markers
 
-Lines and frames over the live picture that help you compose, never in the photo or the movie. The lines of the build are there at the start; everything else is Off. A line is yellow, blue, green, red, black, gray or white.
+Lines and frames over the live picture that help you compose, never in the photo or the movie ([user guide](../src/experimental/video_tools/docs/user-guide.md#10-markers)). The lines of the build are there at the start; everything else is Off. A line is yellow, blue, green, red, black, gray or white.
 
 | Row | Values | What it sets |
 | --- | --- | --- |
@@ -675,20 +675,20 @@ The page for the number has four digits and the buttons OK and Cancel. Up, down 
 The first value of each row counts until another is chosen, except `WFM: VF`, `Show on` and the rows of the markers, whose start values are **bold** or come from the build. A change is seen when the menu is closed. In the viewfinder Canon's INFO button does not hide the diagram.
 
 - **Software only:** Canon's own code draws the pages and moves through them. R Mod gives it the rows and hears what was chosen. The diagram itself is made by the camera's waveform unit, and the display adds size and opacity.
-- **`Attack` and `Persistence` are work of the processor,** which goes through each new diagram once, because the waveform unit can do neither. With Normal and Off, as an image starts, it does not touch the trace. How long this takes has not been measured on a camera yet; the average and the longest time stand in the state of `scopes_trace.c`. The lines and numbers leave no shadow.
+- **`Attack` and `Persistence` are work of the processor,** which goes through each new diagram once, because the waveform unit can do neither. With Normal and Off, as an image starts, it does not touch the trace. With `Max` and `Long` this took 9.4 ms for a diagram on average and 12.4 ms at most, measured on an EOS R5 with `2.2.1` in Full HD; the average and the longest time stand in the state of `scopes_trace.c`. The lines and numbers leave no shadow.
 - **Canon's histogram comes back by itself** 0.2 seconds after the diagram has gone, and after three seconds when a diagram was expected and none came. R Mod calls the function with which Canon hides and shows it itself, and changes nothing in Canon's settings: which histogram it is, its size and the pages of the INFO button on which it stands stay as you chose them. After Canon's menu it can be seen for a moment.
-- **The settings are kept** after power off, in two files on the SD card, `RMODTOOL.CFG` and `RMODTOO2.CFG`. Both have the same content. They are written one after the other, when the page or the quick row closes, or two seconds after the last change while it stays open, and never while a clip is recorded or a photo is saved, so when the power goes in the middle of it, one of them is still whole. A file that is there but cannot be read is asked for again for up to half a minute, and as long as neither of the two can be read, nothing is written over them. The rules for a card that cannot be written are those of `--scopes`. A build without these pages knows the first file only and finds the diagram and the lines there as they were chosen last; what is chosen in such a build goes over the settings here.
+- **The settings are kept** after power off, in two files on the SD card, `RMODTOOL.CFG` and `RMODTOO2.CFG`. Both have the same content. They are written one after the other, when the page or the quick row closes, or two seconds after the last change while it stays open, and never while a clip is recorded or a photo is saved, so when the power goes in the middle of it, one of them is still whole. A file that is there but cannot be read is asked for again for up to half a minute, and as long as neither of the two can be read, nothing is written over them. The rules for a card that cannot be written are those of `--scopes`. A build without these pages knows only the first file, and a copy of it that these pages do not read, and finds the diagram and the lines there as they were chosen last; what is chosen in such a build goes over the settings here.
 - **Room for the shutter count:** Manual/software URL and Certification Logo Display stay Canon's entries, so `--shutter-count` fits into the same build.
 - **Canon's page behind Battery info. cannot be opened** while R Mod runs. It shows the health of the battery. Without the card it is back.
 - When Canon's page from which the forms are copied in the camera is not as expected, the entry stays Canon's, with its own name and its own page, and R Mod looks again once a second.
 - The pages are English in every language of the camera.
 - Not with the XPan crop, and not with custom sounds.
 
-**Evidence boundary:** on an EOS R5 with `2.2.1` the pages opened, values were chosen there, and the diagram was seen over the live picture in both sizes, without gaps: on the rear screen it begins 4 points after a multiple of 16, because at other places a diagram in size `Normal` had narrow vertical gaps. The line with both names, the page `Trace and Lines`, `Fullscreen`, `Canon Histogram` and the diagram in the viewfinder have run in host tests only.
+**Evidence boundary:** on an EOS R5 with `2.2.1` the pages opened, values were chosen there, and the diagram was seen over the live picture in both sizes, without gaps: on the rear screen it begins 4 points after a multiple of 16, because at other places a diagram in size `Normal` had narrow vertical gaps. `Fullscreen` was used by a person as well. The line with both names, the page `Trace and Lines`, `Canon Histogram` and the diagram in the viewfinder have run in host tests only. An automatic test could not change the tab with the main dial; this is repaired since, and the camera has not run the repair yet.
 
 ### Quick row (`--quick-row`)
 
-Sets the diagrams while you film, without the menu, and lets a finger move them. An option of [`extras`](#extras-without-xpan---profile-extras), off by default, for firmware `2.2.1` only. It needs the [pages in the menu](#page-for-the-video-tools---video-menu):
+Sets the diagrams while you film, without the menu, and lets a finger move them ([user guide](../src/experimental/video_tools/docs/user-guide.md#15-quick-row)). An option of [`extras`](#extras-without-xpan---profile-extras), off by default, for firmware `2.2.1` only. It needs the [pages in the menu](#page-for-the-video-tools---video-menu):
 
 ```sh
 python3 tools/build.py --profile extras \
@@ -742,11 +742,11 @@ Canon opens no menu during a clip. So the button `Menu` of the row then opens th
 - **Software only:** Canon's own window system draws the buttons, as it draws its histogram. The buttons are never in your recording.
 - The words are English in every language of the camera.
 
-**Evidence boundary:** the row worked on an EOS R5 with `2.2.1`, with the buttons in Canon's look. The row for the number of the line, the tap on the diagram, SET or Magnify as the button, the hint and the panel have run in host tests only.
+**Evidence boundary:** the row worked on an EOS R5 with `2.2.1`, with the buttons in Canon's look. The row for the number of the line, the tap on the diagram, the hint and the panel have run in host tests only. SET as the button and the joystick passed an automatic test on a camera; Magnify as the button is not proven, because that step of the test had a fault of its own.
 
 ### Histogram as a diagram (`--histogram`)
 
-Shows how many points of the picture are dark and how many are bright, as Canon's histogram does, but larger, in the viewfinder too, and where you want it. An option of [`extras`](#extras-without-xpan---profile-extras), off by default, for firmware `2.2.1` only. It needs the [pages in the menu](#page-for-the-video-tools---video-menu):
+Shows how many points of the picture are dark and how many are bright, as Canon's histogram does, but larger, in the viewfinder too, and where you want it ([user guide](../src/experimental/video_tools/docs/user-guide.md#6-histogram)). An option of [`extras`](#extras-without-xpan---profile-extras), off by default, for firmware `2.2.1` only. It needs the [pages in the menu](#page-for-the-video-tools---video-menu):
 
 ```sh
 python3 tools/build.py --profile extras \
@@ -763,11 +763,11 @@ python3 tools/build.py --profile extras \
 - When Canon counts nothing for half a second, the diagram goes, and it comes back by itself with the next numbers.
 - **Never in your recording,** and in movie mode only, as the other diagrams.
 
-**Evidence boundary:** host tests only; on no camera yet. Not known is above all whether Canon counts each picture in 8K and in 4K 100p/120p too.
+**Evidence boundary:** on an EOS R5 with `2.2.1` an automatic test showed it in five movie modes, among them 8K MP4 and 4K at 120p; with Canon Log 3 and HDR PQ in standby only. While recording in 4K at 120p the test could not read a whole diagram, so that is open.
 
 ### CIE diagram (`--cie-diagram`)
 
-Shows which colors the picture has, so you see before you record or grade whether a color is more than a screen can show. The diagram is the CIE 1931 chart: the horseshoe holds all colors that the eye sees, and the two triangles in it are BT.709 (usual screens) and BT.2020 (HDR). A light point is a color of your picture; one outside a triangle cannot be shown there as it is. An option of [`extras`](#extras-without-xpan---profile-extras), off by default, for firmware `2.2.1` only. It needs the [pages in the menu](#page-for-the-video-tools---video-menu):
+Shows which colors the picture has, so you see before you record or grade whether a color is more than a screen can show ([user guide](../src/experimental/video_tools/docs/user-guide.md#7-cie-diagram)). The diagram is the CIE 1931 chart: the horseshoe holds all colors that the eye sees, and the two triangles in it are BT.709 (usual screens) and BT.2020 (HDR). A light point is a color of your picture; one outside a triangle cannot be shown there as it is. An option of [`extras`](#extras-without-xpan---profile-extras), off by default, for firmware `2.2.1` only. It needs the [pages in the menu](#page-for-the-video-tools---video-menu):
 
 ```sh
 python3 tools/build.py --profile extras \
@@ -785,11 +785,11 @@ python3 tools/build.py --profile extras \
 - When the picture cannot be read, the diagram stays away and the next try comes after 5 seconds, for as long as it is chosen.
 - **Never in your recording,** and in movie mode only, as the other diagrams.
 
-**Evidence boundary:** host tests only; on no camera yet. Not known are above all how long a measurement takes, and whether the viewfinder, 8K and 4K 100p/120p give the picture in the same form.
+**Evidence boundary:** on an EOS R5 with `2.2.1` an automatic test measured it on the rear screen in Full HD and in 8K MP4: about 0.6 seconds in standby and 1.0 while recording. With Canon Log 3 and HDR PQ it was measured in standby only. In 4K at 120p no measurement was finished; this is repaired since, and the camera has not run the repair yet. The viewfinder was not checked, and the colors were not compared with a reference.
 
 ### Diagrams in playback (`--playback-scopes`)
 
-Shows the diagram that you have chosen over a photo or a clip in playback too, so you can check the exposure and the colors of what you have already recorded. An option of [`extras`](#extras-without-xpan---profile-extras), off by default, for firmware `2.2.1` only. It needs the [pages in the menu](#page-for-the-video-tools---video-menu):
+Shows the diagram that you have chosen over a photo or a clip in playback too, so you can check the exposure and the colors of what you have already recorded ([user guide](../src/experimental/video_tools/docs/user-guide.md#12-diagrams-in-playback)). An option of [`extras`](#extras-without-xpan---profile-extras), off by default, for firmware `2.2.1` only. It needs the [pages in the menu](#page-for-the-video-tools---video-menu):
 
 ```sh
 python3 tools/build.py --profile extras \
@@ -808,7 +808,7 @@ python3 tools/build.py --profile extras \
 - When an image cannot be read, the diagram stays away. The next image is tried at once, and the same one again and again for as long as it is there.
 - **Nothing in your photos and clips is changed.**
 
-**Evidence boundary:** host tests only; on no camera yet. Not known are above all how long the count takes, and whether each kind of photo and clip, and the viewfinder, give the image in the form that is expected.
+**Evidence boundary:** on an EOS R5 with `2.2.1` an automatic test showed all five diagrams over the start image of a clip, there after 0.4 to 0.9 seconds, and a new one with the next image. Photos, a paused clip and the viewfinder were not tested.
 
 ---
 

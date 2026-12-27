@@ -255,7 +255,7 @@
       "cli_help": "extras only: opt-in waveform, RGB parade and vectorscope over the live picture in movie mode, chosen in the camera's Setup menu and counted by the camera's own waveform unit, on firmware 2.2.1 (default off; with --shutter-count only when --video-menu is on too)",
       "choices": [
         {"value": "off", "label": "Off (no diagram)", "status": null},
-        {"value": "on", "label": "All three, chosen in the Setup menu", "status": "hardware-untested", "status_detail": "On an EOS R5 with firmware 2.2.1 an automatic test showed all three in 14 movie modes, in standby and while recording, in a larger build with more video tools. The longest clip was 4 minutes. This build with its two entries in the Setup menu was used with an earlier state of the code only. The values were not compared with a known signal."}
+        {"value": "on", "label": "All three, chosen in the Setup menu", "status": "hardware-untested", "status_detail": "On an EOS R5 with firmware 2.2.1 an automatic test showed all three in 14 movie modes, in standby and while recording. The longest clip was 4 minutes, with an earlier state of the code. The values were not compared with a known signal."}
       ]
     },
     {
@@ -300,7 +300,7 @@
       "cli_help": "extras only: opt-in histogram as a diagram over the live picture, brightness or RGB as Canon's setting says, on firmware 2.2.1 (default off; needs --video-menu)",
       "choices": [
         {"value": "off", "label": "Off (Canon's own histogram only)", "status": null},
-        {"value": "on", "label": "On", "status": "hardware-untested"}
+        {"value": "on", "label": "On", "status": "hardware-untested", "status_detail": "On an EOS R5 with firmware 2.2.1 an automatic test showed it in five movie modes, among them 8K MP4 and 4K at 120p. With Canon Log 3 and HDR PQ it was checked in standby only. While recording in 4K at 120p it is not proven."}
       ]
     },
     {
@@ -315,7 +315,7 @@
       "cli_help": "extras only: opt-in CIE 1931 diagram of the colours in the live picture, one measurement at a time, on firmware 2.2.1 (default off; needs --video-menu)",
       "choices": [
         {"value": "off", "label": "Off (no CIE diagram)", "status": null},
-        {"value": "on", "label": "On", "status": "hardware-untested"}
+        {"value": "on", "label": "On", "status": "hardware-untested", "status_detail": "On an EOS R5 with firmware 2.2.1 an automatic test measured it in Full HD and 8K MP4, in standby and while recording, and with Canon Log 3 and HDR PQ in standby only. In 4K at 120p no measurement was finished; this is repaired, and the camera has not run the repair yet. The colours were not compared with a reference."}
       ]
     },
     {
@@ -330,7 +330,7 @@
       "cli_help": "extras only: opt-in diagrams over a photo or a clip that stands in playback, counted by the processor, on firmware 2.2.1 (default off; needs --video-menu)",
       "choices": [
         {"value": "off", "label": "Off (live view only)", "status": null},
-        {"value": "on", "label": "On", "status": "hardware-untested"}
+        {"value": "on", "label": "On", "status": "hardware-untested", "status_detail": "On an EOS R5 with firmware 2.2.1 an automatic test showed five diagrams over the start image of a clip. Photos and a paused clip were not tested."}
       ]
     }
   ]

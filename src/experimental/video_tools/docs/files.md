@@ -1,6 +1,6 @@
 # Video tools: the files
 
-This page says what each file of the video tools is for, which of them work on the hardware of the camera, and which header may be included where. What the tools do and how they are built and used stands in the [usage page](../../../../docs/usage.md#extras-without-xpan---profile-extras), the addresses in the [address list](../../../../docs/addresses.md).
+This page says what each file of the video tools is for, which of them work on the hardware of the camera, and which header may be included where. The [front page](../README.md) introduces the module, and the [architecture](architecture.md) shows how the files work together. What the tools do and how they are built and used stands in the [usage page](../../../../docs/usage.md#extras-without-xpan---profile-extras), the addresses in the [address list](../../../../docs/addresses.md).
 
 | Chapter | What you find there |
 | --- | --- |
@@ -26,7 +26,7 @@ Everything of the video tools stands in `src/experimental/video_tools`:
 | `inc` | the border to the outside, headers only: what R Mod calls here, and what is called of Canon's |
 | `tools` | the build side of each option: it admits the choice, names the hooks and guard pages, and checks what each compiled file takes from the rest of the image |
 | `tests` | the [unit tests](../tests/README.md) of the C files; the tests of the build side are in `tests` at the top of the repository |
-| `docs` | this page |
+| `docs` | the user guide in [English](user-guide.md), [Simplified Chinese](user-guide.zh_CN.md), [Spanish](user-guide.es.md), [German](user-guide.de.md) and [French](user-guide.fr.md), its [pictures](pictures/README.md), the [architecture](architecture.md) with what the video tools use of the camera, and this page |
 
 ## 2. Files that work on Canon's hardware
 
