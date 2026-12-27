@@ -60,7 +60,8 @@ def legacy_parser():
     ap.add_argument("--shutter-wav", type=Path, required=False, help="Path to 48 kHz mono 16-bit PCM WAVE shutter clip")
     ap.add_argument(
         "--firmware", choices=("all", *firmware_tables.firmwares()), default=None,
-        help="Firmware of the camera that the image is for; it then works on 2.2.1 too. Without this option: all of them on which "
+        help="Firmware of the EOS R5 that the image is for; it then works on 2.2.1 too. Never for another camera: its versions can have "
+             "the same number. Without this option: all of them on which "
              "the chosen options work. The camera finds out by itself which one it has. Only 2.2.1 with --rom",
     )
     ap.add_argument("--toolchain", type=Path, required=True, help="Directory containing arm-none-eabi GCC 15.2.1 binaries")

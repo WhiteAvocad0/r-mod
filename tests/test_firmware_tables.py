@@ -700,6 +700,72 @@ class Files(unittest.TestCase):
         shutil.copy(self.some, ft.FIRMWARE_DIR / "r99" / "1.0.0.json")
         self.assertEqual(ft.known(), before)
 
+    def test_the_addresses_of_the_r6_come_into_no_build(self):
+        """They are for a port. The builder stops at one in its own folder, and does not read those that lie in the folder of the R6."""
+        before = [ft.Choice(None, {}).record(), ft.camera_model(), ft.known()]
+        lists = [folder / "r6" / name for folder, name in ((ft.FIRMWARE_DIR, "1.9.0.json"), (ft.LOADER_DIR, "0.21.json"))]
+        for path in lists:
+            copy = path.parent.parent / ft.CAMERA / "9.9.json"
+            copy.write_text(json.dumps({**json.loads(path.read_text(encoding="utf-8")), ft.STATUS: "addresses only"}), encoding="utf-8")
+            with self.subTest(path=path), self.assertRaisesRegex(ValueError, "only a list of addresses for a port to another camera"):
+                ft.Choice(None, {})
+            copy.unlink()
+        for path in (*lists, ft.CAMERA_DIR / "r6.json"):
+            path.write_text("{")
+        self.assertEqual([ft.Choice(None, {}).record(), ft.camera_model(), ft.known()], before)
+        with self.assertRaisesRegex(ValueError, "no numbers for r6; there are numbers for 2.2.1"):
+            ft.Choice("r6", {})
+
+    def test_a_complete_list_without_camif_prepare_becomes_a_file_as_those_of_the_r5(self):
+        """The way of the porting page: fill in, take out what stays open and the field status, then this tool with a dump. An invented one.
+        Not tried here: CAMIF_PREPARE, which needs another kind and a number in the files of the R5 first. It is left out of the list."""
+        zeros, before = bytes(len(ft.ROM)), ft.known()
+        paths = [ft.FIRMWARE_DIR / "r6" / "1.9.0.json", ft.LOADER_DIR / "r6" / "0.21.json", ft.CAMERA_DIR / "r6.json"]
+        rom = bytearray(zeros)
+        rom[ft.PROGRAM - 4 : ft.PROGRAM] = b"boot"
+        firmware = json.loads(paths[0].read_text(encoding="utf-8"))
+        for hook in no_dump.all_hooks():
+            name = canon_names.named(int(hook["va"], 16))
+            if name and firmware["numbers"].get(name.name, {}).get("number", "OPEN") != "OPEN":
+                at = int(firmware["numbers"][name.name]["number"], 16) - ft.ROM.start
+                rom[at : at + hook["length"]] = bytes.fromhex(hook["original_hex"])
+        sums = (rom[ft.PROGRAM : ft.PROGRAM + ft.SUMMED], rom[: ft.PROGRAM], b"")
+        for path, part in zip(paths, sums):
+            data = {**json.loads(path.read_text(encoding="utf-8")), ft.STATUS: "addresses only"}
+            path.write_text(json.dumps(data), encoding="utf-8")
+            with self.subTest(path=path), self.assertRaisesRegex(ValueError, "still with the field status"):
+                ft.main([str(path)])
+            del data[ft.STATUS]
+            data.pop("why", None)
+            if "numbers" in data:
+                data["program_crc32"] = f"0x{zlib.crc32(part):08X}"
+                bytes_there = {n.name: {"number": n.home} for n in canon_names.NAMES.values() if n.kind == "bytes"
+                               and data["numbers"].get(n.name.replace("BYTES_", "HOOK_"), {}).get("number") != "OPEN"}  # the place of one hook is open too
+                data["numbers"] = {name: row if row["number"] != "OPEN" else bytes_there[name] for name, row in data["numbers"].items()
+                                   if name != "CAMIF_PREPARE" and (row["number"] != "OPEN" or name in bytes_there)}
+                data["code"] = {group: {name: {**row, "checksum": "0x00000000"} for name, row in regions.items()
+                                        if row["address"] != "OPEN" and name != "shutter_count_mechanical_english"}
+                                for group, regions in data["code"].items()}
+                for pages in data.get("more_code", {}).values():
+                    for row in pages.values():
+                        row["checksum"] = "0x00000000"
+            else:
+                data["model_address"] = f"0x{ft.camera_model()[1]:08X}"
+            path.write_text(json.dumps(data), encoding="utf-8")
+        dump = self.firmware.parent.parent / "dump.bin"
+        dump.write_bytes(rom)
+        with contextlib.redirect_stdout(io.StringIO()):
+            ft.main([str(path) for path in paths])  # all three together: each of them needs the others
+            for path in paths[:2]:
+                ft.main(["--rom", str(dump), str(path)])
+            self.assertEqual(ft.main(["--check"]), 0)
+        found, = ft.known("r6")
+        self.assertEqual((found.title, ft.camera_model("r6")[0]), ("1.9.0 with boot loader 0.21", 0x80000453))
+        address, checksum = found.code[no_dump.key(next(r for r in no_dump.TARGET_CONTRACT["code_fingerprints"] if r["name"] == "startup_4k"))]
+        at = address - ft.ROM.start
+        self.assertEqual(checksum, no_dump.checksum(bytes(rom[at : at + 4096])))
+        self.assertEqual(ft.known(), before, "the builder still takes the EOS R5 only")
+
     def test_a_changed_number_is_found_and_the_file_named(self):
         for path in (self.some, next(self.loader.glob("*.json"))):
             before = path.read_text()
