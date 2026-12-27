@@ -28,6 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import screenshot_host as H  # noqa: E402
 
 import build as build_mod  # noqa: E402
+import canon_names  # noqa: E402
 import feature_contract  # noqa: E402
 import features  # noqa: E402
 import record_indicator as ri  # noqa: E402
@@ -130,11 +131,11 @@ class Bindings(unittest.TestCase):
         syntax_check(self, "capture-cue-bindings.c", strip_sections(src))
 
     def test_tone_api_bindings_without_the_record_indicator(self):
-        src = sc.tone_api_bindings(AUDIO)
+        src = canon_names.with_numbers(sc.tone_api_bindings(AUDIO))
         self.assertIn(f"(rec_tone_query_fn){hex(AUDIO['state_query'])}u", src)
         self.assertIn(f"(rec_tone_beep_fn){hex(AUDIO['beep_start'])}u", src)
         self.assertIn("const struct rec_tone_config rec_tone_config", src)
-        self.assertIn("_Static_assert(REC_TONE_SE_ID == 2u && REC_STATE_WORD == 0x16dd4u", src)
+        self.assertIn("CANON_ASSERT(REC_TONE_SE_ID == 2u && REC_STATE_WORD == 0x16dd4u", src)
         for absent in ("rec_tone_cues", "rec_tone_pcm", "rec_tone_segments", "rec_tone_descriptor", "rec_tone_stop"):
             self.assertNotIn(absent, src)
         cfg = ri.config_words({"rec_state_word": ri.REC_STATE_WORD}, AUDIO)

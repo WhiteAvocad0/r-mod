@@ -18,6 +18,7 @@ import json
 from pathlib import Path
 import struct
 
+import canon_names
 import tone_ref
 from audio_profile import DESCRIPTOR_BYTES, DESCRIPTOR_PTR_OFFSET, descriptor
 
@@ -250,7 +251,7 @@ def bindings_source(t: dict, audio: dict) -> str:
         '_Static_assert(sizeof(uintptr_t) == 4, "native target pointers are 32-bit");\n',
         f'_Static_assert(sizeof(struct rec_tone_cue) == {4 * CUE_WORDS}u, "rec_tone cue ABI");\n',
         padded,
-        f"_Static_assert(REC_TONE_ACTRL_MASK == {hex(t['actrl_mask'])}u && REC_TONE_STOP_ACTRL_MASK == "
+        f"CANON_ASSERT(REC_TONE_ACTRL_MASK == {hex(t['actrl_mask'])}u && REC_TONE_STOP_ACTRL_MASK == "
         f"{hex(t['stop_actrl_mask'])}u && REC_STATE_WORD == {hex(t['rec_state_word'])}u, \"owner constants\");\n",
         f"_Static_assert(REC_TONE_SE_ID == {t['se_id']}u && REC_TONE_REC_STATE_MASK == {hex(t['rec_state_mask'])}u "
         f"&& REC_TONE_STOP_STATE_MASK == {hex(t['stop_state_mask'])}u, \"submission policy\");\n",
@@ -258,7 +259,7 @@ def bindings_source(t: dict, audio: dict) -> str:
         f"{hex(t['stop_retry_mask'])}u, \"retry policy\");\n",
         f"_Static_assert(REC_TONE_BUSY_TICKS == {t['busy_ticks']}u && REC_TONE_OBSERVE_TICKS == "
         f"{t['observe_ticks']}u, \"tick bounds\");\n",
-        f"_Static_assert(REC_PRESS_CALLER == {hex(t['rec_press_caller'])}u && REC_CONFIRMED_CALLER == "
+        f"CANON_ASSERT(REC_PRESS_CALLER == {hex(t['rec_press_caller'])}u && REC_CONFIRMED_CALLER == "
         f"{hex(t['rec_confirmed_caller'])}u, \"trigger callers\");\n",
         api_config_definitions(cfg, audio),
         cue_definitions(t),
@@ -286,11 +287,11 @@ def api_config_definitions(cfg: tuple[int, ...], audio: dict) -> str:
         '    __asm__ volatile("dsb sy" ::: "memory");\n}\n',
         'const struct rec_tone_api rec_tone_api __attribute__((section(".resident_rodata"))) = {\n',
         "    rec_tone_native_read,\n",
-        f"    (rec_tone_query_fn){hex(audio['state_query'])}u,\n",
-        f"    (rec_tone_beep_fn){hex(audio['beep_start'])}u,\n",
+        f"    (rec_tone_query_fn){canon_names.spelled(audio['state_query'])},\n",
+        f"    (rec_tone_beep_fn){canon_names.spelled(audio['beep_start'])},\n",
         "    rec_tone_native_clean,\n};\n",
         'const struct rec_tone_config rec_tone_config __attribute__((section(".resident_rodata"))) = {\n',
-        "    " + ", ".join(hex(v) + "u" for v in cfg) + ",\n};\n",
+        "    " + ", ".join(map(canon_names.spelled, cfg)) + ",\n};\n",
     ])
 
 

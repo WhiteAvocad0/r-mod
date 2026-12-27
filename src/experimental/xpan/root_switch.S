@@ -1,3 +1,4 @@
+#include "../../r5_221/canon_names.h"
 .syntax unified
 .cpu cortex-a9
 .section .resident_text,"ax",%progbits
@@ -36,7 +37,7 @@ root_switch:
  movs r4,#7                  /* ROOT_SWITCHED */
  b root_switch_enable
 root_switch_restore:
- ldr r1,=0xdffc0000
+ ldr r1,=CANON_TRANSLATION_TABLE
  mcr p15,0,r1,c2,c0,1
  isb sy
  mcr p15,0,r2,c8,c7,0

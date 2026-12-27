@@ -1,6 +1,7 @@
 #ifndef R5_SHUTTER_COUNT_H
 #define R5_SHUTTER_COUNT_H
 #include <stdint.h>
+#include "../../r5_221/canon_names.h"
 /* Issue #42, opt-in --shutter-count: the camera's lifetime counters in the Setup menu.
  *
  *     "Total shots: 113,356"          in place of "Manual/software URL"        (string id 0x150A)
@@ -42,10 +43,10 @@
  *
  * Lengths: Canon's own translations of the two ids reach 30 (0x150A) and 32 (0x0899) Latin characters; the lines
  * stay within those counts. */
-#define SC_ID_TOTAL 0x150a
-#define SC_ID_MECH 0x0899
-#define SC_ENGLISH_TOTAL UINT32_C(0xe368a9d9) /* compared, never read */
-#define SC_ENGLISH_MECH UINT32_C(0xe35b07bc)
+#define SC_ID_TOTAL CANON_TEXT_ID_MANUAL_URL
+#define SC_ID_MECH CANON_TEXT_ID_CERTIFICATION_LOGO
+#define SC_ENGLISH_TOTAL CANON_TEXT_MANUAL_URL /* compared, never read */
+#define SC_ENGLISH_MECH CANON_TEXT_CERTIFICATION_LOGO
 #define SC_LABEL_TOTAL "Total shots: "
 #define SC_LABEL_MECH "Mechanical shutter: "
 #define SC_MAX_TOTAL 30u
@@ -54,14 +55,14 @@
 
 #define SC_PROP_RELEASE UINT32_C(0x12000003)
 #define SC_PROP_MECHA UINT32_C(0x12000001)
-#define SC_PROP_GET UINT32_C(0xe07f265f)
-#define SC_PROPMGR_SLOT UINT32_C(0x0000513c)
+#define SC_PROP_GET CANON_PROPERTY_GET
+#define SC_PROPMGR_SLOT CANON_PROPERTY_MANAGER
 /* Canon's busy words, aligned single-word reads: RecState (rec_state.h), the capture job's main and sub bits
  * (combo_capture.h) and the GUI develop state (hw_jpeg_inject.h). */
-#define SC_REC_STATE UINT32_C(0x00016dd4)
-#define SC_JOB_MAIN UINT32_C(0x0000a0d4)
-#define SC_JOB_SUB UINT32_C(0x0000a0d8)
-#define SC_DEVELOP_STATE UINT32_C(0x00017454)
+#define SC_REC_STATE CANON_RECORDING_STATE
+#define SC_JOB_MAIN CANON_JOB_STATE_MAIN
+#define SC_JOB_SUB CANON_JOB_STATE_SUB
+#define SC_DEVELOP_STATE CANON_GUI_DEVELOP_STATE
 #define SC_RAM_MIN UINT32_C(0x00001000) /* the getter returns a pointer into Canon RAM */
 #define SC_RAM_END UINT32_C(0x80000000)
 

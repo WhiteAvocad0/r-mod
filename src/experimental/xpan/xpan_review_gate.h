@@ -1,6 +1,7 @@
 #ifndef R5_XPAN_REVIEW_GATE_H
 #define R5_XPAN_REVIEW_GATE_H
 #include <stdint.h>
+#include "../../r5_221/canon_names.h"
 /* Authority-gated XPan automatic post-shot review. Owner of the per-review
  * claim on the latest authority event (xpan_authority_latest) and of its two
  * consumers, which must agree for one review:
@@ -41,7 +42,7 @@
 #define XPAN_OUTLINE_BD_CALLER_OFFSET 108u            /* Background_Draw saved LR (push r4-r8,lr) */
 #define XPAN_OUTLINE_FRAME_BYTES 112u
 #define XPAN_GATE_SR_FLAG UINT32_C(0x00017268)        /* E0B20CA2: [0x17258+16]; set E0B20DEC, cleared E0B20DB4 */
-#define XPAN_GATE_ASPECT_SLOT UINT32_C(0x000171dc)    /* E07D6B68: [0x171D8+4] */
+#define XPAN_GATE_ASPECT_SLOT CANON_GUI_SETTINGS /* E07D6B68: [0x171D8+4] */
 #define XPAN_GATE_ASPECT_OFFSET 0x18c0u               /* +0x1000 then ldrb +0x8C0 */
 #define XPAN_GATE_ASPECT_XPAN 7u
 #define XPAN_GATE_LARGE_JPEG 0x101u                   /* image-type flags & 0x101: Large JPEG present */
