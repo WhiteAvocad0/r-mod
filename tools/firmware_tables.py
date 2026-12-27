@@ -552,7 +552,9 @@ def check_hooks(hooks: list[dict], values: dict[str, int], capacity: dict[str, i
         there = values.get(code_symbol(page, 4096))
         if there != va & ~4095 or (va & 4095) + length > 4096 or va < end:
             return f"the jump at {va:#x} lies in another page than on {HOME}, or over the end of it, or over another jump"
-        if va & 2 and length < 10:  # its address has to stand at a multiple of 4, so 2 bytes go before it
+        if length == 4 and va & 3:
+            return f"the word of data at {va:#x} is not at a multiple of 4 there"
+        if length != 4 and va & 2 and length < 10:  # its address has to stand at a multiple of 4, so 2 bytes go before it
             return f"the jump at {va:#x} needs 10 bytes there"
         end = va + length
         tables.add(va >> 20)

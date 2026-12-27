@@ -1,0 +1,46 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# clang-tidy for the C files of the video tools (src, inc). It only informs; tests/README.md says how to run it. The tests have rules of their own.
+# All checks of these groups are on, also those of a newer clang-tidy. One that is off has its reason beside it, instead of a NOLINT at each place.
+Checks:
+  - '-*'
+  - 'clang-diagnostic-*'
+  - 'clang-analyzer-*'
+  - 'bugprone-*'
+  - 'cert-*'
+  - 'misc-*'
+  - 'performance-*'
+  - 'portability-*'
+  - 'readability-*'
+  # Off, because this code runs beside Canon's, without an operating system library:
+  - '-performance-no-int-to-ptr'                      # Canon's memory and functions are fixed addresses
+  - '-portability-no-assembler'                       # the number of the core and the lock against interrupts need it
+  - '-bugprone-easily-swappable-parameters'           # addresses, sizes and places are all uint32_t
+  - '-bugprone-implicit-widening-of-multiplication-result'  # an index has 32 bits on the camera like the numbers; only on a PC it has 64
+  - '-clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling'  # wants memcpy_s() and such, which GCC's libraries do not have
+  - '-cert-err33-c'                                   # wants the answer of fprintf(); only helpers of the tests print
+  - '-bugprone-suspicious-include'                    # the files in tests/access/ include a C file on purpose
+  - '-misc-include-cleaner'                           # a header of the video tools gives stdint.h and Canon's names on purpose
+  - '-misc-use-internal-linkage'                      # the few names without a header are for the tests and for the check of the linked image
+  # Off, because C or GCC settles it:
+  - '-bugprone-signed-bitwise'                        # answers of comparisons, which are 0 or 1, and small constants
+  - '-bugprone-inc-dec-in-conditions'                 # && and || have a fixed order
+  - '-bugprone-assignment-in-if-condition'            # a forgotten = is found by -Wparentheses, an error in every build
+  - '-readability-misleading-indentation'             # in -Wall of GCC too; here it takes an if before #endif for a mistake
+  - '-readability-implicit-bool-conversion'           # C11 without stdbool.h: 0 and 1 are the truth values
+  - '-cert-int09-c'                                   # an enum may give a number to only some of its names; the next one is the same check, renamed
+  - '-readability-enum-initial-value'                 # as above
+  # Off, a matter of style that this code has settled otherwise:
+  - '-readability-uppercase-literal-suffix'           # 5u, not 5U
+  - '-readability-braces-around-statements'           # one short statement stands without braces
+  - '-readability-isolate-declaration'                # x and y may be declared together
+  - '-readability-identifier-length'                  # x, y, n
+  - '-readability-magic-numbers'                      # masks, shifts and places on the screen; Canon's numbers have names already
+  - '-readability-math-missing-parentheses'           # a * b + c
+  - '-readability-avoid-nested-conditional-operator'  # a ? x : b ? y : z reads as a short table
+  - '-readability-trailing-comma'                     # clang-format's matter
+  - '-readability-trivial-switch'                     # with other options of the image the same switch has more cases
+HeaderFilterRegex: 'video_tools[\\/](src|inc)[\\/]'
+# Warnings of clang beyond those of the build: a value that loses bits, and a pointer to a wider type
+ExtraArgs: ['-Wconversion', '-Wno-sign-conversion', '-Wcast-align']
+CheckOptions:
+  readability-function-cognitive-complexity.Threshold: 19  # how many nested decisions a function may have

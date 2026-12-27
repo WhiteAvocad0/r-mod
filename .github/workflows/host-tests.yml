@@ -26,3 +26,66 @@ jobs:
         run: cc --version
       - name: Run host tests (no ROM, no ARM toolchain)
         run: python -m unittest discover -s tests -v
+
+  # The C files of the video tools in GoogleTest and gmock, with mocks of Canon's functions. On Ubuntu it fails too when a file is below its
+  # coverage goal, or when a new C file has no test (coverage.py there).
+  video-tools-unit-tests:
+    name: video-tools unit tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    env:
+      TESTS: src/experimental/video_tools/tests
+      BUILD: build/video-tools-tests
+    steps:
+      - uses: actions/checkout@v4
+      - name: GoogleTest and gmock from Ubuntu
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends cmake g++ make libgtest-dev libgmock-dev
+      - name: GoogleTest and gmock from Homebrew
+        if: runner.os == 'macOS'
+        run: |
+          brew install googletest
+          echo "CMAKE_PREFIX_PATH=$(brew --prefix)" >> "$GITHUB_ENV"
+      - name: Build
+        run: |
+          cmake -S "$TESTS" -B "$BUILD"
+          cmake --build "$BUILD" --parallel 4
+      - name: Test
+        run: ctest --test-dir "$BUILD" --output-on-failure --parallel 4
+      - name: Coverage
+        if: runner.os == 'Linux'
+        run: python3 "$TESTS/coverage.py" "$BUILD"
+
+  # What clang-tidy finds in the C files of the video tools and in their tests, in the summary of the job. For information only: findings are no
+  # error, and when the job itself cannot do its work, it shows a warning and stays green too.
+  video-tools-clang-tidy:
+    name: video-tools clang-tidy (information only)
+    runs-on: ubuntu-latest
+    continue-on-error: true  # also when a step fails that has no such line of its own: no request ever waits for this job
+    env:
+      TESTS: src/experimental/video_tools/tests
+      BUILD: build/video-tools-tests
+    steps:
+      - uses: actions/checkout@v4
+      - name: clang-tidy, GoogleTest and gmock from Ubuntu
+        id: packages
+        continue-on-error: true
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends clang-tidy cmake g++ make libgtest-dev libgmock-dev
+      - name: Findings
+        id: findings
+        if: steps.packages.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 30
+        run: |
+          cmake -S "$TESTS" -B "$BUILD"
+          python3 "$TESTS/tidy.py" "$BUILD" --jobs 4
+      - name: Warn when findings can be missing
+        if: steps.packages.outcome != 'success' || steps.findings.outcome != 'success'
+        run: echo "::warning title=clang-tidy of the video tools::clang-tidy could not read everything, so findings can be missing. The log of this job says why."
