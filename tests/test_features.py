@@ -143,7 +143,7 @@ def legacy_parser():
         default=None,
         help=(
             "extras only: opt-in key to the colours of --false-color, six fields with a word each at the upper left of the live "
-            "picture, on firmware 2.2.1 (default off; needs --false-color)"
+            "picture, on firmware 1.8.1 or newer (default off; needs --false-color)"
         ),
     )
     ap.add_argument(
@@ -152,7 +152,7 @@ def legacy_parser():
         default=None,
         help=(
             "extras only: opt-in waveform, RGB parade and vectorscope over the live picture in movie mode, chosen in the camera's "
-            "Setup menu and counted by the camera's own waveform unit, on firmware 2.2.1 (default off; with "
+            "Setup menu and counted by the camera's own waveform unit, on firmware 1.8.1 or newer (default off; with "
             "--shutter-count only when --video-menu is on too)"
         ),
     )
@@ -162,7 +162,7 @@ def legacy_parser():
         default=None,
         help=(
             "extras only: opt-in pages in Canon's Setup menu for the settings of the video tools, behind Battery info., on firmware "
-            "2.2.1 (default off; needs --scopes; with it --shutter-count is possible too)"
+            "1.8.1 or newer (default off; needs --scopes; with it --shutter-count is possible too)"
         ),
     )
     ap.add_argument(
@@ -171,7 +171,7 @@ def legacy_parser():
         default=None,
         help=(
             "extras only: opt-in row of buttons for the diagrams over the live picture, opened by a tap or by holding the "
-            "depth-of-field button, and a diagram that a finger can move, on firmware 2.2.1 (default off; needs --video-menu)"
+            "depth-of-field button, and a diagram that a finger can move, on firmware 1.8.1 or newer (default off; needs --video-menu)"
         ),
     )
     ap.add_argument(
@@ -180,7 +180,7 @@ def legacy_parser():
         default=None,
         help=(
             "extras only: opt-in diagrams of --scopes in 8K MP4 and in 4K at 100p and 120p too, counted from single small live "
-            "pictures by free hardware of the camera, on firmware 2.2.1 (default off; needs --video-menu)"
+            "pictures by free hardware of the camera, on firmware 1.8.1 and newer (default off; needs --video-menu)"
         ),
     )
     ap.add_argument(
@@ -189,7 +189,7 @@ def legacy_parser():
         default=None,
         help=(
             "extras only: opt-in histogram as a diagram over the live picture, brightness or RGB as Canon's setting says, on "
-            "firmware 2.2.1 (default off; needs --video-menu)"
+            "firmware 1.8.1 or newer (default off; needs --video-menu)"
         ),
     )
     ap.add_argument(
@@ -198,7 +198,7 @@ def legacy_parser():
         default=None,
         help=(
             "extras only: opt-in CIE 1931 diagram of the colours in the live picture, one measurement at a time, on firmware "
-            "2.2.1 (default off; needs --video-menu)"
+            "1.8.1 or newer (default off; needs --video-menu)"
         ),
     )
     ap.add_argument(
@@ -207,7 +207,7 @@ def legacy_parser():
         default=None,
         help=(
             "extras only: opt-in diagrams over a photo or a clip that stands in playback, counted by the processor, on "
-            "firmware 2.2.1 (default off; needs --video-menu)"
+            "firmware 1.8.1 or newer (default off; needs --video-menu)"
         ),
     )
     return ap

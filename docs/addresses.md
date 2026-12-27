@@ -383,7 +383,7 @@ Canon's words are read, none is written. With `--cie-diagram` and `--playback-sc
 
 The pages `scopes_fast_modes_code_fingerprints` in `config/xpan_target_contract.json` are admitted only when the option is selected. There is no hook, and nothing of Canon's program is changed. The files `single_pass_*.c` count one small live picture: memory, reader, port, cutter, scaler, counter, writer, memory. What each register gets stands in `single_pass_canon.h`; all numbers are in `config/canon_names.tsv`.
 
-The build puts the number `FAST_MODES_KNOWN` beside them. With any other number there `scopes.c` does nothing of this section, so that none of these addresses is used.
+They are known for the same versions as those of the other video tools, `1.8.1` and newer; the file of each version in `config/firmware/r5` has its own. For a version whose file lacks one of them, the builder puts 0 in place of `FAST_MODES_KNOWN` in the table of the image. Then `scopes.c` does nothing of this section, so that none of the numbers is used there; a page that has not been compared on that version is replaced in the list of the start by one that has.
 
 | Name | Address / Value | Type | Role |
 | --- | --- | --- | --- |
@@ -399,6 +399,10 @@ The build puts the number `FAST_MODES_KNOWN` beside them. With any other number 
 | `ENGINE_REGISTERS`, `CUTTER_REGISTERS`, `SCALER_REGISTERS`, `COUNTER_REGISTERS`, `WRITER_2_REGISTERS` | `0xD2730000`, `0xD2737C00`, `0xD2731800`, `0xD2736400`, `0xD2738C00` | Registers, written | The four units between port and memory. |
 
 The names `LIVE_READY_1` to `LIVE_READY_3`, `LIVE_ENTRY`, `LIVE_READER_STATE`, `LIVE_READER_ENDS`, `LIVE_PORT_USE`, `MEMORY_RIGHTS_...`, `READER_HOLD` and the others of this option are only read: a count begins only when each of them says that Canon does not need the part (`single_pass_look.c`).
+
+**What differs between versions beside the addresses:** the last part of Canon's work memory that shares the memory of area `0x1C` is 224 on `2.2.1` and `2.2.0`, and 223 on the older ones (`MEMORY_AREA_LAST_REGION`).
+
+**One number is only likely on the older versions:** `ENGINE_USERS_LIVE_VIEW` in `single_pass_canon.h`, how many users each unit has at least while Canon's live view runs. It was read on `2.2.1`, and Canon's code of the others gives good reasons for the same numbers, but no proof. If a version has fewer users than that, each count is refused there and these modes have no diagram; Canon's histogram, which makes room for the diagram, comes back after three seconds (`CANON_HISTOGRAM_WAIT`). If a version has more, the number is too low, and this one check can let the opening of the units go on although live view does not hold them all; the other checks of the look still apply, and the units with the registers of a count have R Mod's own user.
 
 **In Canon's log** the row `R5SC` ([section 14](#14-waveform-and-vectorscope-opt-in---scopes)) has another meaning for `W`, `R` and `V` while the live view has two outputs, and more in `S`. `T` is also the longest time for which a count had the interrupts off.
 

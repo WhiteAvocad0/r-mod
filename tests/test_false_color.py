@@ -94,9 +94,9 @@ class Builder(unittest.TestCase):
         for firmware in firmware_tables.known():
             with self.subTest(firmware=firmware.title):
                 self.assertEqual(len(new & set(firmware.numbers)), 0 if "false_color" in firmware.not_yet else len(new))
-        self.assertIn("1.8.1", firmware_tables.Choice(None, {"false_color": "lcd"}).left_out)
-        with self.assertRaisesRegex(ValueError, "level ranges of the display has not been compared"):
-            firmware_tables.Choice("1.8.1", {"false_color": "lcd"})
+        self.assertIn("1.7.0", firmware_tables.Choice(None, {"false_color": "lcd"}).left_out)
+        with self.assertRaisesRegex(ValueError, "need firmware 1.8.1 or newer"):
+            firmware_tables.Choice("1.7.0", {"false_color": "lcd"})
 
 
 class LinkedImage(unittest.TestCase):

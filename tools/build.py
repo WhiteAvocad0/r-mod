@@ -603,6 +603,7 @@ def build_image(
     from_camera = rom_path is None  # tools/no_dump.py: the camera supplies and checks what a dump does here
     if from_camera:
         camera_regions, camera_checksums = no_dump.regions(target_contract), no_dump.load_checksums()
+        choice.compares(camera_regions, no_dump.groups())
         startup, rom_provenance = no_dump.stand_in(manifest), no_dump.admission(target_contract, camera_regions)
     else:
         rom_caller_path, rom_resolved, startup, rom_provenance = _admit_rom_file(
@@ -844,11 +845,11 @@ def build_image(
 
     (out / "startup.bin").write_bytes(startup)
     if from_camera:
-        (out / "startup-facts.inc").write_text(no_dump.facts(camera_regions, camera_checksums, startup, manifest, linked=linked))
+        (out / "startup-facts.inc").write_text(no_dump.facts(camera_regions, camera_checksums, startup, manifest, linked=linked, more=choice.more_pages))
     linker = (SRC_DIR / "handoff.ld").read_text()
     (out / "handoff.ld").write_text(firmware_tables.link_script(linker, manifest))
     # With tables for other firmwares the sources keep the names of Canon's numbers, and the linker gets the numbers.
-    names = [firmware_tables.write_numbers(out / "canon-names.ld", firmware_tables.home_numbers())] if linked else []
+    names = [firmware_tables.write_numbers(out / "canon-names.ld", choice.home_numbers())] if linked else []
     for_c, for_assembler = (firmware_tables.FOR_C, firmware_tables.FOR_ASSEMBLER) if linked else ((), ())
 
     observer_objects: list[Path] = []
@@ -898,7 +899,7 @@ def build_image(
     (out / "startup.bin").write_bytes(patched)
     if from_camera:
         no_dump.check_linked(symbols, manifest)
-        (out / "startup-facts.inc").write_text(no_dump.facts(camera_regions, camera_checksums, patched, manifest, linked=linked))
+        (out / "startup-facts.inc").write_text(no_dump.facts(camera_regions, camera_checksums, patched, manifest, linked=linked, more=choice.more_pages))
 
     final = compile_link()
     if final != symbols:

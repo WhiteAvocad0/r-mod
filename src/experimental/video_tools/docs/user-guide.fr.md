@@ -1,4 +1,4 @@
-<!-- en: 9b0c5266 -->
+<!-- en: 445ed321 -->
 
 # Outils vidéo : guide de l'utilisateur
 
@@ -90,7 +90,7 @@ Forme d'onde, parade RVB, vecteurscope, histogramme, diagramme CIE, fausses coul
 
 Les illustrations des menus de ce guide sont schématiques. Les noms affichés par l'appareil sont en anglais ; leur sens est donné entre parenthèses la première fois.
 
-Ces outils nécessitent le firmware `2.2.1`. Un test automatique sur un appareil a aussi montré l'histogramme, le diagramme CIE, les diagrammes en lecture sur les photos et les clips en pause, ainsi que ceux en 8K MP4 et en 4K à 120p. Testés seulement sur un PC, pas encore sur un appareil : l'échelle en nits, les niveaux des zébrures sur la forme d'onde, les pages de menu des fausses couleurs et des repères, le toucher d'un diagramme, le rappel de la touche de la barre rapide, et les diagrammes en 4K à 100p. Vous disposez des outils [choisis à la compilation](#23-options-de-compilation). Le [mode d'emploi détaillé (en anglais)](../../../../docs/usage.md#extras-without-xpan---profile-extras) explique comment compiler une version avec ces outils et lesquels ont été testés sur un appareil.
+Ces outils nécessitent le firmware `1.8.1` ou une version plus récente. Seule la version `2.2.1` a été utilisée jusqu'ici sur un appareil. Un test automatique sur un appareil a aussi montré l'histogramme, le diagramme CIE, les diagrammes en lecture sur les photos et les clips en pause, ainsi que ceux en 8K MP4 et en 4K à 120p. Testés seulement sur un PC, pas encore sur un appareil : l'échelle en nits, les niveaux des zébrures sur la forme d'onde, les pages de menu des fausses couleurs et des repères, le toucher d'un diagramme, le rappel de la touche de la barre rapide, et les diagrammes en 4K à 100p. Vous disposez des outils [choisis à la compilation](#23-options-de-compilation). Le [mode d'emploi détaillé (en anglais)](../../../../docs/usage.md#extras-without-xpan---profile-extras) explique comment compiler une version avec ces outils et lesquels ont été testés sur un appareil.
 
 <!-- en: 3a0d3280 -->
 
@@ -113,7 +113,7 @@ Ces outils nécessitent le firmware `2.2.1`. Un test automatique sur un appareil
 
 Un seul diagramme est affiché à la fois. Les fausses couleurs et les repères peuvent être actifs en même temps que lui.
 
-<!-- en: 698a100f -->
+<!-- en: 2ef53d00 -->
 
 ## 2. Activer et désactiver les outils
 
@@ -161,6 +161,8 @@ Le cadre du [spot](#9-spot), la ligne de [Select Line](#35-select-line) et les [
 | [Fausses couleurs](#8-fausses-couleurs) | `--false-color` | |
 | Légende des couleurs | `--false-color-key` | `--false-color` |
 | [Repères](#10-repères) | `--marker-lines` ou `--marker-frame` | |
+
+Comme les autres outils, `--scopes-fast-modes` peut être compilé pour le firmware `1.8.1` ou une version plus récente. L'option a fonctionné sur un appareil avec le firmware `2.2.1` ; pour les versions plus anciennes, elle est prête, mais n'a pas encore fonctionné sur un appareil.
 
 Les lignes de menu et les boutons d'un outil absent de la version compilée n'apparaissent pas. Les fausses couleurs et les repères fonctionnent aussi sans les pages de menu, mais gardent alors les afficheurs et les lignes choisis à la compilation. Ce guide décrit une version avec toutes les options. Les commandes se trouvent dans le [mode d'emploi détaillé (en anglais)](../../../../docs/usage.md#extras-without-xpan---profile-extras).
 
@@ -1014,7 +1016,7 @@ Pendant un clip, Canon n'ouvre pas de menu. Le bouton `Menu` affiche alors les p
 - Le panneau se ferme de lui-même après 8 secondes sans action.
 - Sur l'écran arrière, les touches de l'appareil et les touchers à côté du panneau gardent la fonction de Canon, sauf sur un diagramme qui [réagit au toucher](#154-toucher-un-diagramme).
 
-<!-- en: fbea32d8 -->
+<!-- en: 94f16c2e -->
 
 ## 16. Limites
 
@@ -1033,7 +1035,8 @@ Pendant un clip, Canon n'ouvre pas de menu. Le bouton `Menu` affiche alors les p
 | Lecture | Seulement le [diagramme sélectionné](#12-diagrammes-en-lecture), sur une photo ou un clip en pause. |
 | Page Battery info. de Canon | Non disponible tant que les pages de menu sont utilisées. |
 | Recadrage XPan, sons personnels | Impossibles dans la même version compilée. |
-| Firmware autre que `2.2.1` | Aucun de ces outils. |
+| Firmware antérieur à `1.8.1` | Aucun de ces outils. |
+| Firmware à partir de `1.8.1`, mais pas `2.2.1` | Tous les outils. Ils sont prêts, mais n'ont pas encore fonctionné sur un appareil. |
 | Langue | Les noms à l'écran sont en anglais dans toutes les langues de menu. |
 
 ### 16.2 Forme d'onde : mesurée par le matériel, pas par le processeur
@@ -1080,6 +1083,7 @@ Dans ces modes, l'image en direct ne passe pas par l'unité de forme d'onde. Ave
 | | 8K MP4, 4K à 100p et 120p | Tous les autres modes vidéo |
 | --- | --- | --- |
 | Option de compilation | `--scopes-fast-modes` | `--scopes` |
+| Firmware | `1.8.1` ou plus récent | `1.8.1` ou plus récent |
 | Source | Copie de 640 x 360 points, 640 x 338 en 17:9, 8 bits | Image en direct, 2048 x 1080 ou 4096 x 2160, 10 bits |
 | Colonnes de la forme d'onde | 256, avec `Select Line` 512 | 512 |
 | Nouveaux diagrammes | Environ 12 par seconde | Jusqu'à environ 25 par seconde |

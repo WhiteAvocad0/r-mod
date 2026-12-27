@@ -191,8 +191,9 @@ class CommittedChecksums(unittest.TestCase):
             extensions = xpan_build._optional_extensions(*on[:3], True, on[3])
             contract, hooks, _ = feature_contract.load_hooks(optional_extensions=extensions)
             used = {int(v, 16) for v in contract["source_guard_pages"]} | {int(h["va"], 16) & ~4095 for h in hooks}
-            compared = {e["address"] for e in xpan_build._camera_regions(TARGET_CONTRACT, XPAN_TARGET_CONTRACT, *on, True)
-                        if e["bytes"] == 4096}
+            names = tuple(n for n, yes in zip(("record_indicator", "screenshot", "shutter_count", "crop_ratio"), on, strict=True) if yes)
+            self.assertEqual(xpan_build._selected_extras(*on[:3], *(False,) * (len(no_dump.EXTRAS) - 4), on[3]), names)
+            compared = {e["address"] for e in no_dump.regions(TARGET_CONTRACT, XPAN_TARGET_CONTRACT, names, True) if e["bytes"] == 4096}
             self.assertFalse(used - set(pages), extensions)
             self.assertFalse(used - compared, extensions)
             for _role, address, _raw in xpan_build.playback_mask_profile.ROUTE_WORDS:

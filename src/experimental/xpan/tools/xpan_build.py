@@ -398,18 +398,9 @@ def _worker_limitation(
     return f"{name} runs {', '.join(steps)} then boot_mmu_tick; shutter audio disabled"
 
 
-def _camera_regions(
-    target_contract: dict, xpan_contract: dict, indicator_on: bool, screenshot_on: bool, count_on: bool,
-    ratio_on: bool = False, crop: bool = False, markers_on: bool = False, colors_on: bool = False, key_on: bool = False,
-    scopes_on: bool = False,
-    page_on: bool = False,
-    row_on: bool = False,
-    fast_on: bool = False,
-    copy_on: bool = False,
-) -> list[dict]:
-    """The parts of Canon's ROM that the camera compares, for the crop and the extras that this build has."""
-    selected = zip(no_dump.EXTRAS, (indicator_on, screenshot_on, count_on, markers_on, colors_on, key_on, scopes_on, page_on, row_on, fast_on, copy_on, ratio_on), strict=True)
-    return no_dump.regions(target_contract, xpan_contract, tuple(name for name, on in selected if on), crop)
+def _selected_extras(*selected: bool) -> tuple[str, ...]:
+    """Names of the extras that this build has, from one answer for each of no_dump.EXTRAS in its order."""
+    return tuple(name for name, on in zip(no_dump.EXTRAS, selected, strict=True) if on)
 
 
 # The objects that hold xpan_frame_row_cases, each its own copy: the header defines it static.
@@ -587,9 +578,9 @@ def admit_xpan_rom(
             false_color=colors_on, false_color_key=key_on, scopes=scopes_on, video_menu=page_on, quick_row=row_on, scopes_fast_modes=fast_on,
             cie_diagram=copy_on, guard_pages=[int(v, 16) for v in loaded_contract["source_guard_pages"]],
         )
-        camera_regions = _camera_regions(
-            target_contract, xpan_contract, indicator_on, screenshot_on, count_on, ratio_on, crop, markers_on, colors_on, key_on, scopes_on, page_on, row_on, fast_on, copy_on
-        )
+        extras = _selected_extras(
+            indicator_on, screenshot_on, count_on, markers_on, colors_on, key_on, scopes_on, page_on, row_on, fast_on, copy_on, ratio_on)
+        camera_regions = no_dump.regions(target_contract, xpan_contract, extras, crop)
         provenance = no_dump.admission(target_contract, camera_regions)
         if not crop:
             return XPanRomAdmission(
@@ -818,10 +809,11 @@ def build_xpan_image(
     linked = bool(choice)  # tables for other firmwares behind the image
     if from_camera:
         camera_checksums = no_dump.load_checksums()
-        camera_regions = _camera_regions(
-            target_contract, xpan_contract, indicator_on, screenshot_on, count_on, ratio_on, crop, markers_on, colors_on, key_on, scopes_on, page_on, row_on, fast_on,
-            cd.uses_copy_unit(counted)
-        )
+        extras = _selected_extras(
+            indicator_on, screenshot_on, count_on, markers_on, colors_on, key_on, scopes_on, page_on, row_on, fast_on,
+            cd.uses_copy_unit(counted), ratio_on)
+        camera_regions = no_dump.regions(target_contract, xpan_contract, extras, crop)
+        choice.compares(camera_regions, no_dump.groups(extras, crop))
         row_objects = _row_table_objects(ratio_on) if crop else ()
 
         def camera_facts(block: bytes, symbols: dict | None, row_tables: list[int] | None) -> str:
@@ -832,7 +824,7 @@ def build_xpan_image(
             )
             return no_dump.facts(
                 camera_regions, camera_checksums, block, manifest, pieces=pieces, startup_address=symbols["copied_startup"],
-                linked=linked,
+                linked=linked, more=choice.more_pages,
             )
 
     # Create output directory only after all inputs and derived resources validate cleanly.
@@ -1049,7 +1041,7 @@ def build_xpan_image(
     linker = (XPAN_RESIDENT_DIR / "handoff.ld").read_text()
     (out / "handoff.ld").write_text(firmware_tables.link_script(linker, manifest))
     # With tables for other firmwares the sources keep the names of Canon's numbers, and the linker gets the numbers.
-    names = [firmware_tables.write_numbers(out / "canon-names.ld", firmware_tables.home_numbers())] if linked else []
+    names = [firmware_tables.write_numbers(out / "canon-names.ld", choice.home_numbers())] if linked else []
     for_c, for_assembler = (firmware_tables.FOR_C, firmware_tables.FOR_ASSEMBLER) if linked else ((), ())
 
     indicator_defines = [

@@ -1,4 +1,4 @@
-<!-- en: 9b0c5266 -->
+<!-- en: 445ed321 -->
 
 # Videowerkzeuge: Benutzerhandbuch
 
@@ -90,7 +90,7 @@ Waveform, RGB-Parade, Vektorskop, Histogramm, CIE-Diagramm, Falschfarben und Mar
 
 Die Abbildungen der Menüs in diesem Handbuch sind schematisch. Die Namen auf dem Kamerabildschirm sind englisch; ihre Bedeutung steht beim ersten Mal in Klammern.
 
-Die Werkzeuge benötigen die Firmware `2.2.1`. Ein automatischer Test an einer Kamera hat außerdem das Histogramm, das CIE-Diagramm, die Diagramme bei der Wiedergabe über Fotos und angehaltenen Clips sowie die in 8K MP4 und in 4K mit 120p gezeigt. Nur am PC und noch nicht an einer Kamera getestet sind die Skala in Nits, die Zebrapegel in der Waveform, die Menüseiten für Falschfarben und Markierungen, das Tippen auf ein Diagramm, der Hinweis auf die Taste der Schnellleiste sowie die Diagramme in 4K mit 100p. Ein Image enthält die Werkzeuge, die [beim Erstellen gewählt](#23-optionen-beim-erstellen-des-images) wurden. Wie es erstellt wird und welche Werkzeuge an einer Kamera getestet wurden, steht in der [ausführlichen Anleitung (Englisch)](../../../../docs/usage.md#extras-without-xpan---profile-extras).
+Die Werkzeuge benötigen die Firmware `1.8.1` oder neuer. An einer Kamera wurde bisher nur `2.2.1` verwendet. Ein automatischer Test an einer Kamera hat außerdem das Histogramm, das CIE-Diagramm, die Diagramme bei der Wiedergabe über Fotos und angehaltenen Clips sowie die in 8K MP4 und in 4K mit 120p gezeigt. Nur am PC und noch nicht an einer Kamera getestet sind die Skala in Nits, die Zebrapegel in der Waveform, die Menüseiten für Falschfarben und Markierungen, das Tippen auf ein Diagramm, der Hinweis auf die Taste der Schnellleiste sowie die Diagramme in 4K mit 100p. Ein Image enthält die Werkzeuge, die [beim Erstellen gewählt](#23-optionen-beim-erstellen-des-images) wurden. Wie es erstellt wird und welche Werkzeuge an einer Kamera getestet wurden, steht in der [ausführlichen Anleitung (Englisch)](../../../../docs/usage.md#extras-without-xpan---profile-extras).
 
 <!-- en: 3a0d3280 -->
 
@@ -113,7 +113,7 @@ Die Werkzeuge benötigen die Firmware `2.2.1`. Ein automatischer Test an einer K
 
 Es ist immer nur ein Diagramm zu sehen. Falschfarben und Markierungen können gleichzeitig mit dem Diagramm eingeschaltet sein.
 
-<!-- en: 698a100f -->
+<!-- en: 2ef53d00 -->
 
 ## 2. Werkzeuge ein- und ausschalten
 
@@ -161,6 +161,8 @@ Der Rahmen des [Spots](#9-spot), die Linie von [Select Line](#35-select-line) un
 | [Falschfarben](#8-falschfarben) | `--false-color` | |
 | Legende der Falschfarben | `--false-color-key` | `--false-color` |
 | [Markierungen](#10-markierungen) | `--marker-lines` oder `--marker-frame` | |
+
+`--scopes-fast-modes` lässt sich wie die übrigen Werkzeuge für die Firmware `1.8.1` oder neuer erstellen. An einer Kamera lief die Option mit `2.2.1`; für die älteren Versionen ist sie vorbereitet, lief dort aber noch an keiner Kamera.
 
 Menüzeilen und Tasten eines Werkzeugs, das nicht im Image ist, fehlen. Falschfarben und Markierungen funktionieren auch ohne die Menüseiten, behalten dann aber die Anzeigen und Linien, die beim Erstellen gewählt wurden. Dieses Handbuch beschreibt ein Image mit allen Optionen. Die Befehle stehen in der [ausführlichen Anleitung (Englisch)](../../../../docs/usage.md#extras-without-xpan---profile-extras).
 
@@ -1014,7 +1016,7 @@ Während eines Clips öffnet Canon kein Menü. Die Taste `Menu` zeigt dann die S
 - Das Bedienfeld schließt sich nach 8 Sekunden ohne Eingabe von selbst.
 - Auf dem Bildschirm behalten die Kameratasten und Berührungen neben dem Bedienfeld Canons Funktion, außer auf einem Diagramm, das [auf Tippen reagiert](#154-auf-ein-diagramm-tippen).
 
-<!-- en: fbea32d8 -->
+<!-- en: 94f16c2e -->
 
 ## 16. Grenzen
 
@@ -1033,7 +1035,8 @@ Während eines Clips öffnet Canon kein Menü. Die Taste `Menu` zeigt dann die S
 | Wiedergabe | Nur das [gewählte Diagramm](#12-diagramme-bei-der-wiedergabe), über einem Foto oder einem angehaltenen Clip. |
 | Canons Seite Battery info. | Nicht verfügbar, solange die Menüseiten verwendet werden. |
 | XPan-Beschnitt, eigene Töne | Nicht im selben Image möglich. |
-| Andere Firmware als `2.2.1` | Keines dieser Werkzeuge. |
+| Firmware vor `1.8.1` | Keines dieser Werkzeuge. |
+| Firmware ab `1.8.1`, aber nicht `2.2.1` | Alle Werkzeuge. Sie sind vorbereitet, liefen aber noch an keiner Kamera. |
 | Sprache | Die Namen, die die Kamera anzeigt, sind in jeder Menüsprache englisch. |
 
 ### 16.2 Waveform: von der Hardware gemessen, nicht vom Prozessor
@@ -1080,6 +1083,7 @@ In diesen Modi läuft das Livebild nicht durch die Waveform-Einheit. Mit der [Op
 | | 8K MP4, 4K mit 100p und 120p | Alle anderen Movie-Modi |
 | --- | --- | --- |
 | Option beim Erstellen | `--scopes-fast-modes` | `--scopes` |
+| Firmware | `1.8.1` oder neuer | `1.8.1` oder neuer |
 | Quelle | Kopie mit 640 x 360 Punkten, bei 17:9 640 x 338, 8 Bit | Livebild, 2048 x 1080 oder 4096 x 2160, 10 Bit |
 | Spalten der Waveform | 256, bei `Select Line` 512 | 512 |
 | Neue Diagramme | Etwa 12 pro Sekunde | Bis zu etwa 25 pro Sekunde |

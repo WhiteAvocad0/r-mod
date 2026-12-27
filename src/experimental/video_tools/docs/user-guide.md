@@ -88,7 +88,7 @@ Waveform, RGB parade, vectorscope, histogram, CIE diagram, false color and marke
 
 The menu illustrations in this guide are schematic.
 
-The tools need firmware `2.2.1`. An automatic test on a camera has also shown the histogram, the CIE diagram, the diagrams in playback over photos and paused clips, and those in 8K MP4 and in 4K at 120p. Tested on a PC only, not on a camera yet, are the scale in nits, the zebra levels in the waveform, the menu pages for false color and markers, the tap on a diagram, the hint for the button of the quick row, and the diagrams in 4K at 100p. An image has the tools that were [chosen when it was built](#23-build-options). How to build one, and which tools were tested on a camera, is described in the [detailed usage](../../../../docs/usage.md#extras-without-xpan---profile-extras).
+The tools need firmware `1.8.1` or newer. Only `2.2.1` was used on a camera so far. An automatic test on a camera has also shown the histogram, the CIE diagram, the diagrams in playback over photos and paused clips, and those in 8K MP4 and in 4K at 120p. Tested on a PC only, not on a camera yet, are the scale in nits, the zebra levels in the waveform, the menu pages for false color and markers, the tap on a diagram, the hint for the button of the quick row, and the diagrams in 4K at 100p. An image has the tools that were [chosen when it was built](#23-build-options). How to build one, and which tools were tested on a camera, is described in the [detailed usage](../../../../docs/usage.md#extras-without-xpan---profile-extras).
 
 ## 1. Tools at a glance
 
@@ -155,6 +155,8 @@ The frame of the [spot](#9-spot), the line of [Select Line](#35-select-line) and
 | [False color](#8-false-color) | `--false-color` | |
 | Key to the colors | `--false-color-key` | `--false-color` |
 | [Markers](#10-markers) | `--marker-lines` or `--marker-frame` | |
+
+`--scopes-fast-modes` can be built for firmware `1.8.1` or newer, like the other tools. It has run on a camera with `2.2.1`; for the older versions it is prepared, but has not run on a camera yet.
 
 Menu rows and buttons of a tool that is not in the image are missing. False color and markers also work without the menu pages, but then their displays and lines are those chosen in the build. This guide describes an image with all options. The commands are in the [detailed usage](../../../../docs/usage.md#extras-without-xpan---profile-extras).
 
@@ -999,7 +1001,8 @@ Canon opens no menu during a clip. The button `Menu` then shows the pages of [ch
 | Playback | Only the [selected diagram](#12-diagrams-in-playback), over a photo or a paused clip. |
 | Canon's page Battery info. | Not available while the menu pages are in use. |
 | XPan crop, own sounds | Not in the same image. |
-| Firmware other than `2.2.1` | None of these tools. |
+| Firmware older than `1.8.1` | None of these tools. |
+| Firmware from `1.8.1` on, but not `2.2.1` | All tools. They are prepared, but have not run on a camera yet. |
 | Language | Names on the screen are English in every menu language. |
 
 ### 16.2 Waveform: measured by hardware, not by the processor
@@ -1046,6 +1049,7 @@ In these modes the live picture does not pass through the waveform unit. With th
 | | 8K MP4, 4K at 100p and 120p | All other movie modes |
 | --- | --- | --- |
 | Build option | `--scopes-fast-modes` | `--scopes` |
+| Firmware | `1.8.1` or newer | `1.8.1` or newer |
 | Source | Copy with 640 x 360 points, 640 x 338 in 17:9, 8 bits | Live picture, 2048 x 1080 or 4096 x 2160, 10 bits |
 | Columns of the waveform | 256, for `Select Line` 512 | 512 |
 | New diagrams | About 12 a second | Up to about 25 a second |

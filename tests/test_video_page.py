@@ -10,7 +10,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from test_scopes import VIDEO_SRC, build_mod, feature_contract, firmware_tables, vm, xpan_build  # noqa: E402
+from test_scopes import VIDEO_SRC, build_mod, feature_contract, vm, xpan_build  # noqa: E402
 
 import canon_names  # noqa: E402
 import scopes as sco  # noqa: E402
@@ -53,10 +53,6 @@ class Option(unittest.TestCase):
         pages = {int(p, 16) for p in contract["source_guard_pages"]}
         table = canon_names.NAMES["DIALOGS"].number
         self.assertLessEqual({c & ~4095 for c in (*vp.CALLS, *(canon_names.NAMES[n].number for n in (*vp.FRAME_CALLS, *vp.NUMBER_CALLS)), table, table + 4 * 621)}, pages)
-
-    def test_only_firmware_2_2_1(self):
-        for firmware in firmware_tables.known():
-            self.assertIn("video_menu", firmware.not_yet)
 
     def test_names_and_paths_are_those_of_the_sources_and_the_guide(self):
         source = (VIDEO_SRC / "video_settings.h").read_text() + (VIDEO_SRC / "video_menu.h").read_text()

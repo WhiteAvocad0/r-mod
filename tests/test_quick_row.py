@@ -11,7 +11,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import test_video_page as pages  # noqa: E402
-from test_scopes import build_mod, feature_contract, firmware_tables, sco, xpan_build  # noqa: E402
+from test_scopes import build_mod, feature_contract, sco, xpan_build  # noqa: E402
 
 import canon_names  # noqa: E402
 import quick_row as qr  # noqa: E402
@@ -50,10 +50,6 @@ class Option(unittest.TestCase):
         for shot in (False, True):
             contract, _, _ = feature_contract.load_hooks(optional_extensions=(qr.extension(shot),), crop=False)
             self.assertLessEqual({qr.HOOK[0] & ~4095, canon_names.NAMES["GUI_POST_EVENT"].number & ~4095}, {int(p, 16) for p in contract["source_guard_pages"]})
-
-    def test_only_firmware_2_2_1(self):
-        for firmware in firmware_tables.known():
-            self.assertIn("quick_row", firmware.not_yet)
 
     def test_imports(self):
         good = "".join(f"         U {n}\n" for n in (*qr.IMPORTS["quick_keys"], "canon_x"))

@@ -12,7 +12,7 @@ This page lists the unit tests and camera tests of the video tools, their result
 | [Menu colors, sizes and places](#menu-colors-sizes-and-places) | Colors of the pages, words on the button CIE, where each diagram stands, moving one, Digital IS `Enhanced` |
 | [Memory of the diagrams, and writing the settings](#memory-of-the-diagrams-and-writing-the-settings) | Whether Canon uses that memory, when Canon's memory lists have the waveform unit, when the settings go to the card |
 | [4. Speed and processor time](#4-speed-and-processor-time) | New diagrams a second, and what they cost |
-| [5. Firmware versions](#5-firmware-versions) | Which version was tested, which are left out |
+| [5. Firmware versions](#5-firmware-versions) | Which version was tested, which are prepared, which are left out |
 | [6. Earlier states of the code](#6-earlier-states-of-the-code) | Longer clips, more closings of the live view, normal use |
 | [7. Not tested on a camera](#7-not-tested-on-a-camera) | What nobody has seen yet |
 
@@ -197,7 +197,8 @@ The times are averages for the waveform, the parade and the vectorscope, from th
 | Firmware of the EOS R5 | Options | State |
 | --- | --- | --- |
 | `2.2.1` | all | **tested** on one camera |
-| every other | none | left out by the builder |
+| `2.2.0`, `2.1.0`, `2.0.0`, `1.9.0`, `1.8.1` | all | prepared, not run on a camera yet |
+| `1.7.0` and older | none | left out by the builder |
 
 How a version is chosen, and what the camera does with an image for another one: [usage page](../../../../docs/usage.md#firmware-versions).
 

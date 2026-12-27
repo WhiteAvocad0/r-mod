@@ -1,4 +1,4 @@
-<!-- en: 9b0c5266 -->
+<!-- en: 445ed321 -->
 
 # Herramientas de vídeo: guía del usuario
 
@@ -90,7 +90,7 @@ Forma de onda, parade RGB, vectorscopio, histograma, diagrama CIE, falso color y
 
 Las ilustraciones del menú de esta guía son esquemáticas. Los nombres que aparecen en la cámara están en inglés; su significado figura entre paréntesis la primera vez.
 
-Las herramientas necesitan el firmware `2.2.1`. Una prueba automática en una cámara también ha mostrado el histograma, el diagrama CIE, los diagramas en la reproducción sobre fotos y clips en pausa y los de 8K MP4 y 4K a 120p. Probados solo en un PC, todavía no en una cámara: la escala en nits, los niveles de la cebra en la forma de onda, las páginas del menú del falso color y de las marcas, el toque en un diagrama, el aviso del botón de la fila rápida y los diagramas en 4K a 100p. Una compilación tiene las herramientas [elegidas al prepararla](#23-opciones-de-compilación). Cómo preparar una compilación con estas herramientas, y cuáles se han probado en una cámara, se describe en las [instrucciones detalladas (en inglés)](../../../../docs/usage.md#extras-without-xpan---profile-extras).
+Las herramientas necesitan el firmware `1.8.1` o posterior. Hasta ahora solo se ha usado `2.2.1` en una cámara. Una prueba automática en una cámara también ha mostrado el histograma, el diagrama CIE, los diagramas en la reproducción sobre fotos y clips en pausa y los de 8K MP4 y 4K a 120p. Probados solo en un PC, todavía no en una cámara: la escala en nits, los niveles de la cebra en la forma de onda, las páginas del menú del falso color y de las marcas, el toque en un diagrama, el aviso del botón de la fila rápida y los diagramas en 4K a 100p. Una compilación tiene las herramientas [elegidas al prepararla](#23-opciones-de-compilación). Cómo preparar una compilación con estas herramientas, y cuáles se han probado en una cámara, se describe en las [instrucciones detalladas (en inglés)](../../../../docs/usage.md#extras-without-xpan---profile-extras).
 
 <!-- en: 3a0d3280 -->
 
@@ -113,7 +113,7 @@ Las herramientas necesitan el firmware `2.2.1`. Una prueba automática en una c�
 
 Se muestra un solo diagrama a la vez. El falso color y las marcas pueden estar activos al mismo tiempo.
 
-<!-- en: 698a100f -->
+<!-- en: 2ef53d00 -->
 
 ## 2. Activar y desactivar las herramientas
 
@@ -161,6 +161,8 @@ El marco del [spot](#9-spot), la línea de [Select Line](#35-select-line) y las 
 | [Falso color](#8-falso-color) | `--false-color` | |
 | Leyenda de los colores | `--false-color-key` | `--false-color` |
 | [Marcas](#10-marcas) | `--marker-lines` o `--marker-frame` | |
+
+Como las demás herramientas, `--scopes-fast-modes` se puede compilar para el firmware `1.8.1` o posterior. En una cámara ha funcionado con `2.2.1`; para las versiones anteriores está preparada, pero todavía no ha funcionado en una cámara.
 
 Las filas del menú y los botones de una herramienta que no está en la compilación no aparecen. El falso color y las marcas funcionan también sin las páginas del menú, pero entonces mantienen las pantallas y las líneas elegidas al compilar. Esta guía describe una compilación con todas las opciones. Los comandos están en las [instrucciones detalladas (en inglés)](../../../../docs/usage.md#extras-without-xpan---profile-extras).
 
@@ -1014,7 +1016,7 @@ Durante un clip, Canon no abre ningún menú. El botón `Menu` muestra entonces 
 - El panel se cierra solo tras 8 segundos de inactividad.
 - En la pantalla trasera, los botones de la cámara y los toques fuera del panel conservan la función de Canon, salvo en un diagrama que [reacciona al toque](#154-tocar-un-diagrama).
 
-<!-- en: fbea32d8 -->
+<!-- en: 94f16c2e -->
 
 ## 16. Límites
 
@@ -1033,7 +1035,8 @@ Durante un clip, Canon no abre ningún menú. El botón `Menu` muestra entonces 
 | Reproducción | Solo el [diagrama seleccionado](#12-diagramas-en-la-reproducción), sobre una foto o un clip en pausa. |
 | Página Battery info. de Canon | No disponible mientras se usan las páginas del menú. |
 | Recorte XPan, sonidos personalizados | No se pueden incluir en la misma compilación. |
-| Firmware distinto de `2.2.1` | Ninguna de estas herramientas. |
+| Firmware anterior a `1.8.1` | Ninguna de estas herramientas. |
+| Firmware desde `1.8.1`, pero no `2.2.1` | Todas las herramientas. Están preparadas, pero todavía no han funcionado en una cámara. |
 | Idioma | Los nombres en la pantalla están en inglés en todos los idiomas del menú. |
 
 ### 16.2 Forma de onda: medida por hardware, no por el procesador
@@ -1080,6 +1083,7 @@ En estos modos, la imagen en directo no pasa por la unidad de forma de onda. Con
 | | 8K MP4, 4K a 100p y 120p | Todos los demás modos de vídeo |
 | --- | --- | --- |
 | Opción de compilación | `--scopes-fast-modes` | `--scopes` |
+| Firmware | `1.8.1` o posterior | `1.8.1` o posterior |
 | Fuente | Copia de 640 x 360 puntos, 640 x 338 en 17:9, 8 bits | Imagen en directo, 2048 x 1080 o 4096 x 2160, 10 bits |
 | Columnas de la forma de onda | 256, con `Select Line` 512 | 512 |
 | Diagramas nuevos | Unos 12 por segundo | Hasta unos 25 por segundo |

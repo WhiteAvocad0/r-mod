@@ -34,7 +34,7 @@ The fast modes, the quick row, the histogram, the CIE diagram and playback need 
 
 ## Requirements and safety
 
-- An original **EOS R5**. The tools are for firmware `2.2.1` only so far. The build leaves them out for [other versions](../../../docs/usage.md#firmware-versions) and says why.
+- An original **EOS R5**. Firmware `2.2.1` is the only one on which the tools have run. They can also be built for `2.2.0`, `2.1.0`, `2.0.0`, `1.9.0` and `1.8.1`: prepared, [not run on a camera yet](../../../docs/usage.md#firmware-versions).
 - **Movie mode.** Only the markers work for photos as well, and the diagrams in playback for photos and clips.
 - **A spare card and a backup of your photos.** This is experimental: it can freeze the camera or lose files on the card. Read [Before you start](../../../README.md#before-you-start) and the [known limits](../../../docs/usage.md#7-disclaimer-known-limits-and-recovery) first.
 

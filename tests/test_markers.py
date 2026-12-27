@@ -100,9 +100,9 @@ class Builder(unittest.TestCase):
                 missing = {"marker_lines", "marker_frame"} & set(firmware.not_yet)
                 self.assertIn((len(have), len(missing)), ((0, 2), (len(N) - 1, 0)))
         for options in ({"marker_lines": "grid"}, {"marker_frame": "1:1"}):
-            self.assertIn("1.8.1", firmware_tables.Choice(None, options).left_out)
-            with self.assertRaisesRegex(ValueError, "AF frames has not been compared"):
-                firmware_tables.Choice("1.8.1", options)
+            self.assertIn("1.7.0", firmware_tables.Choice(None, options).left_out)
+            with self.assertRaisesRegex(ValueError, "need firmware 1.8.1 or newer"):
+                firmware_tables.Choice("1.7.0", options)
 
 
 class LinkedImage(unittest.TestCase):

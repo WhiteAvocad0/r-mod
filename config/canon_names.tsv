@@ -58,7 +58,7 @@ INIT_TASK	fixed	0xE010021F	Canon's init callback, called by init_wrapper
 LIVE_RING_NEXT	number	0x0000B028	distance behind the start of the object that LIVE_RING points to: bits 16 to 23 are the small live picture that is filled next
 READER_PARTNER_OF_OURS	number	0x0000003A	the only partner that memory reader 0x56 may have in READER_PARTNERS
 MEMORY_AREA_LAST_REGION	number	0x000000E0	the highest number among the parts of Canon's work memory that share the memory of area 0x1C
-FAST_MODES_KNOWN	number	0x384B344B	"8K4K" in letters: the numbers of --scopes-fast-modes are those of this firmware; with another number the option does nothing
+FAST_MODES_KNOWN	number	0x384B344B	"8K4K" in letters: the numbers of --scopes-fast-modes are those of this firmware; the builder puts 0 there for a firmware on which one of them is not known
 SHUTTER_CONTEXT_COUNT	number	0x00001A14	distance of the release counter behind the start of the object that SHUTTER_CONTEXT points to
 FREE_MEMORY_BYTES	number	0x00112D70	length of Canon's free memory
 FREE_MEMORY_START	number	0x001994A8	start of Canon's free memory, from which R Mod takes its part

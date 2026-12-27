@@ -36,7 +36,7 @@ This page shows a developer the parts of the video tools, who calls whom, on whi
 | [5.3 Quick row](#53-quick-row) | Which row is open, and what closes it |
 | [6. Map memory](#6-map-memory) | The four maps, and who may write when |
 | [7. Port](#7-port) | What another firmware and another camera need |
-| [7.1 Other firmwares of the EOS R5](#71-other-firmwares-of-the-eos-r5) | Why they are left out, and what they need |
+| [7.1 Other firmwares of the EOS R5](#71-other-firmwares-of-the-eos-r5) | Which are built, and how one image knows its addresses |
 | [7.2 Another camera](#72-another-camera) | What changes, what can stay, what has to be proven first |
 | [8. What the video tools use of the camera](#8-what-the-video-tools-use-of-the-camera) | For authors of other mods: everything that is taken, when, and how it is given back |
 | [8.1 Hooks in Canon's code](#81-hooks-in-canons-code) | The places in Canon's code, and which other option uses the same one |
@@ -641,7 +641,7 @@ sequenceDiagram
 - **After five refused counts** there is a pause of 3 seconds, then the looks begin anew. The diagram of before stays for a second and is then taken away. A new live view, another diagram, and the begin or end of a clip start the looks anew too.
 - **One case has no way back:** a memory reader that neither finishes nor confirms that it has stopped. The memory goes back to Canon, but the reader is not touched again. After 3 seconds in the fast modes `scopes_state.hindered` is `SCOPES_HELD`. In an image without `--playback-scopes` the rows `WFM: LCD` and `WFM: VF` are then grey while waveform, parade or vectorscope is chosen, and say that the camera has to be switched off and on. With `--playback-scopes` they stay free and say nothing, because they also switch the diagram in playback; only the diagram is missing. The diagrams of all other movie modes do not need this reader and go on, and so do those of the processor. This was made to happen in the unit tests; whether it can happen in a camera is not known.
 
-An EOS R5 with 2.2.1 showed the diagrams in 8K MP4 and in 4K at 120p, in standby and while recording. 4K at 100p has not run on a camera ([test results](tested.md)).
+The numbers for these units are known for firmware 1.8.1 and newer, see [7.1](#71-other-firmwares-of-the-eos-r5). An EOS R5 with 2.2.1 showed the diagrams in 8K MP4 and in 4K at 120p, in standby and while recording. 4K at 100p and the older firmwares have not run on a camera ([test results](tested.md)).
 
 ## 5. States
 
@@ -752,9 +752,11 @@ While `counted_state.kind` is set they belong to the processor. It may begin onl
 
 ### 7.1 Other firmwares of the EOS R5
 
-The video tools are built for firmware `2.2.1` only so far. On the other versions nobody has compared the parts of Canon's code that they need. So the build leaves these versions out of an image with a video tool, or stops when exactly such a version was asked for, and names the reason. The [usage page](../../../../docs/usage.md#firmware-versions) says how a version is chosen.
+The video tools can be built for the firmwares `2.2.1`, `2.2.0`, `2.1.0`, `2.0.0`, `1.9.0` and `1.8.1`. **Only `2.2.1` has run on a camera.** The others are prepared, not run on a camera yet. With a video tool chosen, the build leaves `1.7.0` and older out of the image, or stops when exactly such a version was asked for. The [usage page](../../../../docs/usage.md#firmware-versions) says how a version is chosen.
 
-The rest of R Mod runs on other versions too, with the same code. It uses names for Canon's addresses, and the linker puts in those of `2.2.1`. Those stand in `config/canon_names.tsv`. `config/firmware/r5/` has one file for each other version, with its numbers and with the checksums of the parts of Canon's code that are compared at the start. At the start the camera takes the table of its own version and changes the addresses in the loaded image. So for the video tools a new address of Canon's needs three things: a name in `config/canon_names.tsv`, the declaration in an `inc/*_canon.h`, and its number in the file of each version. A version without that number is left out or refused by the build, so the question never comes up in the camera.
+The code is the same for all of them. It uses names for Canon's addresses, and the linker puts in those of `2.2.1`. Those stand in `config/canon_names.tsv`. `config/firmware/r5/` has one file for each other version, with its numbers and with the checksums of the parts of Canon's code that are compared at the start. At the start the camera takes the table of its own version and changes the addresses in the loaded image. So for the video tools a new address of Canon's needs three things: a name in `config/canon_names.tsv`, the declaration in an `inc/*_canon.h`, and its number in the file of each version. A version without that number is left out or refused by the build, so the question never comes up in the camera.
+
+`--scopes-fast-modes` works on the same versions; only `2.2.1` has run on a camera. It is the one option that can be missing alone: when the file of a version lacks a number that only this option needs, the build says so and goes on. In the table of such a version `FAST_MODES_KNOWN` is 0, so `scopes.c` uses none of these numbers there, and the fast modes have no diagram. One number, how many users Canon's live view has for each unit, is only likely on the older versions; [addresses.md](../../../../docs/addresses.md#18-diagrams-in-8k-mp4-and-fast-4k-opt-in---scopes-fast-modes) says what follows if it is wrong.
 
 Not only addresses differ. So do how many dialogs Canon has (see [8.6](#86-canons-menus-and-dialogs)), the numbers of the dialogs and pictures of Canon's that are copied or shown, places inside Canon's settings, and where the free memory begins. They all stand in the same files.
 
@@ -782,7 +784,7 @@ Prove these points on that camera first, with steps that only read. Tests on a c
 
 This chapter is for the author of another mod, or of another option of R Mod: it lists everything of the camera that the video tools take, so that two features do not want the same thing without knowing it. Each table says which option needs it, when it is held, how it is given back, and what happens when somebody else has it. Nothing is held in an image without the option.
 
-The names are those of the code; `config/canon_names.tsv` has the address behind a name, and [addresses.md](../../../../docs/addresses.md) what is known about it. Addresses and numbers are those of the EOS R5 with firmware 2.2.1; on another firmware the same places can have other addresses, and Canon can have fewer dialogs ([8.6](#86-canons-menus-and-dialogs)). "Not noticed" means that no code looks for it: there the author of the other mod has to take care. `tests/test_video_tools_resources.py` compares these tables with the code, so a new hook, channel, interrupt, palette entry, key, written word or file needs its row here.
+The names are those of the code; `config/canon_names.tsv` has the address behind a name, and [addresses.md](../../../../docs/addresses.md) what is known about it. Addresses and numbers are those of the EOS R5 with firmware 2.2.1; on the older firmwares the same places have other addresses, and Canon has fewer dialogs ([8.6](#86-canons-menus-and-dialogs)). "Not noticed" means that no code looks for it: there the author of the other mod has to take care. `tests/test_video_tools_resources.py` compares these tables with the code, so a new hook, channel, interrupt, palette entry, key, written word or file needs its row here.
 
 ### 8.1 Hooks in Canon's code
 
@@ -866,7 +868,7 @@ This is how much of the free memory (1,099 KiB) an image takes for R Mod's own p
 | `--scopes`, `--video-menu`, `--scopes-fast-modes` | 161 |
 | everything in this table together | 220 |
 
-The numbers of your image stand in its `build.json`: `bytes_reserved` and `remaining_user_bytes`.
+On an older firmware the program is the same, and the tables with the addresses leave nothing in memory. But Canon's free memory begins up to 6 KiB earlier there, and R Mod's part stays where it is, so up to 6 KiB more are gone. The numbers of your image stand in its `build.json`: `bytes_reserved` and `remaining_user_bytes`.
 
 **Beside it:** an extra inside R Mod needs no agreement, the linker gives it its own place. Do not use memory window 2 between `+0x60000` and `+0xE2000`, also not in playback.
 
@@ -900,14 +902,14 @@ While a clip runs the row works as well, and its button `Menu` opens the panel. 
 | Canon's table of 621 dialogs | `DIALOG_TABLE`, `live_table` | `--false-color-key`, `--video-menu` | Replaced by a copy with our dialogs behind Canon's, see below | A table that is neither Canon's nor ours is left alone. Then there is no key, page or row until it is gone |
 | Canon's histogram | `HISTOGRAM_SHOW`, `canon_histogram.c` | `--video-menu` | Hidden while a diagram is shown over the live picture, unless the user has chosen otherwise, and shown again a fifth of a second after it. It can go up to 3 seconds before the diagram comes | Not noticed when another mod hides it too |
 
-A dialog is known by its number, the place in that table. Canon's come first, and how many there are can depend on the firmware. Ours follow in this order. The first number is kept for the key also when it is not built; a page of the menu has a number only when its tool is in the image, so with fewer options the later numbers move up:
+A dialog is known by its number, the place in that table. Canon's come first, and how many there are depends on the firmware. Ours follow in this order. The first number is kept for the key also when it is not built; a page of the menu has a number only when its tool is in the image, so with fewer options the later numbers move up:
 
-| Dialogs | Number with firmware 2.2.1 |
-| --- | --- |
-| Canon's own | 1 to 621 |
-| Key to the colors | 622 |
-| Pages of the menu: 6 at least, 16 with everything built | 623 to 638 |
-| Quick row, panel and hint, one dialog for the three | 639 |
+| Dialogs | Number with firmware 2.2.1 | On other firmwares |
+| --- | --- | --- |
+| Canon's own | 1 to 621 | 621 on 2.2.0; 609 on 2.1.0; 608 on 2.0.0, 1.9.0 and 1.8.1 |
+| Key to the colors | 622 | The first behind Canon's |
+| Pages of the menu: 6 at least, 16 with everything built | 623 to 638 | Behind it |
+| Quick row, panel and hint, one dialog for the three | 639 | Behind the pages |
 
 **Beside it:** take another entry of the menu, and do not write `DIALOG_TABLE`: a third table there makes all dialogs of the video tools go. An option of R Mod adds its dialog to `live_table` instead (`LIVE_DIALOGS` in `live_dialog.h`).
 

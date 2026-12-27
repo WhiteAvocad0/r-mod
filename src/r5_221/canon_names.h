@@ -376,7 +376,7 @@ extern unsigned char canon_text_manual_url[];
 #define CANON_LIVE_RING_NEXT CANON_NUMBER(canon_live_ring_next, 0x0000B028) /* distance behind the start of the object that LIVE_RING points to: bits 16 to 23 are the small live picture that is filled next */
 #define CANON_READER_PARTNER_OF_OURS CANON_NUMBER(canon_reader_partner_of_ours, 0x0000003A) /* the only partner that memory reader 0x56 may have in READER_PARTNERS */
 #define CANON_MEMORY_AREA_LAST_REGION CANON_NUMBER(canon_memory_area_last_region, 0x000000E0) /* the highest number among the parts of Canon's work memory that share the memory of area 0x1C */
-#define CANON_FAST_MODES_KNOWN CANON_NUMBER(canon_fast_modes_known, 0x384B344B) /* "8K4K" in letters: the numbers of --scopes-fast-modes are those of this firmware; with another number the option does nothing */
+#define CANON_FAST_MODES_KNOWN CANON_NUMBER(canon_fast_modes_known, 0x384B344B) /* "8K4K" in letters: the numbers of --scopes-fast-modes are those of this firmware; the builder puts 0 there for a firmware on which one of them is not known */
 #define CANON_SHUTTER_CONTEXT_COUNT CANON_NUMBER(canon_shutter_context_count, 0x00001A14) /* distance of the release counter behind the start of the object that SHUTTER_CONTEXT points to */
 #define CANON_FREE_MEMORY_BYTES CANON_NUMBER(canon_free_memory_bytes, 0x00112D70) /* length of Canon's free memory */
 #define CANON_FREE_MEMORY_START CANON_NUMBER(canon_free_memory_start, 0x001994A8) /* start of Canon's free memory, from which R Mod takes its part */
