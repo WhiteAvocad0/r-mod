@@ -1,5 +1,6 @@
 """The setup wizard's step logic, without a display: gating, resume, the short path, blocked steps."""
 from dataclasses import replace
+import hashlib
 import json
 from pathlib import Path
 import shutil
@@ -12,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
 import firmware_tables
-from gui import wizard as wz
+from gui import runner, wizard as wz
 from gui.state import AssistantState
 
 
@@ -160,6 +161,27 @@ class Gating(Base):
             if option:
                 self.a.set_option(option, "rate")
             self.assertEqual(self.w.status(wz.BUILD).message, "Press Build my mod.", profile)
+
+    def test_a_build_of_the_extras_counts_though_it_cannot_have_every_option(self):
+        self.a.set_profile("extras")
+        self.a.set_option("screenshot", "rate")
+        built = {o: v for o, v in self.a.options.items() if "extras" in self.a.manifest.options[o].profiles}
+        self.assertNotIn("crop_ratio", built)
+        image = b"\x01" * 64
+        for trigger, done in (("rate", True), ("off", False)):
+            (self.tmp / "autoexec.bin").write_bytes(image)
+            (self.tmp / "build.json").write_text(json.dumps({
+                "profile": "extras", "format": {"sha256": hashlib.sha256(image).hexdigest()}, "screenshot": {"trigger": trigger},
+                "firmware": self.a.starts_on()[0], "reservation": {"remaining_user_bytes": 907256},
+                "witness": {"source_manifest_sha256": "ab" * 32}, "caller_input_hashes": {"toolchain": {"gcc_version": "15.2.1"}}}))
+            summary = runner.summarize(self.tmp)  # as the app reads it from a real build
+            self.assertEqual(summary.options, {**built, "screenshot": trigger})
+            self.w.set_build(summary)
+            self.assertEqual(self.w.status(wz.BUILD).status == wz.DONE, done)
+        self.w.set_build(FakeSummary(self.tmp / "out", profile="extras", options=built))
+        self.assertEqual(self.w.status(wz.BUILD).status, wz.DONE)
+        self.w.saved.no_mods = True
+        self.assertNotEqual(self.w.status(wz.BUILD).status, wz.DONE, "every mod was unticked")
 
     def test_a_build_counts_only_for_the_chosen_firmware(self):
         self.a.set_profile("extras")
@@ -672,7 +694,7 @@ class TestMode(Base):
         self.assertEqual(self.w.build_blockers(), ["Tick at least one mod."], "the kind of build stays chosen")
         self.w.saved.no_mods = False
         self.walk(wz.FEATURES)
-        self.w.set_build(FakeSummary(self.tmp / "out", profile="extras", options=dict(self.a.options),
+        self.w.set_build(FakeSummary(self.tmp / "out", profile="extras", options={o: v for o, v in self.a.options.items() if o != "crop_ratio"},
                                      firmware=self.a.starts_on()[0]["starts_on"]))
         self.walk(wz.BUILD)
         self.assertEqual(self.w.current, wz.CARD)

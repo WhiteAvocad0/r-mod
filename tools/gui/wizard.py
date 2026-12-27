@@ -532,9 +532,10 @@ class Wizard:
     # -- statuses ------------------------------------------------------------------------
 
     def _build_matches(self, summary) -> bool:
-        options = dict(self.a.options) if any(self.a.profile in o.profiles for o in self.a.manifest.options.values()) \
-            else {}
-        return (summary.profile == self.a.profile and summary.options == options and summary.sha256_matches_build_json and
+        # Only the options that this kind of build has: the others are not in its build.json
+        options = {oid: self.a.options[oid] for oid, o in self.a.manifest.options.items() if self.a.profile in o.profiles}
+        built = {oid: summary.options.get(oid) for oid in options}
+        return (not self.saved.no_mods and summary.profile == self.a.profile and built == options and summary.sha256_matches_build_json and
                 summary.firmware.get("wanted") == self.a.firmware and
                 (not self.has_mods or not self.saved.camera_model or self.saved.camera_firmware in summary.firmware["starts_on"]))
 
