@@ -1706,5 +1706,154 @@
       "bytes": 4096,
       "sha256": "cf0905c9cbd12721c475317cd4c414a62c631b0b681ee0b9c10ff1a2fe38406f"
     }
+  ],
+  "markers_note": "Opt-in --marker-lines and --marker-frame only: the page with the loop that draws Canon's AF frames, the functions that this loop calls for the lines, and the palettes of the layer. Verified only when one of the two is selected.",
+  "markers_code_fingerprints": [
+    {
+      "name": "markers_page_e0493000",
+      "purpose": "the loop of the task DrawFrame, which draws the AF frames; R Mod's hook is in it",
+      "address": 3762892800,
+      "bytes": 4096,
+      "sha256": "e2a98bd8b0d9d35e152c070487f363029b0ad602579285ec60dc834eb59ed500"
+    },
+    {
+      "name": "markers_draw_frame_shapes",
+      "purpose": "what that loop calls to clear the layer and to draw a line or a rectangle",
+      "address": 3762952596,
+      "bytes": 564,
+      "sha256": "1f4efe5d6eebc760ab3e4d72813c7aa53026e5a1455d2a36644ee4bae71bf830"
+    },
+    {
+      "name": "markers_draw_frame_palettes",
+      "purpose": "the four palettes of the layer, from which the lines take their yellow",
+      "address": 3792477648,
+      "bytes": 1024,
+      "sha256": "2487eae45c7e98c262d374a569ee6a6023ee1f9e211d361844f1e325f94a9722"
+    }
+  ],
+  "false_color_note": "Opt-in --false-color only: Canon's functions of the display's level unit, their callers for each picture, and the question whether a display is on. Verified only when the option is selected.",
+  "false_color_code_fingerprints": [
+    {
+      "name": "false_color_page_e0190000",
+      "purpose": "what Canon does for each picture on the rear screen: the zebra, the level unit on or off, and the record of the picture",
+      "address": 3759734784,
+      "bytes": 4096,
+      "sha256": "6b0808d63d38c23cfa42d51da755a19c4c43089f31c868b2366d1375b7ef1c8e"
+    },
+    {
+      "name": "false_color_page_e01bd000",
+      "purpose": "who switches the level unit: once for each picture, by the zebra, and the highlight alert of playback",
+      "address": 3759919104,
+      "bytes": 4096,
+      "sha256": "3e1deb36db853c6e2e3fe97c98187b17e77961ba3f17f0269e527ff2acfcc3d1"
+    },
+    {
+      "name": "false_color_page_e01c5000",
+      "purpose": "the same as on the rear screen for each picture in the viewfinder",
+      "address": 3759951872,
+      "bytes": 4096,
+      "sha256": "7bf0d42a67b6e301c3c6eec94ed30c89ea74cde85164bd21e2208a9373f575e7"
+    },
+    {
+      "name": "false_color_page_e01f4000",
+      "purpose": "Canon's functions for a range of the level unit: levels, colour, on and off",
+      "address": 3760144384,
+      "bytes": 4096,
+      "sha256": "77e4610fda1ac4c9f920ae11ec8a9d53e3c5f35e8d955610d0d49530a3960d3c"
+    },
+    {
+      "name": "false_color_page_e0214000",
+      "purpose": "how these functions write the registers of the unit",
+      "address": 3760275456,
+      "bytes": 4096,
+      "sha256": "530d3274746e29c32e8e8d8ea910ca90dccaf65880f17eed200611a344d63413"
+    },
+    {
+      "name": "false_color_page_e06b2000",
+      "purpose": "the question whether a display is on",
+      "address": 3765116928,
+      "bytes": 4096,
+      "sha256": "53b33bc8956fa932f5d4c229d513b685c536c2ddea55389e2b222e465a641022"
+    }
+  ],
+  "false_color_key_note": "Opt-in --false-color-key only: Canon's functions that make, show and delete a dialog, the look-up of its colours, and the timer that calls R Mod on Canon's task for the GUI. Verified only when the option is selected.",
+  "false_color_key_code_fingerprints": [
+    {
+      "name": "false_color_key_page_e026a000",
+      "purpose": "looks a dialog up by its number",
+      "address": 3760627712,
+      "bytes": 4096,
+      "sha256": "5c9ae6afec0d802060c0cf4c82c3e86db84d86c88ae81e57ddcf68c96f45b58c"
+    },
+    {
+      "name": "false_color_key_page_e0792000",
+      "purpose": "puts a dialog on a display",
+      "address": 3766034432,
+      "bytes": 4096,
+      "sha256": "fff094a3ec8263d71795304dabace505c2bb01b46f5708587e0704980391c246"
+    },
+    {
+      "name": "false_color_key_page_e07b9000",
+      "purpose": "how Canon's windows look up a colour in the table of 512",
+      "address": 3766194176,
+      "bytes": 4096,
+      "sha256": "2759e5bf1d6ecdb9df0538cbb07bceef6a3cbc59285b68b459c8836b8f84fb01"
+    },
+    {
+      "name": "false_color_key_page_e07c5000",
+      "purpose": "which display the GUI is on",
+      "address": 3766243328,
+      "bytes": 4096,
+      "sha256": "d8653f84a4ac862dfd659d07a031ef07f5c44a700045914c8a1052f49ec49ce0"
+    },
+    {
+      "name": "false_color_key_page_e07c8000",
+      "purpose": "draws a dialog, deletes one",
+      "address": 3766255616,
+      "bytes": 4096,
+      "sha256": "fe4667f58112994e9f372b2ad06f87c3b844306ed8993bfa611a3d9ac2aa823c"
+    },
+    {
+      "name": "false_color_key_page_e07c9000",
+      "purpose": "makes a dialog and shows it",
+      "address": 3766259712,
+      "bytes": 4096,
+      "sha256": "f898afca06adbb38d3d1539c46fc676a09cfd90ae2a7a96879b41ef8378e2d5e"
+    },
+    {
+      "name": "false_color_key_page_e07ca000",
+      "purpose": "lets a dialog pass on the keys that it does not take",
+      "address": 3766263808,
+      "bytes": 4096,
+      "sha256": "22c9785e5dfc5c9c06b6e0e5894ccb8bd34cdb03a32c8e557a848273419b1f67"
+    },
+    {
+      "name": "false_color_key_page_e07e6000",
+      "purpose": "how many messages are in a queue; Canon keeps its free timers for the GUI in one",
+      "address": 3766378496,
+      "bytes": 4096,
+      "sha256": "96e21ecda070b9e17090a8bffa781c81c7ddee6910fba95c839980bb3ac1c4e3"
+    },
+    {
+      "name": "false_color_key_page_e0a0d000",
+      "purpose": "a call on Canon's GUI task after a time",
+      "address": 3768635392,
+      "bytes": 4096,
+      "sha256": "5852d5158bc5f3013b4028b2770bf1f68efded554d67d890a8067844a909b3bf"
+    },
+    {
+      "name": "false_color_key_page_e0e37000",
+      "purpose": "Canon's table of dialogs, first part",
+      "address": 3773001728,
+      "bytes": 4096,
+      "sha256": "b6aa3f2a29b5749c4c001ef2ae0d1c8c25ead82ca8a918569e15504468c3015f"
+    },
+    {
+      "name": "false_color_key_page_e0e38000",
+      "purpose": "Canon's table of dialogs, second part",
+      "address": 3773005824,
+      "bytes": 4096,
+      "sha256": "f29a51fb2554dd4b337d841720aec2f44a6a4f31e868cc84af0601fe3ad94b7b"
+    }
   ]
 }

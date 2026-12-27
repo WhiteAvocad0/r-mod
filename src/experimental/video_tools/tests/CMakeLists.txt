@@ -74,3 +74,29 @@ function(video_tools_test name)
   endif()
   add_test(NAME ${name} COMMAND ${name})
 endfunction()
+
+# ---- framing lines ----
+# The calculator, one program for each kind of lines
+foreach(lines_frame "3;2390" "1;0" "2;0" "0;2390" "0;1850" "0;1000" "0;800" "3;562")
+  list(GET lines_frame 0 lines)
+  list(GET lines_frame 1 frame)
+  video_tools_test(markers_plan_${lines}_${frame} TEST test_markers_plan.cpp CODE markers_plan.c
+                   DEFINES R5_MARKERS=1 R5_MARKER_LINES=${lines} R5_MARKER_FRAME=${frame})
+endforeach()
+
+video_tools_test(markers CODE markers.c markers_plan.c DEFINES R5_MARKERS=1 R5_MARKER_LINES=1 R5_MARKER_FRAME=2390)
+
+# ---- false color ----
+video_tools_test(level_ranges_driver CODE level_ranges_driver.c)
+video_tools_test(false_color_levels CODE false_color_levels.c)
+foreach(displays 1 2 3)
+  video_tools_test(false_color_${displays} TEST test_false_color.cpp CODE false_color.c false_color_levels.c level_ranges_driver.c
+                   DEFINES R5_FALSE_COLOR=${displays})
+endforeach()
+video_tools_test(false_color_key CODE false_color_key.c live_dialog.c live_dialog_items.c DEFINES R5_FALSE_COLOR=3 R5_FALSE_COLOR_KEY=1)
+
+# ---- dialogs over the live picture ----
+video_tools_test(live_dialog CODE live_dialog.c)
+video_tools_test(live_dialog_items CODE live_dialog_items.c)
+video_tools_test(live_table ACCESS live_table.c)
+video_tools_test(live_table_608 ACCESS live_table_608.c) # a firmware with fewer dialogs

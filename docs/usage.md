@@ -4,6 +4,27 @@
 > **Source / Developer Preview for the Original EOS R5. Tested on Firmware `2.2.1` Only**
 > This repository is **not** a turnkey installer, **not** a full Magic Lantern port, and includes **no** automatic camera-side `EnableBootDisk` runner and **no** card formatter. The command-line builder never writes cards. Only R Mod Assistant offers opt-in card steps: guided Canon Basic card preparation for user-run BootDisk enable/disable on a `<= 32 GB` FAT32 SDHC card ([gui.md](gui.md#step-2-enable-bootdisk-one-time)), and boot-marker preparation ([Card preparation](#5-card-preparation)). Read every requirement and disclaimer below before putting a built image on an SD card.
 
+| Chapter | What you find there |
+| --- | --- |
+| [1. Prerequisites](#1-prerequisites) | Camera, firmware, BootDisk, ROM dump, tools on the computer and card |
+| [2. Firmware Guard & Provenance](#2-firmware-guard--provenance) | What the build and the camera check before anything of Canon's is changed |
+| [Firmware versions](#firmware-versions) | Which versions an image works on, and what happens on another one |
+| [3. Convert Your Audio Clips](#3-convert-your-audio-clips) | Sound files in the format that the build takes |
+| [4. Build Offline](#4-build-offline) | The commands for every feature |
+| [5. Card Preparation](#5-card-preparation) | How the image gets onto the card |
+| [6. Camera Test Procedure & Runtime Behavior](#6-camera-test-procedure--runtime-behavior) | First start, and what each feature does in the camera |
+| [Audio Profile (`shutter-feedback`)](#audio-profile-shutter-feedback) | Sounds at the start and with each photo |
+| [Silent XPan Profile (`--profile xpan-crop`)](#silent-xpan-profile---profile-xpan-crop) | The wide XPan crop, without sounds |
+| [Extras without XPan (`--profile extras`)](#extras-without-xpan---profile-extras) | The other features, without the crop |
+| [Movie record indicator (`--record-indicator`)](#movie-record-indicator---record-indicator) | A tone when a recording starts or stops |
+| [One-press screenshot (`--screenshot`)](#one-press-screenshot---screenshot) | Saves the camera's screen |
+| [Crop ratio set in the camera (`--crop-ratio`)](#crop-ratio-set-in-the-camera---crop-ratio) | Other ratios than XPan, chosen in the camera |
+| [Shutter count in the menu (`--shutter-count`)](#shutter-count-in-the-menu---shutter-count) | How often the shutter has moved |
+| [Framing lines over the live picture (`--marker-lines`, `--marker-frame`)](#framing-lines-over-the-live-picture---marker-lines---marker-frame) | Center, thirds and the edges of another ratio |
+| [False color (`--false-color`)](#false-color---false-color) | Six colors that show how a movie is exposed |
+| [Key to the colors (`--false-color-key`)](#key-to-the-colors---false-color-key) | What each of these colors means, over the live picture |
+| [7. Disclaimer, Known Limits, and Recovery](#7-disclaimer-known-limits-and-recovery) | What is not proven, and the way back to a plain Canon camera |
+
 ---
 
 ## 1. Prerequisites
@@ -133,7 +154,7 @@ python3 tools/build.py \
   --output build/r5-xpan-indicator
 ```
 
-To get the extras **without the XPan crop**, use `--profile extras` with at least one of `--record-indicator`, `--record-stop-indicator`, `--screenshot` and `--shutter-count` (no WAV files). It builds the same extras on the same resident runtime and leaves Canon's `16:9` option, framing, playback and review as they are. Two of these builds passed an owner check on 16 December 2026; see [Extras without XPan](#extras-without-xpan---profile-extras).
+To get the extras **without the XPan crop**, use `--profile extras` with at least one of `--record-indicator`, `--record-stop-indicator`, `--screenshot`, `--shutter-count`, `--marker-lines`, `--marker-frame` and `--false-color` (no WAV files; `--false-color-key` goes with `--false-color`). It builds the same extras on the same resident runtime and leaves Canon's `16:9` option, framing, playback and review as they are. Two of these builds passed an owner check on 16 December 2026; see [Extras without XPan](#extras-without-xpan---profile-extras).
 
 ```sh
 python3 tools/build.py \
@@ -217,13 +238,13 @@ Neither the builder nor the assistant enables the camera's BootDisk setting, wri
 
 ### Extras without XPan (`--profile extras`)
 
-`--profile extras` builds the opt-in extras of `xpan-crop` (the [movie record indicator](#movie-record-indicator---record-indicator), the [one-press screenshot](#one-press-screenshot---screenshot) and the [shutter count](#shutter-count-in-the-menu---shutter-count)) **without the XPan crop**. Each extra is selected on its own; the profile needs at least one of them, and `tools/build.py` refuses `--profile extras` with every option absent or `off`. `--startup-wav` and `--shutter-wav` are forbidden, as in `xpan-crop`. Every existing `--profile xpan-crop` command line builds what it built before.
+`--profile extras` builds the opt-in extras of `xpan-crop` (the [movie record indicator](#movie-record-indicator---record-indicator), the [one-press screenshot](#one-press-screenshot---screenshot) and the [shutter count](#shutter-count-in-the-menu---shutter-count)) **without the XPan crop**. Only this profile has the [framing lines](#framing-lines-over-the-live-picture---marker-lines---marker-frame) and the [false color](#false-color---false-color) with its [key](#key-to-the-colors---false-color-key). Each extra is selected on its own; the profile needs at least one of them, and `tools/build.py` refuses `--profile extras` with every option absent or `off`. `--startup-wav` and `--shutter-wav` are forbidden, as in `xpan-crop`. Every existing `--profile xpan-crop` command line builds what it built before.
 
 - **What is in the image.** The same boot handoff, private MMU root, headless worker and report export as `xpan-crop`, two runtime hooks (the second-core check in the boot page at `0xE0100C54` and the report refresh at `0xE02A73E6`) and the hooks of the selected extras. No crop module, menu entry, framing row, menu vector or crop hook is linked; the build fails if any crop symbol is.
-- **Sizes.** `3` hooks, `3` pages, `3` L2 tables and `122` witness pages with either or both record cues; `5/5/5/142` with the screenshot; `6/6/6/144` with the cues and the screenshot; `3/3/3/131` with the shutter count alone; `7/7/7/152` with everything.
+- **Sizes.** `3` hooks, `3` pages, `3` L2 tables and `122` witness pages with either or both record cues; `5/5/5/142` with the screenshot; `6/6/6/144` with the cues and the screenshot; `3/3/3/131` with the shutter count alone; `7/7/7/152` with all of these. The framing lines add one hook and one page, and an L2 table unless the screenshot has it already; the false color and its key add only compared pages.
 - **ROM admission** is the base R5 `2.2.1` admission, the `3` boot MMU table slices, all `156` XPan code pages (the runtime hooks sit in two of them, and the screenshot calls Canon code in pages only this list covers) and the pages of the selected extras. The menu vector resource and the framing table are not read; the framing table's page is still one of the `156`.
 - **Screenshot difference.** Without the crop there is no playback cache that recognises an XPan photo. If an XPan photo from an earlier `xpan-crop` build is shown when the JPEG is made, Canon's Resize starts on it and the dry run cancels it: a click, then three low bips, and no JPEG. The last good photo is not substituted. Show a 3:2 JPEG photo and press INFO.
-- **Evidence boundary.** On 16 December 2026 two `extras` images passed an owner check on one R5 (64 GB exFAT card): `b02aa6c6` (both record cues, the screenshot and both counts) and `56302b95` (both counts alone). On the first, the start `ding` sounded, RATE in ▶ gave a 2400×1600 JPEG, a burst was saved without gaps, and photos taken in `16:9` kept Canon's stock crop. **Not confirmed on an `extras` image:** the `dong`, RATE outside ▶, RATE on an XPan photo, and the cues or the screenshot on their own. Every other selection has host tests only. Treat the first boot as a test: use a card you can remove, and check that the camera starts, that `16:9` and ▶ behave as stock, and then the extras you chose.
+- **Evidence boundary.** On 16 December 2026 two `extras` images passed an owner check on one R5 (64 GB exFAT card): `b02aa6c6` (both record cues, the screenshot and both counts) and `56302b95` (both counts alone). On the first, the start `ding` sounded, RATE in ▶ gave a 2400×1600 JPEG, a burst was saved without gaps, and photos taken in `16:9` kept Canon's stock crop. **Not confirmed on an `extras` image:** the `dong`, RATE outside ▶, RATE on an XPan photo, and the cues or the screenshot on their own. Every other selection of these has host tests only; each video tool has its own evidence boundary below. Treat the first boot as a test: use a card you can remove, and check that the camera starts, that `16:9` and ▶ behave as stock, and then the extras you chose.
 
 ### Movie record indicator (`--record-indicator`)
 
@@ -353,12 +374,93 @@ python3 tools/build.py --profile extras \
 - **English menus only.** In any other camera language you see Canon's names.
 - **Read-only.** The mod asks Canon for the two numbers and never changes them, and it writes no file. The builder refuses an image that names one of the Canon functions known to change a counter.
 
-**Evidence boundary:** all camera checks ran on one R5, with English menus. A private lab build showed both lines on 2 December 2026. On 16 December 2026 the code here ran in three images: `b02aa6c6` (all extras, no XPan), `56302b95` (the counts alone) and `45e22528` (everything with XPan). The source files that only describe the test status changed afterwards, so a build from this version has another SHA-256.
+**Evidence boundary:** all camera checks ran on one R5, with English menus. A private lab build showed both lines on 2 December 2026. On 16 December 2026 the code here ran in three images: `b02aa6c6` (both recording sounds, the screenshot and both counts, no XPan), `56302b95` (the counts alone) and `45e22528` (the first of these with XPan). The source files that only describe the test status changed afterwards, so a build from this version has another SHA-256.
 
 - The lines were there on the first opening of the page, and the total matched the count stored in the photos after single photos and bursts.
 - Canon's names came back in another camera language, and both items still opened Canon's screens.
 - The count-only image also carried on normally after the card door was opened, after auto power-off and after a quick restart, and it still started after **Erase images → All images** in the camera. (**Format card** removes the mod.)
 - Not checked: other cameras, other burst speeds, the electronic first-curtain mode, and long use.
+
+### Framing lines over the live picture (`--marker-lines`, `--marker-frame`)
+
+Yellow lines that help you frame, over the live picture on the rear screen and in the viewfinder. Two options of [`extras`](#extras-without-xpan---profile-extras), both off by default; use either one or both:
+
+```sh
+python3 tools/build.py --profile extras \
+  --toolchain /path/to/arm-none-eabi-15.2.1/bin \
+  --marker-lines both --marker-frame 2.39 \
+  --output build/r5-framing-lines
+```
+
+| Option | Choices | What you see |
+| --- | --- | --- |
+| `--marker-lines` | `center`, `grid`, `both` | a small cross on the middle of the picture; two upright and two level lines at the thirds |
+| `--marker-frame` | `2.39`, `1.85`, `1:1`, `4:5`, `9:16` | two lines at the edges of the part that you would keep for this ratio (width to height) |
+
+- **Software only.** R Mod calculates where the lines go, and Canon's own code draws them on the layer of the AF frames. No unit of the camera's hardware is used for it.
+- **Never in the photo or the movie.** The lines are only on the camera's screens.
+- For photos (3:2, 16:9, 4:3, 1:1) and movies (16:9, 17:9), also while you record. They follow the recorded part of the picture: with 1:1 chosen in the camera, the cross is on the middle of the square.
+- **Always on.** There is no menu item and no button for them: a build either has them or not.
+- **Not shown** while a photo is magnified, in playback and over HDMI. With a ratio that the picture has already, `--marker-frame` shows nothing.
+- Not with the XPan crop, and not with custom sounds.
+- They work on the firmware versions on which this layer of Canon's was compared; the build names those that it leaves out.
+
+**Evidence boundary:** a build with `--marker-lines both --marker-frame 2.39` started on an EOS R5 with `2.2.1`, and the lines were seen over the live picture. The other choices, each aspect ratio of photos, recording and long use have not been checked on a camera yet.
+
+### False color (`--false-color`)
+
+Six colors over the live picture of a movie show at a glance how it is exposed. An option of [`extras`](#extras-without-xpan---profile-extras), off by default:
+
+```sh
+python3 tools/build.py --profile extras \
+  --toolchain /path/to/arm-none-eabi-15.2.1/bin \
+  --false-color both \
+  --output build/r5-false-color
+```
+
+`lcd` is the rear screen, `vf` the viewfinder, `both` the two.
+
+| Color | Meaning |
+| --- | --- |
+| purple | black, nothing is left there |
+| blue | just above black |
+| green | 18 % gray |
+| pink | one stop brighter than that, light skin |
+| yellow | just below the end |
+| red | white, nothing is left there |
+
+Everything between them stays as it is.
+
+- **Works with Canon's hardware.** Behind the picture of each display the camera has a unit that compares every point with eight ranges of brightness and paints them. Canon's zebra uses two of them. R Mod sets the levels and colors of the six free ones, through Canon's own functions; the unit does all the comparing and painting, at every picture. No processor time is spent on the picture.
+- **Canon's menu item Zebra switches it.** With the zebra on, the colors are there; with the zebra off, they are gone. Canon keeps that choice after power off. The stripes of the zebra are on top of the colors: with only Zebra 2 at 100 % they are in the way the least.
+- **Only in movie mode,** in standby and while you record, and only over the live picture. They go away in the menus, in the setting screens and in playback.
+- **Never in the movie, and not on HDMI.** The unit stands on the way to the camera's own displays, behind the place where the recording is taken from.
+- The levels follow the picture: Canon Log 3 and Canon Log by their published curves and by the ISO speed, HDR PQ by its standard. The camera's own tone curve is not published; for it the levels are a choice that was not compared with a gray card.
+- Not with the XPan crop, and not with custom sounds.
+- It works on the firmware versions on which these functions of Canon's were compared; the build names those that it leaves out.
+
+**Evidence boundary:** host tests only. No camera has run a build with this option.
+
+### Key to the colors (`--false-color-key`)
+
+Six small fields at the upper left of the live picture say what the colors of [false color](#false-color---false-color) mean. An option of its own, off by default, only together with `--false-color`:
+
+```sh
+python3 tools/build.py --profile extras \
+  --toolchain /path/to/arm-none-eabi-15.2.1/bin \
+  --false-color both --false-color-key on \
+  --output build/r5-false-color-key
+```
+
+Each field has its color and a word, from dark to bright: `Black`, `Low`, `18%`, `+1`, `High`, `Clip`.
+
+- **It comes and goes with the colors,** on the rear screen or in the viewfinder, so Canon's menu item Zebra switches it too. It also goes while Quick Control or a message of Canon's is on the screen.
+- **Drawn by the camera's own window system,** as a small dialog like Canon's histogram. It takes no button and no finger. Canon's window system finds its dialogs in a table; R Mod puts a longer copy of that table in its place, in memory only. After power off nothing of it is left.
+- **When Canon's side is not as expected,** or has no free timer, there is no key. R Mod looks again a few seconds later, for as long as the camera runs; the false color itself does not depend on it.
+- Never in the movie, and not on HDMI. The words are English in every menu language.
+- Firmware 2.2.1 only: on the others this part of Canon's code was not compared yet, and the build leaves them out.
+
+**Evidence boundary:** host tests only. No camera has run a build with this option.
 
 ---
 

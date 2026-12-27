@@ -41,7 +41,8 @@ SOURCES = tuple(ROOT / "src" / "r5_221" / n for n in ("startup_copy.h", "startup
 INPUTS = (*SOURCES, CHECKSUMS_PATH, Path(__file__).resolve())
 IDENTITY = "0" * 64  # stands in the log for the SHA-256 of the dump
 DEFINE = ".equ FW_STARTUP_FROM_CAMERA, 1\n"
-EXTRAS = ("record_indicator", "screenshot", "shutter_count", "crop_ratio")  # crop_ratio comes with the XPan crop only
+EXTRAS = ("record_indicator", "screenshot", "shutter_count", "markers", "false_color", "false_color_key",
+          "crop_ratio")  # the last one comes with the XPan crop only, the video tools without it
 CROP_RESOURCES = ("framing_table", "menu_vector_resource")  # single regions of the XPan contract, compared with the crop
 # The lists of the contracts: which build compares one, and why. The texts go into config/region_checksums.json.
 GROUPS = {
@@ -60,6 +61,12 @@ GROUPS = {
     "shutter_count_code_fingerprints": (
         "shutter count", "What --shutter-count needs. It asks Canon's firmware for the counters and shows them in place of two menu "
         "texts."),
+    "markers_code_fingerprints": (
+        "markers", "What --marker-lines and --marker-frame need. They add lines to the layer on which Canon draws the AF frames."),
+    "false_color_code_fingerprints": (
+        "false color", "What --false-color needs. It gives the display's level unit, which paints the zebra, six more ranges."),
+    "false_color_key_code_fingerprints": (
+        "false color key", "What --false-color-key needs. It shows six fields with words as a dialog of Canon's window system."),
     "crop_resources": (
         "XPan crop: table and symbol", "Two pieces of Canon's data that the XPan crop works with. The image has empty places for "
         "what it needs of them, and the camera copies that from its own ROM after all regions were equal."),

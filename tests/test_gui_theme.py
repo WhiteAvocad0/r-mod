@@ -313,6 +313,12 @@ class WindowSmokeTests(WindowFixture):
         self.assertEqual(app.state.options["record_indicator"], "ding", "XPan keeps the ticked extras")
         self.assertEqual(app.option_widgets["record_indicator"][3].cget("text"), "Tested")
         tick(option("screenshot"), True, app._tick_option, "screenshot")
+        # The framing lines are for builds without XPan: whichever was ticked last stays, and the other extras too.
+        tick(option("marker_lines"), True, app._tick_option, "marker_lines")
+        self.assertEqual((app.state.profile, app.state.options["marker_lines"]), ("extras", "center"))
+        self.assertIn("Center + grid", app.option_widgets["marker_lines"][2].cget("values"))
+        tick(profile("xpan-crop"), True, app._tick_profile, "xpan-crop")
+        self.assertEqual((app.state.profile, app.state.options["marker_lines"]), ("xpan-crop", "off"))
         tick(profile("xpan-crop"), False, app._tick_profile, "xpan-crop")
         self.assertEqual(app.state.profile, "extras")
         self.assertEqual(app.state.options["screenshot"], "rate")
@@ -327,6 +333,11 @@ class WindowSmokeTests(WindowFixture):
         self.assertEqual(app.state.options["record_indicator"], "off")
         tick(option("record_indicator"), True, app._tick_option, "record_indicator")
         self.assertEqual(app.state.options["record_indicator"], "chirp2", "ticking again keeps the last choice")
+        # The key to the false colors does nothing without them: ticking it ticks both, and it goes with them.
+        tick(option("false_color_key"), True, app._tick_option, "false_color_key")
+        self.assertEqual((app.state.options["false_color_key"], app.state.options["false_color"]), ("on", "lcd"))
+        tick(option("false_color"), False, app._tick_option, "false_color")
+        self.assertEqual((app.state.options["false_color_key"], app.state.options["false_color"]), ("off", "off"))
         # Custom sounds unticks every other mod, and the other way round.
         tick(profile("shutter-feedback"), True, app._tick_profile, "shutter-feedback")
         self.assertEqual(app.state.profile, "shutter-feedback")

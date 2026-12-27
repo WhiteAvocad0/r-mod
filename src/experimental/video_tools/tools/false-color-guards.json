@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "role": "false color guard pages (opt-in --false-color)",
+  "hooks": [],
+  "source_guard_pages": [
+    "0xe0190000",
+    "0xe01bd000",
+    "0xe01c5000",
+    "0xe01f4000",
+    "0xe0214000",
+    "0xe06b2000"
+  ]
+}

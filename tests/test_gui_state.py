@@ -87,9 +87,10 @@ class StateTests(unittest.TestCase):
         s.set_profile("xpan-crop")
         s.set_option("record_indicator", "ding")
         s.set_option("record_stop_indicator", "dong")
-        view, stop_view, shot_view, count_view, ratio_view = s.option_views()
+        view, stop_view, shot_view, count_view, ratio_view, *marker_views = s.option_views()
         self.assertEqual((view.id, stop_view.id, shot_view.id, count_view.id, ratio_view.id),
                          ("record_indicator", "record_stop_indicator", "screenshot", "shutter_count", "crop_ratio"))
+        self.assertEqual([(v.id, v.enabled) for v in marker_views], [("marker_lines", False), ("marker_frame", False), ("false_color", False), ("false_color_key", False)])
         self.assertTrue(shot_view.enabled)
         self.assertEqual(shot_view.value, "off")
         self.assertTrue(stop_view.enabled)
@@ -103,7 +104,7 @@ class StateTests(unittest.TestCase):
         s.set_profile("shutter-feedback")
         for view in s.option_views():
             self.assertFalse(view.enabled)
-            self.assertIn("xpan-crop", view.reason)
+            self.assertIn("extras" if view.id.startswith("marker_") or view.id in ("false_color", "false_color_key") else "xpan-crop", view.reason)
             self.assertEqual(view.value, "off")
         with self.assertRaisesRegex(ValueError, "xpan-crop"):
             s.set_option("record_indicator", "ding")
@@ -230,8 +231,8 @@ class StateTests(unittest.TestCase):
         self.assertEqual((s.blockers(), s.starts_on()[0]["starts_on"][-1]), ([], firmware_tables.firmwares()[-1]))
 
     def test_a_firmware_on_which_a_mod_does_not_work_and_a_damaged_file_block_the_build(self):
-        firmware, option = next((f.firmware, o) for f in firmware_tables.known() for o in f.not_yet)
         s = state.AssistantState()
+        firmware, option = next((f.firmware, o) for f in firmware_tables.known() for o in f.not_yet if not s.manifest.options[o].needs)
         s.set_profile("extras")
         s.set_option(option, next(v for v in s.manifest.options[option].values if v != "off"))
         ready(s, self.tmp)

@@ -13,6 +13,8 @@ R Mod is made for the whole EOS R system, but each camera needs its own version.
 | **Screenshots** | Press RATE to save a picture of the camera's screen. |
 | **Recording sounds** | A short sound when a movie starts and when it ends. |
 | **Shutter count** | The camera's total number of shots, in the Setup menu (English menus only). |
+| **Framing lines** | A cross, a grid or the edges of another shape such as 2.39:1 or 9:16 over the live picture, for photos and video, never in your recording. Seen on a camera; not every format is checked yet. |
+| **False color** | Six colours over the live picture show the exposure of a video, painted by the camera's own zebra hardware and switched by Canon's menu item Zebra, on request with a small key to the colours. Never in your recording. Not tested on a camera yet. |
 | **Your own sounds** | Your own clips at startup and when you take a photo. This version hasn't been tested on a camera yet; an earlier private one worked. |
 
 You choose which ones to include. Your own sounds are a separate build and can't be combined with the others.
@@ -90,6 +92,7 @@ python3 -m unittest discover -s tests
 - [XPan in detail](docs/xpan.md)
 - [Screenshots in detail](docs/screenshot.md)
 - [Address list](docs/addresses.md)
+- [Video tools: the files](src/experimental/video_tools/docs/files.md)
 - [Large cards (SDXC)](docs/sdxc.md)
 - [Porting guide](docs/porting.md)
 

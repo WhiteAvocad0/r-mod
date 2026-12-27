@@ -29,7 +29,7 @@ import canon_names  # noqa: E402
 import firmware_tables as ft  # noqa: E402
 import image_format  # noqa: E402
 import no_dump  # noqa: E402
-from contracts import MANIFEST  # noqa: E402
+from contracts import MANIFEST, XPAN_TARGET_CONTRACT  # noqa: E402
 from host_cc import find_host_cc  # noqa: E402
 from test_canon_start import code_of  # noqa: E402
 
@@ -486,11 +486,13 @@ class Files(unittest.TestCase):
         for f in found:
             with self.subTest(firmware=f.title):
                 number = lambda name: int(f.numbers[name], 16)
-                # Every region of every non-crop build, including the pages shared with the crop ratio.
-                extras = tuple(name for name in no_dump.EXTRAS if name != "crop_ratio")
-                regions = no_dump.regions(no_dump.TARGET_CONTRACT, no_dump.XPAN_TARGET_CONTRACT, extras)
-                self.assertEqual(set(f.code), {no_dump.key(e) for e in regions})
-                self.assertEqual(set(no_dump.load_checksums()) - set(f.code), {
+                # Every region of a build without the crop, but for those of a video tool that does not work there yet
+                compared = lambda names: {no_dump.key(e) for e in no_dump.regions(no_dump.TARGET_CONTRACT, no_dump.XPAN_TARGET_CONTRACT, names)}
+                no_crop = tuple(name for name in no_dump.EXTRAS if name != "crop_ratio")
+                missing = {"marker_lines": "markers"}
+                missing = {missing.get(option, option) for option in f.not_yet} - {"record_indicator", "screenshot", "shutter_count"}
+                self.assertEqual(set(f.code), compared(tuple(name for name in no_crop if name not in missing)))
+                self.assertEqual(set(no_dump.load_checksums()) - compared(no_crop), {
                     key for name in ("crop_resources", "crop_ratio_code_fingerprints")
                     for key in no_dump.described()[no_dump.GROUPS[name][0]]
                 })

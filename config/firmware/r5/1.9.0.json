@@ -9,7 +9,9 @@
   "program_crc32": "0xCA56D589",
   "boot_loader": "any",
   "started_on_camera": false,
-  "not_yet": {},
+  "not_yet": {
+    "false_color_key": "Canon's code for the windows of its GUI has not been compared on this firmware yet"
+  },
   "numbers": {
     "SHUTTER_CONTEXT_COUNT": {"number": "0x00001A14", "what": "distance of the release counter behind the start of the object that SHUTTER_CONTEXT points to"},
     "FREE_MEMORY_BYTES": {"number": "0x00112D70", "what": "length of Canon's free memory"},
@@ -17,12 +19,17 @@
     "RESIDENT_BASE": {"number": "0x001994B0", "what": "where R Mod's own part lies: in the free memory, not an address of Canon"},
     "OBJECTS_START": {"number": "0x002AA900", "what": "start of Canon's object pool, behind the free memory"},
     "FIRMWARE_SUM": {"number": "0xDEEE7545", "what": "sum of the first 256 KiB of Canon's main program, says which firmware runs"},
+    "ERROR_NUMBER": {"number": "0x000046F4", "what": "Canon's error number (Err), 0 for none"},
     "PROPERTY_MANAGER": {"number": "0x0000513C", "what": "pointer to the property manager, 0 until it is ready"},
     "GUI_QUEUE": {"number": "0x00005474", "what": "GUI event queue: +0 and +8 count its clearings, +4 its length"},
+    "DISPLAY_DEVICE": {"number": "0x00008EBC", "what": "the display in use: 1 is the viewfinder"},
     "GUI_MODE": {"number": "0x00008F20", "what": "what the GUI shows, for example playback"},
     "UIOPE_MODE": {"number": "0x000092A4", "what": "UiOpe: which part of Canon's GUI gets a key; +4 is its key handler"},
     "JOB_STATE_MAIN": {"number": "0x0000A06C", "what": "state of the photo job, main bits: 0 when nothing is taken or written"},
     "JOB_STATE_SUB": {"number": "0x0000A070", "what": "state of the photo job, further bits"},
+    "LIVE_VIEW_PATH": {"number": "0x0000B98C", "what": "pointer to Canon's record of the live view; from +0x18C on: where the picture is on the display"},
+    "LIVE_VIEW_MAGNIFY_1": {"number": "0x0000BB04", "what": "not 0 while the live picture is magnified"},
+    "LIVE_VIEW_MAGNIFY_2": {"number": "0x0000BB08", "what": "as LIVE_VIEW_MAGNIFY_1"},
     "AUDIO_CONTEXT": {"number": "0x000101C8", "what": "pointer to the object that plays Canon's beeps"},
     "AUDIOCTRL": {"number": "0x000101CC", "what": "pointer to the AudioCtrl object"},
     "AUDIO_IC": {"number": "0x000101D8", "what": "pointer to the object of the audio chip"},
@@ -36,6 +43,10 @@
     "AUDIO_OUTPUT": {"number": "0x000190C4", "what": "pointer to the object of the audio output"},
     "AUDIO_ICU_CACHE": {"number": "0x000190DC", "what": "which parameter table the audio output uses (+0) and whether it is set (+4)"},
     "VMIX_STATE": {"number": "0x0001994C", "what": "state of the video mixer"},
+    "HIGHLIGHT_ALERT": {"number": "0x00019AEC", "what": "1 while playback lets blown highlights blink"},
+    "DRAW_FRAME_REQUEST": {"number": "0x000204F0", "what": "1 asks the task DrawFrame to draw the layer of the AF frames again"},
+    "DRAW_FRAME_SHOWN": {"number": "0x000204F4", "what": "1 while that layer is shown"},
+    "DRAW_FRAME_CANVAS": {"number": "0x00020558", "what": "width and height of the display that the layer is for"},
     "AUDIO_AK_PARAMETERS": {"number": "0x00028B68", "what": "pointer to the parameter table of the AK chip"},
     "AUDIO_VAIF_PARAMETERS": {"number": "0x00028B74", "what": "pointer to the parameter table of the VAIF output"},
     "LOGGED_WORD_30830": {"number": "0x00030708", "what": "only written to the log at the start; meaning not known"},
@@ -43,8 +54,10 @@
     "PLAYBACK_IMAGE": {"number": "0x0013ED70", "what": "handle of the image that playback shows"},
     "RENDERER_SLOTS": {"number": "0x00150648", "what": "pictures of the GUI renderer, 6 records of 12 bytes"},
     "VMIX_OUTPUTS": {"number": "0x00150720", "what": "outputs of the video mixer, 4 records of 52 bytes"},
+    "DRAW_FRAME_OBJECTS": {"number": "0x00184C60", "what": "the ten objects that DrawFrame draws, 12 bytes each: kind, address, visible"},
     "HOOK_ROOT_PEER": {"number": "0xE0100C54", "what": "hook root_peer_shim: the second core is checked before Canon goes on"},
     "HOOK_LOG_COPY": {"number": "0xE02A3BAE", "what": "hook export_refresh_precopy: right before Canon copies its log"},
+    "HOOK_DRAW_FRAME": {"number": "0xE04C6A82", "what": "hook markers_draw_entry: DrawFrame, before it clears the layer and draws its objects"},
     "HOOK_GUI_EVENT": {"number": "0xE04A4DE4", "what": "hook combo_gui_dispatch_entry: Canon's function for GUI events of class 0"},
     "HOOK_DEVELOP_END": {"number": "0xE0545058", "what": "hook inject_develop_end_entry: INDEV_DevelopEnd"},
     "HOOK_RECORDING_STATE": {"number": "0xE07BE3C0", "what": "hook rec_state_entry: GUI_SetRecordingState"},
@@ -52,12 +65,16 @@
     "HOOK_MENU_TEXT": {"number": "0xE0B510AC", "what": "hook q_label_entry and shutter_label_entry: Canon's function that returns a menu text"},
     "HOOK_JPEG_ENCODE": {"number": "0xE0CB86A8", "what": "hook inject_encode_entry: the hardware JPEG encoder starts"},
     "HOOK_ROOT_PEER_CALL_1": {"number": "0xE0168A6D", "what": "first function that Canon calls at HOOK_ROOT_PEER"},
+    "LEVEL_UNIT_SET_RANGE": {"number": "0xE01F3BAF", "what": "levels of a range (display, range, mode, direction, c, width, from, to)"},
+    "LEVEL_UNIT_RANGE_ON": {"number": "0xE01F3C47", "what": "a range on or off (display, range, on)"},
+    "LEVEL_UNIT_SET_COLOUR": {"number": "0xE01F3C97", "what": "colour of a range (display, range, Y, Cb, Cr)"},
     "INIT_FACTORY": {"number": "0xE027A8C1", "what": "starts Canon's init task, called by create_wrapper"},
     "LOG_COPY_CALLER": {"number": "0xE02A20DD", "what": "return address of the one caller for which the log report is renewed"},
     "HOOK_ROOT_PEER_CALL_2": {"number": "0xE03D705B", "what": "second function that Canon calls at HOOK_ROOT_PEER"},
     "TASK_CREATE": {"number": "0xE047C811", "what": "RawCreateCore: makes a task"},
     "TASK_DELETE": {"number": "0xE047C895", "what": "delete_task_core: removes a task that was not started"},
     "TASK_START": {"number": "0xE047C93B", "what": "start_task_core: starts a task that was made"},
+    "DRAW_FRAME_CLEAR": {"number": "0xE04D2EA9", "what": "clears the layer of the AF frames"},
     "GUI_POST_EVENT": {"number": "0xE04A4637", "what": "posts a GUI event (class, code, arg2, arg3)"},
     "TO_UNCACHED": {"number": "0xE04DD739", "what": "the address of the same memory outside the cache"},
     "INDEV_DEVELOP_START": {"number": "0xE0544D8B", "what": "INDEV_DevelopStart(handle, block, startCBR, doneCBR, flag)"},
@@ -106,6 +123,7 @@
     "TEXT_MANUAL_URL": {"number": "0xE368A82D", "what": "the English text \"Manual/software URL\", only compared"},
     "BYTES_ROOT_PEER": {"number": "67f00affd6f2fff9", "what": "Canon's 8 bytes at HOOK_ROOT_PEER, two calls"},
     "BYTES_LOG_COPY": {"number": "3a46594630465df1cce0", "what": "Canon's 10 bytes at HOOK_LOG_COPY"},
+    "BYTES_DRAW_FRAME": {"number": "002211460cf00ffa0024", "what": "Canon's 10 bytes at HOOK_DRAW_FRAME"},
     "BRANCH_CACHE_CLEAN_1": {"number": "fff274f5", "what": "the branch at +88 of Canon's startup block, which is led to R Mod"},
     "BRANCH_CACHE_INVALIDATE_1": {"number": "fff2d9f5", "what": "the branch at +98 of Canon's startup block, which is led to R Mod"},
     "BRANCH_CACHE_CLEAN_2": {"number": "fff259f5", "what": "the branch at +142 of Canon's startup block, which is led to R Mod"},
@@ -348,7 +366,19 @@
       "shutter_count_mechanical_string_offset": {"address": "0xE35022B0", "checksum": "0x000B05CC", "purpose": "where the English text for item 0x0899 lies, \"Certification Logo Display\""},
       "shutter_count_total_english": {"address": "0xE368A82D", "checksum": "0x7FC1575C", "purpose": "the menu text \"Manual/software URL\", in place of which the count of all photos is shown"},
       "shutter_count_mechanical_english": {"address": "0xE35B0610", "checksum": "0x12E5CAE1", "purpose": "the menu text \"Certification Logo Display\", in place of which the shutter's movements are shown"}
+    },
+    "markers": {
+      "markers_page_e0493000": {"address": "0xE04C6000", "checksum": "0x1AC29303", "purpose": "the loop of the task DrawFrame, which draws the AF frames; R Mod's hook is in it"},
+      "markers_draw_frame_shapes": {"address": "0xE04D2EA8", "checksum": "0x34609AA5", "purpose": "what that loop calls to clear the layer and to draw a line or a rectangle"},
+      "markers_draw_frame_palettes": {"address": "0xE20CDD3C", "checksum": "0x7EF01CBD", "purpose": "the four palettes of the layer, from which the lines take their yellow"}
+    },
+    "false color": {
+      "false_color_page_e01bd000": {"address": "0xE01BD000", "checksum": "0x653CC795", "purpose": "who switches the level unit: once for each picture, by the zebra, and the highlight alert of playback"},
+      "false_color_page_e01c5000": {"address": "0xE01C4000", "checksum": "0x462000DE", "purpose": "the same as on the rear screen for each picture in the viewfinder"},
+      "false_color_page_e01f4000": {"address": "0xE01F3000", "checksum": "0xA3BDD613", "purpose": "Canon's functions for a range of the level unit: levels, colour, on and off"},
+      "false_color_page_e0214000": {"address": "0xE0212000", "checksum": "0xD7733097", "purpose": "how these functions write the registers of the unit"},
+      "false_color_page_e06b2000": {"address": "0xE06BB000", "checksum": "0x564B573B", "purpose": "the question whether a display is on"}
     }
   },
-  "crc32": "0x0170AD1E"
+  "crc32": "0xD405BE17"
 }
