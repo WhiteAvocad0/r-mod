@@ -77,8 +77,12 @@ They are of two kinds, and the first sentence of each file says which:
 | `scopes.c` | from the open unit to the diagram on the screen, and back after a fault | Canon's functions and memory |
 | `scopes_view.c` | may the unit be open, and is the plain live picture on a display | Canon's functions and memory |
 | `scopes_plan.c` | the words for the waveform unit and the layer, for each diagram | only calculation |
+| `scopes_look.c` | size, place, opacity, spot and range of levels as chosen in the menu | only calculation |
+| `scopes_marks.c` | the square in the live picture around the spot, and the line for Select Line | Canon's functions and memory |
 | `scopes_lines.c` | the lines, boxes and letters in a finished diagram | only calculation |
+| `scopes_trace.c` | Attack and Persistence, in a finished diagram | only calculation |
 | `waveform_open_hook.S` | hook in Canon's display task that asks this and gives Canon the answer | Canon's functions and memory |
+| `video_line.c` | a number set digit by digit; the line of the picture as a part of its height | only calculation |
 
 ### Entries, pages and settings in Canon's menu
 
@@ -88,6 +92,14 @@ They are of two kinds, and the first sentence of each file says which:
 | `video_menu_hook.S` | hooks for the names and the start of entries in Canon's menu | Canon's functions and memory |
 | `video_choice.c` | what was chosen with these entries, and its file on the card | Canon's functions and memory |
 | `video_file.inc` | reads and writes that file, with Canon's file functions. For its own 512 bytes it also asks Canon to empty the cache and to lend them to the card's hardware, as every file does that R Mod writes; that belongs to the file, so it is no driver | Canon's functions and memory |
+| `video_page.c` | the pages in Canon's menu | Canon's functions and memory |
+| `video_page_form.c` | the descriptions of these pages, from forms that are copied in the camera | Canon's functions and memory |
+| `video_number_page.c` | the page for the number of a line of the picture: opening, keys, fingers | Canon's functions and memory |
+| `video_number_form.c` | the description of that page, from two pages that are copied in the camera | Canon's functions and memory |
+| `video_rows.c` | the rows of the pages, their words and values | only calculation |
+| `video_settings.c` | the settings that were chosen | only calculation |
+| `video_settings_file.c` | their two files on the card | Canon's functions and memory |
+| `canon_histogram.c` | takes Canon's histogram away while a diagram is there | Canon's functions and memory |
 
 ## 4. Headers of the border, in inc
 
@@ -96,23 +108,34 @@ Two rules, which `tests/test_video_tools_layout.py` checks: other code of R Mod 
 | Header | What it holds | Who may include it |
 | --- | --- | --- |
 | `video_tools.h` | the functions that R Mod calls in the video tools: the steps of the worker, and where the hooks lead | all code of R Mod, and `src` |
+| `canon_histogram_canon.h` | Canon's function that shows or hides its histogram | `src` and the tests |
 | `false_color_canon.h` | Canon's functions for the level unit of a display | `src` and the tests |
 | `live_dialog_canon.h` | Canon's functions for a dialog, and its timers | `src` and the tests |
 | `markers_canon.h` | memory for the framing lines | `src` and the tests |
 | `scopes_canon.h` | Canon's functions for the waveform unit and its layer, and where the maps lie in memory | `src` and the tests |
+| `scopes_marks_canon.h` | Canon's functions for the objects on the layer of the AF frames | `src` and the tests |
 | `video_file_canon.h` | Canon's functions for files on the card | `src` and the tests |
 | `video_menu_canon.h` | Canon's functions for the two entries of its menu | `src` and the tests |
+| `video_number_canon.h` | Canon's functions for a page with a number | `src` and the tests |
+| `video_page_canon.h` | Canon's functions for a page of its menu | `src` and the tests |
 
 ## 5. Headers of the code, in src
 
 | Header | What it holds | Who may include it |
 | --- | --- | --- |
+| `canon_histogram.h` | when Canon's histogram is away | `src` and the tests |
 | `false_color.h` | false color: levels, and when the colors are there | `src` and the tests |
 | `false_color_key.h` | the key to the colors | `src` and the tests |
 | `level_ranges_driver.h` | what the driver of the level unit can do | `src` and the tests |
 | `live_dialog.h` | a dialog of R Mod's: its items, its requests, and Canon's table of dialogs | `src` and the tests |
 | `markers.h` | framing lines: calculation, and the list for Canon's task | `src` and the tests |
 | `scopes.h` | the diagrams: plan, states, view, lines | `src` and the tests |
+| `scopes_marks.h` | the marks in the live picture for spot and line | `src` and the tests |
+| `scopes_trace.h` | Attack and Persistence | `src` and the tests |
 | `this_core.h` | for two drivers: which core of the processor this is, and its interrupts off for one call | `src` and the tests |
+| `video_line.h` | a number digit by digit, and the line of the picture | `src` and the tests |
 | `video_menu.h` | the choice that is kept, its file, and the two entries without the pages | `src` and the tests |
+| `video_number_page.h` | the page for that number | `src` and the tests |
+| `video_page.h` | the pages: rows, descriptions, and the open page | `src` and the tests |
+| `video_settings.h` | the settings and their two files | `src` and the tests |
 | `waveform_driver.h` | what the drivers of the waveform unit and its layer can do | `src` and the tests |

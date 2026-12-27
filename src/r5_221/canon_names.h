@@ -15,7 +15,11 @@
 #define CANON_NUMBER(symbol, number) ((unsigned)symbol)
 #define CANON_ASSERT(condition, text) _Static_assert(1, text) /* the build for one firmware has compared it */
 /* The compiler may believe only what is true of Canon's memory: it changes, and only words are aligned. */
+extern unsigned char canon_dialog_menu_page[];
+extern unsigned char canon_dialog_number_page[];
+extern unsigned char canon_dialog_line_page[];
 extern unsigned char canon_dialog_count[];
+extern unsigned char canon_setting_movie_size[];
 extern unsigned char canon_setting_always_basic[];
 extern unsigned char canon_memory_lists_crc32[];
 extern unsigned char canon_shutter_context_count[];
@@ -55,8 +59,10 @@ extern unsigned char canon_waveform_memory_right[] __attribute__((aligned(4)));
 extern unsigned char canon_logged_word_158d0[] __attribute__((aligned(4)));
 extern unsigned char canon_live_view_dialog[] __attribute__((aligned(4)));
 extern unsigned char canon_live_view_over[] __attribute__((aligned(4)));
+extern unsigned char canon_live_dialogs_shown[] __attribute__((aligned(4)));
 extern unsigned char canon_recording_state[] __attribute__((aligned(4)));
 extern unsigned char canon_gui_settings[] __attribute__((aligned(4)));
+extern unsigned char canon_menu_colours[] __attribute__((aligned(4)));
 extern unsigned char canon_gui_develop_state[] __attribute__((aligned(4)));
 extern unsigned char canon_audio_output[] __attribute__((aligned(4)));
 extern unsigned char canon_audio_icu_cache[] __attribute__((aligned(4)));
@@ -70,9 +76,12 @@ extern unsigned char canon_highlight_alert[] __attribute__((aligned(4)));
 extern unsigned char canon_live_units[] __attribute__((aligned(4)));
 extern unsigned char canon_draw_frame_request[] __attribute__((aligned(4)));
 extern unsigned char canon_draw_frame_shown[] __attribute__((aligned(4)));
+extern unsigned char canon_draw_frame_last[] __attribute__((aligned(4)));
 extern unsigned char canon_draw_frame_canvas[] __attribute__((aligned(4)));
 extern unsigned char canon_live_view_magnification[] __attribute__((aligned(4)));
+extern unsigned char canon_histogram_dialog[] __attribute__((aligned(4)));
 extern unsigned char canon_info_page[] __attribute__((aligned(4)));
+extern unsigned char canon_reason_page[] __attribute__((aligned(4)));
 extern unsigned char canon_menu_page_started[] __attribute__((aligned(4)));
 extern unsigned char canon_audio_ak_parameters[] __attribute__((aligned(4)));
 extern unsigned char canon_audio_vaif_parameters[] __attribute__((aligned(4)));
@@ -115,12 +124,39 @@ extern unsigned char canon_task_create[];
 extern unsigned char canon_task_delete[];
 extern unsigned char canon_task_start[];
 extern unsigned char canon_draw_frame_clear[];
+extern unsigned char canon_frame_object_make[];
+extern unsigned char canon_frame_object_set[];
+extern unsigned char canon_frame_object_show[];
 extern unsigned char canon_gui_post_event[];
 extern unsigned char canon_to_uncached[];
 extern unsigned char canon_indev_develop_start[];
+extern unsigned char canon_page_title_dialog[];
 extern unsigned char canon_waveform_interrupt[];
 extern unsigned char canon_gui_release_file[];
+extern unsigned char canon_page_focus[];
+extern unsigned char canon_page_remove[];
+extern unsigned char canon_page_make[];
+extern unsigned char canon_page_frames[];
+extern unsigned char canon_page_touch[];
+extern unsigned char canon_page_rows[];
+extern unsigned char canon_page_touch_fields[];
+extern unsigned char canon_page_title[];
+extern unsigned char canon_page_menu_field[];
+extern unsigned char canon_page_show[];
+extern unsigned char canon_page_dialog[];
+extern unsigned char canon_page_list_opens[];
+extern unsigned char canon_page_list_closes[];
+extern unsigned char canon_page_row_event[];
 extern unsigned char canon_dialog_place[];
+extern unsigned char canon_dialog_list_grey[];
+extern unsigned char canon_touch_state[];
+extern unsigned char canon_touch_is_on[];
+extern unsigned char canon_touch_fields[];
+extern unsigned char canon_touch_only[];
+extern unsigned char canon_touch_look[];
+extern unsigned char canon_dialog_lists[];
+extern unsigned char canon_dialog_list_value[];
+extern unsigned char canon_dialog_item_visible[];
 extern unsigned char canon_set_gui_develop_busy[];
 extern unsigned char canon_get_gui_develop_busy[];
 extern unsigned char canon_set_indev_busy[];
@@ -129,9 +165,15 @@ extern unsigned char canon_dialog_draw[];
 extern unsigned char canon_dialog_delete[];
 extern unsigned char canon_dialog_create[];
 extern unsigned char canon_dialog_show[];
+extern unsigned char canon_dialog_move[];
+extern unsigned char canon_dialog_set[];
+extern unsigned char canon_dialog_get[];
+extern unsigned char canon_dialog_focus[];
 extern unsigned char canon_dialog_pass_keys[];
 extern unsigned char canon_display_layer_on[];
+extern unsigned char canon_finder_layer_on[];
 extern unsigned char canon_display_layer_off[];
+extern unsigned char canon_finder_layer_off[];
 extern unsigned char canon_waveform_layer_colour[];
 extern unsigned char canon_waveform_layer_show[];
 extern unsigned char canon_waveform_layer_opacity[];
@@ -148,6 +190,10 @@ extern unsigned char canon_fio_flush[];
 extern unsigned char canon_fio_mount_check[];
 extern unsigned char canon_queue_count[];
 extern unsigned char canon_task_to_core[];
+extern unsigned char canon_drawing_hold[];
+extern unsigned char canon_drawing_resume[];
+extern unsigned char canon_drawing_unlock[];
+extern unsigned char canon_drawing_lock[];
 extern unsigned char canon_rsc_chunk_bytes[];
 extern unsigned char canon_rsc_chunk_address[];
 extern unsigned char canon_rsc_first_chunk[];
@@ -186,16 +232,25 @@ extern unsigned char canon_counter_interrupt[];
 extern unsigned char canon_menu_row[];
 extern unsigned char canon_rec_press_caller[];
 extern unsigned char canon_rec_confirmed_caller[];
+extern unsigned char canon_histogram_show[];
+extern unsigned char canon_reason_open[];
+extern unsigned char canon_reason_make[];
 extern unsigned char canon_text_certification_logo[];
 extern unsigned char canon_text_manual_url[];
 /* The build compiles this with -mlong-calls, because Canon's functions are far away. Ours are near. */
 #pragma no_long_calls
 #endif
 
+#define CANON_MENU_ENTRY_BATTERY_INFO CANON_FIXED(0x00000071) /* number of the entry "Battery info." of the Setup menu */
 #define CANON_MENU_ENTRY_CERTIFICATION_LOGO CANON_FIXED(0x0000007C) /* number of the entry "Certification Logo Display" of the Setup menu */
 #define CANON_MENU_ENTRY_MANUAL_URL CANON_FIXED(0x000000B9) /* number of the entry "Manual/software URL" of the Setup menu */
+#define CANON_DIALOG_MENU_PAGE CANON_NUMBER(canon_dialog_menu_page, 0x00000110) /* number of Canon's page of the menu for the zebra; the pages of R Mod take its form, two rows with a list and two without */
+#define CANON_DIALOG_NUMBER_PAGE CANON_NUMBER(canon_dialog_number_page, 0x000001FF) /* number of Canon's page with a number of three digits */
+#define CANON_DIALOG_LINE_PAGE CANON_NUMBER(canon_dialog_line_page, 0x00000250) /* number of Canon's page with a line of text above such digits */
 #define CANON_DIALOG_COUNT CANON_NUMBER(canon_dialog_count, 0x0000026D) /* how many dialogs the table DIALOGS has */
 #define CANON_TEXT_ID_CERTIFICATION_LOGO CANON_FIXED(0x00000899) /* menu text number of "Certification Logo Display" */
+#define CANON_TEXT_ID_BATTERY_INFO CANON_FIXED(0x00000947) /* menu text number of "Battery info." */
+#define CANON_SETTING_MOVIE_SIZE CANON_NUMBER(canon_setting_movie_size, 0x00000F60) /* place in the object of GUI_SETTINGS: one byte, the size of a movie */
 #define CANON_KERNEL_ROUTE_CPU CANON_FIXED(0x00001008) /* kernel word: the core that DebugMsg writes its line for */
 #define CANON_KERNEL_INTERRUPT_DEPTH CANON_FIXED(0x0000100C) /* kernel word: not 0 while an interrupt is handled */
 #define CANON_KERNEL_CURRENT_TASK CANON_FIXED(0x00001028) /* kernel word: the running task */
@@ -259,8 +314,10 @@ extern unsigned char canon_text_manual_url[];
 #define CANON_LOGGED_WORD_158D0 CANON_NUMBER(canon_logged_word_158d0, 0x000158D0) /* only written to the log at the start; meaning not known */
 #define CANON_LIVE_VIEW_DIALOG CANON_NUMBER(canon_live_view_dialog, 0x00016AD4) /* Canon's dialog of the live view, 0 while there is none */
 #define CANON_LIVE_VIEW_OVER CANON_NUMBER(canon_live_view_over, 0x00016AE4) /* what stands over the live picture: 3 Quick Control, 61 a message */
+#define CANON_LIVE_DIALOGS_SHOWN CANON_NUMBER(canon_live_dialogs_shown, 0x00016AE8) /* 1 while the dialogs of the live view are on the screen, 0 under a menu */
 #define CANON_RECORDING_STATE CANON_NUMBER(canon_recording_state, 0x00016DD4) /* movie recording: 0 idle, 1 button pressed, 3 recording */
 #define CANON_GUI_SETTINGS CANON_NUMBER(canon_gui_settings, 0x000171DC) /* pointer to the object with the GUI's copy of the settings, +0x18C0 is the aspect ratio */
+#define CANON_MENU_COLOURS CANON_NUMBER(canon_menu_colours, 0x000173DC) /* number of the function of the menu whose group of colours the pages take */
 #define CANON_GUI_DEVELOP_STATE CANON_NUMBER(canon_gui_develop_state, 0x00017454) /* state of a development started in the GUI, 0 when idle */
 #define CANON_AUDIO_OUTPUT CANON_NUMBER(canon_audio_output, 0x00019140) /* pointer to the object of the audio output */
 #define CANON_AUDIO_ICU_CACHE CANON_NUMBER(canon_audio_icu_cache, 0x00019158) /* which parameter table the audio output uses (+0) and whether it is set (+4) */
@@ -274,9 +331,12 @@ extern unsigned char canon_text_manual_url[];
 #define CANON_LIVE_UNITS CANON_NUMBER(canon_live_units, 0x0001E704) /* units of the live view: +0 place in the ring of pictures, +8 those that are open, +0x58 those that Canon waits for */
 #define CANON_DRAW_FRAME_REQUEST CANON_NUMBER(canon_draw_frame_request, 0x00020588) /* 1 asks the task DrawFrame to draw the layer of the AF frames again */
 #define CANON_DRAW_FRAME_SHOWN CANON_NUMBER(canon_draw_frame_shown, 0x0002058C) /* 1 while that layer is shown */
+#define CANON_DRAW_FRAME_LAST CANON_NUMBER(canon_draw_frame_last, 0x000205B4) /* place in DRAW_FRAME_OBJECTS of the last of Canon's eight objects; 7 until Canon has made them */
 #define CANON_DRAW_FRAME_CANVAS CANON_NUMBER(canon_draw_frame_canvas, 0x000205F0) /* width and height of the display that the layer is for */
 #define CANON_LIVE_VIEW_MAGNIFICATION CANON_NUMBER(canon_live_view_magnification, 0x00022188) /* 1 while the live picture is not magnified */
+#define CANON_HISTOGRAM_DIALOG CANON_NUMBER(canon_histogram_dialog, 0x0002223C) /* Canon's dialog with the histogram of the live view, 0 while there is none */
 #define CANON_INFO_PAGE CANON_NUMBER(canon_info_page, 0x000229F4) /* which page of displays INFO has chosen in the live view */
+#define CANON_REASON_PAGE CANON_NUMBER(canon_reason_page, 0x00023A78) /* the page of Canon's screen that says why something cannot be used, odd or 0: it did not open */
 #define CANON_MENU_PAGE_STARTED CANON_NUMBER(canon_menu_page_started, 0x00023B28) /* the page of the menu on which an entry was started last */
 #define CANON_AUDIO_AK_PARAMETERS CANON_NUMBER(canon_audio_ak_parameters, 0x00028C78) /* pointer to the parameter table of the AK chip */
 #define CANON_AUDIO_VAIF_PARAMETERS CANON_NUMBER(canon_audio_vaif_parameters, 0x00028C84) /* pointer to the parameter table of the VAIF output */
@@ -319,12 +379,39 @@ extern unsigned char canon_text_manual_url[];
 #define CANON_TASK_DELETE CANON_NUMBER(canon_task_delete, 0xE047E9F9) /* delete_task_core: removes a task that was not started */
 #define CANON_TASK_START CANON_NUMBER(canon_task_start, 0xE047EA9F) /* start_task_core: starts a task that was made */
 #define CANON_DRAW_FRAME_CLEAR CANON_NUMBER(canon_draw_frame_clear, 0xE04A1995) /* clears the layer of the AF frames */
+#define CANON_FRAME_OBJECT_MAKE CANON_NUMBER(canon_frame_object_make, 0xE04A2173) /* makes an object for the layer of the AF frames (kind); returns its place in DRAW_FRAME_OBJECTS, or 7 */
+#define CANON_FRAME_OBJECT_SET CANON_NUMBER(canon_frame_object_set, 0xE04A2499) /* sets one property of such an object (place, property, value) */
+#define CANON_FRAME_OBJECT_SHOW CANON_NUMBER(canon_frame_object_show, 0xE04A279B) /* shows (1) or hides (0) such an object (place, visible) */
 #define CANON_GUI_POST_EVENT CANON_NUMBER(canon_gui_post_event, 0xE04A787B) /* posts a GUI event (class, code, arg2, arg3) */
 #define CANON_TO_UNCACHED CANON_NUMBER(canon_to_uncached, 0xE04E1FE1) /* the address of the same memory outside the cache */
 #define CANON_INDEV_DEVELOP_START CANON_NUMBER(canon_indev_develop_start, 0xE0548F8B) /* INDEV_DevelopStart(handle, block, startCBR, doneCBR, flag) */
+#define CANON_PAGE_TITLE_DIALOG CANON_NUMBER(canon_page_title_dialog, 0xE06A08D9) /* the window with the title of a page, 0: the page is gone (page) */
 #define CANON_WAVEFORM_INTERRUPT CANON_NUMBER(canon_waveform_interrupt, 0xE06F6035) /* Canon's handler of the interrupt "a map is written" */
 #define CANON_GUI_RELEASE_FILE CANON_NUMBER(canon_gui_release_file, 0xE07104F5) /* gives back the file of a development started in the GUI */
+#define CANON_PAGE_FOCUS CANON_NUMBER(canon_page_focus, 0xE0748289) /* puts the focus of a page on an item (page, item) */
+#define CANON_PAGE_REMOVE CANON_NUMBER(canon_page_remove, 0xE07484F5) /* removes a page of the menu (page) */
+#define CANON_PAGE_MAKE CANON_NUMBER(canon_page_make, 0xE07486F3) /* makes a page of the menu (number of its description, event function, end function): odd or 0 means error */
+#define CANON_PAGE_FRAMES CANON_NUMBER(canon_page_frames, 0xE074894F) /* names the frames that follow the focus of a page (page, records, count) */
+#define CANON_PAGE_TOUCH CANON_NUMBER(canon_page_touch, 0xE0748965) /* gives a page its state for touch and the function that hears a pressed row */
+#define CANON_PAGE_ROWS CANON_NUMBER(canon_page_rows, 0xE07489DB) /* the rows of a page that the focus goes through (page, items, count, 0) */
+#define CANON_PAGE_TOUCH_FIELDS CANON_NUMBER(canon_page_touch_fields, 0xE0748A7F) /* the fields of a page that can be touched (page, fields, count) */
+#define CANON_PAGE_TITLE CANON_NUMBER(canon_page_title, 0xE0748AF3) /* title and colours of a page (page, number of a text) */
+#define CANON_PAGE_MENU_FIELD CANON_NUMBER(canon_page_menu_field, 0xE0748E99) /* gives a page the field "MENU" (page, 0) */
+#define CANON_PAGE_SHOW CANON_NUMBER(canon_page_show, 0xE0748FD5) /* shows a page of the menu (page) */
+#define CANON_PAGE_DIALOG CANON_NUMBER(canon_page_dialog, 0xE0749023) /* the dialog of a page, 0: the page is gone (page) */
+#define CANON_PAGE_LIST_OPENS CANON_NUMBER(canon_page_list_opens, 0xE0749067) /* a list opens on a page: hides its field "MENU" (page) */
+#define CANON_PAGE_LIST_CLOSES CANON_NUMBER(canon_page_list_closes, 0xE074907B) /* the list has closed: shows the field again (page) */
+#define CANON_PAGE_ROW_EVENT CANON_NUMBER(canon_page_row_event, 0xE0749213) /* does what an event of a row asks for (page, item, a, b) */
 #define CANON_DIALOG_PLACE CANON_NUMBER(canon_dialog_place, 0xE07923DD) /* puts a dialog on a display (dialog, display) */
+#define CANON_DIALOG_LIST_GREY CANON_NUMBER(canon_dialog_list_grey, 0xE07B7C19) /* a row is grey or not, and how many values its list has (dialog, item, values, 1: grey) */
+#define CANON_TOUCH_STATE CANON_NUMBER(canon_touch_state, 0xE07BDBD9) /* prepares fields of a dialog for a finger that are no rows (dialog, kind, 24 bytes, 24, fields, count) */
+#define CANON_TOUCH_IS_ON CANON_NUMBER(canon_touch_is_on, 0xE07BDECD) /* 1: touch is switched on in the camera */
+#define CANON_TOUCH_FIELDS CANON_NUMBER(canon_touch_fields, 0xE07C1BAD) /* adds fields of a dialog that can be touched to those that it has (dialog, fields, count) */
+#define CANON_TOUCH_ONLY CANON_NUMBER(canon_touch_only, 0xE07C1CB3) /* which items are seen only while touch is on (dialog, items, count) */
+#define CANON_TOUCH_LOOK CANON_NUMBER(canon_touch_look, 0xE07C1F69) /* the patch behind an arrow looks pressed (0) or free (1) (dialog, item, look) */
+#define CANON_DIALOG_LISTS CANON_NUMBER(canon_dialog_lists, 0xE07C2F8B) /* names the functions that hear when a list opens and closes */
+#define CANON_DIALOG_LIST_VALUE CANON_NUMBER(canon_dialog_list_value, 0xE07C338D) /* the value in use of a row with a list (dialog, item, value) */
+#define CANON_DIALOG_ITEM_VISIBLE CANON_NUMBER(canon_dialog_item_visible, 0xE07C33D7) /* shows or hides an item (dialog, item, 1 or 0) */
 #define CANON_SET_GUI_DEVELOP_BUSY CANON_NUMBER(canon_set_gui_develop_busy, 0xE07C5F53) /* guiSetInnerDevelopBusy(value) */
 #define CANON_GET_GUI_DEVELOP_BUSY CANON_NUMBER(canon_get_gui_develop_busy, 0xE07C5F79) /* reads what SET_GUI_DEVELOP_BUSY has set */
 #define CANON_SET_INDEV_BUSY CANON_NUMBER(canon_set_indev_busy, 0xE07C5F7F) /* SetINDEVBusyOnDevelop(value) */
@@ -333,9 +420,15 @@ extern unsigned char canon_text_manual_url[];
 #define CANON_DIALOG_DELETE CANON_NUMBER(canon_dialog_delete, 0xE07C8BB1) /* deletes a dialog */
 #define CANON_DIALOG_CREATE CANON_NUMBER(canon_dialog_create, 0xE07C9911) /* makes a dialog (0, 0, handler, number, context): odd means error */
 #define CANON_DIALOG_SHOW CANON_NUMBER(canon_dialog_show, 0xE07C993D) /* shows a dialog */
+#define CANON_DIALOG_MOVE CANON_NUMBER(canon_dialog_move, 0xE07CA133) /* moves an item (dialog, x, y, item) */
+#define CANON_DIALOG_SET CANON_NUMBER(canon_dialog_set, 0xE07CA42D) /* sets a property of an item (dialog, property, value, bytes, item) */
+#define CANON_DIALOG_GET CANON_NUMBER(canon_dialog_get, 0xE07CA473) /* reads a property of an item (dialog, property, value, bytes, item) */
+#define CANON_DIALOG_FOCUS CANON_NUMBER(canon_dialog_focus, 0xE07CA8B7) /* the item with the focus (dialog, item) */
 #define CANON_DIALOG_PASS_KEYS CANON_NUMBER(canon_dialog_pass_keys, 0xE07CACE1) /* with 0: a dialog passes on the keys that its handler does not take (dialog, 0) */
 #define CANON_DISPLAY_LAYER_ON CANON_NUMBER(canon_display_layer_on, 0xE07DFD47) /* rear screen: one who hides layers hides them no more (who, layers, 0, 0) */
+#define CANON_FINDER_LAYER_ON CANON_NUMBER(canon_finder_layer_on, 0xE07DFD99) /* viewfinder: as DISPLAY_LAYER_ON */
 #define CANON_DISPLAY_LAYER_OFF CANON_NUMBER(canon_display_layer_off, 0xE07E0129) /* rear screen: one more hides these layers (who, layers, 0, 0) */
+#define CANON_FINDER_LAYER_OFF CANON_NUMBER(canon_finder_layer_off, 0xE07E017F) /* viewfinder: as DISPLAY_LAYER_OFF */
 #define CANON_WAVEFORM_LAYER_COLOUR CANON_NUMBER(canon_waveform_layer_colour, 0xE07E11EF) /* the colours of the layer with the diagram */
 #define CANON_WAVEFORM_LAYER_SHOW CANON_NUMBER(canon_waveform_layer_show, 0xE07E11F3) /* the next map for that layer, and its place on the screen */
 #define CANON_WAVEFORM_LAYER_OPACITY CANON_NUMBER(canon_waveform_layer_opacity, 0xE07E120B) /* how much that layer hides (display, 0 to 255) */
@@ -352,6 +445,10 @@ extern unsigned char canon_text_manual_url[];
 #define CANON_FIO_MOUNT_CHECK CANON_NUMBER(canon_fio_mount_check, 0xE07E4861) /* 1 when the card ("B:/") can be used */
 #define CANON_QUEUE_COUNT CANON_NUMBER(canon_queue_count, 0xE07E6D65) /* how many messages are in a queue (queue, address of the number): 0 good */
 #define CANON_TASK_TO_CORE CANON_NUMBER(canon_task_to_core, 0xE07E730F) /* SetCurrentTaskBound: binds the task that calls it to a core (0 or 1); only from a task with the interrupts on */
+#define CANON_DRAWING_HOLD CANON_NUMBER(canon_drawing_hold, 0xE07E8BD5) /* Canon's window system draws nothing from now on */
+#define CANON_DRAWING_RESUME CANON_NUMBER(canon_drawing_resume, 0xE07E8BDD) /* draws all that has changed since DRAWING_HOLD */
+#define CANON_DRAWING_UNLOCK CANON_NUMBER(canon_drawing_unlock, 0xE07E8BEF) /* ends DRAWING_LOCK */
+#define CANON_DRAWING_LOCK CANON_NUMBER(canon_drawing_lock, 0xE07E8BF7) /* nobody changes DRAWING_HOLD until DRAWING_UNLOCK */
 #define CANON_RSC_CHUNK_BYTES CANON_NUMBER(canon_rsc_chunk_bytes, 0xE07EA32F) /* GetSizeOfMemoryChunk(chunk) */
 #define CANON_RSC_CHUNK_ADDRESS CANON_NUMBER(canon_rsc_chunk_address, 0xE07EA36B) /* GetMemoryAddressOfMemoryChunk(chunk) */
 #define CANON_RSC_FIRST_CHUNK CANON_NUMBER(canon_rsc_first_chunk, 0xE07EA5C9) /* GetFirstChunkFromSuite(suite) */
@@ -390,6 +487,9 @@ extern unsigned char canon_text_manual_url[];
 #define CANON_MENU_ROW CANON_NUMBER(canon_menu_row, 0xE0A56383) /* row 0 to 6 of the page that is shown: number of its entry, number of its item in the dialog */
 #define CANON_REC_PRESS_CALLER CANON_NUMBER(canon_rec_press_caller, 0xE0B0B883) /* return address behind the call that a press of the REC button makes */
 #define CANON_REC_CONFIRMED_CALLER CANON_NUMBER(canon_rec_confirmed_caller, 0xE0B0BD2D) /* return address behind the call that a really started recording makes */
+#define CANON_HISTOGRAM_SHOW CANON_NUMBER(canon_histogram_show, 0xE0B0CDC5) /* shows or hides that dialog (1 or 0) */
+#define CANON_REASON_OPEN CANON_NUMBER(canon_reason_open, 0xE0BB4E97) /* opens Canon's screen that says why something cannot be used (number of a text, 0, state) */
+#define CANON_REASON_MAKE CANON_NUMBER(canon_reason_make, 0xE0BE7D51) /* the state for REASON_OPEN (456 bytes of zero, 1, 30, 33) */
 #define CANON_TEXT_CERTIFICATION_LOGO CANON_NUMBER(canon_text_certification_logo, 0xE35B07BC) /* the English text "Certification Logo Display", only compared */
 #define CANON_TEXT_MANUAL_URL CANON_NUMBER(canon_text_manual_url, 0xE368A9D9) /* the English text "Manual/software URL", only compared */
 #endif

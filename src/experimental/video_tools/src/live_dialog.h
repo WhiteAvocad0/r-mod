@@ -46,8 +46,13 @@ uint32_t live_dialog_model_ok(uint32_t canon);
 uint32_t live_dialog_write(uint32_t canon, const struct live_dialog_item *item, uint32_t count, uint32_t *out, uint32_t room);
 
 /* ---- when it is there (live_dialog.c) ---- */
-enum { LIVE_KEY_OF_FALSE_COLOR };
+enum { LIVE_KEY_OF_FALSE_COLOR, LIVE_VIDEO_PAGE /* the first page of the menu, made by video_page.c */ };
+#ifdef R5_VIDEO_MENU
+#define LIVE_VIDEO_PAGES 6 /* VIDEO_PAGES */
+#define LIVE_DIALOGS (0u + LIVE_VIDEO_PAGE + LIVE_VIDEO_PAGES) /* how many places the table has: the key, and the pages */
+#else
 #define LIVE_DIALOGS 1u
+#endif
 #define LIVE_VIEW_WORDS 4u
 
 enum live_dialog_why { /* why there is no dialog; the next try comes by itself */
@@ -104,4 +109,30 @@ void live_dialog_step(struct live_dialog *d, const struct live_dialog_owner *own
 void live_dialog_apply(struct live_dialog *d, const struct live_dialog_owner *owner, uint32_t request);
 void live_dialog_cancelled(struct live_dialog *d, uint32_t request);
 uint32_t live_dialog_event(struct live_dialog *d, const struct live_dialog_owner *owner, uint32_t dialog, uint32_t event, uint32_t argument);
+
+/* ---- the dials ----
+ * Canon sends them as events of a dialog or of a page of its menu: two numbers for each dial, one for each direction, at each step. A step has no
+ * release. Forward is a step to the right, or up with a number. For the quick control dials the even number is forward, for the main dial the odd one. */
+#define LIVE_DIAL_FIRST 0x81Cu /* and 0x81D: quick control dial 1, on the rear. None of the three dials sends 0x81E and 0x81F, which count the same way */
+#define LIVE_DIAL_TOP 0x820u   /* and 0x821: quick control dial 2, on the top at the rear */
+#define LIVE_DIAL_MAIN 0x824u  /* and 0x825: the main dial, on the top at the front */
+enum live_dial { LIVE_DIAL_NONE, LIVE_DIAL_FORWARD, LIVE_DIAL_BACK };
+/* Which way a dial was turned. NONE: the event is of no dial */
+static inline __attribute__((always_inline)) uint32_t live_dial(uint32_t event)
+{
+    const uint32_t odd = event & 1u, pair = event - odd, main = pair == LIVE_DIAL_MAIN;
+    if (!main && pair - LIVE_DIAL_FIRST > LIVE_DIAL_TOP - LIVE_DIAL_FIRST)
+        return LIVE_DIAL_NONE;
+    return odd == main ? LIVE_DIAL_FORWARD : LIVE_DIAL_BACK;
+}
+
+#ifdef R5_VIDEO_MENU
+/* The parts of a request to Canon's GUI task, for one that makes no dialog */
+uint32_t live_request_free(struct live_dialog *d);   /* worker, at every tick: 1, no request is open and a new one may be made */
+uint32_t live_request_timers(struct live_dialog *d); /* worker: 1, enough of Canon's timers are free */
+void live_request_post(struct live_dialog *d, const struct live_dialog_owner *owner); /* worker: only owner->apply and ->cancelled are used */
+void live_request_log(struct live_dialog *d, uint32_t number);        /* worker: one row in Canon's log when something has changed */
+uint32_t live_request_claim(struct live_dialog *d, uint32_t request); /* Canon's task, first: 0, it was given up, touch nothing */
+void live_request_answer(struct live_dialog *d, uint32_t why, uint32_t request); /* Canon's task, last */
+#endif
 #endif

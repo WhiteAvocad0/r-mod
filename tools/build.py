@@ -61,6 +61,7 @@ import markers as mk
 import false_color as fc
 import false_color_key as fk
 import scopes as sco
+import video_page as vp
 from toolchain import POLICY_PATH, admit_toolchain, controlled_environment
 
 PROVENANCE_FILENAMES = ("conversion.json", "pcm-facts.json")
@@ -76,6 +77,7 @@ MARKER_FRAME = FEATURES.options["marker_frame"]
 FALSE_COLOR = FEATURES.options["false_color"]
 FALSE_COLOR_KEY = FEATURES.options["false_color_key"]
 SCOPES = FEATURES.options["scopes"]
+VIDEO_MENU = FEATURES.options["video_menu"]
 # Option id (also the build_image parameter it fills) -> its owner module and choice catalog.
 OPTION_CATALOGS = {
     "record_indicator": (ri, "CHOICES"),
@@ -88,6 +90,7 @@ OPTION_CATALOGS = {
     "false_color": (fc, "CHOICES"),
     "false_color_key": (fk, "CHOICES"),
     "scopes": (sco, "CHOICES"),
+    "video_menu": (vp, "CHOICES"),
 }
 
 
@@ -382,6 +385,7 @@ def check_rom(
     false_color: str | None = None,
     false_color_key: str | None = None,
     scopes: str | None = None,
+    video_menu: str | None = None,
     manifest: dict = M,
     target_contract: dict = TARGET_CONTRACT,
     xpan_contract: dict = XPAN_TARGET_CONTRACT,
@@ -396,7 +400,7 @@ def check_rom(
         "record_indicator": record_indicator, "record_stop_indicator": record_stop_indicator, "screenshot": screenshot,
         "shutter_count": shutter_count, "crop_ratio": crop_ratio, "marker_lines": marker_lines, "marker_frame": marker_frame,
         "false_color": false_color,
-        "false_color_key": false_color_key, "scopes": scopes,
+        "false_color_key": false_color_key, "scopes": scopes, "video_menu": video_menu,
     }
     violations = [
         v
@@ -420,6 +424,7 @@ def check_rom(
             false_color=false_color,
             false_color_key=false_color_key,
             scopes=scopes,
+            video_menu=video_menu,
             manifest=manifest,
             target_contract=target_contract,
             xpan_contract=xpan_contract,
@@ -444,6 +449,7 @@ def check_rom(
         "false_color": fc.admit(false_color) if profile in FALSE_COLOR.profiles else None,
         "false_color_key": fk.admit(false_color_key) if profile in FALSE_COLOR_KEY.profiles else None,
         "scopes": sco.admit(scopes) if profile in SCOPES.profiles else None,
+        "video_menu": vp.admit(video_menu) if profile in VIDEO_MENU.profiles else None,
         "target": provenance["target"],
         "resolved_path": str(rom_resolved),
         "bytes": provenance["bytes"],
@@ -481,6 +487,7 @@ def build_image(
     false_color: str | None = None,
     false_color_key: str | None = None,
     scopes: str | None = None,
+    video_menu: str | None = None,
     firmware: str | None = None,
 ) -> dict:
     """Execute an offline build for shutter-feedback (default), xpan-crop or extras (xpan-crop's extras, no crop).
@@ -494,7 +501,7 @@ def build_image(
             "record_indicator": record_indicator, "record_stop_indicator": record_stop_indicator,
             "screenshot": screenshot, "shutter_count": shutter_count, "crop_ratio": crop_ratio,
             "marker_lines": marker_lines, "marker_frame": marker_frame, "false_color": false_color,
-            "false_color_key": false_color_key, "scopes": scopes,
+            "false_color_key": false_color_key, "scopes": scopes, "video_menu": video_menu,
         },
     )
     if error:
@@ -505,7 +512,7 @@ def build_image(
         "record_indicator": record_indicator, "record_stop_indicator": record_stop_indicator, "screenshot": screenshot,
         "shutter_count": shutter_count, "crop_ratio": crop_ratio, "marker_lines": marker_lines, "marker_frame": marker_frame,
         "false_color": false_color,
-        "false_color_key": false_color_key, "scopes": scopes,
+        "false_color_key": false_color_key, "scopes": scopes, "video_menu": video_menu,
     }, crop=profile == "xpan-crop")
     canon_names.check_header()
     if profile in XPAN_BUILD_PROFILES:
@@ -534,6 +541,7 @@ def build_image(
             false_color=false_color,
             false_color_key=false_color_key,
             scopes=scopes,
+            video_menu=video_menu,
             choice=choice,
             **({} if XPAN_BUILD_PROFILES[profile] else {"crop": False}),
         )
@@ -1164,6 +1172,7 @@ def main(argv: list[str] | None = None) -> int:
         false_color=args.false_color,
         false_color_key=args.false_color_key,
         scopes=args.scopes,
+        video_menu=args.video_menu,
         firmware=args.firmware,
     )
     print(firmware_tables.message(record["firmware"]), file=sys.stderr)
@@ -1198,6 +1207,7 @@ def main(argv: list[str] | None = None) -> int:
                 **({"false_color_key": (record.get("false_color_key") or {}).get("choice", "off")}
                    if args.profile in FALSE_COLOR_KEY.profiles else {}),
                 **({"scopes": (record.get("scopes") or {}).get("choice", "off")} if args.profile in SCOPES.profiles else {}),
+                **({"video_menu": (record.get("video_menu") or {}).get("choice", "off")} if args.profile in VIDEO_MENU.profiles else {}),
             }
         )
     )

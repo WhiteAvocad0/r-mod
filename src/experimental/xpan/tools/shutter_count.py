@@ -32,6 +32,7 @@ TOOL_NAMES = ("shutter_count.py", GUARD_EXTENSION, HOOK_EXTENSION)
 HOOK = (0xE0B5D22C, 8, "70b5044601210e20")
 HOOK_ENTRY = "shutter_label_entry"
 Q_LABEL_ENTRY = "q_label_entry"
+MENU_ENTRY = "video_menu_text_entry"
 GETTER = 0xE07F265F
 SYMBOLS = ("shutter_count_step", "shutter_count_text", "shutter_count_format", "shutter_count_api", "shutter_count_state")
 ORIGINAL = {HOOK_ENTRY: "shutter_label_original", Q_LABEL_ENTRY: "q_label_original_getter"}
@@ -69,9 +70,9 @@ def define(choice: str) -> str:
     return f"-DR5_SHUTTER_COUNT={LINES[choice]}"
 
 
-def extensions(crop: bool) -> tuple[str, ...]:
-    """The string getter window belongs to the XPan Q label when the crop is built."""
-    return (GUARD_EXTENSION,) if crop else (GUARD_EXTENSION, HOOK_EXTENSION)
+def extensions(crop: bool, menu: bool = False) -> tuple[str, ...]:
+    """The string getter window belongs to the XPan Q label when the crop is built, and to R Mod's page in the menu with --video-menu."""
+    return (GUARD_EXTENSION,) if crop or menu else (GUARD_EXTENSION, HOOK_EXTENSION)
 
 
 def facts(choice: str) -> dict:
@@ -87,8 +88,11 @@ def facts(choice: str) -> dict:
             "writes_camera_state": False}
 
 
-def check_hooks(hooks: list[dict], *, selected: bool, crop: bool) -> None:
-    """One owner of the string getter window: the Q label with the crop, this option without it."""
+def check_hooks(hooks: list[dict], *, selected: bool, crop: bool, menu: bool = False) -> None:
+    """One owner of the string getter window: the Q label with the crop, this option without it. With --video-menu (menu) its hook has the
+    window and goes on to the one of this option (video_menu_hook.S)."""
+    if menu:
+        selected, hooks = False, [h for h in hooks if h["destination"] != MENU_ENTRY]
     window = [(int(h["va"], 16), h["length"], h["original_hex"].lower(), h["destination"]) for h in hooks
               if h["destination"] in (HOOK_ENTRY, Q_LABEL_ENTRY) or int(h["va"], 16) == HOOK[0]]
     if crop:
@@ -127,8 +131,9 @@ def hook_code(at: int, original: int, text: int, choice: str) -> bytes:
     return code + bytes.fromhex("10bd")  # pop {r4,pc}
 
 
-def check_hook_code(data: bytes, symbols: dict, choice: str, owner: str) -> None:
-    """The linked hook, its replay of Canon's first 8 bytes and its patch record, byte for byte."""
+def check_hook_code(data: bytes, symbols: dict, choice: str, owner: str, patched: str | None = None) -> None:
+    """The linked hook, its replay of Canon's first 8 bytes and its patch record, byte for byte. patched: the hook in the window, when that is
+    another one, which goes on to this."""
     load = symbols["_resident_load_offset"] - symbols["_resident_start"]
     entry, original = symbols[owner], symbols[ORIGINAL[owner]]
     start = entry + (2 if owner == HOOK_ENTRY else Q_LABEL_DELEGATE)
@@ -138,12 +143,12 @@ def check_hook_code(data: bytes, symbols: dict, choice: str, owner: str) -> None
             or data[load + start:load + start + len(code)] != code
             or original % 4 or data[load + original:load + original + len(replay)] != replay):
         raise ValueError("shutter count: the linked string getter hook differs from its source")
-    patch = struct.pack("<3I", HOOK[0], entry | 1, HOOK[1]) + bytes.fromhex(HOOK[2])
+    patch = struct.pack("<3I", HOOK[0], symbols[patched or owner] | 1, HOOK[1]) + bytes.fromhex(HOOK[2])
     if data.count(patch) != 1 or data.count(struct.pack("<I", HOOK[0])) != 1:
         raise ValueError("shutter count: the string getter patch record differs")
 
 
-def verify_linked(data: bytes, symbols: dict, sizes: dict, t: dict, hooks: list[dict], *, crop: bool,
+def verify_linked(data: bytes, symbols: dict, sizes: dict, t: dict, hooks: list[dict], *, crop: bool, menu: bool = False,
                   minimum_user_left: int, remaining_user_bytes: int) -> dict:
     """Check the finalized image; return the linked record."""
     expected = SYMBOLS if crop else (*SYMBOLS, *HOOK_SYMBOLS)
@@ -154,7 +159,7 @@ def verify_linked(data: bytes, symbols: dict, sizes: dict, t: dict, hooks: list[
         raise ValueError("shutter count: two owners of the string getter window")
     if remaining_user_bytes < minimum_user_left:
         raise ValueError("shutter count Canon heap floor")
-    check_hooks(hooks, selected=True, crop=crop)
+    check_hooks(hooks, selected=True, crop=crop, menu=menu)
     state = symbols["shutter_count_state"]
     if state % 4 or sizes.get("shutter_count_state") != STATE_BYTES or not (
             symbols["_bss_start"] <= state <= state + STATE_BYTES <= symbols["_bss_objects_end"]):
@@ -167,7 +172,7 @@ def verify_linked(data: bytes, symbols: dict, sizes: dict, t: dict, hooks: list[
     if getter != GETTER or active != symbols.get("root_mod_active", -1) | 1 or not read & 1 or not symbols["_resident_start"] <= read < symbols["_resident_data_end"]:
         raise ValueError("linked shutter count API table mismatch")
     owner = Q_LABEL_ENTRY if crop else HOOK_ENTRY
-    check_hook_code(data, symbols, t["choice"], owner)
+    check_hook_code(data, symbols, t["choice"], owner, MENU_ENTRY if menu else None)
     hits = forbidden_entries(data)
     if hits:
         raise ValueError("shutter count: an entry that can change a counter or property is in the image: " + ", ".join(hits))

@@ -7,6 +7,10 @@
  * has a limit. A map is shown only after its last picture has ended, and is written again only when it is off the screen. */
 #include "waveform_driver.h"
 #include "video_menu.h"
+#ifdef R5_VIDEO_MENU
+#include "scopes_trace.h"
+#include "video_settings.h"
+#endif
 #ifdef OBSERVER_FIRMWARE
 #define CODE __attribute__((section(".resident_text")))
 #else
@@ -15,7 +19,11 @@
 
 struct scopes_state scopes_state;
 #define S scopes_state
+#ifdef R5_VIDEO_MENU
+_Static_assert(sizeof(struct scopes_state) == 428u, "tools/scopes.py PAGE_STATE_BYTES");
+#else
 _Static_assert(sizeof(struct scopes_state) == 376u, "tools/scopes.py STATE_BYTES");
+#endif
 _Static_assert(sizeof(struct scopes_opening) == 28u, "tools/scopes.py OPENING_BYTES");
 
 #define SECOND 50u          /* ticks */
@@ -27,6 +35,12 @@ _Static_assert(sizeof(struct scopes_opening) == 28u, "tools/scopes.py OPENING_BY
 /* CANON_LIVE_PATH: how Canon has opened the live view */
 #define PATH_TWO_PICTURES 2u /* and 3: two outputs at the same time, and this path never connects the unit; 4: closed */
 #define PATH_CLOSED 4u
+
+#ifdef R5_VIDEO_MENU
+/* In "scope", beside the diagram (waveform_driver.h) */
+#define FINDER(scope) ((scope) / SCOPES_ON_FINDER & 1u)
+#define CHANGES_AT 3u /* the first bit of the number of changes */
+#endif
 
 /* The other core sees what was written before this point first */
 #define BARRIER() __atomic_thread_fence(__ATOMIC_SEQ_CST)
@@ -126,10 +140,13 @@ CODE static void begin(uint32_t scope, const struct waveform_live *live)
         lose(SCOPES_NO_RIGHT);
         return;
     }
-    if (!scopes_plan_make(scope, live->width, live->height, &S.plan)) {
+    if (!scopes_plan_make(SCOPES_DIAGRAM(scope), live->width, live->height, &S.plan)) {
         lose(SCOPES_SIZE);
         return;
     }
+#ifdef R5_VIDEO_MENU
+    scopes_look(&S.plan, SCOPES_DIAGRAM(scope), FINDER(scope));
+#endif
     S.scope = scope;
     S.width = live->width;
     S.height = live->height;
@@ -137,7 +154,7 @@ CODE static void begin(uint32_t scope, const struct waveform_live *live)
         return;
     /* Begin behind the map that was shown last. So that one is not written even if it is still on the screen, because Canon did not
      * hide the layer. */
-    S.writing = S.last;
+    S.writing = SCOPES_LAST;
     if (!waveform_write_next()) { /* the last call: from here on the unit writes into memory */
         lose(SCOPES_NO_RIGHT);
         return;
@@ -155,6 +172,21 @@ CODE static uint32_t stands_still(uint32_t now)
     S.quiet = now == S.seen ? S.quiet + 1u : 0u;
     S.seen = now;
     return S.quiet >= (S.maps ? NO_NEXT_MAP : NO_FIRST_MAP);
+}
+
+/* A map that the unit has finished: what the processor adds to it, and then the display gets it */
+CODE static void show(uint32_t map)
+{
+#ifdef R5_VIDEO_MENU
+    /* SCOPES_LAST is never the map that the unit writes now (waveform_write_next). While nothing is shown it is of another diagram, so nothing fades from it */
+    scopes_trace_run(scopes_api.map(map), S.shown ? scopes_api.map(SCOPES_LAST) : 0, video_setting_used(VIDEO_SET_TRACE_ATTACK),
+                     video_setting_used(VIDEO_SET_TRACE_PERSISTENCE), SCOPES_CELL_LINE(&S.plan));
+    if (video_setting_is(SCOPES_DIAGRAM(S.scope) == SCOPES_VECTORSCOPE ? VIDEO_SET_VECTOR_SCALE : VIDEO_SET_WAVEFORM_SCALE, VIDEO_ON))
+#endif
+    scopes_lines_draw(&S.plan, SCOPES_DIAGRAM(S.scope), scopes_signal(), scopes_api.map(map)); /* its last picture has ended, and nobody sees it yet */
+    BARRIER();
+    if (waveform_layer_show(map))
+        lose(SCOPES_NO_LAYER);
 }
 
 /* The unit counts: show the finished map, and give the unit the next one. Scope 0: the diagram has to go away.
@@ -195,10 +227,7 @@ CODE static void next_map(uint32_t scope, const struct waveform_live *live)
     S.finishing = NONE;
     if (++S.maps >= MAPS_SURE)
         S.tries = 0u;
-    scopes_lines_draw(&S.plan, S.scope, scopes_signal(), scopes_api.map(map)); /* its last picture has ended, and nobody sees it yet */
-    BARRIER();
-    if (waveform_layer_show(map))
-        lose(SCOPES_NO_LAYER);
+    show(map);
 }
 
 /* 1: the unit is closed, or Canon has closed it and opened it again since the last tick. Nothing of the old opening counts then. */
@@ -224,6 +253,9 @@ CODE static uint32_t opening_ended(const struct waveform_live *live)
 CODE static void watch_closed(uint32_t scope, const struct waveform_live *live)
 {
     S.closed = scope && !live->open ? S.closed + 1u : 0u;
+#ifdef R5_VIDEO_MENU
+    S.expected = scope && S.closed < SECOND; /* for canon_histogram.c */
+#endif
     if (S.closed < SECOND)
         return;
     S.closed = SECOND;
@@ -286,7 +318,12 @@ CODE static uint32_t scope_now(uint32_t view)
 {
     scopes_opening.wanted = view & SCOPES_MAY_OPEN;
     BARRIER(); /* Canon's display task on the other core reads it. The hook asks for the choice itself. */
-    return view & SCOPES_VISIBLE ? video_choice() & VIDEO_SCOPE : 0u;
+    const uint32_t scope = view & SCOPES_VISIBLE ? video_choice() & VIDEO_SCOPE : 0u;
+#ifdef R5_VIDEO_MENU
+    return scope ? scope | (view & SCOPES_ON_FINDER) | video_settings_state.changes << CHANGES_AT : 0u;
+#else
+    return scope;
+#endif
 }
 
 CODE void scopes_step(void)

@@ -29,4 +29,8 @@ extern "C" const struct scopes_api scopes_api = {
     [](const uint32_t *w) { return WaveformUnit::now->show(Words(w, w + 14)); },
     [](uint32_t who, uint32_t layers, uint32_t a, uint32_t b) { return WaveformUnit::now->unhide(who, layers, a, b); },
     [](uint32_t who, uint32_t layers, uint32_t a, uint32_t b) { return WaveformUnit::now->hide(who, layers, a, b); },
+#ifdef R5_VIDEO_MENU
+    [](uint32_t who, uint32_t layers, uint32_t a, uint32_t b) { return WaveformUnit::now->finder_unhide(who, layers, a, b); },
+    [](uint32_t who, uint32_t layers, uint32_t a, uint32_t b) { return WaveformUnit::now->finder_hide(who, layers, a, b); },
+#endif
 };

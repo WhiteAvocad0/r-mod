@@ -5,7 +5,7 @@
 void draw_one_letter(volatile uint32_t *map, char letter);
 void draw_one_letter(volatile uint32_t *map, char letter)
 {
-    struct pen pen = {.map = map, .line_words = 160u, .columns = 512u, .lines = 128u, .at = {NOWHERE, NOWHERE}};
+    struct pen pen = {.map = map, .line_words = 160u, .columns = 512u, .lines = 128u, .cell = CELL_COUNT, .at = {NOWHERE, NOWHERE}};
     draw_letter(&pen, 10, 10, 1, letter);
     put_back(&pen, 0u);
     put_back(&pen, 1u);

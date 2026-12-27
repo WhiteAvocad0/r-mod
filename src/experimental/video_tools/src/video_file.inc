@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* No hardware: works with Canon's functions and memory.
  * The file with what was chosen for the video tools: 512 bytes on the SD card, read whole and written whole (video_menu.h). Included by
- * video_choice.c.
+ * video_choice.c, or in an image with R Mod's page in the menu by video_settings_file.c.
  *
  * Reading takes nothing but a whole file with the right sum. Writing: remove, create, one write of 512 bytes, close, flush, the same calls as
  * for the presets of the crop ratio (crop_store.c). No step begins while a clip runs or a photo is in work. A clip that begins during the one

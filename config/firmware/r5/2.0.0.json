@@ -11,7 +11,8 @@
   "started_on_camera": false,
   "not_yet": {
     "false_color_key": "Canon's code for the windows of its GUI has not been compared on this firmware yet",
-    "scopes": "Canon's code for the waveform unit has not been compared on this firmware yet"
+    "scopes": "Canon's code for the waveform unit has not been compared on this firmware yet",
+    "video_menu": "Canon's code for the pages of its menu has not been compared on this firmware yet"
   },
   "numbers": {
     "SHUTTER_CONTEXT_COUNT": {"number": "0x00001A14", "what": "distance of the release counter behind the start of the object that SHUTTER_CONTEXT points to"},
@@ -381,5 +382,5 @@
       "false_color_page_e06b2000": {"address": "0xE06BB000", "checksum": "0xC60CB8A8", "purpose": "the question whether a display is on"}
     }
   },
-  "crc32": "0x0D343C5D"
+  "crc32": "0x0F42989A"
 }

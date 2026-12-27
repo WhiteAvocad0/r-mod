@@ -4,7 +4,7 @@
 #include <stdint.h>
 #include "../../../r5_221/canon_names.h"
 /* Declarations, no hardware.
- * What comes from outside for the two entries of Canon's Setup menu. The camera's table is in video_menu.c; a test puts in its own. */
+ * What comes from outside for the two entries of Canon's Setup menu, without the pages. The camera's table is in video_menu.c; a test puts in its own. */
 struct video_menu_api {
     uint32_t (*read)(uint32_t address);
     uint32_t (*dialog)(uint32_t page);        /* the dialog that shows this page of the menu, or 0 */

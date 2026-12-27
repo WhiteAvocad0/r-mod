@@ -2,7 +2,8 @@
 """Build-side owner of the two entries in Canon's Setup menu that choose the diagram and the framing lines (part of --scopes).
 
 video_menu_hook.S stands in two of Canon's functions: the one that gives a text of the menu, and the one that looks up what an entry
-starts. video_menu.c has the names and the work of SET, video_choice.c keeps the choice in a file on the card.
+starts. video_menu.c has the names and the work of SET, video_choice.c keeps the choice in a file on the card. In an image with --video-menu the
+hooks serve R Mod's own page instead, and other files stand behind them (tools/video_page.py).
 
 Checks the linked image: both hooks with their patch records, the bindings to Canon's functions, the name of the file, and the
 place of the state. tools/scopes.py calls it.
@@ -22,8 +23,10 @@ TEXT_ENTRY = "video_menu_text_entry"
 START_ENTRY = "video_menu_start_entry"
 # Address, length and old bytes of the two windows, and the hook that stands there
 HOOKS = ((0xE0B5D22C, 8, "70b5044601210e20", TEXT_ENTRY), (0xE0A31578, 8, "70b50d46594c0146", START_ENTRY))
-SYMBOLS = (TEXT_ENTRY, START_ENTRY, "video_menu_text", "video_menu_record", "video_menu_next_scope", "video_menu_api", "video_choice",
-           "video_choice_step", "video_file_api", "video_choice_state")
+SYMBOLS = (TEXT_ENTRY, START_ENTRY, "video_menu_text", "video_menu_record", "video_choice", "video_choice_step", "video_file_api",
+           "video_choice_state")
+ENTRY_SYMBOLS = ("video_menu_next_scope", "video_menu_api")  # not with --video-menu
+NEXT_ENTRY = "shutter_label_entry"  # with --video-menu and --shutter-count the text hook goes on to that one
 STATE_BYTES = 40  # struct video_choice_state
 FILE_PATH = b"B:/RMODTOOL.CFG\0"
 IMPORTS = {
@@ -81,6 +84,11 @@ def loaded_word(data: bytes, load: int, at: int, register: int) -> tuple[int, in
     return struct.unpack_from("<I", data, load + place)[0], length
 
 
+def symbols_of(page: bool) -> tuple[str, ...]:
+    """page: the image has --video-menu."""
+    return SYMBOLS if page else (*SYMBOLS, *ENTRY_SYMBOLS)
+
+
 def _check_rest(data: bytes, load: int, at: int, back: int, entry: str) -> None:
     """The end of a hook, from `at` on: what it loads, and the jump back into Canon's code."""
     try:
@@ -96,34 +104,39 @@ def _check_rest(data: bytes, load: int, at: int, back: int, entry: str) -> None:
         raise ValueError(f"{entry}: the end of the linked hook differs: {error}") from error
 
 
-def _check_hooks(data: bytes, symbols: dict) -> None:
-    """Both hooks, the words that they load, and the two patch records, byte for byte."""
+def _check_hooks(data: bytes, symbols: dict, chained: bool) -> None:
+    """Both hooks, the words that they load, and the two patch records, byte for byte. chained: the text hook goes on to the shutter count's."""
     load = symbols["_resident_load_offset"] - symbols["_resident_start"]
     codes = (text_hook_code(symbols[TEXT_ENTRY], symbols["video_menu_text"]),
              start_hook_code(symbols[START_ENTRY], symbols["video_menu_record"]))
     for (va, length, before, entry), code in zip(HOOKS, codes):
         at = load + symbols[entry]
+        goes_on = chained and entry == TEXT_ENTRY
+        if goes_on:  # in place of Canon's instructions, which stand at the end of the next hook
+            code = code[:-length]
+            code += thumb_branch(symbols[entry] + len(code), symbols[NEXT_ENTRY] | 1, link=False)
         if symbols[entry] % 4 or data[at:at + len(code)] != code:
             raise ValueError(f"{entry}: the linked hook differs from its source")
-        _check_rest(data, load, symbols[entry] + len(code), va + length | 1, entry)
+        if not goes_on:
+            _check_rest(data, load, symbols[entry] + len(code), va + length | 1, entry)
         if data.count(struct.pack("<3I", va, symbols[entry] | 1, length) + bytes.fromhex(before)) != 1:
             raise ValueError(f"{entry}: the patch record differs")
 
 
-def verify_linked(data: bytes, symbols: dict, sizes: dict) -> None:
-    """Check the finalized image; an error says what is wrong."""
+def verify_linked(data: bytes, symbols: dict, sizes: dict, *, page: bool = False) -> None:
+    """Check the finalized image; an error says what is wrong. page: the image has --video-menu."""
     start, end = symbols["_resident_start"], symbols["_resident_data_end"]
     state = symbols["video_choice_state"]
     if state % 4 or sizes.get("video_choice_state") != STATE_BYTES or not (
             symbols["_bss_start"] <= state <= state + STATE_BYTES <= symbols["_bss_objects_end"]):
         raise ValueError("video_choice_state outside owned BSS")
-    for name in SYMBOLS:
+    for name in symbols_of(page):
         if name != "video_choice_state" and not start <= symbols[name] < end:
             raise ValueError(name + " outside resident initialized section")
-    for table, calls in (("video_menu_api", (None, *MENU_CALLS)), ("video_file_api", FILE_CALLS)):
+    for table, calls in (("video_file_api", FILE_CALLS), *(() if page else (("video_menu_api", (None, *MENU_CALLS)),))):
         found = struct.unpack_from(f"<{len(calls)}I", data, symbols["_resident_load_offset"] + symbols[table] - start)
         if any(got != want if want else not (got & 1 and start <= got < end) for got, want in zip(found, calls)):
             raise ValueError(f"linked {table} table mismatch")
     if data.count(FILE_PATH) != 1:
         raise ValueError("the name of the file with the choice differs")
-    _check_hooks(data, symbols)
+    _check_hooks(data, symbols, chained=page and NEXT_ENTRY in symbols)

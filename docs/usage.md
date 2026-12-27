@@ -24,6 +24,7 @@
 | [False color (`--false-color`)](#false-color---false-color) | Six colors that show how a movie is exposed |
 | [Key to the colors (`--false-color-key`)](#key-to-the-colors---false-color-key) | What each of these colors means, over the live picture |
 | [Waveform, RGB parade and vectorscope (`--scopes`)](#waveform-rgb-parade-and-vectorscope---scopes) | Diagrams of brightness and color, made by Canon's hardware |
+| [Page for the video tools (`--video-menu`)](#page-for-the-video-tools---video-menu) | All settings of the video tools, in Canon's menu |
 | [7. Disclaimer, Known Limits, and Recovery](#7-disclaimer-known-limits-and-recovery) | What is not proven, and the way back to a plain Canon camera |
 
 ---
@@ -155,7 +156,7 @@ python3 tools/build.py \
   --output build/r5-xpan-indicator
 ```
 
-To get the extras **without the XPan crop**, use `--profile extras` with at least one of `--record-indicator`, `--record-stop-indicator`, `--screenshot`, `--shutter-count`, `--marker-lines`, `--marker-frame`, `--false-color` and `--scopes` (no WAV files; `--false-color-key` goes with `--false-color`). It builds the same extras on the same resident runtime and leaves Canon's `16:9` option, framing, playback and review as they are. Two of these builds passed an owner check on 16 December 2026; see [Extras without XPan](#extras-without-xpan---profile-extras).
+To get the extras **without the XPan crop**, use `--profile extras` with at least one of `--record-indicator`, `--record-stop-indicator`, `--screenshot`, `--shutter-count`, `--marker-lines`, `--marker-frame`, `--false-color` and `--scopes` (no WAV files; `--false-color-key` goes with `--false-color`, `--video-menu` with `--scopes`). It builds the same extras on the same resident runtime and leaves Canon's `16:9` option, framing, playback and review as they are. Two of these builds passed an owner check on 16 December 2026; see [Extras without XPan](#extras-without-xpan---profile-extras).
 
 ```sh
 python3 tools/build.py \
@@ -239,7 +240,7 @@ Neither the builder nor the assistant enables the camera's BootDisk setting, wri
 
 ### Extras without XPan (`--profile extras`)
 
-`--profile extras` builds the opt-in extras of `xpan-crop` (the [movie record indicator](#movie-record-indicator---record-indicator), the [one-press screenshot](#one-press-screenshot---screenshot) and the [shutter count](#shutter-count-in-the-menu---shutter-count)) **without the XPan crop**. Only this profile has the [framing lines](#framing-lines-over-the-live-picture---marker-lines---marker-frame), the [false color](#false-color---false-color) with its [key](#key-to-the-colors---false-color-key) and the [waveform and vectorscope](#waveform-rgb-parade-and-vectorscope---scopes). Each extra is selected on its own; the profile needs at least one of them, and `tools/build.py` refuses `--profile extras` with every option absent or `off`. `--startup-wav` and `--shutter-wav` are forbidden, as in `xpan-crop`. Every existing `--profile xpan-crop` command line builds what it built before.
+`--profile extras` builds the opt-in extras of `xpan-crop` (the [movie record indicator](#movie-record-indicator---record-indicator), the [one-press screenshot](#one-press-screenshot---screenshot) and the [shutter count](#shutter-count-in-the-menu---shutter-count)) **without the XPan crop**. Only this profile has the [framing lines](#framing-lines-over-the-live-picture---marker-lines---marker-frame), the [false color](#false-color---false-color) with its [key](#key-to-the-colors---false-color-key) and the [waveform and vectorscope](#waveform-rgb-parade-and-vectorscope---scopes) with a [page in the menu](#page-for-the-video-tools---video-menu) for all of them. Each extra is selected on its own; the profile needs at least one of them, and `tools/build.py` refuses `--profile extras` with every option absent or `off`. `--startup-wav` and `--shutter-wav` are forbidden, as in `xpan-crop`. Every existing `--profile xpan-crop` command line builds what it built before.
 
 - **What is in the image.** The same boot handoff, private MMU root, headless worker and report export as `xpan-crop`, two runtime hooks (the second-core check in the boot page at `0xE0100C54` and the report refresh at `0xE02A73E6`) and the hooks of the selected extras. No crop module, menu entry, framing row, menu vector or crop hook is linked; the build fails if any crop symbol is.
 - **Sizes.** `3` hooks, `3` pages, `3` L2 tables and `122` witness pages with either or both record cues; `5/5/5/142` with the screenshot; `6/6/6/144` with the cues and the screenshot; `3/3/3/131` with the shutter count alone; `7/7/7/152` with all of these. The framing lines add one hook and one page, and an L2 table unless the screenshot has it already; the false color and its key add only compared pages. The waveform, parade and vectorscope add four hooks and four pages.
@@ -401,7 +402,7 @@ python3 tools/build.py --profile extras \
 - **Software only.** R Mod calculates where the lines go, and Canon's own code draws them on the layer of the AF frames. No unit of the camera's hardware is used for it.
 - **Never in the photo or the movie.** The lines are only on the camera's screens.
 - For photos (3:2, 16:9, 4:3, 1:1) and movies (16:9, 17:9), also while you record. They follow the recorded part of the picture: with 1:1 chosen in the camera, the cross is on the middle of the square.
-- **Always on,** unless the build has [`--scopes`](#waveform-rgb-parade-and-vectorscope---scopes) too: then an entry of Canon's Setup menu switches them.
+- **Always on,** unless the build has [`--scopes`](#waveform-rgb-parade-and-vectorscope---scopes) too: then an entry of Canon's Setup menu switches them, or a row of the [page for the video tools](#page-for-the-video-tools---video-menu).
 - **Not shown** while a photo is magnified, in playback and over HDMI. With a ratio that the picture has already, `--marker-frame` shows nothing.
 - Not with the XPan crop, and not with custom sounds.
 - They work on the firmware versions on which this layer of Canon's was compared; the build names those that it leaves out.
@@ -498,19 +499,109 @@ A bright place in the diagram means that many points of the picture are like tha
 - **Both choices are kept** after power off, in the file `RMODTOOL.CFG` on the SD card. It is written two seconds after a change, and read again to see that it is right. Nothing is begun on the card while a clip is recorded or a photo is saved. When the card cannot be written, R Mod tries it again after 1, 2, 4, 8 and then every 16 minutes; the choice counts all the same until power off. Without the file, or when it is damaged, the waveform and the lines are on. If the power goes before the file is written, the change is lost.
 - **Two of Canon's screens cannot be opened** while R Mod runs: the web address of the manual, and the certification logos if the build has framing lines. Without the card they are back.
 - The names are English in every language of the camera.
-- **Not together with `--shutter-count`:** that option shows its number in the same entry. The build is refused.
+- **Not together with `--shutter-count`:** that option shows its number in the same entry, and the build is refused. With the [pages for the video tools](#page-for-the-video-tools---video-menu) both fit into one build.
 - **Canon's INFO button hides the diagram.** It is there on each page of displays, and away on the page without any. That page has to be switched on in Canon's menu for the INFO button.
-- **Only in movie mode, on the rear screen,** in standby and while you record. It goes away in the menus, in Quick Control, in playback, and while the picture is magnified. Not in the viewfinder.
+- **Only in movie mode, on the rear screen,** in standby and while you record. It goes away in the menus, in Quick Control, in playback, and while the picture is magnified. In the viewfinder only with the [pages for the video tools](#page-for-the-video-tools---video-menu).
 - **Never in the movie, and not on HDMI.** With a display on the cable the unit stays closed.
 - **Not in 8K MP4, and not in 4K at 100p and 120p.** Canon runs the live view there through a path with two outputs at the same time, and this path never connects the waveform unit. In all other movie modes, 8K RAW too, it has one output, and the unit is opened together with it. The unit itself is not the limit: it could count a copy of the live picture from memory instead, which needs code of its own.
 - **Not in photo mode.** Two of the four hardware blocks that the diagrams need have no power in the photo live view. A block without power must not be touched, because that stops the camera, so R Mod leaves the unit closed.
 - **The recording comes first.** When the camera's recording buffer is more than three quarters full, the unit stops until the clip has ended. It also stops while the camera warns of heat.
 - After a fault the diagram goes away and comes back by itself, after 2, 5 and then every 10 seconds.
-- It stands at the right, beside Canon's symbols there, over a dark ground through which the picture can be seen; 512 x 256 points for the waveform, 384 x 256 for the parade, 256 x 256 for the vectorscope. The brightness of the trace cannot be set.
+- It stands at the right, beside Canon's symbols there, over a dark ground through which the picture can be seen; 512 x 256 points for the waveform, 384 x 256 for the parade, 256 x 256 for the vectorscope. Side, size, gain and how much of the picture it hides can be chosen on the [pages for the video tools](#page-for-the-video-tools---video-menu) only; a waveform or parade is half as large there until 2x is chosen. The brightness of the trace cannot be set as a whole; [`Attack`](#page-for-the-video-tools---video-menu) on these pages lifts small bright things only.
 - Other firmware versions: Canon's code for the unit has not been compared there. A build for one of them is refused with that reason; a build without `--firmware` starts on `2.2.1` only.
 - Not with the XPan crop, and not with custom sounds.
 
 **Evidence boundary:** on an EOS R5 with `2.2.1` the waveform and the framing lines were seen, and the vectorscope in an earlier build that had no lines and boxes yet. The lines, boxes and numbers have run in host tests only, so their gray color is not confirmed; the same holds for the RGB parade and the file on the card. Recording and how long it runs have not been measured yet.
+
+### Page for the video tools (`--video-menu`)
+
+Sets the video tools of a build on pages of their own in Canon's menu, with the keys, the dials and touch, instead of one entry for each tool. An option of [`extras`](#extras-without-xpan---profile-extras), off by default, for firmware `2.2.1` only. It needs [`--scopes`](#waveform-rgb-parade-and-vectorscope---scopes):
+
+```sh
+python3 tools/build.py --profile extras \
+  --toolchain /path/to/arm-none-eabi-15.2.1/bin \
+  --firmware 2.2.1 --scopes on --video-menu on \
+  --false-color both --false-color-key on --marker-lines both \
+  --output build/r5-video-tools
+```
+
+In the Setup menu the entry **Battery info.** is called `Assistance Functions`. SET opens the first page. SET on a row opens its list, the dial chooses, SET takes the value, and MENU leaves the list with the old one. Some rows open a page of their own, and MENU goes back from there. A gray row has no effect now; SET on it says why.
+
+Two pages stand side by side, **Assistance Functions** and **Extended Settings**, with both names in the line at the top. The main dial or a tap on a name goes from one to the other.
+
+#### Assistance Functions
+
+| Row | Values | What it sets |
+| --- | --- | --- |
+| `WFM: LCD` | On, Off | The diagram on the rear screen. Gray outside movies. |
+| `WFM: VF` | **Off**, On | The diagram in the viewfinder. Gray outside movies. With both Off Canon's hardware for it stays closed from the next live view on. |
+| `WFM Opacity Level` | Standard (60%), 100%, 80%, 60%, 40%, 20% | How much of the picture the diagram hides. |
+| `WFM Function` | Waveform Monitor, Vectorscope | Which diagram. |
+| `Waveform Settings`, `Vectorscope Settings` | | Open the pages below. |
+
+#### Waveform Settings
+
+| Row | Values | What it sets |
+| --- | --- | --- |
+| `Size: LCD/VF` | Normal, 2x, Fullscreen | 256 x 128, 512 x 256 or 1024 x 512 points of the display; RGB and YPbPr three quarters as wide. Fullscreen stands in the middle of the picture and covers most of it. The display enlarges the diagram, so no size costs more work. |
+| `Position` | Right, Left | The side of the picture on which it stands. Gray with Fullscreen. |
+| `Type` | Line, Line+Spot, Select Line, RGB, YPbPr | One trace of the brightness; the same with a [spot](#spot-of-the-picture); the trace of [one line](#one-line-of-the-picture) of the picture; red, green and blue side by side; or brightness, blue and red difference side by side. In the last two of these the middle of the height means no color. |
+| `Gain` | 1x, 2x, 4x | All levels, half of them or a quarter of them fill the height, so small differences are easier to see. |
+| `Y Position` | 0%, 15%, 30%, 45%, 50%, and with 4x 60%, 75% | The level at the bottom of the diagram. Gray with Gain 1x. |
+| `Select Line` | a number, usually 0 to 1079 | Which line of the picture the type Select Line shows. SET opens a [page](#one-line-of-the-picture) for the number. Gray and without a number with the other types. |
+| `Scale` | On, Off | The gray lines with their numbers: every 25 percent, every 10 with Gain 2x, every 5 with 4x. |
+
+#### Vectorscope Settings
+
+| Row | Values | What it sets |
+| --- | --- | --- |
+| `Size: LCD/VF` | Normal, 2x, Fullscreen | 256 x 256 points of the display, or 512 x 512 at the side or, with Fullscreen, in the middle of the picture. Gray with Gain 4x: the display has not been seen to enlarge the diagram eight times. |
+| `Position` | Right, Left | As above. |
+| `Type` | Normal, Spot | The colors of the whole picture; or the same with a [spot](#spot-of-the-picture). |
+| `Gain` | 1x, 2x, and with Size Normal 4x | Shows the middle of the diagram larger in the same window, for weak colors. The circle and the boxes lie outside then; the cross and the line of skin tones stay. The size of the diagram does not change. |
+| `Scale` | On, Off | The circle, the cross, the boxes with their letters and the line of skin tones. |
+
+#### Extended Settings
+
+| Row | Values | What it sets |
+| --- | --- | --- |
+| `Trace and Lines` | | Opens the page below. |
+| `Canon Histogram` | Hide with Scope, Show | Canon's own histogram, which would stand beside the diagram: away for as long as a diagram is over the picture, with the vectorscope too, or always there as Canon has it. |
+| `False Color Key` | On, Off | The [key to the colors](#key-to-the-colors---false-color-key), in a build that has it. The colors themselves are switched by Canon's item **Zebra**. |
+| `Markers` | On, Off | The [framing lines](#framing-lines-over-the-live-picture---marker-lines---marker-frame), in a build that has them. Which lines they are is chosen at the build. |
+
+#### Trace and Lines
+
+| Row | Values | What it sets |
+| --- | --- | --- |
+| `Attack` | Normal, High, Max | How bright a place in the diagram is that only few points of the picture have. High and Max show small bright things that are hard to see otherwise; the rest of the trace stays as it is. |
+| `Persistence` | Off, Short, Long | What the diagram showed fades over the next ones, instead of going at once. Short is gone after 8 diagrams at most, Long after 31 at most: the brighter it was, the longer it stays. |
+
+#### Spot of the picture
+
+**Spot:** shows how bright, or which color, one thing in the scene is, for example a face or a gray card. The waveform unit counts a square in the middle of the live picture, about a tenth of its width, a second time, and the diagram shows this part in red over the trace of the whole picture. An orange square in the live picture shows where it is, on the display that has the diagram. The unit does the counting, so a spot costs the processor nothing; Canon's own code draws the square on the layer of the AF frames, so it is never in the movie. The lines and numbers of the diagram have the color of the trace then, because the unit and the display have one second color, and the spot takes it. The red trace does not fade with `Persistence`. Off at the start, and not seen on a camera yet.
+
+#### One line of the picture
+
+**Select Line:** shows the brightness along one line of the picture only, for example across a face or along a wall that should be lit evenly. An orange line in the live picture shows where it is, on the display that has the diagram. The number counts from the top: 0 to 1079 for a Full HD movie, 0 to 719 for HD, and only even numbers up to 2158 for 4K and 4318 for 8K. Until one is chosen it is the middle.
+
+The page for the number has four digits and the buttons OK and Cancel. Up, down and the dials change the digit in the frame, left and right move the frame, SET goes on to the next digit and presses a button. With a finger: a digit, the arrows above and below it, the buttons. Only OK keeps the number. When you choose another movie size, the line stays in the same place of the picture and its number changes. The unit counts this line alone, so this costs the processor nothing, and Canon's own code draws the orange line, never into the movie. The page has run in host tests only: how it looks, a finger on it, and an arrow that is held were not seen on a camera yet.
+
+#### How the pages behave
+
+The first value of each row counts until another is chosen, except `WFM: VF`. A change is seen when the menu is closed. In the viewfinder Canon's INFO button does not hide the diagram.
+
+- **Software only:** Canon's own code draws the pages and moves through them. R Mod gives it the rows and hears what was chosen. The diagram itself is made by the camera's waveform unit, and the display adds size and opacity.
+- **`Attack` and `Persistence` are work of the processor,** which goes through each new diagram once, because the waveform unit can do neither. With Normal and Off, as an image starts, it does not touch the trace. How long this takes has not been measured on a camera yet; the average and the longest time stand in the state of `scopes_trace.c`. The lines and numbers leave no shadow.
+- **Canon's histogram comes back by itself** 0.2 seconds after the diagram has gone, and after three seconds when a diagram was expected and none came. R Mod calls the function with which Canon hides and shows it itself, and changes nothing in Canon's settings: which histogram it is, its size and the pages of the INFO button on which it stands stay as you chose them. After Canon's menu it can be seen for a moment.
+- **The settings are kept** after power off, in two files on the SD card, `RMODTOOL.CFG` and `RMODTOO2.CFG`. Both have the same content. They are written one after the other, two seconds after a change and never while a clip is recorded or a photo is saved, so when the power goes in the middle of it, one of them is still whole. A file that is there but cannot be read is asked for again for up to half a minute, and as long as neither of the two can be read, nothing is written over them. The rules for a card that cannot be written are those of `--scopes`. A build without these pages knows the first file only and finds the diagram and the lines there as they were chosen last; what is chosen in such a build goes over the settings here.
+- **Room for the shutter count:** Manual/software URL and Certification Logo Display stay Canon's entries, so `--shutter-count` fits into the same build.
+- **Canon's page behind Battery info. cannot be opened** while R Mod runs. It shows the health of the battery. Without the card it is back.
+- When Canon's page from which the forms are copied in the camera is not as expected, the entry stays Canon's, with its own name and its own page, and R Mod looks again once a second.
+- The pages are English in every language of the camera.
+- Not with the XPan crop, and not with custom sounds.
+
+**Evidence boundary:** on an EOS R5 with `2.2.1` the pages opened, values were chosen there, and the diagram was seen over the live picture in both sizes, without gaps: on the rear screen it begins 4 points after a multiple of 16, because at other places a diagram in size `Normal` had narrow vertical gaps. The line with both names, the page `Trace and Lines`, `Fullscreen`, `Canon Histogram` and the diagram in the viewfinder have run in host tests only.
 
 ---
 

@@ -11,6 +11,7 @@ extern "C" {
 
 using Words = std::vector<uint32_t>;
 
+/* With --video-menu Canon's table is longer. A program that gets scopes_canon.cpp with the other one does not link */
 template <size_t bytes> struct ScopesTableOf {};
 
 class WaveformUnit {

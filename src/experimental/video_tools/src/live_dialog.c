@@ -37,7 +37,11 @@
  * long as it exists */
 #define DIALOG_EVENT 0x54u
 
+#ifdef R5_VIDEO_MENU
+#define SHARED /* canon_histogram.c sends requests of its own in the same way */
+#else
 #define SHARED static
+#endif
 
 /* The other task sees what was written before this point first */
 #define BARRIER() __atomic_thread_fence(__ATOMIC_SEQ_CST)

@@ -2,15 +2,20 @@
 /* The diagram with all its files together: the look at the camera, the question of the hook, the drivers of the unit and of its layer, and scopes.c over them.
  * Below them stands a small camera whose unit stops it, as the real one does, at a call that must not be: for a closed unit, without the right to write
  * into the memory, into the map on the screen, or with a map that is not finished. Canon does its worst at each single moment of the way.
- * Real: the seven files named above. Mocks: Canon's functions and memory, with the small
+ * Built for an image without the menu and for one with it.
+ * Real: the seven files named above, with the menu also scopes_look.c, scopes_trace.c and video_line.c. Mocks: Canon's functions and memory, with the small
  * camera behind them (support/scopes_canon.h). Limits: every single call and every read on the way, before and after which Canon can act; each word of
  * Canon's wrong for ever and right again. */
 #include "support/scopes_canon.h"
 
 #include <algorithm>
 #include <cstring>
+#ifdef R5_VIDEO_MENU
+#include "support/chosen_settings.h"
+#endif
 
 extern "C" {
+#include "scopes_trace.h"
 #include "video_menu.h"
 }
 struct video_choice_state video_choice_state;
@@ -36,6 +41,12 @@ public:
         scopes_state = {};
         scopes_opening = {};
         video_choice_state = {};
+#ifdef R5_VIDEO_MENU
+        chosen = ChosenSettings();
+        video_settings_state = {};
+        scopes_trace_state = {};
+        chosen.value[VIDEO_SET_SCOPE_FINDER] = VIDEO_OFF;
+#endif
         choose(SCOPES_WAVEFORM);
         CanonMemory &m = canon_memory();
         m[CANON_GUI_SETTINGS] = SETTINGS;
@@ -264,6 +275,12 @@ private:
         ON_CALL(unit, show).WillByDefault([this](const Words &layer) { return show_map(layer); });
         ON_CALL(unit, hide).WillByDefault([this](uint32_t who, uint32_t layers, uint32_t, uint32_t) { return mute("hide", 0u, true, who, layers); });
         ON_CALL(unit, unhide).WillByDefault([this](uint32_t who, uint32_t layers, uint32_t, uint32_t) { return mute("unhide", 0u, false, who, layers); });
+#ifdef R5_VIDEO_MENU
+        ON_CALL(unit, finder_hide).WillByDefault([this](uint32_t who, uint32_t layers, uint32_t, uint32_t) { return mute("finder_hide", 1u, true, who, layers); });
+        ON_CALL(unit, finder_unhide).WillByDefault([this](uint32_t who, uint32_t layers, uint32_t, uint32_t) {
+            return mute("finder_unhide", 1u, false, who, layers);
+        });
+#endif
     }
 };
 
@@ -349,6 +366,9 @@ TEST_F(ScopesCamera, EachDiagramRunsWithoutAFault)
     cam->start();
     for (const uint32_t scope : {SCOPES_PARADE, SCOPES_VECTORSCOPE, SCOPES_WAVEFORM}) {
         const uint32_t kind = scope == SCOPES_PARADE ? 4u : scope == SCOPES_VECTORSCOPE ? 8u : 0u;
+#ifdef R5_VIDEO_MENU
+        chosen.value[VIDEO_SET_WAVEFORM_TYPE] = scope == SCOPES_PARADE ? VIDEO_TYPE_RGB : VIDEO_TYPE_LINE;
+#endif
         EXPECT_CALL(cam->unit, area(_)).WillOnce([&](const Words &area) {
             EXPECT_EQ(area[6], kind);
             cam->cells = area[7];
@@ -534,6 +554,130 @@ TEST_P(ScopesCameraAtEachMoment, WhileTheUnitIsAboutToBeStopped)
             [&] { return cam->stops > before; });
     }
 }
+
+#ifdef R5_VIDEO_MENU
+/* ---- what the processor adds to a map ---- */
+class ScopesCameraMaps : public ScopesCamera {
+protected:
+    void SetUp() override
+    {
+        ScopesCamera::SetUp();
+        std::memset(waveform_maps, 0, sizeof waveform_maps);
+    }
+    /* The first cell of each new map has this count, and nothing else is in it */
+    void light(uint32_t count)
+    {
+        cam->counts = [count](uint32_t *map) {
+            std::fill_n(map, SCOPES_MAP_BYTES / 4u, 0u);
+            map[0] = count << 2;
+        };
+    }
+    const uint32_t *shown() const { return Camera::memory_of(cam->on_screen[0]); }
+    uint32_t cell() const { return shown()[0] >> 2 & 0xFFu; }
+    bool empty() const
+    {
+        return std::all_of(shown(), shown() + SCOPES_MAP_BYTES / 4u, [](uint32_t word) { return word == 0u; });
+    }
+    /* A setting that the user changes, as video_settings.c passes it on */
+    static void change(uint32_t setting, uint32_t value)
+    {
+        chosen.value[setting] = value;
+        ++video_settings_state.changes;
+    }
+};
+
+TEST_F(ScopesCameraMaps, AttackMakesFewPointsBrighter)
+{
+    for (const auto &[attack, bright] : {std::pair<uint32_t, uint32_t>{2u, 129u}, {0u, 1u}}) {
+        change(VIDEO_SET_WAVEFORM_SCALE, VIDEO_OFF);
+        change(VIDEO_SET_TRACE_ATTACK, attack);
+        light(1u);
+        cam->start();
+        cam->run(20u);
+        EXPECT_EQ(cell(), bright);
+        again();
+    }
+}
+
+TEST_F(ScopesCameraMaps, ATraceFadesFromMapToMapAndNotIntoAnotherDiagram)
+{
+    change(VIDEO_SET_WAVEFORM_SCALE, VIDEO_OFF);
+    change(VIDEO_SET_TRACE_PERSISTENCE, 1u);
+    light(200u);
+    cam->start();
+    cam->run(20u);
+    light(0u);
+    std::vector<uint32_t> cells{cell()};
+    for (int i = 0; i < 60; ++i) {
+        cam->run();
+        if (cell() != cells.back())
+            cells.push_back(cell());
+    }
+    EXPECT_THAT(cells, ElementsAre(200u, 100u, 50u, 25u, 12u, 6u, 3u, 1u, 0u));
+    light(200u);
+    cam->run(20u);
+    EXPECT_EQ(cell(), 200u);
+    light(0u);
+    change(VIDEO_SET_WAVEFORM_TYPE, VIDEO_TYPE_RGB);
+    cam->choose(SCOPES_PARADE);
+    cam->cells = 512u;
+    cam->run(2u);
+    cam->calls.clear();
+    cam->until_seen(40u);
+    EXPECT_EQ(cell(), 0u) << "the parade does not begin with the trace of the waveform";
+}
+
+TEST_F(ScopesCameraMaps, TheLinesCanBeSwitchedOffAndLeaveNoShadow)
+{
+    change(VIDEO_SET_TRACE_PERSISTENCE, 2u);
+    light(0u);
+    for (const uint32_t scale : {VIDEO_ON, VIDEO_OFF, VIDEO_ON, VIDEO_OFF}) {
+        change(VIDEO_SET_WAVEFORM_SCALE, scale);
+        cam->calls.empty() ? cam->start() : cam->run(60u);
+        EXPECT_TRUE(cam->seen());
+        EXPECT_EQ(empty(), scale == VIDEO_OFF);
+    }
+}
+
+/* ---- two displays ---- */
+TEST_F(ScopesCamera, FromOneDisplayToTheOther)
+{
+    chosen.value[VIDEO_SET_SCOPE_FINDER] = VIDEO_ON;
+    cam->start();
+    const struct {
+        uint32_t display;
+        std::vector<std::string> mutes;
+    } ways[] = {{1u, {"hide"}}, {0u, {"finder_hide", "unhide"}}, {1u, {"hide", "finder_unhide"}}};
+    for (const auto &way : ways) {
+        cam->calls.clear();
+        cam->word(CANON_DISPLAY_DEVICE) = cam->word(CANON_DISPLAY_OUTPUT) = way.display;
+        cam->run(30u);
+        EXPECT_TRUE(cam->seen());
+        EXPECT_EQ(cam->display, way.display);
+        std::vector<std::string> mutes;
+        for (const std::string &name : cam->calls)
+            if (name.find("hide") != std::string::npos)
+                mutes.push_back(name);
+        EXPECT_EQ(mutes, way.mutes);
+    }
+}
+
+TEST_F(ScopesCamera, TheOtherDisplayAtEachMoment)
+{
+    for (const uint32_t finder : {VIDEO_ON, VIDEO_OFF})
+        for (uint32_t n = 1u; n < 200u; ++n) {
+            SCOPED_TRACE(n);
+            again();
+            chosen.value[VIDEO_SET_SCOPE_FINDER] = finder;
+            cam->start();
+            cam->at_moment(n, [this] { cam->word(CANON_DISPLAY_DEVICE) = cam->word(CANON_DISPLAY_OUTPUT) = 1u; });
+            cam->run(30u);
+            ASSERT_TRUE(cam->has_come());
+            EXPECT_TRUE(cam->muted[0]);
+            EXPECT_EQ(cam->on_screen[1] != NOWHERE, finder == VIDEO_ON) << "nothing is shown on a display where the diagram is off";
+        }
+}
+#endif
 
 } // namespace
 

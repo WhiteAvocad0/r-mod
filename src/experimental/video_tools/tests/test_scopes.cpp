@@ -10,7 +10,13 @@
 
 extern "C" {
 #include "waveform_driver.h"
+#ifdef R5_VIDEO_MENU
+#include "scopes_trace.h"
+#endif
 }
+#ifdef R5_VIDEO_MENU
+#include "support/chosen_settings.h"
+#endif
 
 struct scopes_opening scopes_opening;
 
@@ -27,7 +33,11 @@ constexpr uint32_t SEEN = SCOPES_MAY_OPEN | SCOPES_VISIBLE;
 /* The map that was shown last */
 uint32_t &last_map()
 {
+#ifdef R5_VIDEO_MENU
+    return scopes_state.last[0];
+#else
     return scopes_state.last;
+#endif
 }
 
 /* The neighbours of scopes.c: the drivers, the look at the camera, and the calculations */
@@ -114,6 +124,10 @@ protected:
         canon_memory().clear();
         scopes_state = {};
         scopes_opening = {};
+#ifdef R5_VIDEO_MENU
+        chosen = ChosenSettings();
+        video_settings_state = {};
+#endif
         ON_CALL(unit, active).WillByDefault(Return(1u));
     }
     /* Canon opens the unit with a new live view */
@@ -172,6 +186,9 @@ TEST_F(Scopes, EachStepComesOnceAndInItsOrder)
         EXPECT_CALL(camera, leave);
         EXPECT_CALL(camera, report);
         EXPECT_CALL(camera, plan(SCOPES_WAVEFORM, 2048u, 1080u));
+#ifdef R5_VIDEO_MENU
+        EXPECT_CALL(camera, look(SCOPES_WAVEFORM, 0u));
+#endif
         EXPECT_CALL(camera, set_up);
         EXPECT_CALL(camera, write_next).Times(2);
         EXPECT_CALL(camera, lines(SCOPES_WAVEFORM, SCOPES_SIGNAL_LOG, 1u));
@@ -571,8 +588,14 @@ TEST_F(Scopes, AfterASecondWithoutTheUnitTheMenuSaysWhy)
         canon_memory()[CANON_LIVE_PATH] = path;
         tick(SECOND - 1u);
         EXPECT_EQ(scopes_state.trouble, 0u);
+#ifdef R5_VIDEO_MENU
+        EXPECT_EQ(scopes_state.expected, 1u);
+#endif
         tick();
         EXPECT_EQ(scopes_state.trouble, why) << path;
+#ifdef R5_VIDEO_MENU
+        EXPECT_EQ(scopes_state.expected, 0u); /* so Canon's histogram may come back */
+#endif
         tick(1000u);
         EXPECT_EQ(scopes_state.trouble, why);
         open();
@@ -675,6 +698,79 @@ TEST_F(ScopesLog, AValueThatChangesAllTheTimeFillsNoLog)
     EXPECT_LE(rows.size(), 20u);
 }
 
+#ifdef R5_VIDEO_MENU
+/* ---- as chosen in the menu ---- */
+
+TEST_F(Scopes, EachNewChoiceAndTheOtherDisplayBeginAnew)
+{
+    open();
+    ticks_until_shown();
+    ++video_settings_state.changes;
+    EXPECT_CALL(camera, look(SCOPES_WAVEFORM, 0u));
+    tick();
+    EXPECT_EQ(scopes_state.shown, 0u);
+    ticks_until_shown();
+    ::testing::Mock::VerifyAndClearExpectations(&camera);
+    camera.view = SEEN | SCOPES_ON_FINDER;
+    EXPECT_CALL(camera, look(SCOPES_WAVEFORM, 1u));
+    tick();
+    EXPECT_EQ(scopes_state.shown, 0u);
+    ticks_until_shown();
+}
+
+TEST_F(Scopes, TheTraceFadesFromTheMapOnTheScreenAndNotFromAnotherDiagram)
+{
+    chosen.value[VIDEO_SET_TRACE_ATTACK] = 2u;
+    chosen.value[VIDEO_SET_TRACE_PERSISTENCE] = 1u;
+    open();
+    for (int again = 0; again < 2; ++again) {
+        {
+            InSequence order;
+            EXPECT_CALL(camera, trace(_, NO_MAP, 2u, 1u, SCOPES_CELL_SECOND)); /* nothing is there before the first one */
+            EXPECT_CALL(camera, lines);
+            EXPECT_CALL(camera, show);
+        }
+        ticks_until_shown();
+        ::testing::Mock::VerifyAndClearExpectations(&camera);
+        const uint32_t shown = last_map();
+        EXPECT_CALL(camera, trace(::testing::Ne(shown), shown, 2u, 1u, SCOPES_CELL_SECOND));
+        ticks_until([shown] { return last_map() != shown; });
+        ::testing::Mock::VerifyAndClearExpectations(&camera);
+        ++video_settings_state.changes;
+        tick();
+    }
+}
+
+TEST_F(Scopes, TheLinesOfEachDiagramCanBeSwitchedOff)
+{
+    for (uint32_t scope : {SCOPES_WAVEFORM, SCOPES_PARADE, SCOPES_VECTORSCOPE}) {
+        const uint32_t own = scope == SCOPES_VECTORSCOPE ? VIDEO_SET_VECTOR_SCALE : VIDEO_SET_WAVEFORM_SCALE;
+        const uint32_t other = scope == SCOPES_VECTORSCOPE ? VIDEO_SET_WAVEFORM_SCALE : VIDEO_SET_VECTOR_SCALE;
+        for (uint32_t off = 0u; off < 2u; ++off) {
+            camera.choice = VIDEO_CHOSEN | scope;
+            chosen.value[own] = off;
+            chosen.value[other] = 1u - off;
+            open();
+            tick();
+            EXPECT_CALL(camera, lines(scope, _, _)).Times(off ? ::testing::Exactly(0) : ::testing::AtLeast(1));
+            ticks_until_shown();
+            ::testing::Mock::VerifyAndClearExpectations(&camera);
+            close();
+            tick();
+        }
+    }
+}
+
+TEST_F(Scopes, WithASpotTheTraceKnowsTheWeakLines)
+{
+    ON_CALL(camera, look).WillByDefault([] { scopes_state.plan.spot = SCOPES_SPOT_ON; });
+    EXPECT_CALL(camera, trace(_, _, _, _, SCOPES_CELL_WEAK)).Times(::testing::AtLeast(2));
+    open();
+    ticks_until_shown();
+    tick(10u);
+}
+#endif
+
 } // namespace
 
 extern "C" {
@@ -709,4 +805,15 @@ void scopes_lines_draw(const struct scopes_plan *plan, uint32_t scope, uint32_t 
     EXPECT_EQ(plan, &scopes_state.plan);
     Neighbours::now->lines(scope, signal, Neighbours::map_at(map));
 }
+#ifdef R5_VIDEO_MENU
+void scopes_look(struct scopes_plan *plan, uint32_t scope, uint32_t finder)
+{
+    EXPECT_EQ(plan, &scopes_state.plan);
+    Neighbours::now->look(scope, finder);
+}
+void scopes_trace_run(volatile uint32_t *map, const volatile uint32_t *before, uint32_t attack, uint32_t persistence, uint32_t line)
+{
+    Neighbours::now->trace(Neighbours::map_at(map), Neighbours::map_at(before), attack, persistence, line);
+}
+#endif
 }

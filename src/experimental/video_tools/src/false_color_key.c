@@ -2,7 +2,12 @@
 /* No hardware: works with Canon's functions and memory.
  * Opt-in --false-color-key (false_color_key.h): what the key shows, and its six colours. */
 #include "false_color_key.h"
+#ifdef R5_VIDEO_MENU
+#include "video_settings.h"
+#define KEY_IS_ON video_setting_is(VIDEO_SET_COLOUR_KEY, VIDEO_ON) /* chosen on R Mod's page in the menu */
+#else
 #define KEY_IS_ON 1
+#endif
 #ifdef OBSERVER_FIRMWARE
 #define CODE __attribute__((section(".resident_text")))
 #define DATA __attribute__((section(".resident_rodata")))

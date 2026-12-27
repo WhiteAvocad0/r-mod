@@ -277,6 +277,14 @@ CODE void sound_worker_entry(void *arg)
         /* --scopes: give the waveform unit its next map, and show the finished one. */
         scopes_step();
 #endif
+#ifdef R5_VIDEO_MENU
+        /* --video-menu: make R Mod's page known to Canon, and notice when it went away. */
+        video_page_step();
+        /* Canon's own histogram is away while a diagram is there. After scopes_step(), which says so. */
+        canon_histogram_step();
+        /* What the diagram counts apart is marked in the live picture. After scopes_step() too. */
+        scopes_marks_step();
+#endif
         boot_mmu_tick();
         if (sound_worker_api.sleep_ms) {
             sound_worker_api.sleep_ms(SOUND_WORKER_POLL_MS);

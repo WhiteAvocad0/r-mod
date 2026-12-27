@@ -6,7 +6,8 @@
 /* Declarations, no hardware.
  * What comes from outside for the diagrams: the waveform unit, its layer, and the memory for the maps. The camera's table is in waveform_driver.c; a test puts in its own. */
 /* The memory of the maps: four of them, one is shown, one waits, one is written and one is free, so a map on the screen is never
- * written. Half a map before and behind each stays empty. */
+ * written. With two displays the free one is the last map of the other display,
+ * which may still be on its layer. Half a map before and behind each stays empty. */
 #define SCOPES_MAPS 4u
 #define SCOPES_MAP_BYTES (640u * 128u)
 #define SCOPES_MAP_SPACE (SCOPES_MAP_BYTES / 2u)
@@ -39,6 +40,10 @@ struct scopes_api {
     /* A layer is seen while nobody hides it. Each who hides has a number of its own. */
     uint32_t (*unhide)(uint32_t who, uint32_t layers, uint32_t zero, uint32_t zero_too);
     uint32_t (*hide)(uint32_t who, uint32_t layers, uint32_t zero, uint32_t zero_too);
+#ifdef R5_VIDEO_MENU
+    uint32_t (*finder_unhide)(uint32_t who, uint32_t layers, uint32_t zero, uint32_t zero_too); /* the same two for the viewfinder */
+    uint32_t (*finder_hide)(uint32_t who, uint32_t layers, uint32_t zero, uint32_t zero_too);
+#endif
 };
 extern const struct scopes_api scopes_api;
 #endif
