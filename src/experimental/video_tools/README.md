@@ -95,3 +95,4 @@ video_tools/
 - [Pictures of the guide](docs/pictures/README.md): the program that makes them, and the license of the stills
 - [Options](../../../docs/usage.md#extras-without-xpan---profile-extras): all options of a build, their limits, and what was seen on a camera
 - [Porting guide](../../../docs/porting.md): another camera or firmware
+- [Porting the video tools to another camera](docs/porting-to-another-camera.md): the order of the work, with the addresses of the EOS R6

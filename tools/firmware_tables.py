@@ -146,6 +146,7 @@ NEEDED = {  # the fields of each kind of file
 }
 
 
+STATUS = "status"  # a file with this field is only a list of addresses for a port to another camera, and not complete yet
 FOLDERS = "config/firmware/CAMERA, config/boot_loader/CAMERA or config/camera"
 
 
@@ -250,16 +251,20 @@ def write_file(path: Path, data: dict | None = None) -> None:
 
 
 def files() -> list[Path]:
-    """All files that this tool writes."""
-    return [p for folder in (FIRMWARE_DIR, LOADER_DIR) for p in sorted(folder.glob("*/*.json"))] + sorted(CAMERA_DIR.glob("*.json"))
+    """All files that this tool writes. Not those of another camera that are only a list of addresses yet."""
+    every = [p for folder in (FIRMWARE_DIR, LOADER_DIR) for p in sorted(folder.glob("*/*.json"))] + sorted(CAMERA_DIR.glob("*.json"))
+    return [p for p in every if CAMERA in (p.parent.name, p.stem) or STATUS not in _load(p)]
 
 
 def _whole(path: Path, kind: str | None = None, new: dict[Path, dict] | None = None) -> dict:
     """The content of a file whose checksum is right, with all its fields. new: contents that are to be written and get their
     checksum only then; they count in place of what the files hold now."""
+    data = new[path.resolve()] if new and path.resolve() in new else _load(path)
+    if STATUS in data:
+        raise ValueError(f"{path}: this file has the field {STATUS}, so it is only a list of addresses for a port to another camera. "
+                         "No image can be built with it")
     if new and path.resolve() in new:
-        return _complete(path, new[path.resolve()], kind or _kind(new[path.resolve()]))
-    data = _load(path)
+        return _complete(path, data, kind or _kind(data))
     if data.get("crc32") != content_crc32(data):
         raise ValueError(f"{path}: the content does not fit its checksum, so a number in it may be wrong. Take the file from the "
                          "repository again. If you changed it on purpose: python3 tools/firmware_tables.py FILE")
@@ -834,16 +839,16 @@ def main(argv: list[str] | None = None) -> int:
     every = files()
     for path in args.files:
         if path.resolve() not in [p.resolve() for p in every]:
-            raise ValueError(f"{path}: not in {FOLDERS}, so it cannot be checked together with the others")
+            raise ValueError(f"{path}: not in {FOLDERS}, or still with the field {STATUS}, so it cannot be checked together with the others")
     new = {path.resolve(): read(path) for path in args.files or every}
     if args.rom:
         path, = new
         _complete(path, new[path], _kind(new[path]))
         new[path] = from_rom(path, new[path], args.rom.read_bytes())
     # Everything is checked before the first file is written, so a mistake in one of them leaves all as they are.
-    cameras = sorted({p.name for folder in (FIRMWARE_DIR, LOADER_DIR) for p in folder.iterdir()})
+    cameras = sorted({p.parent.name for p in every if p.parent != CAMERA_DIR})
     found = [f for camera in cameras for f in known(camera, new)]
-    for path in sorted({*CAMERA_DIR.glob("*.json"), *(CAMERA_DIR / f"{camera}.json" for camera in cameras)}):
+    for path in sorted({*(p for p in every if p.parent == CAMERA_DIR), *(CAMERA_DIR / f"{camera}.json" for camera in cameras)}):
         _model(path, new)  # a build needs the file of its camera, so it must not be missing either
     texts = {path: file_text(data) for path, data in new.items()}
     for path, text in texts.items():

@@ -94,6 +94,8 @@ python3 -m unittest discover -s tests
 - [Screenshots in detail](docs/screenshot.md)
 - [Address list](docs/addresses.md)
 - [Video tools](src/experimental/video_tools/README.md), with a user guide in [English](src/experimental/video_tools/docs/user-guide.md), [简体中文](src/experimental/video_tools/docs/user-guide.zh_CN.md), [Español](src/experimental/video_tools/docs/user-guide.es.md), [Deutsch](src/experimental/video_tools/docs/user-guide.de.md) and [Français](src/experimental/video_tools/docs/user-guide.fr.md)
+- [Video tools: the files](src/experimental/video_tools/docs/files.md)
+- [Porting the video tools to another camera](src/experimental/video_tools/docs/porting-to-another-camera.md)
 - [Large cards (SDXC)](docs/sdxc.md)
 - [Porting guide](docs/porting.md)
 

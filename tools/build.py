@@ -1175,7 +1175,8 @@ def build_parser() -> argparse.ArgumentParser:
         ap.add_argument(spec.flag, type=Path, required=False, help=spec.cli_help)
     ap.add_argument(
         firmware_tables.FLAG, choices=(firmware_tables.ALL, *firmware_tables.firmwares()), default=None,
-        help="Firmware of the camera that the image is for; it then works on 2.2.1 too. Without this option: all of them on which "
+        help="Firmware of the EOS R5 that the image is for; it then works on 2.2.1 too. Never for another camera: its versions can have "
+             "the same number. Without this option: all of them on which "
              "the chosen options work. The camera finds out by itself which one it has. Only 2.2.1 with --rom",
     )
     ap.add_argument("--toolchain", type=Path, required=True, help="Directory containing arm-none-eabi GCC 15.2.1 binaries")
@@ -1218,6 +1219,7 @@ def main(argv: list[str] | None = None) -> int:
         playback_scopes=args.playback_scopes,
         firmware=args.firmware,
     )
+    print("For the original EOS R5 only, never for another camera, also when its firmware version has the same number.", file=sys.stderr)
     print(firmware_tables.message(record["firmware"]), file=sys.stderr)
     indicator = record.get("record_indicator") or {}
     print(
