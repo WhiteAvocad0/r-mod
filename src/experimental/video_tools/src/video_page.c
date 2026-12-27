@@ -28,7 +28,7 @@ _Static_assert(LIVE_VIDEO_PAGES == VIDEO_PAGES, "a place in the table for each p
                       (VIDEO_PLAIN_ROWS + 2u * VIDEO_TABS) * VIDEO_FORM_PLAIN_BYTES) / 4u)
 static uint32_t forms[FORMS_WORDS];
 #ifdef OBSERVER_FIRMWARE
-_Static_assert(sizeof(struct video_page_state) == 528u + 96u * VIDEO_ROW_PAGES, "tools/video_page.py page_bytes()");
+_Static_assert(sizeof(struct video_page_state) == 528u + 96u * VIDEO_ROW_PAGES + 16u * VIDEO_HAS_MARKERS, "tools/video_page.py page_bytes()");
 #ifdef R5_QUICK_ROW
 _Static_assert(sizeof(struct video_settings_state) == 232u, "tools/quick_row.py MENU_OBJECTS");
 #else
@@ -161,6 +161,16 @@ CODE static uint32_t has_list(const struct video_row *row)
     return row->setting < VIDEO_OPENS;
 }
 
+/* What this row means now: the pages of a user marker are the same for all three */
+CODE static uint32_t meaning(const struct video_row *row)
+{
+#if VIDEO_HAS_MARKERS
+    return video_row_for(row->setting, S.user);
+#else
+    return row->setting;
+#endif
+}
+
 CODE void video_page_number(uint32_t dialog, uint32_t item, uint32_t property, uint32_t value)
 {
     A.set(dialog, property, &value, sizeof value, item);
@@ -193,7 +203,7 @@ CODE static uint32_t list_top(uint32_t page, uint32_t n, uint32_t values)
 CODE static void fill_list_row(uint32_t dialog, uint32_t page, uint32_t n)
 {
     const struct video_row *row = &video_pages[page].rows[n];
-    const uint32_t item = VIDEO_FIRST_ITEM + n, values = video_setting_most(row->setting), count = video_pages[page].count;
+    const uint32_t item = VIDEO_FIRST_ITEM + n, values = video_setting_most(meaning(row)), count = video_pages[page].count;
     const uint32_t place[2] = {video_page_columns(page).list, list_top(page, n, values)};
     video_page_text(dialog, item, ROW_NAME, row->name);
     video_page_number(dialog, item, ROW_ROOM, values); /* before the texts: Canon keeps no text behind this number */
@@ -238,13 +248,41 @@ CODE static void write_or_grey(uint32_t dialog, uint32_t item, uint32_t setting,
 
 CODE static void write_plain_value(uint32_t dialog, uint32_t item, const struct video_row *row)
 {
-    const uint32_t setting = row->setting;
+    const uint32_t setting = meaning(row);
     char words[VIDEO_NUMBER_BYTES];
     if (setting == VIDEO_NUMBER) {
         (void)video_number_text(video_line_number(video_line(), video_movie_lines()), words);
         write_or_grey(dialog, item, setting, words);
     }
+#if VIDEO_HAS_MARKERS
+    if (VIDEO_KIND(setting) == VIDEO_TYPED) {
+        (void)video_number_words(video_marker_chosen(setting - VIDEO_TYPED), video_marker_range(setting - VIDEO_TYPED).point, words);
+        write_or_grey(dialog, item, setting, words);
+    }
+    const uint32_t shown = video_row_shows(setting);
+    if (shown != VIDEO_NOTHING)
+        write_or_grey(dialog, item, setting, row->values[video_setting_chosen(shown)]);
+#endif
 }
+
+#if VIDEO_HAS_MARKERS
+/* The page with the values of a long list: six of them, the one in use with a word beside it */
+CODE static void write_choices(uint32_t dialog)
+{
+    const uint32_t now = video_setting_chosen(video_row_shows(meaning(S.choices)));
+    for (uint32_t i = 0u; i < VIDEO_CHOICES; ++i) {
+        video_page_text(dialog, VIDEO_FIRST_ITEM + i, PLAIN_ROW_NAME, S.choices->values[S.first_choice + i]);
+        video_page_text(dialog, VIDEO_FIRST_ITEM + i, PLAIN_ROW_VALUE, S.first_choice + i == now ? "Selected" : "");
+    }
+}
+
+/* The six values that begin with this one. The last six are full too: some of them are those of the page before */
+CODE static void show_from(uint32_t first)
+{
+    const uint32_t values = video_setting_most(video_row_shows(meaning(S.choices)));
+    S.first_choice = first >= values ? 0u : first + VIDEO_CHOICES <= values ? first : values - VIDEO_CHOICES;
+}
+#endif
 
 /* The value in use of each list, how many can be chosen, and whether the row has an effect now. Never while a list is open: that would change the
  * open list. A grey row counts no values, so the value goes in before. */
@@ -252,7 +290,7 @@ CODE static void write_values(uint32_t dialog, uint32_t page)
 {
     for (uint32_t n = 0u; n < video_pages[page].count; ++n) {
         const struct video_row *row = &video_pages[page].rows[n];
-        const uint32_t setting = row->setting;
+        const uint32_t setting = meaning(row);
         if (!has_list(row)) {
             write_plain_value(dialog, VIDEO_FIRST_ITEM + n, row);
             continue;
@@ -281,7 +319,7 @@ CODE static void take_value(uint32_t dialog, uint32_t page)
         return;
     A.get(dialog, ROW_VALUE, &value, &bytes, item);
     if (value && bytes == sizeof(uint32_t))
-        video_setting_choose(row->setting, *(const uint32_t *)value);
+        video_setting_choose(meaning(row), *(const uint32_t *)value);
 }
 
 /* ---- why a row is grey ----
@@ -353,13 +391,36 @@ CODE static uint32_t tab_event(uint32_t n, uint32_t event, uint32_t a, uint32_t 
     return USED;
 }
 
+#if VIDEO_HAS_MARKERS
+/* A value of the long list was taken: its page goes, inside one picture, and the one with the row stands there again. Only now: page_press() runs inside a
+ * function of Canon's that still needs the page. */
+CODE static uint32_t choices_go(uint32_t answer)
+{
+    if (!S.chosen || !video_page_dialog(VIDEO_PAGE_CHOICES))
+        return answer;
+    S.chosen = 0u;
+    A.lock();
+    A.hold();
+    A.remove(S.page[VIDEO_PAGE_CHOICES]); /* calls video_page_over() */
+    A.unlock();
+    A.resume(); /* after it: while the lock is on this one does nothing */
+    return USED;
+}
+#endif
+
 CODE static uint32_t page_event(uint32_t n, uint32_t event, uint32_t a, uint32_t b)
 {
     const uint32_t dialog = video_page_dialog(n);
     if (!dialog)
         return NOT_OURS;
-    if (row_of(n, event)) /* SET or a finger on a row: Canon opens its list, or calls page_press() */
-        return A.row_event(S.page[n], event, a, b);
+    if (row_of(n, event)) { /* SET or a finger on a row: Canon opens its list, or calls page_press() */
+        const uint32_t answer = A.row_event(S.page[n], event, a, b);
+#if VIDEO_HAS_MARKERS
+        if (n == VIDEO_PAGE_CHOICES)
+            return choices_go(answer);
+#endif
+        return answer;
+    }
     if (event != EVENT_ON_TOP)
         return VIDEO_HAS_TABS(n) ? tab_event(n, event, a, b) : NOT_OURS;
     if (!S.list_open) {
@@ -380,14 +441,58 @@ CODE static void reset_places(uint32_t dialog, uint32_t item)
 }
 #endif
 
+#if VIDEO_HAS_MARKERS
+/* On the page with the values of a long list: one was taken, or the next ones are to be seen */
+CODE static void press_choice(uint32_t dialog, uint32_t place)
+{
+    if (place < VIDEO_CHOICES) {
+        video_setting_choose(video_row_shows(meaning(S.choices)), S.first_choice + place);
+        S.chosen = 1u;
+        return;
+    }
+    const uint32_t values = video_setting_most(video_row_shows(meaning(S.choices)));
+    show_from(S.first_choice + VIDEO_CHOICES >= values ? 0u : S.first_choice + VIDEO_CHOICES);
+    write_choices(dialog);
+    A.draw(dialog);
+}
+
+/* It opens where the value in use stands */
+CODE static void open_choices(const struct video_row *row)
+{
+    S.choices = row;
+    S.chosen = 0u;
+    const uint32_t now = video_setting_chosen(video_row_shows(meaning(row)));
+    uint32_t first = 0u;
+    while (first + VIDEO_CHOICES <= now)
+        first += VIDEO_CHOICES;
+    show_from(first);
+    (void)open_page(VIDEO_PAGE_CHOICES);
+}
+#endif
+
 /* A row that opens something else than a list. When that page cannot be made, this one stays */
 CODE static void open_row(const struct video_row *row)
 {
-    const uint32_t setting = row->setting;
+    const uint32_t setting = meaning(row);
     if (setting == VIDEO_NUMBER) {
         video_number_open(VIDEO_NUMBER_OF_LINE, row->name);
         return;
     }
+#if VIDEO_HAS_MARKERS
+    if (VIDEO_KIND(setting) == VIDEO_TYPED) {
+        video_number_open(setting - VIDEO_TYPED, row->name);
+        return;
+    }
+    if (VIDEO_KIND(setting) == VIDEO_LONG) {
+        open_choices(row);
+        return;
+    }
+    if (VIDEO_KIND(setting) == VIDEO_USER) {
+        S.user = setting - VIDEO_USER;
+        (void)open_page(VIDEO_PAGE_USER);
+        return;
+    }
+#endif
     (void)open_page(setting - VIDEO_OPENS);
 }
 
@@ -404,7 +509,13 @@ CODE static void page_press(uint32_t n, uint32_t item)
         return;
     }
 #endif
-    const char *why = video_row_grey(row->setting);
+#if VIDEO_HAS_MARKERS
+    if (n == VIDEO_PAGE_CHOICES) {
+        press_choice(dialog, row->setting - VIDEO_CHOICE);
+        return;
+    }
+#endif
+    const char *why = video_row_grey(meaning(row));
     if (why)
         say_why(row->name, why);
     else if (!has_list(row))
@@ -473,6 +584,23 @@ CALLS_OF(4)
 #if LIVE_VIDEO_PAGES > 6
 CALLS_OF(5)
 #endif
+#if LIVE_VIDEO_PAGES > 7
+CALLS_OF(6)
+#endif
+#if LIVE_VIDEO_PAGES > 8
+CALLS_OF(7)
+CALLS_OF(8)
+CALLS_OF(9)
+CALLS_OF(10)
+CALLS_OF(11)
+CALLS_OF(12)
+#endif
+#if LIVE_VIDEO_PAGES > 14
+CALLS_OF(13)
+#endif
+#if LIVE_VIDEO_PAGES > 15
+CALLS_OF(14)
+#endif
 #define ENTRY_OF(n) {event_##n, end_##n, press_##n, opens_##n, closes_##n}
 static const struct {
     video_page_event event;
@@ -484,6 +612,18 @@ static const struct {
     ENTRY_OF(0), ENTRY_OF(1), ENTRY_OF(2), ENTRY_OF(3), ENTRY_OF(4),
 #if LIVE_VIDEO_PAGES > 6
     ENTRY_OF(5),
+#endif
+#if LIVE_VIDEO_PAGES > 7
+    ENTRY_OF(6),
+#endif
+#if LIVE_VIDEO_PAGES > 8
+    ENTRY_OF(7), ENTRY_OF(8), ENTRY_OF(9), ENTRY_OF(10), ENTRY_OF(11), ENTRY_OF(12),
+#endif
+#if LIVE_VIDEO_PAGES > 14
+    ENTRY_OF(13),
+#endif
+#if LIVE_VIDEO_PAGES > 15
+    ENTRY_OF(14),
 #endif
 };
 _Static_assert(sizeof calls / sizeof *calls == VIDEO_ROW_PAGES, "functions for each page with rows");
@@ -594,6 +734,12 @@ CODE uint32_t video_page_make(uint32_t n, video_page_event event, void (*end)(vo
 
 CODE static const char *title_of(uint32_t n)
 {
+#if VIDEO_HAS_MARKERS
+    if (n == VIDEO_PAGE_USER)
+        return video_pages[VIDEO_PAGE_USERS].rows[S.user].name;
+    if (n == VIDEO_PAGE_CHOICES)
+        return S.choices->name;
+#endif
     return VIDEO_HAS_TABS(n) ? "" : video_pages[n].title; /* the tabs stand in its place */
 }
 
@@ -610,6 +756,10 @@ CODE static uint32_t open_page(uint32_t n)
     touch_and_rows(n, page, rows_now(n, dialog));
     fill_rows(dialog, n);
     write_values(dialog, n);
+#if VIDEO_HAS_MARKERS
+    if (n == VIDEO_PAGE_CHOICES)
+        write_choices(dialog);
+#endif
     name_lists(n, dialog);
     if (VIDEO_HAS_TABS(n))
         write_tabs(n, dialog);

@@ -106,10 +106,10 @@ TEST_F(VideoSettingsFile, TheSettingsComeBackAfterPowerOff)
     Settings all = {{VIDEO_SET_SCOPE_REAR, 1u}, {VIDEO_SET_SCOPE_FINDER, 0u}, {VIDEO_SET_SCOPE_KIND, 1u}, {VIDEO_SET_SCOPE_OPACITY, 4u},
                           {VIDEO_SET_WAVEFORM_SIZE, 1u}, {VIDEO_SET_WAVEFORM_SIDE, 1u}, {VIDEO_SET_WAVEFORM_TYPE, 3u}, {VIDEO_SET_WAVEFORM_GAIN, 2u},
                           {VIDEO_SET_WAVEFORM_LEVEL, 6u}, {VIDEO_SET_WAVEFORM_SCALE, 1u}, {VIDEO_SET_VECTOR_SIDE, 1u}, {VIDEO_SET_VECTOR_GAIN, 2u},
-                          {VIDEO_SET_VECTOR_SCALE, 1u}, {VIDEO_SET_COLOUR_KEY, 1u}, {VIDEO_SET_MARKERS, 1u}, {VIDEO_SET_CANON_HISTOGRAM, 1u},
+                          {VIDEO_SET_VECTOR_SCALE, 1u}, {VIDEO_SET_COLOUR_KEY, 1u}, {VIDEO_SET_MARKERS, 0u}, {VIDEO_SET_CANON_HISTOGRAM, 1u},
                           {VIDEO_SET_TRACE_ATTACK, 2u}, {VIDEO_SET_TRACE_PERSISTENCE, 1u}, {VIDEO_SET_VECTOR_TYPE, 1u},
                           {VIDEO_SET_VECTOR_SIZE, 0u}}; /* with its highest gain the vectorscope has no other size */
-    for (uint32_t s = VIDEO_SET_SCOPE_TAP; s < VIDEO_SETTINGS; ++s) /* these do not depend on each other */
+    for (uint32_t s = VIDEO_SET_WAVEFORM_HDR_SCALE; s < VIDEO_SETTINGS; ++s) /* these do not depend on each other */
         all[s] = setting_values[s].values - 1u;
     ASSERT_EQ(all.size(), static_cast<size_t>(VIDEO_SETTINGS));
     tick(NO_FILE);
@@ -275,8 +275,8 @@ TEST_F(VideoSettingsFile, AFileOfAnImageWithoutThePages)
 {
     const std::pair<uint32_t, Settings> choices[] = {{CHOSEN | LINES | 1u, {}},
                                                      {CHOSEN | LINES | 3u, {{VIDEO_SET_SCOPE_KIND, 1u}}},
-                                                     {CHOSEN | 2u, {{VIDEO_SET_WAVEFORM_TYPE, VIDEO_TYPE_RGB}, {VIDEO_SET_MARKERS, 1u}}},
-                                                     {CHOSEN, {{VIDEO_SET_SCOPE_REAR, 1u}, {VIDEO_SET_MARKERS, 1u}}}};
+                                                     {CHOSEN | 2u, {{VIDEO_SET_WAVEFORM_TYPE, VIDEO_TYPE_RGB}, {VIDEO_SET_MARKERS, 0u}}},
+                                                     {CHOSEN, {{VIDEO_SET_SCOPE_REAR, 1u}, {VIDEO_SET_MARKERS, 0u}}}};
     for (const auto &[choice, settings] : choices) {
         power_off();
         card.files = {{FIRST, content(choice)}};
@@ -292,8 +292,8 @@ TEST_F(VideoSettingsFile, WhatWasChosenInSuchAnImageGoesOverTheSettings)
     const Settings settings = {{VIDEO_SET_WAVEFORM_SIDE, 1u}, {VIDEO_SET_SCOPE_OPACITY, 3u}, {VIDEO_SET_WAVEFORM_TYPE, 3u}, {VIDEO_SET_SCOPE_KIND, 1u}, {VIDEO_SET_SCOPE_FINDER, 0u}};
     const std::pair<uint32_t, Settings> choices[] = {{LINES | 1u, {{VIDEO_SET_SCOPE_KIND, 0u}, {VIDEO_SET_WAVEFORM_TYPE, 0u}}},
                                                      {LINES | 2u, {{VIDEO_SET_SCOPE_KIND, 0u}}},
-                                                     {3u, {{VIDEO_SET_MARKERS, 1u}}},
-                                                     {0u, {{VIDEO_SET_SCOPE_REAR, 1u}, {VIDEO_SET_MARKERS, 1u}}}};
+                                                     {3u, {{VIDEO_SET_MARKERS, 0u}}},
+                                                     {0u, {{VIDEO_SET_SCOPE_REAR, 1u}, {VIDEO_SET_MARKERS, 0u}}}};
     for (const auto &[choice, over] : choices) {
         power_off();
         card.files = {{FIRST, content(CHOSEN | choice)}, {SECOND_FILE, stored(settings, 7u)}};
@@ -313,7 +313,7 @@ TEST_F(VideoSettingsFile, SuchAnImageFindsOurLastChoiceInTheFirstFile)
 {
     const std::pair<Settings, uint32_t> changes[] = {{{{VIDEO_SET_WAVEFORM_TYPE, VIDEO_TYPE_SPOT}}, LINES | 1u},
                                                      {{{VIDEO_SET_WAVEFORM_TYPE, VIDEO_TYPE_RGB}}, LINES | 2u},
-                                                     {{{VIDEO_SET_SCOPE_KIND, 1u}, {VIDEO_SET_MARKERS, 1u}}, 3u},
+                                                     {{{VIDEO_SET_SCOPE_KIND, 1u}, {VIDEO_SET_MARKERS, 0u}}, 3u},
                                                      {{{VIDEO_SET_SCOPE_REAR, 1u}}, 0u}};
     tick(NO_FILE);
     for (const auto &[change, choice] : changes) {
@@ -334,7 +334,7 @@ TEST_F(VideoSettingsFile, SuchAnImageChangesOnlyWhatWasChangedInIt)
         {{VIDEO_SET_SCOPE_REAR, 1u}, {VIDEO_SET_SCOPE_FINDER, 0u}},
         {{VIDEO_SET_SCOPE_REAR, 1u}},
         {{VIDEO_SET_WAVEFORM_TYPE, VIDEO_TYPE_ONE_LINE}},
-        {{VIDEO_SET_SCOPE_KIND, 1u}, {VIDEO_SET_MARKERS, 1u}},
+        {{VIDEO_SET_SCOPE_KIND, 1u}, {VIDEO_SET_MARKERS, 2u}},
 #ifdef VIDEO_COUNTED_KINDS
         {{VIDEO_SET_SCOPE_KIND, VIDEO_KIND_HISTOGRAM}},
         {{VIDEO_SET_SCOPE_KIND, VIDEO_KIND_CIE}, {VIDEO_SET_SCOPE_FINDER, 0u}},
@@ -353,7 +353,7 @@ TEST_F(VideoSettingsFile, SuchAnImageChangesOnlyWhatWasChangedInIt)
 
         card.files[FIRST] = content(choice ^ LINES); /* the framing lines were switched there */
         Settings want = chosen[i];
-        want[VIDEO_SET_MARKERS] = choice & LINES ? VIDEO_OFF : VIDEO_ON;
+        want[VIDEO_SET_MARKERS] = 0u;
         expect_after_power_off(want);
         card.files[FIRST] = content(choice); /* and back again */
         expect_after_power_off(chosen[i]);
@@ -482,7 +482,7 @@ TEST_F(VideoSettingsFile, FilesThatCanBeReadAgainJustBeforeTheWriteAreTakenIn)
             choose({{VIDEO_SET_SCOPE_OPACITY, 2u}});
             Settings want = {{VIDEO_SET_SCOPE_KIND, 1u}, {VIDEO_SET_SCOPE_OPACITY, 2u}};
             if (first == choice)
-                want[VIDEO_SET_MARKERS] = 1u;
+                want[VIDEO_SET_MARKERS] = 0u;
             tick(2u * MINUTE);
             expect_used(want);
             card.unreadable.clear();
@@ -569,7 +569,7 @@ TEST_F(VideoSettingsFile, AChoiceAloneDoesNotTakeThePlaceOfSettingsThatCannotBeR
         card.files = {{FIRST, content(CHOSEN | 1u)}, {SECOND_FILE, stored({{VIDEO_SET_SCOPE_OPACITY, 2u}}, 7u)}};
         card.unreadable = {{SECOND_FILE, fails}};
         tick(FIRST_LOOK + VIDEO_LOOKS * (SECOND + 1u));
-        Settings want = {{VIDEO_SET_MARKERS, 1u}};
+        Settings want = {{VIDEO_SET_MARKERS, 0u}};
         if (fails < VIDEO_LOOKS)
             want[VIDEO_SET_SCOPE_OPACITY] = 2u;
         expect_used(want);

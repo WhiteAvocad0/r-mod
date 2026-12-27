@@ -34,7 +34,6 @@ static const uint8_t opacities[] DATA = {153u, 255u, 204u, 153u, 102u, 51u}; /* 
 static const uint8_t percents[] DATA = {0u, 15u, 30u, 45u, 50u, 60u, 75u};
 #define PERCENT_TWICE 50u /* above it the half of the levels does not fit, and Canon's function stops the camera */
 #define VECTOR_CELLS 256u
-#define KIND_YPBPR 2u     /* Canon's number of the diagram */
 
 /* The unit counts the middle of the picture a second time, for the same diagram, and gives these cells the value 255, which is a colour of its own.
  * Both sizes of the live picture have the square in the same place; scopes_marks.c shows it there. */
@@ -69,7 +68,7 @@ CODE static void vectorscope(struct scopes_plan *plan)
 /* Y, Pb and Pr in place of red, green and blue: how bright, how much blue, how much red. In their usual colours */
 CODE static void ypbpr(struct scopes_plan *plan)
 {
-    plan->area[6] = KIND_YPBPR;
+    plan->area[6] = SCOPES_YPBPR;
     uint32_t *quarter = plan->colour + 9; /* behind the display, the background and the lines */
     for (uint32_t i = 0u; i < 3u; ++i, quarter += 4) {
         quarter[0] = i == 2u ? 255u : 0u;
@@ -106,6 +105,12 @@ CODE static void waveform(struct scopes_plan *plan, uint32_t scope)
     }
     range_of_levels(plan);
     plan->layer[12] = waveform_enlarge[video_setting_used(VIDEO_SET_WAVEFORM_SIZE)];
+}
+
+/* What the lines of a waveform stand for. HDR PQ gives each brightness a code of its own, so there they can stand at brightnesses too */
+CODE uint32_t scopes_look_signal(uint32_t signal)
+{
+    return signal == SCOPES_SIGNAL_PQ && video_setting_used(VIDEO_SET_WAVEFORM_HDR_SCALE) == VIDEO_SCALE_NITS ? SCOPES_SIGNAL_PQ_NITS : signal;
 }
 
 /* Width and height of the diagram on the display. The line that range_of_levels() leaves out counts too, so the place stays the same. */

@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* Only calculation: no hardware, nothing of Canon's is read or called.
  * What was chosen on R Mod's page in Canon's menu (video_settings.h). Memory only; video_settings_file.c has the file. */
+#include "markers.h"
 #include "scopes.h"
 #include "video_line.h"
 #include "video_settings.h"
@@ -16,6 +17,16 @@ struct video_settings_state video_settings_state;
 #define S video_settings_state
 _Static_assert(VIDEO_SETTINGS <= VIDEO_SETTINGS_ROOM && VIDEO_SETTINGS_ROOM % 4u == 0u && VIDEO_SETTINGS_FIRST % 4u == 0u, "a byte for each setting, whole words in the file");
 
+#ifdef R5_FALSE_COLOR
+#define FALSE_COLOR_START R5_FALSE_COLOR
+#else
+#define FALSE_COLOR_START 0u
+#endif
+#define OF_USER(n) (VIDEO_SET_OF_USER * ((n) - 1u))
+#define USER_SETTINGS(n) /* a marker takes its area and its place from one before it only, so 2 and 3 have more values */ \
+    [VIDEO_SET_USER_COLOUR + OF_USER(n)] = {MARKERS_MASK_100, MARKERS_OFF}, [VIDEO_SET_USER_SIZE + OF_USER(n)] = {MARKERS_SIZE_METHODS, MARKERS_PIXEL}, \
+    [VIDEO_SET_USER_AREA + OF_USER(n)] = {n, MARKERS_WHOLE}, [VIDEO_SET_USER_RATIO + OF_USER(n)] = {MARKERS_RATIOS, MARKERS_239}, \
+    [VIDEO_SET_USER_PLACE + OF_USER(n)] = {1u + (n), MARKERS_CENTER}
 /* How many values, and which one counts until another is chosen */
 static const struct { uint8_t values, start; } settings[VIDEO_SETTINGS] DATA = {
     [VIDEO_SET_SCOPE_REAR] = {2u, VIDEO_ON},      [VIDEO_SET_SCOPE_FINDER] = {2u, VIDEO_OFF},
@@ -25,12 +36,21 @@ static const struct { uint8_t values, start; } settings[VIDEO_SETTINGS] DATA = {
     [VIDEO_SET_WAVEFORM_LEVEL] = {7u, 0u},        [VIDEO_SET_WAVEFORM_SCALE] = {2u, VIDEO_ON},
     [VIDEO_SET_VECTOR_SIDE] = {2u, 0u},           [VIDEO_SET_VECTOR_GAIN] = {3u, VIDEO_GAIN_NONE},
     [VIDEO_SET_VECTOR_SCALE] = {2u, VIDEO_ON},    [VIDEO_SET_COLOUR_KEY] = {2u, VIDEO_ON},
-    [VIDEO_SET_MARKERS] = {2u, VIDEO_ON},         [VIDEO_SET_CANON_HISTOGRAM] = {2u, VIDEO_HISTOGRAM_HIDE},
+    [VIDEO_SET_MARKERS] = {4u, VIDEO_SHOW_BOTH},  [VIDEO_SET_CANON_HISTOGRAM] = {2u, VIDEO_HISTOGRAM_HIDE},
     [VIDEO_SET_TRACE_ATTACK] = {3u, 0u},          [VIDEO_SET_TRACE_PERSISTENCE] = {3u, 0u},
     [VIDEO_SET_VECTOR_TYPE] = {2u, 0u},           [VIDEO_SET_VECTOR_SIZE] = {3u, VIDEO_NORMAL},
+    [VIDEO_SET_WAVEFORM_HDR_SCALE] = {2u, 0u},    [VIDEO_SET_WAVEFORM_LINES] = {2u, 0u},
+    [VIDEO_SET_FALSE_COLOR] = {4u, FALSE_COLOR_START},         [VIDEO_SET_COLOUR_LEVELS] = {4u, 0u},
+    [VIDEO_SET_MARKER_CENTER] = {MARKERS_MASK_100, MARKERS_START_CENTER}, [VIDEO_SET_MARKER_CENTER_TYPE] = {MARKERS_CENTER_TYPES, MARKERS_CROSS_1},
+    [VIDEO_SET_MARKER_HORIZONTAL] = {MARKERS_MASK_100, MARKERS_OFF},      [VIDEO_SET_MARKER_VERTICAL] = {MARKERS_MASK_100, MARKERS_OFF},
+    [VIDEO_SET_MARKER_GRID] = {MARKERS_MASK_100, MARKERS_START_GRID},     [VIDEO_SET_MARKER_ASPECT] = {MARKERS_COLOURS, MARKERS_START_ASPECT},
+    [VIDEO_SET_MARKER_RATIO] = {MARKERS_RATIOS, MARKERS_START_RATIO},     [VIDEO_SET_MARKER_SAFE] = {MARKERS_COLOURS, MARKERS_OFF},
+    [VIDEO_SET_MARKER_SAFE_BASIS] = {2u, 0u},                             [VIDEO_SET_MARKER_SAFE_PERCENT] = {MARKERS_PERCENTS, MARKERS_SIDE_95},
+    USER_SETTINGS(1), USER_SETTINGS(2), USER_SETTINGS(3),
     [VIDEO_SET_SCOPE_TAP] = {3u, VIDEO_TAP_OFF},  [VIDEO_SET_QUICK_BUTTON] = {3u, VIDEO_BUTTON_DOF},
     [VIDEO_SET_QUICK_HINT] = {2u, VIDEO_ON},
 };
+_Static_assert(MARKERS_PANEL == 1 && MARKERS_FINDER == 2, "VIDEO_SET_MARKERS has a bit for each display");
 
 /* The number of each type of the waveform in the file. A new type gets the next number, wherever it stands in the list, so a file means the same type to
  * every image; one that does not know the type takes the first. */
@@ -38,16 +58,26 @@ static const uint8_t type_in_file[] DATA = {
     [VIDEO_TYPE_LINE] = 0u, [VIDEO_TYPE_RGB] = 1u, [VIDEO_TYPE_YPBPR] = 2u, [VIDEO_TYPE_SPOT] = 3u, [VIDEO_TYPE_ONE_LINE] = 4u,
 };
 #define TYPES (sizeof type_in_file)
+/* And of the displays of the framing lines. The first two are older: on, that is both, and off */
+static const uint8_t displays_in_file[] DATA = {[VIDEO_SHOW_BOTH] = 0u, [0] = 1u, [MARKERS_PANEL] = 2u, [MARKERS_FINDER] = 3u};
+#define DISPLAYS (sizeof displays_in_file)
 #define VECTOR_FULLSCREEN_WAS 3u /* of the gain, in files from before the vectorscope had a size of its own */
 
 /* The other task sees what was written before this point first */
 #define BARRIER() __atomic_thread_fence(__ATOMIC_SEQ_CST)
 
+CODE static uint32_t value_of(uint32_t setting, uint32_t byte);
+#define MARKS_LEFT 4u /* of the byte of VIDEO_SET_MARKERS in "menu", from this bit on: the displays that no button has switched, for which the file counts */
 
 /* The byte of the file. What the menu has chosen since the start goes before what the file says. */
 CODE static uint32_t raw(uint32_t setting)
 {
     const uint32_t chosen = S.menu[setting];
+#ifdef R5_QUICK_ROW
+    const uint32_t left = setting == VIDEO_SET_MARKERS ? chosen >> MARKS_LEFT : 0u;
+    if (left)
+        return 1u + ((((chosen & ((1u << MARKS_LEFT) - 1u)) - 1u) & ~left) | (value_of(setting, S.stored[setting]) & left));
+#endif
     return chosen ? chosen : S.stored[setting];
 }
 
@@ -137,6 +167,18 @@ CODE void video_place_choose(uint32_t vector, uint32_t place)
 }
 #endif
 
+#ifdef R5_QUICK_ROW
+/* The file can be read after this, and what it says for the other display still counts then. One byte says all of it, so the worker never reads half of it. */
+CODE void video_marks_switch(uint32_t display)
+{
+    const uint32_t bit = 1u << display, before = S.menu[VIDEO_SET_MARKERS];
+    const uint32_t left = (before ? before >> MARKS_LEFT : VIDEO_SHOW_BOTH) & ~bit;
+    S.menu[VIDEO_SET_MARKERS] = (uint8_t)((1u + (video_setting_chosen(VIDEO_SET_MARKERS) ^ bit)) | left << MARKS_LEFT);
+    BARRIER(); /* the value before the count */
+    S.count = S.count + 1u;
+}
+#endif
+
 CODE void video_setting_choose(uint32_t setting, uint32_t value)
 {
     if (value >= video_setting_values(setting))
@@ -181,13 +223,16 @@ CODE void video_settings_use(void)
     changed |= line != S.line_used;
     S.line_used = line;
     S.changes += changed;
-    video_choice_state.choice = VIDEO_CHOSEN | scope_used() | (video_setting_is(VIDEO_SET_MARKERS, VIDEO_ON) ? VIDEO_MARKERS : 0u);
+    video_marker_use();
+    video_choice_state.choice = VIDEO_CHOSEN | scope_used() | (video_setting_used(VIDEO_SET_MARKERS) ? VIDEO_MARKERS : 0u);
 }
 
 /* The byte of the file for one of the memory */
 CODE static uint32_t byte_for_file(uint32_t setting)
 {
     const uint32_t byte = raw(setting);
+    if (setting == VIDEO_SET_MARKERS && byte && byte <= DISPLAYS)
+        return displays_in_file[byte - 1u] + 1u;
     return setting == VIDEO_SET_WAVEFORM_TYPE && byte && byte <= TYPES ? type_in_file[byte - 1u] + 1u : byte;
 }
 
@@ -198,6 +243,10 @@ CODE static uint32_t byte_from_file(uint32_t setting, uint32_t byte)
         for (uint32_t type = 0u; type < TYPES; ++type)
             if (byte == type_in_file[type] + 1u)
                 return type + 1u;
+    if (setting == VIDEO_SET_MARKERS)
+        for (uint32_t displays = 0u; displays < DISPLAYS; ++displays)
+            if (byte == displays_in_file[displays] + 1u)
+                return displays + 1u;
     return byte;
 }
 
@@ -227,6 +276,7 @@ CODE void video_settings_to_file(volatile uint32_t *words)
     words[VIDEO_WORD_PLACES] = 0u;
 #endif
     words[VIDEO_WORD_LINE] = line_word();
+    video_marker_to_file(words + VIDEO_WORD_NUMBERS);
 }
 
 CODE void video_settings_from_file(const uint32_t *words)
@@ -244,6 +294,7 @@ CODE void video_settings_from_file(const uint32_t *words)
             S.place[vector] = words[VIDEO_WORD_PLACES] >> 16u * vector & VIDEO_PLACE_BITS;
 #endif
     S.line_stored = words[VIDEO_WORD_LINE] & (VIDEO_LINE_CHOSEN | (VIDEO_LINE_CHOSEN - 1u));
+    video_marker_from_file(words + VIDEO_WORD_NUMBERS);
     BARRIER(); /* the values before the count */
     S.read = S.read + 1u;
 }
@@ -267,8 +318,13 @@ CODE void video_settings_from_choice(uint32_t choice, uint32_t before)
     const uint32_t changed = before ? choice ^ before : VIDEO_SCOPE | VIDEO_MARKERS;
     if (changed & VIDEO_SCOPE)
         scope_from_choice(choice & VIDEO_SCOPE);
-    if (changed & VIDEO_MARKERS)
-        S.stored[VIDEO_SET_MARKERS] = 1u + (choice & VIDEO_MARKERS ? VIDEO_ON : VIDEO_OFF);
+    if (!(changed & VIDEO_MARKERS)) {
+        /* the lines stay as they are */
+    } else if (!(choice & VIDEO_MARKERS)) {
+        S.stored[VIDEO_SET_MARKERS] = 1u;
+    } else if (S.stored[VIDEO_SET_MARKERS] == 1u) { /* else the display that the menu has chosen: they are on there */
+        S.stored[VIDEO_SET_MARKERS] = 1u + VIDEO_SHOW_BOTH;
+    }
     BARRIER();
     S.read = S.read + 1u;
 }

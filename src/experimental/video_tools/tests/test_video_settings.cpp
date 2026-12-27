@@ -198,7 +198,7 @@ TEST_F(VideoSettings, TheTwoHighestLevelsNeedAGainOfFour)
 TEST_F(VideoSettings, TheWordForTheTools)
 {
     EXPECT_EQ(choice(), VIDEO_CHOSEN | VIDEO_MARKERS | SCOPES_WAVEFORM);
-    video_setting_choose(VIDEO_SET_MARKERS, VIDEO_OFF);
+    video_setting_choose(VIDEO_SET_MARKERS, 0u);
     const std::pair<uint32_t, uint32_t> types[] = {{VIDEO_TYPE_LINE, SCOPES_WAVEFORM}, {VIDEO_TYPE_SPOT, SCOPES_WAVEFORM},
                                                    {VIDEO_TYPE_RGB, SCOPES_PARADE}, {VIDEO_TYPE_YPBPR, SCOPES_PARADE}};
     for (const auto &[type, scope] : types) {
@@ -446,6 +446,44 @@ TEST_F(VideoSettings, RightOrLeftTakesAMovedDiagramBackAlsoWhenItWasChosenBefore
             EXPECT_EQ(video_setting_chosen(side), value);
         }
     }
+}
+
+/* ---- the framing lines on one display, by a button ---- */
+
+/* The bytes of the file: 0 never chosen, 1 both displays, 2 off, 3 rear screen, 4 viewfinder, 5 of another image */
+TEST_F(VideoSettings, AButtonForOneDisplayLeavesTheOtherOneToTheFile)
+{
+    const uint32_t in_file[] = {3u, 3u, 0u, 1u, 2u, 3u};
+    for (uint32_t display : {0u, 1u})
+        for (uint32_t byte = 0u; byte < std::size(in_file); ++byte) {
+            SCOPED_TRACE(::testing::Message() << display << " " << byte);
+            const uint32_t bit = 1u << display;
+            const Words words = file(VIDEO_SETTINGS, {{VIDEO_SET_MARKERS, byte}});
+            SetUp();
+            video_marks_switch(display); /* they are on at the start */
+            EXPECT_EQ(video_setting_chosen(VIDEO_SET_MARKERS), 3u ^ bit);
+            EXPECT_EQ(video_settings_state.count, 1u);
+            video_settings_from_file(words.data());
+            const uint32_t want = in_file[byte] & ~bit;
+            EXPECT_EQ(video_setting_chosen(VIDEO_SET_MARKERS), want);
+            const Words now = saved(); /* and the file gets a number that each image knows */
+            EXPECT_EQ(now, file(VIDEO_SETTINGS, {{VIDEO_SET_MARKERS, std::array<uint32_t, 4>{2u, 3u, 4u, 1u}[want]}}));
+            video_marks_switch(display);
+            EXPECT_EQ(video_setting_chosen(VIDEO_SET_MARKERS), want | bit);
+            video_marks_switch(!display); /* now both are switched, and no file counts any more */
+            EXPECT_EQ(video_setting_chosen(VIDEO_SET_MARKERS), (want | bit) ^ (3u ^ bit));
+            video_settings_from_file(file(VIDEO_SETTINGS, {{VIDEO_SET_MARKERS, 1u + byte % 4u}}).data());
+            EXPECT_EQ(video_setting_chosen(VIDEO_SET_MARKERS), (want | bit) ^ (3u ^ bit));
+        }
+}
+
+/* The menu chooses for both displays at once */
+TEST_F(VideoSettings, WhatTheMenuChoosesAfterTheButtonCountsForBothDisplays)
+{
+    video_marks_switch(0u);
+    video_setting_choose(VIDEO_SET_MARKERS, 1u);
+    video_settings_from_file(file(VIDEO_SETTINGS, {{VIDEO_SET_MARKERS, 4u}}).data());
+    EXPECT_EQ(video_setting_chosen(VIDEO_SET_MARKERS), 1u);
 }
 
 /* The highest place that a file can have. scopes_look.c keeps the diagram inside the picture with it */

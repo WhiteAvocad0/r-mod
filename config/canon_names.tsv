@@ -25,6 +25,7 @@ TEXT_ID_MANUAL_URL	fixed	0x0000150A	menu text number of "Manual/software URL"
 PICTURE_ON_DISPLAY	fixed	0x00001C34	where the object of DVCTRL has the picture that the rear screen shows, 36 bytes: curve +0xC, brightest code +0x14; the viewfinder's comes next
 GUI_MODE_IS_PLAYBACK	fixed	0x00002002	value of GUI_MODE in playback
 GUI_MODE_IS_MENU	fixed	0x00002003	value of GUI_MODE in the menu
+SETTING_ZEBRA	number	0x0000216C	place in the object of GUI_SETTINGS: Canon's zebra, 16 bytes: on, patterns, level of Zebra 1, level of Zebra 2
 MEMORY_LISTS_CRC32	number	0x632173EC	CRC-32 of Canon's five lists of memory users, 844 bytes
 MEMORY_WINDOW_2	fixed	0x60000000	memory window 2 as the processor sees it, not cached
 SCOPE_MAPS	fixed	0x60060000	free part of a block that Canon keeps there for a program, which ends at +0x56340 of the window; the block ends at +0x100000

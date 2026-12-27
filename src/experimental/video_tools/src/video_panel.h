@@ -17,7 +17,8 @@
  *   a grey row                     shows for two seconds why it has no effect now, in its own place
  *   Select Line                    closes the panel and opens the row of the quick row that moves the line
  *   Reset Position                 puts the diagrams back; the row is there only while one was moved
- *   any other row                  needs a page of Canon's menu, so the panel says that this is set before the clip
+ *   any other row                  needs a page of Canon's menu, so the panel says that this is set before the clip: a number of the framing lines, and
+ *                                  the user markers, whose page stands for all three of them
  *
  *   video_panel_lines.c  which line stands where, and its words
  *   video_panel_go.c     what a key or a finger does: the way through the pages. It changes no setting, it says what is to be done
@@ -65,7 +66,6 @@ uint32_t video_panel_word(const struct video_panel_view *view);
 void video_panel_from_word(uint32_t word, struct video_panel_view *view); /* leaves "finder" and "number" as they are */
 
 const struct video_row *video_panel_row(uint32_t page, uint32_t n); /* 0: there is none */
-#define VIDEO_NOTHING UINT32_MAX
 uint32_t video_panel_setting(const struct video_row *row);          /* the setting whose values it lists, or VIDEO_NOTHING */
 uint32_t video_panel_rows(uint32_t page);                           /* how many, as they are now */
 uint32_t video_panel_count(const struct video_panel_view *view);    /* of the lines: values that can be chosen now, or rows */

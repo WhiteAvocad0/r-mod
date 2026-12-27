@@ -218,23 +218,24 @@ The pages and strings below are admitted through `shutter_count_code_fingerprint
 
 ## 12. Framing Lines over the Live Picture (opt-in `--marker-lines`, `--marker-frame`)
 
-The regions below are admitted through `markers_code_fingerprints` in `config/xpan_target_contract.json`, only when one of the two options is selected. Canon draws the AF frames on a layer of its own; the lines are put in front of the objects of that layer.
+The regions below are admitted through `markers_code_fingerprints` in `config/xpan_target_contract.json`, only when one of the two options is selected. Canon draws the AF frames on a layer of its own; the worker puts up to 28 lines and filled rectangles before its ten objects, so the AF frames stay on top.
 
 | Name | Address / Value | Type | Role |
 | --- | --- | --- | --- |
 | Drawing loop | `0xE0493116` (10 bytes `002211460ef03bfc0024`, resume `0xE0493121`) | ROM hook site | In the task DrawFrame, right before it clears the layer. `r5` is the table of objects and `r6` their number; `markers_draw_entry` may give it a longer table. |
 | `DRAW_FRAME_CLEAR` | `0xE04A1995` | ROM Thumb entry (odd) | Clears the layer; Canon's call in the replaced bytes, made by the hook. |
-| Line, rectangle | `0xE04A1ACC`, `0xE04A1B4A` | ROM code, not hooked | Draw an object of type 4 (line: both ends, colour, thickness) or 5. Both copy 20 bytes. |
+| Line, rectangle | `0xE04A1ACC`, `0xE04A1B4A` | ROM code, not hooked | Type 4 uses both ends, colour and thickness. Type 5 uses x, y, width, height and four bytes `{0, fill, 0, 0}` for a mask. Both copy 20 bytes. |
 | `DRAW_FRAME_OBJECTS` | `0x001863B0` | Fixed RAM table | Canon's ten objects of 12 bytes: type, address, visible. Canon makes eight of them. Only read, but for the last two, which Canon leaves free: the ninth is the square of a [spot](usage.md#spot-of-the-picture), the tenth the line of Select Line. Both are made once and changed by Canon's own functions below. |
 | `DRAW_FRAME_LAST` | `0x000205B4` | Fixed RAM slot | Address of the last of Canon's eight objects, or `7` until they are made. The square is made only when they are. Read only. |
 | `FRAME_OBJECT_MAKE`, `FRAME_OBJECT_SET`, `FRAME_OBJECT_SHOW` | `0xE04A2173`, `0xE04A2499`, `0xE04A279B` | ROM Thumb entries (odd) | Make an object in the first free place of the table (type; returns its place or `7`), set one of its properties, show or hide it. `--video-menu` only. For the square (type 5) properties 62 to 69: corner, size, empty, inside, colour (38, orange) and thickness. For the line (type 4) properties 56 to 61: its two ends, colour (the same) and thickness. |
-| `DRAW_FRAME_REQUEST` | `0x00020588` | Fixed RAM slot | `1`: draw the layer again. The only word of Canon's that the lines and the square write themselves. |
+| `DRAW_FRAME_REQUEST` | `0x00020588` | Fixed RAM slot | `1`: draw the layer again. The lines and the square use this request. |
 | `DRAW_FRAME_SHOWN` | `0x0002058C` | Fixed RAM slot | `1` while the layer is shown. Read only. |
 | `DRAW_FRAME_CANVAS` | `0x000205F0` | Fixed RAM slots | Width and height of the display: 1024 x 682 (rear screen) or 1600 x 1200 (viewfinder). Read only. |
 | `LIVE_VIEW_PATH` | `0x0000B9F4` | Fixed RAM slot | Pointer to Canon's record of the live view. From `+0x18C`: display, then at `+0x10` the whole picture, `+0x18` the recorded part, `+0x20` its place in the picture, `+0x28` its place on the display. Read only. |
 | `LIVE_VIEW_MAGNIFY_1`, `LIVE_VIEW_MAGNIFY_2` | `0x0000BB6C`, `0x0000BB70` | Fixed RAM slots | Not `0` while the picture is magnified. Read only. |
 | `GUI_SETTINGS` | `0x000171DC` | Fixed RAM slot | Pointer to the GUI's copy of the settings; `+0x1F8` is the mode (`0x14`: movie), `+0x214` is `1` when movies are chosen. Read only. |
-| Palettes | `0xE20C9DD0` (1024 bytes) | ROM data | Four palettes of 256 bytes. The lines use entry 37, yellow. |
+| Palettes | `0xE20C9DD0` (1024 bytes) | ROM data | Four palettes of 64 words. Yellow uses entry 37, blue 34, green 33, red 38, black 35, gray 39 and white 32. Black at 50 % uses 36. |
+| Working palettes | `DRAW_FRAME_CANVAS + 8` (`0x000205F8`) | RAM, four tables of 256 bytes | Only with `--video-menu`, where a mask can be chosen: after the boot checks the worker reads entries 40 and 41 in all four. It fills them with `0xC0` and `0x40` (75 % and 25 % black) only when every word is zero or already has its intended value. While either shade is needed the worker checks again and uses 50 % until both entries are ready in every table. |
 
 ---
 
@@ -317,7 +318,7 @@ The choice in Canon's Setup menu:
 
 ## 15. Page for the Video Tools in Canon's Menu (opt-in `--video-menu`)
 
-The pages `video_menu_code_fingerprints` in `config/xpan_target_contract.json` are admitted only when the option is selected. The hooks are the two of the menu in the section before, and the descriptions of the pages stand in the table `live_table` of the key to the colours, under the numbers from 623 on: six pages, and one more with the quick row. All calls are made on Canon's own task for its GUI.
+The pages `video_menu_code_fingerprints` in `config/xpan_target_contract.json` are admitted only when the option is selected. The hooks are the two of the menu in the section before, and the descriptions of the pages stand in the table `live_table` of the key to the colours, under the numbers from 623 on: six pages, one more with false color and eight more with framing lines, so 623 to 637 in a build with everything. All calls are made on Canon's own task for its GUI.
 
 | Name | Address / Value | Type | Role |
 | --- | --- | --- | --- |
@@ -336,12 +337,13 @@ The pages `video_menu_code_fingerprints` in `config/xpan_target_contract.json` a
 | Descriptions 511 and 592 | through `DIALOGS` | ROM data | A page of Canon's for a number of three digits, and one with a line of text above its digits. Their forms are checked and copied in the camera (`video_number_form.c`): all items of the first one, its last digit a second time with its field and frame, and the line of text (item 8) of the second one. |
 | `PAGE_FRAMES`, `PAGE_FOCUS` | `0xE074894F`, `0xE0748289` | ROM Thumb entries (odd) | `(page, records, count)` names the frame of each item that can have the focus, before `PAGE_TOUCH_FIELDS`, which is called once with no fields. Canon keeps the address of the records and writes into them. `(page, item)` puts the focus there. |
 | `TOUCH_IS_ON`, `TOUCH_ONLY`, `TOUCH_LOOK`, `DIALOG_MOVE` | `0xE07BDECD`, `0xE07C1CB3`, `0xE07C1F69`, `0xE07CA133` | ROM Thumb entries (odd) | The page for a number: 1 while touch is switched on in the camera; which items are seen only then `(dialog, {item, 1}, count)`; how the patch behind an arrow looks `(dialog, item, 0 pressed, 1 free)`; moves an item `(dialog, x, y, item)`. `TOUCH_STATE` gives a function for each kind: 16 a digit, 9 an arrow `(action, state)`, which answers 1 pressed, 6 held on, 4 let go; 0 a button. |
+| `SETTING_ZEBRA` | `0x216C` | Place behind `GUI_SETTINGS`, 4 words, read | Canon's zebra: on (1); the patterns (0 Zebra 1, 1 Zebra 2, 2 both); the number of level 1 (0 to 18: 5 to 95 %); the number of level 2 (10 to 20: 50 to 100 %). Only for the lines of `Waveform Lines`; another number gives no line. The levels were right on a camera (EOS R5 2.2.1). |
 | `GUI_SETTINGS` `+SETTING_MOVIE_SIZE` (`0xF60`) | byte | RAM, read through the slot | The size of a movie: 0 Full HD, 1 HD, 3 and 5 4K, 8 to 10 8K. Another number counts as Full HD. |
 | `MENU_COLOURS` | `0x000173DC` | Fixed RAM slot, written | The function of the menu whose colours a page takes. R Mod writes `0xAE` while its pages are open, and the old number afterwards if `0xAE` is still there. |
 
 ## 16. Quick Row for the Diagrams (opt-in `--quick-row`)
 
-The pages `quick_row_code_fingerprints` in `config/xpan_target_contract.json` are admitted only when the option is selected. The row is a dialog in the table `live_table`, with the number behind the last page of the menu, 630 in a build with everything. Nothing of Canon's is changed but the hook.
+The pages `quick_row_code_fingerprints` in `config/xpan_target_contract.json` are admitted only when the option is selected. The row is a dialog in the table `live_table`, with the number behind the last page of the menu, 639 in a build with everything. Nothing of Canon's is changed but the hook.
 
 | Name | Address / Value | Type | Role |
 | --- | --- | --- | --- |

@@ -90,6 +90,9 @@ private:
 
 extern "C" {
 struct video_page_state video_page_state;
+#ifdef R5_MARKERS
+struct video_settings_state video_settings_state; /* only its count is used here */
+#endif
 
 const struct video_page_api video_page_api = [] {
     struct video_page_api api = {};

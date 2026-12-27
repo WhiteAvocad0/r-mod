@@ -113,3 +113,12 @@ CODE void false_color_levels(uint32_t gamma, uint32_t clip, struct false_range r
     set(&range[FALSE_YELLOW], yellow_from, red_from - 1u);
     set(&range[FALSE_RED], red_from, BRIGHTEST);
 }
+
+#ifdef R5_VIDEO_MENU
+CODE void false_color_levels_chosen(uint32_t choice, uint32_t gamma, uint32_t clip, struct false_range range[FALSE_RANGES])
+{
+    static const uint8_t gammas[] DATA = {[FALSE_COLOR_STANDARD] = 0u, [FALSE_COLOR_LOG_3] = 5u, [FALSE_COLOR_PQ] = 3u}; /* Canon's numbers */
+    const uint32_t by_hand = choice != FALSE_COLOR_AUTO && choice < sizeof gammas, wanted = by_hand ? gammas[choice] : gamma;
+    false_color_levels(wanted, wanted == gamma ? clip : 0xFFFFu, range);
+}
+#endif

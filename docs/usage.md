@@ -409,7 +409,9 @@ python3 tools/build.py --profile extras \
 - Not with the XPan crop, and not with custom sounds.
 - Firmware 2.2.1 only so far: the build leaves out the others and says why.
 
-**Evidence boundary:** a build with `--marker-lines both --marker-frame 2.39` started on an EOS R5 with `2.2.1`, and a person saw the lines over the live picture. In a larger build with more video tools an automatic test showed them in 16 movie modes, in standby and while recording. The other choices and each aspect ratio of photos have run in host tests only.
+The options set the yellow lines that you see at the start. In a build with the [page for the video tools](#page-for-the-video-tools---video-menu) every line can be chosen and changed in the camera, on the page [Markers](#markers): also dots, single lines through the middle, 16 ratios, dark masks, a safe area and three frames of your own.
+
+**Evidence boundary:** an earlier build with `--marker-lines both --marker-frame 2.39` started on an EOS R5 with `2.2.1`, and a person saw the lines over the live picture. In a larger build with more video tools an automatic test showed them in 16 movie modes, in standby and while recording. The other choices and each aspect ratio of photos have run in host tests only.
 
 ### False color (`--false-color`)
 
@@ -422,7 +424,7 @@ python3 tools/build.py --profile extras \
   --output build/r5-false-color
 ```
 
-`lcd` is the rear screen, `vf` the viewfinder, `both` the two.
+`lcd` is the rear screen, `vf` the viewfinder, `both` the two. In a build with the [page for the video tools](#page-for-the-video-tools---video-menu) this is only the value at the start: the page [False Color](#false-color) has it as a row, and the kind of picture too.
 
 | Color | Meaning |
 | --- | --- |
@@ -549,6 +551,7 @@ Two pages stand side by side, **Assistance Functions** and **Extended Settings**
 | `Position` | Right, Left | The side of the picture on which it stands. Gray with Fullscreen. |
 | `Type` | Line, Line+Spot, Select Line, RGB, YPbPr | One trace of the brightness; the same with a [spot](#spot-of-the-picture); the trace of [one line](#one-line-of-the-picture) of the picture; red, green and blue side by side; or brightness, blue and red difference side by side. In the last two of these the middle of the height means no color. |
 | `Gain` | 1x, 2x, 4x | All levels, half of them or a quarter of them fill the height, so small differences are easier to see. |
+| `Vertical Scale for HDR` | IRE, PQ/HLG | What the lines and numbers of an HDR PQ picture stand for: percent of the signal, or [brightness in nits](#brightness-in-nits). Other pictures always have percent. |
 | `Y Position` | 0%, 15%, 30%, 45%, 50%, and with 4x 60%, 75% | The level at the bottom of the diagram. Gray with Gain 1x. |
 | `Select Line` | a number, usually 0 to 1079 | Which line of the picture the type Select Line shows. SET opens a [page](#one-line-of-the-picture) for the number. Gray and without a number with the other types. |
 | `Scale` | On, Off | The gray lines with their numbers: every 25 percent, every 10 with Gain 2x, every 5 with 4x. |
@@ -567,10 +570,11 @@ Two pages stand side by side, **Assistance Functions** and **Extended Settings**
 
 | Row | Values | What it sets |
 | --- | --- | --- |
+| `Waveform Lines` | Off, Zebra | Shows in the waveform [where Canon's zebra begins](#levels-of-the-zebra-in-the-waveform). Gray while `WFM Function` is Vectorscope. |
 | `Trace and Lines` | | Opens the page below. |
 | `Canon Histogram` | Hide with Scope, Show | Canon's own histogram, which would stand beside the diagram: away for as long as a diagram is over the picture, with the vectorscope too, or always there as Canon has it. |
-| `False Color Key` | On, Off | The [key to the colors](#key-to-the-colors---false-color-key), in a build that has it. The colors themselves are switched by Canon's item **Zebra**. |
-| `Markers` | On, Off | The [framing lines](#framing-lines-over-the-live-picture---marker-lines---marker-frame), in a build that has them. Which lines they are is chosen at the build. |
+| `False Color` | | Opens the page below, in a build with [false color](#false-color---false-color). |
+| `Markers` | | Opens the page [Markers](#markers), in a build with [framing lines](#framing-lines-over-the-live-picture---marker-lines---marker-frame). |
 | `Reset Position` | | Only with [`--quick-row`](#quick-row---quick-row), and only when a finger has moved a diagram: SET puts both back to their side. |
 
 #### Trace and Lines
@@ -580,9 +584,82 @@ Two pages stand side by side, **Assistance Functions** and **Extended Settings**
 | `Attack` | Normal, High, Max | How bright a place in the diagram is that only few points of the picture have. High and Max show small bright things that are hard to see otherwise; the rest of the trace stays as it is. |
 | `Persistence` | Off, Short, Long | What the diagram showed fades over the next ones, instead of going at once. Short is gone after 8 diagrams at most, Long after 31 at most: the brighter it was, the longer it stays. |
 
+#### False Color
+
+The colors themselves come and go with Canon's menu item **Zebra**: it has to be on. This page says where they are then, and what they mean.
+
+| Row | Values | What it sets |
+| --- | --- | --- |
+| `Show on` | Off, LCD, VF, LCD+VF | On which display [the colors](#false-color---false-color) are: none, the rear screen, the viewfinder or both. Until a value is chosen it is the one of the build. With Off the zebra has no colors of R Mod's, and the rows below are gray. |
+| `Levels` | Auto, Standard, Canon Log 3, HDR PQ | For [which kind of picture](#levels-of-the-false-color) the colors are. |
+| `Color Key` | On, Off | The [key to the colors](#key-to-the-colors---false-color-key), in a build that has it. |
+
+#### Levels of the false color
+
+**Levels:** middle gray and white lie at other places in a Canon Log 3 picture than in one of standard video, so each kind of picture has its own levels for the six colors. **Auto** takes those of the picture on the display, and is right for nearly every movie. The other values always take the same ones. That helps when the picture you look at is of another kind than the one you think in, for example with View Assist, or when you want to compare two cameras. When it does not fit the picture, the colors do not mean what the table of the colors says.
+
+The levels of Canon Log 3 come from Canon's published curve, those of HDR PQ from the standard SMPTE ST 2084, with white where the picture itself ends when it has that curve. Standard is a choice of ours that was not compared with a gray card. Host tests only: no camera has shown this page yet.
+
+#### Markers
+
+Lines and frames over the live picture that help you compose, never in the photo or the movie. The lines of the build are there at the start; everything else is Off. A line is yellow, blue, green, red, black, gray or white.
+
+| Row | Values | What it sets |
+| --- | --- | --- |
+| `Show on` | Off, LCD, VF, **LCD+VF** | On which display the lines are. |
+| `Center Marker` | Off, a color | The middle of the picture. SET opens a page with `Color` and `Type`: a cross, a cross that is open in the middle so that you see what is there, a small dot, a larger dot. |
+| `Horizontal Marker`, `Vertical Marker` | Off, a color | A level or an upright line through the middle, for a horizon or a wall. |
+| `Grid Marker` | Off, a color | Two upright and two level lines at the thirds. |
+| `Frames and Masks` | | Opens the page for the [part that you keep](#frames-and-masks). |
+| `User Markers` | | Opens the page with your [own frames](#user-markers). |
+
+#### Frames and masks
+
+What another format would show of the picture, for example a 2.39:1 film or a square post, and how much stays clear of its edges.
+
+| Row | Values | What it sets |
+| --- | --- | --- |
+| `Aspect Marker` | Off, a color, Mask 100%, 75%, 50%, 25% | Two lines at the edges of the part with the chosen ratio, or a mask that darkens what lies outside it. 100% is black. |
+| `Marker Aspect Ratio` | 4:3, 13:9, 14:9, 16:9, 1.375:1, 1.66:1, 1.75:1, 1.85:1, 1.90:1, 2.35:1, 2.39:1, 9:16, 4:5, 2:1, 1:1, Custom | Width to height of that part. When the picture has this ratio already, nothing is drawn. |
+| `Custom Ratio W`, `Custom Ratio H` | 0.01 to 9.99 | The two numbers of the ratio Custom. Gray with the others. |
+| `Safe Area Marker` | Off, a color, a mask | A frame inside the edges, for titles and for screens that cut the edge off. |
+| `Safe Area Basis` | Whole Picture, Aspect Marker | What the safe area is a part of. While the aspect marker is Off it is always the whole picture. |
+| `Marker Safe Area %` | 80, 88, 90, 93, **95** of Side; 80, 90, 92.5, 95 of Area | How much of it lies inside: of its width and height each, or of its area. |
+
+A list with more than eight values does not fit on the screen, so SET opens a page with six of them. `Selected` stands beside the one in use, `More values` goes on to the next ones and from the last to the first, SET on a value takes it and goes back, and MENU goes back without a change.
+
+#### User markers
+
+Three frames of your own, for example for the place of a logo or two formats at once. Each has a page with its `Color` and these choices:
+
+| Row | Values | What it sets |
+| --- | --- | --- |
+| `Size`, then `Size Method` | Pixel; Ref. Area & Ratio; Ref. Area & Magn. | How the size is given: by `Width` (2 to 2048) and `Height` (2 to 1080); as the largest part of an area with a ratio; or as `Magnification (%)` of an area, 50 to 150. |
+| `Position`, then `Position Method` | Center Coordinates; Upper-left Coordinates; Center on Marker 1 or 2 | Where it stands. Center counts from the middle, `Horizontal` -1024 to 1024 to the right and `Vertical` -540 to 540 upwards. Upper-left counts from the corner, 0 to 2048 to the right and 0 to 1080 down. Or it has the same middle as a marker with a smaller number. |
+| `Reference Area` | Whole Picture, User Marker 1, User Marker 2 | The area for the last two size methods. A marker can only take one with a smaller number, and that one may be Off. |
+| `Aspect Ratio`, `Custom Ratio W`, `Custom Ratio H` | as on the page before | The ratio for Ref. Area & Ratio. |
+
+The numbers are points of a picture that is always 1080 high, and 2048 wide in 17:9, 1920 in 16:9, 1620 in 3:2, 1440 in 4:3 and 1080 in 1:1. So a frame stays on the same part of the picture on both displays and in each movie size. Widths and heights are even numbers.
+
+A number is typed on the same kind of page as the [line of the picture](#one-line-of-the-picture). Its range stands at the top. Going down below 0 gives a minus sign, and a ratio has its point before the last two digits.
+
+All pages of the markers have run in host tests only: how they look, a page above five others, and the shades of the masks were not seen on a camera yet.
+
 #### Spot of the picture
 
 **Spot:** shows how bright, or which color, one thing in the scene is, for example a face or a gray card. The waveform unit counts a square in the middle of the live picture, about a tenth of its width, a second time, and the diagram shows this part in red over the trace of the whole picture. An orange square in the live picture shows where it is, on the display that has the diagram. The unit does the counting, so a spot costs the processor nothing; Canon's own code draws the square on the layer of the AF frames, so it is never in the movie. The lines and numbers of the diagram have the color of the trace then, because the unit and the display have one second color, and the spot takes it. The red trace does not fade with `Persistence`. Off at the start, and not seen on a camera yet.
+
+#### Levels of the zebra in the waveform
+
+**Waveform Lines, Zebra:** the zebra shows which parts of the picture are too bright, the waveform how much of the picture is near that level. With this row the waveform has a whole line at each level of the zebra, with the name `Z1` or `Z2` at its right end, so both speak of the same brightness, and you see how much room is left before the stripes come. RGB has the lines over all three parts, YPbPr over the brightness only.
+
+The levels are those of Canon's menu item Zebra, **Zebra 1 level** and **Zebra 2 level**, and only for the pattern that is chosen there. They are read again for each diagram, so a change in Canon's menu is seen at once. It does not matter whether the zebra itself is on: the line is there without the stripes. A level that Canon's menu cannot have gives no line. `Scale` does not switch these lines. The place of Canon's settings was found by analysis of the firmware and has not been read on a camera yet, so compare the lines with the stripes at the first use.
+
+#### Brightness in nits
+
+**Vertical Scale for HDR, PQ/HLG:** a movie in HDR PQ stores real brightness, so the waveform can say how many nits (cd/m²) a part of the picture will have on an HDR screen, for example that a face stays near 100 and a lamp below 1000. The lines stand at 0, 10, 100, 1000 and 10000 nits, with `Gain` 2x at 0, 1, 5, 20, 100, 400, 1000, 4000 and 10000, and with 4x at 1, 2, 5, 10, 20, 50 and so on. Their places come from the published standard SMPTE ST 2084, where the full signal is 10,000 nits. With `YPbPr` only the brightness has these lines; the two colors keep the line of no color in the middle.
+
+The scale changes the lines only, not the trace. It counts only while the camera shows an HDR PQ picture; with every other picture the lines show percent, as with `IRE`. The name of the value has HLG in it like that of Canon's cinema cameras, but an HLG picture has not been seen on this camera, so there are no lines for it. Host tests only: nobody has compared the lines with a known brightness yet.
 
 #### One line of the picture
 
@@ -592,7 +669,7 @@ The page for the number has four digits and the buttons OK and Cancel. Up, down 
 
 #### How the pages behave
 
-The first value of each row counts until another is chosen, except `WFM: VF`. A change is seen when the menu is closed. In the viewfinder Canon's INFO button does not hide the diagram.
+The first value of each row counts until another is chosen, except `WFM: VF`, `Show on` and the rows of the markers, whose start values are **bold** or come from the build. A change is seen when the menu is closed. In the viewfinder Canon's INFO button does not hide the diagram.
 
 - **Software only:** Canon's own code draws the pages and moves through them. R Mod gives it the rows and hears what was chosen. The diagram itself is made by the camera's waveform unit, and the display adds size and opacity.
 - **`Attack` and `Persistence` are work of the processor,** which goes through each new diagram once, because the waveform unit can do neither. With Normal and Off, as an image starts, it does not touch the trace. How long this takes has not been measured on a camera yet; the average and the longest time stand in the state of `scopes_trace.c`. The lines and numbers leave no shadow.
@@ -631,7 +708,7 @@ python3 tools/build.py --profile extras \
 | `WFM Off` | No diagram on this display. Which one it was stays chosen. |
 | `Waveform`, `Vectorscope` | Shows the waveform or the vectorscope. Pressed again it opens a row of its own: `Line`, `Line +Spot`, `Select Line`, `RGB`, `YPbPr` for the waveform; `Normal`, `Spot` and `Lines` on and off for the vectorscope; `Gain` for both; `Back` to the first row. |
 | `Select Line` | In the row of the waveform. Shows one line of the picture; pressed again it opens the row for the number of the line: `Up 10`, `Up 1`, `Down 1`, `Down 10` move it, and `Line` shows the number and puts it in the middle. Up is a smaller number, as the lines count from the top; from 4K on `Up 1` and `Down 1` go two lines, because there are only even ones. A button that is held, by a finger or with SET, goes on by itself after half a second. The orange line follows at each step, the diagram a moment later. While SET is held the number on the button stays; it is right again at the release. |
-| `Marks` | The [framing lines](#framing-lines-over-the-live-picture---marker-lines---marker-frame) on and off, in a build that has them. |
+| `Marks` | The [framing lines](#markers) on and off, on the display where the row stands, in a build that has them. |
 | `Place Locked`, `Place Free` | Only on the rear screen. Free: a finger on the diagram moves it, also while you record; a tap on it does nothing then. It is locked again when the row closes. |
 | `< Left`, `Right >` | The other side. A diagram that was moved goes back to that side. |
 | `Size` | The next size of the diagram: Normal, 2x, `Fullscreen`. Not there for the vectorscope with Gain 4x, which has the size Normal only. |

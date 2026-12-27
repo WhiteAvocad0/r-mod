@@ -31,6 +31,8 @@ IMPORTS = {  # what each object may take from the rest of the image
     "false_color_levels": set(),
     "level_ranges_driver": {"root_mod_active"},
 }
+PAGE_IMPORTS = {**IMPORTS, "false_color": IMPORTS["false_color"] - {"false_color_levels"} | {"false_color_levels_chosen", "video_setting_is",
+                                                                                                "video_setting_used"}}  # with --video-menu
 # Canon's functions of the unit, in the order of struct false_color_api: levels, colour and "on" of one range
 CALLS = (0xE01F4A2B, 0xE01F4B13, 0xE01F4AC3)
 
@@ -61,12 +63,15 @@ def facts(choice: str) -> dict:
             "switched_by": "Canon's menu item Zebra", "in_the_recording": False}
 
 
-def check_object(name: str, undefined: str, disassembly: str) -> None:
-    """One object alone: its imports (no function of a C library), and no address of Canon's inside an instruction."""
+def check_object(name: str, undefined: str, disassembly: str, *, page: bool = False) -> None:
+    """One object alone: its imports (no function of a C library), and no address of Canon's inside an instruction.
+
+    page: the image has --video-menu, where the displays and the levels are chosen."""
     imports = {line.split()[-1] for line in undefined.splitlines() if line.strip()}
     imports = {n for n in imports if not n.startswith("canon_")}  # canon_names.h: the linker puts the numbers in
-    if imports != IMPORTS[name]:
-        raise ValueError(f"{name}: unexpected imports: " + ", ".join(sorted(imports ^ IMPORTS[name])))
+    allowed = (PAGE_IMPORTS if page else IMPORTS)[name]
+    if imports != allowed:
+        raise ValueError(f"{name}: unexpected imports: " + ", ".join(sorted(imports ^ allowed)))
     if re.search(r"\bmovt\b", disassembly):
         raise ValueError(f"{name}: a movt constant in {name}.o")
 

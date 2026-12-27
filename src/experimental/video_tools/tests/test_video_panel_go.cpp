@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Drive the panel from the first page. Only the caller applies a choice.
-// Real: video_panel_go.c, video_panel_lines.c, video_rows.c, video_settings.c, video_line.c.
+// Real: video_panel_go.c, video_panel_lines.c, video_rows.c, video_settings.c, video_marker_numbers.c, video_line.c.
 // Mocks: none.
 // Limits: the first and the last line, pages with five lines or fewer, the deepest way, a page that is not there, lines that go below the focus.
 #include <gtest/gtest.h>
@@ -96,7 +96,7 @@ TEST_F(PanelGo, all_pages_and_back)
     EXPECT_EQ(w.page, VIDEO_PAGE_FIRST);
     EXPECT_EQ(w.focus, 0u);
     visit();
-    EXPECT_EQ(seen.size(), VIDEO_ROW_PAGES);
+    EXPECT_EQ(seen.size(), VIDEO_PAGE_USER); // the pages of one user marker are only in the menu
     EXPECT_EQ(video_panel_back(&w), VIDEO_PANEL_GOES_ON);
     EXPECT_EQ(w.page, VIDEO_PAGE_FIRST);
     EXPECT_EQ(w.depth, 0u);
@@ -189,6 +189,42 @@ TEST_F(PanelGo, arrows_turn_a_screen_and_a_tap_chooses_the_line_there)
     EXPECT_EQ(w.focus, last);
     visible();
     EXPECT_EQ(video_panel_tap(&w, VIDEO_PANEL_CLOSE), VIDEO_PANEL_CLOSES);
+}
+
+TEST_F(PanelGo, a_long_list_of_the_framing_lines_opens_in_the_panel)
+{
+    tap(VIDEO_OPENS + VIDEO_PAGE_EXTENDED);
+    tap(VIDEO_OPENS + VIDEO_PAGE_MARKERS);
+    tap(VIDEO_OPENS + VIDEO_PAGE_FRAMES);
+    for (const uint32_t setting : {VIDEO_SET_MARKER_ASPECT, VIDEO_SET_MARKER_RATIO, VIDEO_SET_MARKER_SAFE, VIDEO_SET_MARKER_SAFE_PERCENT}) {
+        SCOPED_TRACE(setting);
+        const uint32_t last = video_setting_values(setting) - 1;
+        ASSERT_EQ(tap(VIDEO_LONG + setting), VIDEO_PANEL_GOES_ON);
+        ASSERT_NE(w.list, 0u);
+        while (w.focus != last)
+            video_panel_move(&w, 1);
+        visible();
+        EXPECT_EQ(video_panel_press(&w), VIDEO_PANEL_CHOOSES);
+        EXPECT_EQ(w.setting, setting);
+        EXPECT_EQ(w.value, last);
+        EXPECT_EQ(w.list, 0u);
+        EXPECT_EQ(w.focus, index(VIDEO_LONG + setting));
+    }
+}
+
+TEST_F(PanelGo, numbers_and_user_markers_are_set_in_the_menu)
+{
+    tap(VIDEO_OPENS + VIDEO_PAGE_EXTENDED);
+    tap(VIDEO_OPENS + VIDEO_PAGE_MARKERS);
+    video_setting_choose(VIDEO_SET_MARKER_RATIO, video_setting_values(VIDEO_SET_MARKER_RATIO) - 1); /* Custom */
+    for (const auto &[page, setting] : {std::pair<uint32_t, uint32_t>{VIDEO_PAGE_FRAMES, VIDEO_TYPED + VIDEO_MARKER_WIDE}, {VIDEO_PAGE_USERS, VIDEO_USER + 1u}}) {
+        tap(VIDEO_OPENS + page);
+        EXPECT_EQ(tap(setting), VIDEO_PANEL_GOES_ON);
+        EXPECT_EQ(w.page, page);
+        EXPECT_EQ(w.note, index(setting) + 1);
+        EXPECT_STREQ(video_panel_reason(video_panel_row(page, index(setting))), "Set this in the menu, before the clip.");
+        video_panel_back(&w);
+    }
 }
 
 TEST_F(PanelGo, the_highest_levels_go_away_with_the_gain)

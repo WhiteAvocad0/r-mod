@@ -77,13 +77,13 @@ class Linked(unittest.TestCase):
     """The image: what tools/video_page.py, and with the shutter count tools/video_menu.py, look at."""
     S = 0x199000
 
-    def image(self):
+    def image(self, colors=False, markers=False):
         s = self.S
         symbols = {"_resident_start": s, "_resident_data_end": s + 0x2000, "_resident_load_offset": 0x40, "_bss_start": 0x1A0000, "_bss_objects_end": 0x1A2000,
                    "root_mod_active": s + 0x410, "live_table": 0x1A1000, "live_dialog_api": s + 0x100, "live_dialog_step": s + 0x200, "live_dialog_write": s + 0x210,
                    "live_table_ready": s + 0x220, "video_page_state": 0x1A0100, "video_settings_state": 0x1A0500, "video_page_api": s + 0x300,
                    "canon_histogram_api": s + 0x1000, "canon_histogram_state": 0x1A0600, "scopes_trace_state": 0x1A0700,
-                   "video_number_api": s + 0x1100, "video_number_state": 0x1A0B00,
+                   "video_number_api": s + 0x1100, "video_number_state": 0x1A0B00, "video_marker_state": 0x1A0C00,
                    "scopes_marks_api": s + 0x1080, "scopes_marks_step": s + 0x20, "scopes_marks_state": 0x1A0A00}
         symbols.update({name: s + 0x500 + 4 * i for i, name in enumerate(vp.SYMBOLS) if name not in symbols})
         data = bytearray(0x2100)
@@ -93,10 +93,21 @@ class Linked(unittest.TestCase):
         struct.pack_into("<3I", data, 0x10C0, *(canon_names.NAMES[n].number for n in vp.FRAME_CALLS))
         struct.pack_into("<8I", data, 0x1140, s + 0x15, s + 0x17, *(canon_names.NAMES[n].number for n in vp.NUMBER_CALLS))
         data[0x700:0x700 + 32] = b"".join(vp.FILE_PATHS)
-        return data, symbols, {"live_table": 4 * 629, **vp.OBJECTS, "video_page_state": vp.page_bytes()}
+        return data, symbols, {"live_table": 4 * (629 + colors + 8 * markers), **vp.OBJECTS, "video_page_state": 528 + 96 * (5 + colors + 8 * markers) + 16 * markers,
+                               "video_marker_state": 180 if markers else 60}
 
-    def verify(self, data, symbols, sizes, left=600_000):
-        return vp.verify_linked(bytes(data), symbols, sizes, vp.facts("on"), minimum_user_left=524_304, remaining_user_bytes=left)
+    def verify(self, data, symbols, sizes, left=600_000, **parts):
+        return vp.verify_linked(bytes(data), symbols, sizes, vp.facts("on"), minimum_user_left=524_304, remaining_user_bytes=left, **parts)
+
+    def test_each_tool_brings_its_own_pages(self):
+        """As in the C files: tests/test_page_room.cpp of the module counts the same pages, and the compiler checks the bytes."""
+        for parts in ({}, {"colors": True}, {"markers": True}, {"colors": True, "markers": True}):
+            self.verify(*self.image(**parts), **parts)
+            for name in ("live_table", "video_page_state", "video_marker_state"):
+                data, symbols, sizes = self.image(**parts)
+                sizes[name] -= 4
+                with self.subTest(name, **parts), self.assertRaisesRegex(ValueError, name + " outside owned BSS"):
+                    self.verify(data, symbols, sizes, **parts)
 
     def test_accepts_the_image_and_refuses_drift(self):
         data, symbols, sizes = self.image()
@@ -116,11 +127,15 @@ class Linked(unittest.TestCase):
                 self.verify(data, s, z, left)
 
     def test_objects(self):
-        good = "         U video_choice_state\n         U canon_x\n"
+        good = "".join(f"         U {n}\n" for n in ("video_choice_state", "video_marker_from_file", "video_marker_to_file", "video_marker_use", "canon_x"))
         sco.check_object("video_settings", good, "", page=True)
         for bad, code in ((good + "         U memcpy\n", ""), (good, "movt r0, #1")):
             with self.assertRaises(ValueError):
                 sco.check_object("video_settings", bad, code, page=True)
+        for markers in (False, True):  # the numbers of the markers are chosen only where there are markers
+            sco.check_object("video_marker_numbers", "         U video_settings_state\n" if markers else "", "", page=True, markers=markers)
+            with self.assertRaisesRegex(ValueError, "video_settings_state"):
+                sco.check_object("video_marker_numbers", "" if markers else "         U video_settings_state\n", "", page=True, markers=markers)
 
     def test_the_text_hook_goes_on_to_the_shutter_count(self):
         s = self.S

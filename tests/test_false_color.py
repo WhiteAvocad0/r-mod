@@ -142,6 +142,11 @@ class LinkedImage(unittest.TestCase):
             fc.check_object("level_ranges_driver", good + "         U memset\n", "")
         with self.assertRaisesRegex(ValueError, "movt"):
             fc.check_object("level_ranges_driver", good, "  movt\tr0, #57471")
+        for page in (False, True):  # with the menu both are chosen there
+            good = "".join(f"         U {n}\n" for n in (fc.PAGE_IMPORTS if page else fc.IMPORTS)["false_color"])
+            fc.check_object("false_color", good, "", page=page)
+            with self.assertRaisesRegex(ValueError, "unexpected imports: false_color_levels, false_color_levels_chosen, video_setting_is"):
+                fc.check_object("false_color", good, "", page=not page)
 
 
 if __name__ == "__main__":

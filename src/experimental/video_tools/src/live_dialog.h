@@ -67,12 +67,22 @@ uint32_t live_dialog_model_ok(uint32_t canon);
 uint32_t live_dialog_write(uint32_t canon, const struct live_dialog_item *item, uint32_t count, uint32_t *out, uint32_t room);
 
 /* ---- when it is there (live_dialog.c) ---- */
+#ifdef R5_FALSE_COLOR
+#define LIVE_COLOUR_PAGES 1
+#else
+#define LIVE_COLOUR_PAGES 0
+#endif
+#if defined(R5_MARKERS) && R5_MARKERS
+#define LIVE_MARKER_PAGES 8
+#else
+#define LIVE_MARKER_PAGES 0
+#endif
 #ifdef R5_QUICK_ROW
 #define LIVE_TOUCH_PAGES 1
 #else
 #define LIVE_TOUCH_PAGES 0
 #endif
-#define LIVE_VIDEO_PAGES (6 + LIVE_TOUCH_PAGES) /* VIDEO_PAGES: a page is there only with its tool */
+#define LIVE_VIDEO_PAGES (6 + LIVE_TOUCH_PAGES + LIVE_COLOUR_PAGES + LIVE_MARKER_PAGES) /* VIDEO_PAGES: a page is there only with its tool */
 enum { LIVE_KEY_OF_FALSE_COLOR, LIVE_VIDEO_PAGE /* the first page of the menu, made by video_page.c */, LIVE_QUICK_ROW = LIVE_VIDEO_PAGE + LIVE_VIDEO_PAGES };
 #ifdef R5_QUICK_ROW
 #define LIVE_DIALOGS (LIVE_QUICK_ROW + 1u) /* the key, the pages, and the quick row */

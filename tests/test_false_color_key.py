@@ -85,7 +85,7 @@ class LinkedImage(unittest.TestCase):
         def verify(more, **options):
             fk.verify_linked(bytes(data), symbols, {**sizes, "live_table": sizes["live_table"] + 4 * more}, fk.facts("on"), page=True, minimum_user_left=1,
                              remaining_user_bytes=2, **options)
-        for pages, options in ((6, {}), (8, {"row": True})):  # tests/test_page_room.cpp of the module: as many as there are
+        for pages, options in ((7, {}), (9, {"row": True}), (15, {"markers": True})):  # tests/test_page_room.cpp of the module: as many as there are
             verify(pages, **options)
             with self.assertRaisesRegex(ValueError, "live_table outside owned BSS"):
                 verify(pages - 1, **options)

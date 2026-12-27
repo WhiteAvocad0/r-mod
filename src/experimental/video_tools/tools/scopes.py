@@ -69,7 +69,7 @@ IMPORTS = {
 }
 PAGE_MODULES = ("scopes_look", "scopes_marks", "scopes_trace")  # only with --video-menu: how the diagram looks is chosen there
 PAGE_IMPORTS = {  # what more each object takes then
-    "scopes": {"scopes_look", "scopes_trace_run", "video_setting_is", "video_setting_used", "video_settings_state"},
+    "scopes": {"scopes_look", "scopes_look_signal", "scopes_lines_zebra", "scopes_trace_run", "video_setting_is", "video_setting_used", "video_settings_state", "scopes_zebra"},
     "scopes_look": {"video_line_number", "video_setting_used", "video_settings_state"},
     "scopes_marks": {"scopes_api", "scopes_pointer_ok", "scopes_state", "video_settings_state"},
     "scopes_trace": {"scopes_api"},
@@ -126,10 +126,11 @@ def check_hooks(hooks: list[dict], *, selected: bool) -> None:
         raise ValueError(f"scope hook inventory disagrees with {FLAG}")
 
 
-def check_object(name: str, undefined: str, disassembly: str, *, screenshot: bool = False, page: bool = False, row: bool = False) -> None:
+def check_object(name: str, undefined: str, disassembly: str, *, screenshot: bool = False, page: bool = False, row: bool = False,
+                 markers: bool = False) -> None:
     """One object alone: its imports, and no movt, so that each address in it is a loaded word."""
     if page and name in video_page.C_MODULES:
-        video_page.check_object(name, undefined, disassembly, screenshot=screenshot, row=row)
+        video_page.check_object(name, undefined, disassembly, screenshot=screenshot, row=row, markers=markers)
         return
     imports = {line.split()[-1] for line in undefined.splitlines() if line.strip()}
     imports = {n for n in imports if not n.startswith("canon_")}  # canon_names.h: the linker puts the numbers in

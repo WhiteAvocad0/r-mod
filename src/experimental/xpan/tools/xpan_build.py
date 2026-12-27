@@ -1274,8 +1274,9 @@ def build_xpan_image(
         if retained:
             raise ValueError("crop ratio retained without opt-in: " + ", ".join(retained))
     if markers_on:
-        mk.check_object(run("nm", "-u", out / "markers.o"), run("objdump", "-d", out / "markers.o"),
-                        menu=scopes_on)
+        for name in mk.C_MODULES:
+            mk.check_object(name, run("nm", "-u", out / f"{name}.o"), run("objdump", "-d", out / f"{name}.o"), menu=scopes_on, page=page_on)
+            mk.check_stack(name, (out / f"{name}.su").read_text())
         marker_record = mk.verify_linked(
             data,
             symbols,
@@ -1292,7 +1293,7 @@ def build_xpan_image(
             raise ValueError("markers retained without opt-in: " + ", ".join(retained))
     if colors_on:
         for name in fc.C_MODULES:
-            fc.check_object(name, run("nm", "-u", out / f"{name}.o"), run("objdump", "-d", out / f"{name}.o"))
+            fc.check_object(name, run("nm", "-u", out / f"{name}.o"), run("objdump", "-d", out / f"{name}.o"), page=page_on)
         color_record = fc.verify_linked(
             data,
             symbols,
@@ -1316,6 +1317,7 @@ def build_xpan_image(
             key_facts,
             page=page_on,
             row=row_on,
+            markers=markers_on,
             minimum_user_left=manifest["minimum_user_left"],
             remaining_user_bytes=layout["remaining_user_bytes"],
         )
@@ -1327,7 +1329,7 @@ def build_xpan_image(
     if scopes_on:
         for name in sco.c_modules(page_on):
             sco.check_object(name, run("nm", "-u", out / f"{name}.o"), run("objdump", "-d", out / f"{name}.o"),
-                             screenshot=screenshot_on, page=page_on, row=row_on)
+                             screenshot=screenshot_on, page=page_on, row=row_on, markers=markers_on)
         scope_record = sco.verify_linked(
             data,
             symbols,
@@ -1353,6 +1355,8 @@ def build_xpan_image(
             sizes,
             page_facts,
             row=row_on,
+            colors=colors_on,
+            markers=markers_on,
             minimum_user_left=manifest["minimum_user_left"],
             remaining_user_bytes=layout["remaining_user_bytes"],
         )
@@ -1363,7 +1367,7 @@ def build_xpan_image(
             raise ValueError("video menu retained without opt-in: " + ", ".join(retained))
     if row_on:
         for name in qr.C_MODULES:
-            qr.check_object(name, run("nm", "-u", out / f"{name}.o"), run("objdump", "-d", out / f"{name}.o"))
+            qr.check_object(name, run("nm", "-u", out / f"{name}.o"), run("objdump", "-d", out / f"{name}.o"), qr.marker_imports(name, markers_on))
         row_record = qr.verify_linked(
             data,
             symbols,

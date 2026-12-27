@@ -362,7 +362,7 @@ TEST_P(QuickTap, beside_the_open_panel_every_finger_is_canons)
 /* ---- the file ---- */
 
 using Words = std::array<uint32_t, VIDEO_SETTINGS_WORDS>;
-constexpr uint32_t TAP_WORD = 8u, TAP_SHIFT = 0u; /* where the choice stands (test_settings_in_file.cpp has all of them) */
+constexpr uint32_t TAP_WORD = 15u, TAP_SHIFT = 8u; /* where the choice stands (test_settings_in_file.cpp has all of them) */
 Words written()
 {
     volatile uint32_t words[VIDEO_SETTINGS_WORDS];

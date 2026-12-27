@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // video_page.c keeps room for the descriptions of all pages by the counts VIDEO_LIST_ROWS and VIDEO_PLAIN_ROWS. In each kind of image they have to be those of
 // the rows (video_rows.c), or the menu would not open.
-// Real: video_rows.c, video_settings.c, video_line.c.
+// Real: video_rows.c, video_settings.c, video_marker_numbers.c, video_line.c.
 // Mocks: none.
 // Limits: the counts are exactly those of the rows, for images with no option, with each option and with all.
 #include <gtest/gtest.h>

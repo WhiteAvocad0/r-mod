@@ -35,7 +35,7 @@ IMPORTS = {  # what each object may take from the rest of the image
                   "quick_menu_press", "quick_drag_box", "quick_drag_step", "quick_menu_step", "quick_row_button", "quick_row_items", "quick_row_places",
                   "quick_tap", "quick_tap_box", "quick_touch_state", "quick_touch_tap", "root_mod_active", "scopes_clean_page", "scopes_state", "video_line", "video_line_choose", "video_page_busy",
                   "video_panel_box", "video_panel_draw", "video_panel_finger", "video_panel_key", "video_panel_open", "video_panel_state", "video_panel_step",
-                  "video_place", "video_place_choose", "video_setting_choose", "video_setting_chosen", "video_setting_values",
+                  "video_marks_switch", "video_place", "video_place_choose", "video_setting_choose", "video_setting_chosen", "video_setting_values",
                   "video_settings_state"},
     "quick_row_items": {"video_number_text"},
     "quick_line": {"quick_row_put_line", "video_line", "video_line_number", "video_line_part", "video_movie_lines"},
@@ -55,6 +55,7 @@ IMPORTS = {  # what each object may take from the rest of the image
                    "live_request_timers", "quick_row_api", "video_page_from_row", "video_page_open"},
 }
 C_MODULES = tuple(IMPORTS)
+MARKER_IMPORTS = {"video_panel_lines": {"video_row_shows"}}  # with the pages of the framing lines: a row can show a value of the page that it opens
 MORE_IMPORTS = {  # and what the files of the diagrams and of the menu take more with this option: the place that a finger gave a diagram
     "scopes": {"scopes_look_place"}, "scopes_look": {"video_place"}, "video_page": {"video_place", "video_place_choose"},
     "video_settings_file": {"quick_row_state"},  # is it open?
@@ -94,6 +95,11 @@ def imports(name: str, usual: set) -> set:
     return (usual | MORE_IMPORTS.get(name, set())) - NOT_IMPORTED.get(name, set())
 
 
+def marker_imports(name: str, markers: bool) -> set:
+    """What an object of the row takes more in an image with the framing lines."""
+    return MARKER_IMPORTS.get(name, set()) if markers else set()
+
+
 def extension(screenshot: bool) -> str:
     """The file with the hook, or only the guard pages when the screenshot owns the window."""
     return GUARD_EXTENSION if screenshot else HOOK_EXTENSION
@@ -119,12 +125,12 @@ def check_hooks(hooks: list[dict], *, selected: bool, screenshot: bool) -> None:
         raise ValueError(f"quick row hook inventory disagrees with {FLAG}")
 
 
-def check_object(name: str, undefined: str, disassembly: str) -> None:
+def check_object(name: str, undefined: str, disassembly: str, more: frozenset = frozenset()) -> None:
     """One object alone: its imports (no function of a C library), and no address of Canon's inside an instruction."""
     imports = {line.split()[-1] for line in undefined.splitlines() if line.strip()}
     imports = {n for n in imports if not n.startswith("canon_")}  # canon_names.h: the linker puts the numbers in
-    if imports != IMPORTS[name]:
-        raise ValueError(f"{name}: unexpected imports: " + ", ".join(sorted(imports ^ IMPORTS[name])))
+    if imports != IMPORTS[name] | more:
+        raise ValueError(f"{name}: unexpected imports: " + ", ".join(sorted(imports ^ (IMPORTS[name] | more))))
     if re.search(r"\bmovt\b", disassembly):
         raise ValueError(f"{name}: a movt constant in {name}.o")
 

@@ -12,19 +12,27 @@ extern "C" {
 struct SettingValues {
     uint32_t values, start;
 };
-/* In the order of the file */
+/* In the order of the file. Without false color and framing lines in the image, as these tests are built */
 inline constexpr SettingValues setting_values[VIDEO_SETTINGS] = {
     {2u, 0u}, {2u, 1u}, {2u, 0u}, {6u, 0u}, {3u, 0u}, {2u, 0u}, {5u, 0u}, {3u, 0u}, {7u, 0u}, {2u, 0u},  /* the displays, the diagram, the waveform */
-    {2u, 0u}, {3u, 0u}, {2u, 0u}, {2u, 0u}, {2u, 0u}, {2u, 0u}, {3u, 0u}, {3u, 0u}, {2u, 0u}, {3u, 0u},  /* the vectorscope, lines, Canon's histogram, trace */
+    {2u, 0u}, {3u, 0u}, {2u, 0u}, {2u, 0u}, {4u, 3u}, {2u, 0u}, {3u, 0u}, {3u, 0u}, {2u, 0u}, {3u, 0u},  /* the vectorscope, lines, Canon's histogram, trace */
+    {2u, 0u}, {2u, 0u}, {4u, 0u}, {4u, 0u},                                                               /* scale and lines of the waveform, false color */
+    {8u, 0u}, {4u, 0u}, {8u, 0u}, {8u, 0u}, {8u, 0u}, {12u, 0u}, {16u, 10u}, {12u, 0u}, {2u, 0u}, {9u, 4u}, /* framing lines */
+    {8u, 0u}, {3u, 0u}, {1u, 0u}, {16u, 10u}, {2u, 0u},                                                   /* user marker 1 */
+    {8u, 0u}, {3u, 0u}, {2u, 0u}, {16u, 10u}, {3u, 0u},                                                   /* 2, which can stand on 1 */
+    {8u, 0u}, {3u, 0u}, {3u, 0u}, {16u, 10u}, {4u, 0u},                                                   /* 3, which can stand on 1 and 2 */
     {3u, 0u}, {3u, 0u}, {2u, 0u},                                                                         /* tap on the diagram, button and hint of the quick row */
 };
 
-/* The byte for a value: value + 1, 0 is "never chosen". The types of the waveform have numbers of their own there, which stay the
- * same when the list of the menu changes */
+/* The byte for a value: value + 1, 0 is "never chosen". The types of the waveform and the displays of the framing lines have numbers of their own there,
+ * which stay the same when the list of the menu changes */
 inline uint32_t byte_in_file(uint32_t setting, uint32_t value)
 {
     static constexpr uint32_t types[] = {1u, 4u, 5u, 2u, 3u}; /* Line, Line+Spot, Select Line, RGB, YPbPr */
-    return setting == VIDEO_SET_WAVEFORM_TYPE && value < 5u ? types[value] : value + 1u;
+    static constexpr uint32_t displays[] = {2u, 3u, 4u, 1u};  /* Off, LCD, VF, LCD+VF: the first ones were On and Off */
+    if (setting == VIDEO_SET_WAVEFORM_TYPE && value < 5u)
+        return types[value];
+    return setting == VIDEO_SET_MARKERS && value < 4u ? displays[value] : value + 1u;
 }
 
 /* The word with it, counted from the one that says how many settings there are. Behind the first 20 stand the places of the diagrams and the line of Select Line */

@@ -11,6 +11,7 @@
 #include "support/page_model.h"
 
 extern "C" {
+#include "markers.h"
 #include "scopes.h"
 #include "video_number_page.h"
 extern uint32_t live_table[];
@@ -67,6 +68,15 @@ constexpr uint32_t MENU = CANON_GUI_MODE_IS_MENU, LIVE_PICTURE = 0u;
 constexpr uint32_t NUMBER = VIDEO_PAGE_NUMBER, FIRST = VIDEO_PAGE_FIRST, WAVEFORM = VIDEO_PAGE_WAVEFORM, VECTOR = VIDEO_PAGE_VECTOR, EXTENDED = VIDEO_PAGE_EXTENDED, TRACE = VIDEO_PAGE_TRACE;
 using Kinds = std::vector<uint32_t>;
 
+/* The words in the title line, without the tabs */
+std::string title_of(uint32_t page)
+{
+    if (page == VIDEO_PAGE_USER)
+        return "User Marker 1"; /* the row that opens it */
+    if (page == VIDEO_PAGE_CHOICES)
+        return "Aspect Marker";
+    return has_tabs(page) ? "" : menu_pages()[page].title;
+}
 std::string with_end(const std::string &text) { return text + std::string(1u, '\0'); }
 uint32_t own_table() { return static_cast<uint32_t>(reinterpret_cast<uintptr_t>(live_table)); }
 
@@ -139,9 +149,12 @@ protected:
     void go_on(uint32_t page)
     {
         static const std::map<uint32_t, std::pair<uint32_t, uint32_t>> ways = {
-            {WAVEFORM, {FIRST, 4u}}, {VECTOR, {FIRST, 5u}}, {TRACE, {EXTENDED, 0u}},
+            {WAVEFORM, {FIRST, 4u}}, {VECTOR, {FIRST, 5u}}, {TRACE, {EXTENDED, 1u}}, {VIDEO_PAGE_FALSE_COLOR, {EXTENDED, 3u}}, {VIDEO_PAGE_MARKERS, {EXTENDED, 4u}},
+            {VIDEO_PAGE_CENTER, {VIDEO_PAGE_MARKERS, 1u}}, {VIDEO_PAGE_FRAMES, {VIDEO_PAGE_MARKERS, 5u}}, {VIDEO_PAGE_USERS, {VIDEO_PAGE_MARKERS, 6u}},
+            {VIDEO_PAGE_USER, {VIDEO_PAGE_USERS, 0u}}, {VIDEO_PAGE_USER_SIZE, {VIDEO_PAGE_USER, 1u}}, {VIDEO_PAGE_USER_PLACE, {VIDEO_PAGE_USER, 2u}},
+            {VIDEO_PAGE_CHOICES, {VIDEO_PAGE_FRAMES, 0u}},
 #ifdef R5_QUICK_ROW
-            {VIDEO_PAGE_TOUCH, {EXTENDED, 4u}},
+            {VIDEO_PAGE_TOUCH, {EXTENDED, 5u}},
 #endif
         };
         if (page == FIRST)
@@ -376,8 +389,10 @@ TEST_F(VideoPage, EachPageHasItsNamesValuesAndLists)
         EXPECT_EQ(there.fields, items);
         EXPECT_EQ(there.lists, lists);
         EXPECT_EQ(there.title.size(), 1u);
-        EXPECT_EQ(there.title.at({3u, PLAIN_TEXT}), with_end(has_tabs(page) ? "" : want.title)); /* the tabs stand in its place */
+        EXPECT_EQ(there.title.at({3u, PLAIN_TEXT}), with_end(title_of(page))); /* the tabs stand in its place */
         EXPECT_EQ(there.title_drawn, 1u);
+        if (page == VIDEO_PAGE_CHOICES) /* its rows are values of another one: test_marker_pages.cpp */
+            continue;
         for (uint32_t n = 0u; n < want.rows.size(); ++n) {
             SCOPED_TRACE(want.rows[n].name);
             const uint32_t item = 2u + n;
@@ -390,8 +405,10 @@ TEST_F(VideoPage, EachPageHasItsNamesValuesAndLists)
             const uint32_t setting = want.rows[n].setting;
             if (video_row_grey(setting)) {
                 EXPECT_EQ(there.properties.at({item, PLAIN_VALUE}), with_end("---"));
+            } else if (!want.rows[n].values.empty()) {
+                EXPECT_EQ(there.properties.at({item, PLAIN_VALUE}), with_end(want.rows[n].values[start[video_row_shows(setting)]]));
             } else {
-                EXPECT_EQ(there.properties.at({item, PLAIN_VALUE}).size() > 1u, setting == VIDEO_NUMBER) << "only a number stands there";
+                EXPECT_EQ(there.properties.at({item, PLAIN_VALUE}).size() > 1u, VIDEO_KIND(setting) == VIDEO_TYPED) << "only a number stands there";
             }
             for (uint32_t size = 0x0C0C3200u; size <= 0x0C0C3E00u; size += 0x400u)
                 EXPECT_EQ(there.properties.at({item, size}), "\xFF"); /* letters one step smaller */
@@ -401,7 +418,7 @@ TEST_F(VideoPage, EachPageHasItsNamesValuesAndLists)
 
 TEST_F(VideoPage, CanonKnowsTheWordsAndThePlaceOfEachList)
 {
-    std::map<uint32_t, uint32_t> lefts = {{FIRST, 322u}, {EXTENDED, 298u}};
+    std::map<uint32_t, uint32_t> lefts = {{FIRST, 322u}, {EXTENDED, 298u}, {VIDEO_PAGE_FRAMES, 420u}, {VIDEO_PAGE_USER, 298u}, {VIDEO_PAGE_USER_SIZE, 298u}, {VIDEO_PAGE_USER_PLACE, 298u}};
     shown();
     for (uint32_t page = 0u; page < VIDEO_ROW_PAGES; ++page) {
         const CanonPage &there = go(page);
@@ -445,9 +462,10 @@ TEST_F(VideoPage, ThePagesShowWhatWasChosenBefore)
     shown();
     using Values = std::map<uint32_t, uint32_t>;
     EXPECT_EQ(go(FIRST).values, (Values{{2u, 1u}, {3u, 0u}, {4u, 5u}, {5u, 1u}}));
-    EXPECT_EQ(go(WAVEFORM).values, (Values{{2u, 0u}, {3u, 0u}, {4u, 4u}, {5u, 2u}, {6u, 6u}, {8u, 0u}}));
+    EXPECT_EQ(go(WAVEFORM).values, (Values{{2u, 0u}, {3u, 0u}, {4u, 4u}, {5u, 2u}, {6u, 0u}, {7u, 6u}, {9u, 0u}}));
     EXPECT_EQ(go(VECTOR).values, (Values{{2u, 0u}, {3u, 0u}, {4u, 0u}, {5u, 2u}, {6u, 0u}}));
-    EXPECT_EQ(go(EXTENDED).values, (Values{{3u, 0u}, {4u, 0u}, {5u, 1u}}));
+    EXPECT_EQ(go(EXTENDED).values, (Values{{2u, 0u}, {4u, 0u}}));
+    EXPECT_EQ(go(VIDEO_PAGE_MARKERS).values.at(2u), 1u);
     EXPECT_EQ(go(TRACE).values, (Values{{2u, 1u}, {3u, 2u}}));
 }
 
@@ -791,7 +809,7 @@ TEST_F(VideoPageTabs, ThePageAboveTheSecondTab)
     EXPECT_EQ(event(EXTENDED, ON_TOP), GOES_ON);
     EXPECT_EQ(colours(), OURS);
     EXPECT_EQ(video_setting_chosen(VIDEO_SET_TRACE_ATTACK), 2u);
-    press(EXTENDED, 0u);
+    press(EXTENDED, 1u);
     EXPECT_EQ(canon->page(TRACE).values, (std::map<uint32_t, uint32_t>{{2u, 2u}, {3u, 0u}}));
 }
 
@@ -1014,10 +1032,12 @@ TEST_F(VideoPage, AValueCountsAtTheNextTickAndTheRowShowsIt)
         go(page);
         const auto &rows = menu_pages()[page].rows;
         for (uint32_t n = 0u; n < rows.size(); ++n)
-            for (uint32_t value = static_cast<uint32_t>(rows[n].values.size()); value--;) {
+            for (uint32_t i = 0u, values = static_cast<uint32_t>(rows[n].values.size()); has_list(rows[n]) && i < values; ++i) {
+                const uint32_t value = page < VIDEO_PAGE_FALSE_COLOR ? values - 1u - i : i; /* the last one must not make the next row grey */
                 SCOPED_TRACE(rows[n].name + " " + rows[n].values[value]);
-                if (rows[n].setting == VIDEO_SET_WAVEFORM_LEVEL) {
+                if (rows[n].setting == VIDEO_SET_WAVEFORM_LEVEL || rows[n].setting == VIDEO_SET_USER_AREA) {
                     video_setting_choose(VIDEO_SET_WAVEFORM_GAIN, 2u);
+                    video_setting_choose(VIDEO_SET_USER_SIZE, MARKERS_AREA_MAGNIFIED);
                     event(page, ON_TOP);
                 }
                 pick(page, n, value);
@@ -1127,7 +1147,7 @@ TEST_F(VideoPage, TheChoicesOfThePagesMakeTheWordThatTheToolsRead)
         pick_setting(VIDEO_SET_SCOPE_FINDER, c.finder);
         pick_setting(VIDEO_SET_SCOPE_KIND, c.kind);
         pick_setting(VIDEO_SET_WAVEFORM_TYPE, c.type);
-        pick_setting(VIDEO_SET_MARKERS, c.lines);
+        pick_setting(VIDEO_SET_MARKERS, c.lines ? 0u : VIDEO_SHOW_BOTH);
         tick();
         EXPECT_EQ(video_choice_state.choice, VIDEO_CHOSEN | c.scope | (c.lines ? 0u : VIDEO_MARKERS));
     }
@@ -1139,19 +1159,19 @@ TEST_F(VideoPage, TheLevelIsGreyUntilThereIsAGain)
 {
     shown();
     CanonPage &there = go(WAVEFORM);
-    EXPECT_EQ(there.grey.count(6u), 1u);
-    EXPECT_EQ(there.counts[6], 0u);
+    EXPECT_EQ(there.grey.count(7u), 1u);
+    EXPECT_EQ(there.counts[7], 0u);
     for (const auto &[gain, values] : {std::pair<uint32_t, uint32_t>{1u, 5u}, {2u, 7u}}) {
         pick(WAVEFORM, 3u, gain);
-        EXPECT_EQ(there.grey.count(6u), 0u);
-        EXPECT_EQ(there.counts[6], values);
+        EXPECT_EQ(there.grey.count(7u), 0u);
+        EXPECT_EQ(there.counts[7], values);
     }
-    pick(WAVEFORM, 4u, 6u);
+    pick(WAVEFORM, 5u, 6u);
     pick(WAVEFORM, 3u, 1u); /* 75 % is not there any more, so the highest one that is */
-    EXPECT_EQ(there.values[6], 4u);
+    EXPECT_EQ(there.values[7], 4u);
     pick(WAVEFORM, 3u, 0u);
-    EXPECT_EQ(there.grey.count(6u), 1u);
-    EXPECT_EQ(there.values[6], 4u); /* it still shows its value */
+    EXPECT_EQ(there.grey.count(7u), 1u);
+    EXPECT_EQ(there.values[7], 4u); /* it still shows its value */
 }
 
 TEST_F(VideoPage, WhatIsGreyIsAskedEachTimeThePageIsOnTop)
@@ -1171,7 +1191,7 @@ TEST_F(VideoPage, SetOnAGreyRowSaysWhyOnCanonsScreen)
     scopes_state.hindered = SCOPES_PHOTOS;
     video_setting_choose(VIDEO_SET_WAVEFORM_SIZE, 2u);
     video_setting_choose(VIDEO_SET_VECTOR_SIZE, VIDEO_FULLSCREEN);
-    const struct { uint32_t page, row; } grey[] = {{FIRST, 0u}, {FIRST, 1u}, {WAVEFORM, 1u}, {WAVEFORM, 4u}, {WAVEFORM, 5u}, {VECTOR, 1u}};
+    const struct { uint32_t page, row; } grey[] = {{FIRST, 0u}, {FIRST, 1u}, {WAVEFORM, 1u}, {WAVEFORM, 5u}, {WAVEFORM, 6u}, {VECTOR, 1u}};
     for (const auto &[page, row] : grey) {
         const MenuRow &want = menu_pages()[page].rows[row];
         SCOPED_TRACE(want.name);
@@ -1212,7 +1232,7 @@ TEST_F(VideoPage, WhenCanonDoesNotOpenThatScreenNothingIsWritten)
 
 class VideoPageLine : public VideoPage {
 protected:
-    static constexpr uint32_t ROW = 5u, ITEM = 2u + ROW;
+    static constexpr uint32_t ROW = 6u, ITEM = 2u + ROW;
     void SetUp() override
     {
         VideoPage::SetUp();

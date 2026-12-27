@@ -25,7 +25,11 @@
 #define LINE_PLACE 6u       /* so many items stand before the line */
 #define LINE_ITEM 8u
 #define LINE_WORDS 8u
+#if defined(R5_MARKERS) && R5_MARKERS
+#define ITEMS (DIGITS_ITEMS + 5u) /* the fourth digit with its field and frame, the line and the sign */
+#else
 #define ITEMS (DIGITS_ITEMS + 4u)
+#endif
 #define KIND_LINE_OF_TEXT 14u
 #define HEAD_WORDS (VIDEO_FORM_HEAD_BYTES / 4u)
 #define ITEM_WORDS 4u
@@ -143,6 +147,17 @@ CODE uint32_t video_number_form(uint32_t *out, uint32_t room)
     to = copy_line(to, end, line);
     if (!to)
         return 0u;
+#if defined(R5_MARKERS) && R5_MARKERS
+    if (end - to < (int32_t)LINE_WORDS)
+        return 0u;
+    for (uint32_t i = 0u; i < LINE_WORDS; ++i) /* the text of the line once more, for the sign */
+        to[i] = to[(int32_t)i - (int32_t)LINE_WORDS];
+    to[1] = NUMBER_SIGN;
+    to[2] = NUMBER_SIGN_X | NUMBER_SIGN_Y << 16;
+    to[3] = (to[3] & 0xFFFF0000u) | NUMBER_SIGN_WIDTH;
+    to += LINE_WORDS;
+    properties += 2u;
+#endif
     if (to != end) /* it has to fill its room exactly */
         return 0u;
     out[1] = 1u | ITEMS << 16;

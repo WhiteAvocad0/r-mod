@@ -19,6 +19,19 @@
 #define SETTING_MODE_MOVIE 0x14u
 #define SETTING_MODE_BASIC 0x32u    /* here Canon shows its basic displays on every page */
 #define SETTING_MOVIE_SELECT 0x214u /* 1: movies are chosen */
+#ifdef R5_VIDEO_MENU
+/* CANON_SETTING_ZEBRA: Canon's zebra, four words: on, which patterns, and for each pattern the number of its level in Canon's list */
+#define ZEBRA_PATTERNS 4u
+#define ZEBRA_LEVEL_1 8u
+#define ZEBRA_LEVEL_2 12u
+#define ZEBRA_WORDS_BYTES 16u
+#define ONLY_ZEBRA_1 0u
+#define ONLY_ZEBRA_2 1u
+#define BOTH_ZEBRAS 2u
+#define LEVEL_1_LAST 18u /* 0 to 18: 5 to 95 % */
+#define LEVEL_2_FIRST 10u /* 10 to 20: 50 to 100 % */
+#define LEVEL_2_LAST 20u
+#endif
 /* CANON_LIVE_VIEW_OVER: what stands over the live picture */
 #define OVER_QUICK_CONTROL 3u
 #define OVER_MESSAGE 61u
@@ -137,6 +150,23 @@ CODE uint32_t scopes_signal(void)
         return SCOPES_SIGNAL_PQ;
     return curve == CURVE_CANON_LOG || curve == CURVE_CANON_LOG_3 ? SCOPES_SIGNAL_LOG : SCOPES_SIGNAL_NORMAL;
 }
+
+#ifdef R5_VIDEO_MENU
+/* Read at each map anew, so a word that is wrong for a while leaves out its line for as long. Whether the stripes are on does not count: the line
+ * shows where they would begin. */
+CODE void scopes_zebra(uint32_t percent[2])
+{
+    const uint32_t settings = word(CANON_GUI_SETTINGS), zebra = settings + CANON_SETTING_ZEBRA;
+    percent[0] = percent[1] = 0u;
+    if (!scopes_pointer_ok(settings, CANON_SETTING_ZEBRA + ZEBRA_WORDS_BYTES))
+        return;
+    const uint32_t patterns = word(zebra + ZEBRA_PATTERNS), first = word(zebra + ZEBRA_LEVEL_1), second = word(zebra + ZEBRA_LEVEL_2);
+    if ((patterns == ONLY_ZEBRA_1 || patterns == BOTH_ZEBRAS) && first <= LEVEL_1_LAST)
+        percent[0] = 5u * first + 5u;
+    if ((patterns == ONLY_ZEBRA_2 || patterns == BOTH_ZEBRAS) && second >= LEVEL_2_FIRST && second <= LEVEL_2_LAST)
+        percent[1] = 5u * second;
+}
+#endif
 
 CODE uint32_t scopes_view(void)
 {

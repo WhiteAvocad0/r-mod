@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Draw the pages and write their dialogs. Only the window at the start comes from a table here.
-// Real: video_panel_lines.c, live_dialog_items.c, video_line.c, video_rows.c, video_settings.c; with PANEL_LIMITS video_panel_go.c
+// Real: video_panel_lines.c, live_dialog_items.c, video_line.c, video_rows.c, video_settings.c, video_marker_numbers.c; with PANEL_LIMITS video_panel_go.c
 // and, in place of the last three, a table of rows of the test.
 // Mocks: the head of Canon's dialog.
 // Limits: the largest dialog to its last word, 3, 4 and 17 values, a reason of 64 letters whose first line has 16 to 40, the last screen and one line behind
@@ -95,6 +95,7 @@ const char *video_row_grey(uint32_t setting) { return setting == 4 ? sentence.c_
 uint32_t video_setting_chosen(uint32_t) { return 0; }
 uint32_t video_setting_values(uint32_t setting) { return setting == 0 ? 3 : setting == 1 ? 4 : 17; }
 uint32_t video_place(uint32_t) { return looks_with_place ? looks_with_place-- : 0; }
+uint32_t video_row_shows(uint32_t) { return 0; }
 }
 
 namespace {
@@ -242,7 +243,7 @@ TEST(PanelLimits, every_value_of_seventeen_by_dial_and_by_finger)
 }
 } // namespace
 #else
-constexpr uint32_t PAGES = VIDEO_ROW_PAGES;
+constexpr uint32_t PAGES = VIDEO_PAGE_USER; // those behind it belong to one user marker, or show a long list of the menu: the panel opens none of them
 namespace {
 TEST(PanelWord, each_bit_and_all_fields_together)
 {
@@ -396,9 +397,10 @@ protected:
                 EXPECT_EQ(text.front(), n < page.count ? page.rows[n].name : "Extended Settings");
                 const auto *row = video_panel_row(p, n);
                 ASSERT_NE(row, nullptr);
-                if (row->values) {
+                if (row->values) { // its own, or of the page that it opens
+                    const uint32_t own = video_panel_setting(row), setting = own == VIDEO_NOTHING ? video_row_shows(row->setting) : own;
                     ASSERT_EQ(text.size(), 2u);
-                    EXPECT_EQ(text.back(), row->values[video_setting_chosen(video_panel_setting(row))]);
+                    EXPECT_EQ(text.back(), row->values[video_setting_chosen(setting)]);
                 } else if (row->setting == VIDEO_NUMBER) {
                     ASSERT_EQ(text.size(), 2u);
                     EXPECT_EQ(text.back(), video_row_grey(VIDEO_NUMBER) ? "---" : "1324");
@@ -437,7 +439,7 @@ protected:
             for (uint32_t n = 0; n < video_panel_rows(v.page); ++n) {
                 const auto *row = video_panel_row(v.page, n);
                 const char *why = video_panel_reason(row);
-                if (row->setting < VIDEO_OPENS + VIDEO_ROW_PAGES || row->setting == VIDEO_NUMBER || row->setting == VIDEO_RESETS)
+                if (row->setting < VIDEO_OPENS + VIDEO_ROW_PAGES || VIDEO_KIND(row->setting) == VIDEO_LONG || row->setting == VIDEO_NUMBER || row->setting == VIDEO_RESETS)
                     EXPECT_EQ(why, video_row_grey(row->setting));
                 else
                     EXPECT_STREQ(why, "Set this in the menu, before the clip.");

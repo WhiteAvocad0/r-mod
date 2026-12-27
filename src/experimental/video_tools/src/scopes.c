@@ -174,6 +174,22 @@ CODE static uint32_t stands_still(uint32_t now)
     return S.quiet >= (S.maps ? NO_NEXT_MAP : NO_FIRST_MAP);
 }
 
+#ifdef R5_VIDEO_MENU
+/* The scale and the levels of Canon's zebra, as the rows of the menu say. The kind of the picture is asked once, so that both stand for the same one */
+CODE static void draw_lines(volatile uint32_t *map)
+{
+    const uint32_t diagram = SCOPES_DIAGRAM(S.scope), vector = diagram == SCOPES_VECTORSCOPE, signal = scopes_look_signal(scopes_signal());
+    const uint32_t scale = video_setting_is(vector ? VIDEO_SET_VECTOR_SCALE : VIDEO_SET_WAVEFORM_SCALE, VIDEO_ON);
+    if (!vector && video_setting_is(VIDEO_SET_WAVEFORM_LINES, VIDEO_LINES_ZEBRA)) {
+        uint32_t percent[2];
+        scopes_zebra(percent);
+        scopes_lines_zebra(&S.plan, signal, percent, scale, map);
+    } else if (scale) {
+        scopes_lines_draw(&S.plan, diagram, signal, map);
+    }
+}
+#endif
+
 /* A map that the unit has finished: what the processor adds to it, and then the display gets it */
 CODE static void show(uint32_t map)
 {
@@ -181,9 +197,10 @@ CODE static void show(uint32_t map)
     /* SCOPES_LAST is never the map that the unit writes now (waveform_write_next). While nothing is shown it is of another diagram, so nothing fades from it */
     scopes_trace_run(scopes_api.map(map), S.shown ? scopes_api.map(SCOPES_LAST) : 0, video_setting_used(VIDEO_SET_TRACE_ATTACK),
                      video_setting_used(VIDEO_SET_TRACE_PERSISTENCE), SCOPES_CELL_LINE(&S.plan));
-    if (video_setting_is(SCOPES_DIAGRAM(S.scope) == SCOPES_VECTORSCOPE ? VIDEO_SET_VECTOR_SCALE : VIDEO_SET_WAVEFORM_SCALE, VIDEO_ON))
+    draw_lines(scopes_api.map(map)); /* its last picture has ended, and nobody sees it yet */
+#else
+    scopes_lines_draw(&S.plan, SCOPES_DIAGRAM(S.scope), scopes_signal(), scopes_api.map(map)); /* the same */
 #endif
-    scopes_lines_draw(&S.plan, SCOPES_DIAGRAM(S.scope), scopes_signal(), scopes_api.map(map)); /* its last picture has ended, and nobody sees it yet */
 #ifdef R5_QUICK_ROW
     scopes_look_place(&S.plan, SCOPES_DIAGRAM(S.scope)); /* a finger can have moved it since the last map */
 #endif

@@ -53,6 +53,12 @@ protected:
         for (const uint32_t key : keys)
             ASSERT_EQ(screen.event(key), kUsed) << std::hex << key;
     }
+    std::map<uint32_t, std::pair<uint32_t, uint32_t>> arrows() const /* where they are; the sign, which some images have, is no part of them */
+    {
+        auto places = screen.places;
+        places.erase(NUMBER_SIGN);
+        return places;
+    }
     uint32_t line() const { return video_line_number(screen.line, 1080); }
 
     NiceMock<NumberScreen> screen;
@@ -90,7 +96,7 @@ TEST_F(NumberPage, without_touch_shows_nothing_for_a_finger)
     EXPECT_THAT(screen.steps, ElementsAre("make", "frames", "ready", "title", "only touch", "focus", "show"));
     EXPECT_THAT(screen.hidden, IsSupersetOf({kFields[0], kFields[1], kFields[2], kFields[3], uint32_t{NUMBER_FRAME}, uint32_t{NUMBER_FRAME_4},
                                              uint32_t{NUMBER_UP_FIELD}, uint32_t{NUMBER_UP_PATCH}, uint32_t{NUMBER_DOWN_FIELD}, uint32_t{NUMBER_DOWN_PATCH}}));
-    EXPECT_EQ(screen.places, (std::map<uint32_t, std::pair<uint32_t, uint32_t>>{{NUMBER_UP_ARROW, {235, 184}}, {NUMBER_DOWN_ARROW, {235, 282}}}));
+    EXPECT_EQ(arrows(), (std::map<uint32_t, std::pair<uint32_t, uint32_t>>{{NUMBER_UP_ARROW, {235, 184}}, {NUMBER_DOWN_ARROW, {235, 282}}}));
     EXPECT_FALSE(screen.hidden.count(NUMBER_UP_ARROW) || screen.hidden.count(NUMBER_DOWN_ARROW));
     for (const uint32_t item : {uint32_t{NUMBER_OK}, uint32_t{NUMBER_CANCEL}, kFields[1], uint32_t{NUMBER_UP_FIELD}}) // a late event of a finger
         EXPECT_EQ(screen.event(item, 1, 1), kUsed);
@@ -230,7 +236,7 @@ TEST_F(NumberPage, without_touch_has_the_arrows_alone_nearer_to_each_digit)
     open();
     for (uint32_t digit = 0; digit < VIDEO_DIGITS; ++digit) {
         const uint32_t x = 224 + 74 * digit + 11;
-        EXPECT_EQ(screen.places, (std::map<uint32_t, std::pair<uint32_t, uint32_t>>{{NUMBER_UP_ARROW, {x, 184}}, {NUMBER_DOWN_ARROW, {x, 282}}}));
+        EXPECT_EQ(arrows(), (std::map<uint32_t, std::pair<uint32_t, uint32_t>>{{NUMBER_UP_ARROW, {x, 184}}, {NUMBER_DOWN_ARROW, {x, 282}}}));
         press({kRight});
     }
     for (int button = 0; button < 2; ++button) {
@@ -246,7 +252,7 @@ TEST_F(NumberPage, has_its_arrows_at_the_digit_with_the_focus)
     for (uint32_t digit = 0; digit < VIDEO_DIGITS; ++digit) {
         const uint32_t x = 224 + 74 * digit;
         EXPECT_EQ(screen.focus, kDigits[digit]);
-        EXPECT_EQ(screen.places, (std::map<uint32_t, std::pair<uint32_t, uint32_t>>{
+        EXPECT_EQ(arrows(), (std::map<uint32_t, std::pair<uint32_t, uint32_t>>{
                                      {NUMBER_UP_FIELD, {x - 61, 88}}, {NUMBER_UP_PATCH, {x - 19, 138}}, {NUMBER_UP_ARROW, {x + 11, 159}},
                                      {NUMBER_DOWN_FIELD, {x - 61, 280}}, {NUMBER_DOWN_PATCH, {x - 19, 286}}, {NUMBER_DOWN_ARROW, {x + 11, 307}}}));
         EXPECT_THAT(screen.hidden, IsEmpty());
@@ -540,5 +546,67 @@ TEST_F(Finger, without_a_function_of_canon_s_calls_nothing)
     }
     EXPECT_TRUE(screen.there);
 }
+
+#ifdef R5_MARKERS
+/* ---- sizes and places of the markers ---- */
+class MarkerNumber : public NumberPage {
+protected:
+    void SetUp() override
+    {
+        NumberPage::SetUp();
+        video_settings_state = {};
+        video_marker_state = {};
+    }
+    std::string sign() const { return screen.texts.at(NUMBER_SIGN); }
+    using Place = std::pair<uint32_t, uint32_t>;
+};
+
+TEST_F(MarkerNumber, says_its_name_and_its_range)
+{
+    const struct { uint32_t number; const char *title, *range, *sign; uint32_t digits, first_digit; Place place; } pages[] = {
+        {VIDEO_MARKER_WIDE, "Custom Ratio W", "0.01~9.99", ".", 100, 0, {348, 220}},
+        {VIDEO_MARKER_WIDTH, "Width", "2~2048", "", 100, 2, {200, 220}},
+        {VIDEO_MARKER_MAGNIFICATION, "Magnification (%)", "50~150", "", 95, 0, {200, 220}},
+        {VIDEO_MARKER_X, "Horizontal", "-1024~1024", "", 0, 1, {200, 220}},
+        {VIDEO_MARKER_Y + 2 * VIDEO_MARKER_OF_USER, "Vertical", "-540~540", "", 0, 0, {200, 220}},
+        {VIDEO_MARKER_HEIGHT + 2 * VIDEO_MARKER_OF_USER, "Height", "2~1080", "", 1000, 1, {200, 220}}};
+    for (const auto &page : pages) {
+        SCOPED_TRACE(page.title);
+        open(page.number, page.title);
+        EXPECT_EQ(screen.title, page.title);
+        EXPECT_EQ(screen.texts[NUMBER_RANGE], std::string("Available Range : ") + page.range);
+        EXPECT_EQ(number(), page.digits);
+        EXPECT_EQ(sign(), page.sign);
+        EXPECT_EQ(screen.places[NUMBER_SIGN], page.place);
+        EXPECT_EQ((screen.numbers[{kDigits[0], kDigitHighest}]), page.first_digit);
+        screen.canon_closes_it();
+    }
+}
+
+TEST_F(MarkerNumber, shows_the_sign_of_the_number)
+{
+    open(VIDEO_MARKER_X, "Horizontal");
+    press({kRight, kDown});
+    EXPECT_EQ(std::make_pair(sign(), number()), std::make_pair(std::string("-"), 100u));
+    press({kRight, kUp, kUp});
+    EXPECT_EQ(std::make_pair(sign(), number()), std::make_pair(std::string("-"), 80u));
+    press({kLeft, kUp});
+    EXPECT_EQ(std::make_pair(sign(), number()), std::make_pair(std::string(""), 20u));
+}
+
+TEST_F(MarkerNumber, is_kept_with_ok_only_and_alone)
+{
+    const uint32_t of = VIDEO_MARKER_X + VIDEO_MARKER_OF_USER;
+    for (const uint32_t button : {uint32_t{NUMBER_CANCEL}, uint32_t{NUMBER_OK}}) {
+        open(of, "Horizontal");
+        press({kDown, button});
+        EXPECT_FALSE(screen.there);
+        for (uint32_t n = 0; n < VIDEO_MARKER_NUMBERS; ++n)
+            EXPECT_EQ(video_marker_state.menu[n] != 0, n == of && button == NUMBER_OK) << n;
+        EXPECT_EQ(video_marker_chosen(of), button == NUMBER_OK ? -1000 : 0);
+    }
+    EXPECT_EQ(screen.chosen, 0u) << "the line of the picture stays";
+}
+#endif
 
 } // namespace
