@@ -150,18 +150,10 @@ class AssistantState:
     # -- check bookkeeping ----------------------------------------------------
 
     def rom_key(self) -> tuple | None:
-        """ROM admission depends on whether strict R5 2.2.1 checks apply, plus profile and options.
-
-        The key is (rom path, profile, ((option id, value or None if unavailable), ...), strict_rom)."""
-        if self.rom_path is None:
+        """Optional firmware-copy check key (test mode only; R5 2.2.1 builds without a firmware copy)."""
+        if self.rom_path is None or self.strict_rom:
             return None
-        if not self.strict_rom:
-            return (str(self.rom_path), None, (), False)
-        options = tuple(
-            (oid, self.options[oid] if self.manifest.option_availability(self.profile, oid)[0] else None)
-            for oid in self.manifest.options
-        )
-        return (str(self.rom_path), self.profile, options, True)
+        return (str(self.rom_path), None, (), False)
 
     def input_key(self, input_id: str) -> tuple | None:
         path = self.input_paths[input_id]
@@ -281,16 +273,6 @@ class AssistantState:
         reasons: list[str] = []
         if self.building:
             reasons.append("A build is already running.")
-        rom = self.rom_check()
-        if self.rom_path is None:
-            reasons.append("Pick your ROM dump.")
-        elif rom.status != OK:
-            reasons.append({CHECKING: "The ROM is being checked.", FAILED: message(
-                "The ROM was refused: {reason}",
-                reason=phrase(rom.message))}
-                           .get(rom.status, "The ROM has not been checked for this selection."))
-        elif rom.facts and rom.facts.get("verified") is False:
-            reasons.append("This firmware copy was not checked for EOS R5 2.2.1 and cannot be used to build.")
         for view in self.input_views():
             if view.policy != "required":
                 continue
@@ -324,7 +306,7 @@ class AssistantState:
         """tools/build.py arguments for the current selection. Only valid when blockers() is empty."""
         if self.blockers():
             raise ValueError("selection is not ready to build")
-        argv = ["--profile", self.profile, "--rom", str(self.rom_path)]
+        argv = ["--profile", self.profile]
         for input_id, spec in self.manifest.inputs.items():
             if self.input_policy(input_id) == "required":
                 argv += [spec.flag, str(self.input_paths[input_id])]

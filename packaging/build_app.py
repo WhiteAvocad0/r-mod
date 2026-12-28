@@ -107,7 +107,7 @@ Releases: {releases}
 """
 README_COMMON = """\
 The app includes the GNU Arm toolchain, {toolchain_name}, unmodified,
-and builds offline. Supply your own ROM dump as shown in the guide. This is an
+and builds offline without a firmware copy. This is an
 untested prototype. Every build it makes is hardware-untested. Read the guides first:
 {url}
 
@@ -141,9 +141,9 @@ _internal folder next to it; the app needs everything in that folder.
 This app is not signed with a code-signing certificate, so Microsoft Defender SmartScreen
 may say "Windows protected your PC". To open it anyway, click "More info", then "Run anyway".
 
-Getting a card ready (step 6) and the Canon Basic card preparation are offered on
+Getting a card ready (step 5) and the Canon Basic card preparation are offered on
 macOS only. On Windows, get the card ready on a Mac first, choose "My card is already
-ready" in step 6, then put the mod on that card here.
+ready" in step 5, then put the mod on that card here.
 
 """,
 }

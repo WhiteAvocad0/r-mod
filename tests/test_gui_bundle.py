@@ -194,7 +194,7 @@ class PackagingTests(unittest.TestCase):
     def test_read_me_covers_the_unsigned_app_and_its_limits(self):
         build_app = load_build_app()
         windows = build_app.README["windows"] + build_app.README_COMMON
-        for needle in ("More info", "Run anyway", "GNU Arm toolchain", "macOS only", "step 6", "untested prototype",
+        for needle in ("More info", "Run anyway", "GNU Arm toolchain", "macOS only", "step 5", "untested prototype",
                        "Licenses"):
             self.assertIn(needle, windows)
         mac = build_app.README["macos"] + build_app.README_COMMON
