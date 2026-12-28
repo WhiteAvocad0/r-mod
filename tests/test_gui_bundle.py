@@ -139,7 +139,7 @@ class DispatchTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "out"
             lines = []
-            outcome = runner.run_build(["--profile", "xpan-crop", "--rom", "r.bin", "--toolchain", "t",
+            outcome = runner.run_build(["--profile", "xpan-crop", "--toolchain", "t",
                                         "--output", str(out), "--startup-wav", "a.wav"], out, lines.append,
                                        command=[sys.executable, str(LAUNCHER), bundle.BUILD_FLAG], poll_seconds=0.01)
             self.assertEqual(outcome.returncode, 2)

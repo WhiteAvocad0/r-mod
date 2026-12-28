@@ -3,7 +3,7 @@
 This guide is for EOS R5 owners who are comfortable copying commands into a terminal but are new to camera modding. It explains what each piece is, walks through **building** the mod on your computer and **installing** it on a prepared card, and tells you how to test it and recover.
 
 > [!IMPORTANT]
-> **What this guide does not cover:** two one-time preparation steps. These are dumping your camera's ROM and enabling the camera's **BootDisk** setting. This guide explains what they are and how to check they're done, and the [Prerequisites](usage.md#1-prerequisites) section points to the background. In [R Mod Assistant](gui.md), steps 2 and 3 offer guided Canon Basic card preparation (always run by you in the camera on a `<= 32 GB` FAT32 SDHC card, never automatic, and verified by readback; host-tested only). If you haven't done them yet, use R Mod Assistant or stop at [Step 2](#step-2-check-the-one-time-prerequisites). Making an SD card **bootable** is a third step: on a Mac, [R Mod Assistant](gui.md#step-6-get-your-card-ready) can do it for a card you formatted in the camera. That part is a prototype: it worked on the owner's Mac with a 128 GB exFAT card that the camera then booted, and FAT32 cards are untested.
+> **What this guide does not cover:** one one-time preparation step: enabling the camera's **BootDisk** setting. This guide explains what it is and how to check it's done, and the [Prerequisites](usage.md#1-prerequisites) section points to the background. In [R Mod Assistant](gui.md), step 2 offers guided Canon Basic card preparation (always run by you in the camera on a `<= 32 GB` FAT32 SDHC card, never automatic, and verified by readback; host-tested only). If you haven't done it yet, use R Mod Assistant or stop at [Step 2](#step-2-check-the-one-time-prerequisites). Making an SD card **bootable** is a second step: on a Mac, [R Mod Assistant](gui.md#step-5-get-your-card-ready) can do it for a card you formatted in the camera. That part is a prototype: it worked on the owner's Mac with a 128 GB exFAT card that the camera then booted, and FAT32 cards are untested.
 
 > [!WARNING]
 > This is **experimental** software for one exact camera and firmware. It can hang the camera, show a Canon error such as `ERR70`, or lose card data. The BootDisk setting stays on inside the camera even after removing or formatting the card; while it is on, a bootable card without `autoexec.bin` can stop the camera from starting. R Mod Assistant includes a **Turn card startup off** option for EOS R5 `2.2.1` (with firmware check and readback confirmation), but turning it off is **not tested on a camera yet**. The public `xpan-crop` + `ding` image `0adff001` passed a short check on the maintainer's camera on 18 November 2026; from the newer source, the `ding` + `dong` image `01956513` passed a short check the same day; other selections from it (such as `ding` alone) have not been checked. Most other features were confirmed on private lab builds, and the public `shutter-feedback` build is **hardware-untested**. You use this at your own risk.
@@ -18,11 +18,9 @@ Three separate things must all be true before the camera runs this mod:
 | --- | --- | --- | --- |
 | **BootDisk setting** | Inside the camera | Tells the camera to look for a program on the card at power-on. A stock R5 ignores the card. | Once per camera; it stays on |
 | **Boot markers** | The SD card's boot sector | Two short markers (`EOS_DEVELOP`, `BOOTDISK`) that say "this card has a program to run". | Once per card. **Formatting the card usually removes them** |
-| **`autoexec.bin`** | A file at the card root | The mod itself, which you build from your own camera's ROM. | Every time you change features or update |
+| **`autoexec.bin`** | A file at the card root | The mod itself, which you build on your computer. | Every time you change features or update |
 
-**Why there is no download:** the build uses small parts of Canon's own firmware, read from *your* camera's ROM dump. Those parts can't legally be redistributed, so everyone builds their own copy locally. That also protects you: the builder refuses any ROM that isn't an exact EOS R5 firmware `2.2.1` image.
-
-**Building without the ROM dump (command line only):** `tools/build.py` can build every profile without `--rom`. The image then holds nothing from Canon's firmware. The camera checks its own firmware at each start, copies the small parts it needs from itself, and starts normally without the mod if anything differs. This is new. An emulator with a real ROM showed the same result as a build with the dump, and one XPan image built this way ran on an EOS R5 on 28 December 2026. Details: [usage.md](usage.md#2-firmware-guard--provenance). R Mod Assistant still asks for the dump.
+**You don't need a copy of your camera's firmware.** The build holds nothing of Canon's firmware. The camera checks its own firmware at each start, copies the small parts it needs from itself, and starts normally without the mod if anything differs. This is new: one XPan image built this way ran on an EOS R5 on 28 December 2026. The released R Mod Assistant 0.2.0 still asks for a firmware copy; the next version won't. Building with a copy (`--rom`) still works. Details: [usage.md](usage.md#2-firmware-guard--provenance).
 
 **So copying files alone is not enough.** A card from a friend won't work in a camera without BootDisk enabled, and an `autoexec.bin` on a card without boot markers is ignored.
 
@@ -40,16 +38,15 @@ Three separate things must all be true before the camera runs this mod:
 
 | Prerequisite | How to tell it's done |
 | --- | --- |
-| Your own ROM dump | You have a file of exactly **67,108,864 bytes** (64 MiB) from *your* camera, often named `gang100.bin`. Keep it private: never upload or share it. The command line can also build without it (see above). |
 | BootDisk enabled in the camera | Confirmed by R Mod Assistant's `BOOTFLAG.TXT` firmware-checked readback (no firmware copy needed just for BootDisk) or a `64 MiB` ROM readback. If you're not sure, assume it is **not** enabled. R Mod Assistant also offers **Turn card startup off** for EOS R5 `2.2.1` (not tested on a camera yet). |
-| A bootable SD card | The card's boot sector carries the `EOS_DEVELOP` and `BOOTDISK` markers (FAT32 cards up to 32 GB, or exFAT with the extra checksum described in [sdxc.md](sdxc.md)). On a Mac, format the card in the camera (this erases it, so copy your photos and videos off first), then choose it in R Mod Assistant's [Get your card ready](gui.md#step-6-get-your-card-ready) step and press **Get this card ready**. It backs up the boot sectors automatically, asks once to confirm, writes only the markers, and says "Already prepared" if they're already there. **Undo the last change** puts the backup back. |
+| A bootable SD card | The card's boot sector carries the `EOS_DEVELOP` and `BOOTDISK` markers (FAT32 cards up to 32 GB, or exFAT with the extra checksum described in [sdxc.md](sdxc.md)). On a Mac, format the card in the camera (this erases it, so copy your photos and videos off first), then choose it in R Mod Assistant's [Get your card ready](gui.md#step-5-get-your-card-ready) step and press **Get this card ready**. It backs up the boot sectors automatically, asks once to confirm, writes only the markers, and says "Already prepared" if they're already there. **Undo the last change** puts the backup back. |
 
-If the ROM dump or BootDisk row isn't done, stop here. See [usage.md → Prerequisites](usage.md#1-prerequisites) and the community documentation it refers to. For the card, see [usage.md → Card Preparation](usage.md#5-card-preparation). This project hasn't verified any third-party card-preparation tool, so check any tool's output yourself and keep backups. The command-line builder never writes cards.
+If the BootDisk row isn't done, stop here. See [usage.md → Prerequisites](usage.md#1-prerequisites) and the community documentation it refers to. For the card, see [usage.md → Card Preparation](usage.md#5-card-preparation). This project hasn't verified any third-party card-preparation tool, so check any tool's output yourself and keep backups. The command-line builder never writes cards.
 
 ## Step 3: Back up
 
 - Copy **everything** from the card you'll use (photos, `DCIM`, `MISC`) to your computer, and check the copies open.
-- Keep your ROM dump in a safe private folder.
+- If you have a copy of your camera's firmware, keep it private: never upload or share it.
 
 ## Step 4: Install the build tools (one time)
 
@@ -85,15 +82,14 @@ XPan and custom sounds aren't offered together. The XPan profile is silent by de
 ## Step 6: Build
 
 > [!TIP]
-> **Prefer to be guided?** [R Mod Assistant](gui.md) (`python3 tools/gui/app.py`, a prototype) walks you through this whole guide one step at a time: camera check, ROM, BootDisk, features, build tools, build, boot card, copy and first test. It checks each step before you move on, remembers your progress, and has an **Update my card** shortcut for later builds. It needs Python with Tkinter and uses the same builder and checks. Its guided Canon Basic ROM-dump and BootDisk steps prepare a `<= 32 GB` FAT32 SDHC card for you to run in the camera and verify the returned files by readback.
+> **Prefer to be guided?** [R Mod Assistant](gui.md) (`python3 tools/gui/app.py`, a prototype) walks you through this whole guide one step at a time: camera check, BootDisk, features, build tools, build, boot card, copy and first test. It checks each step before you move on, remembers your progress, and has an **Update my card** shortcut for later builds. It needs Python with Tkinter and uses the same builder and checks. Its guided Canon Basic BootDisk step prepares a `<= 32 GB` FAT32 SDHC card for you to run in the camera and verify the returned files by readback.
 
-Use your own paths for the ROM and the toolchain `bin` folder. For XPan with the record indicator:
+Use your own path for the toolchain `bin` folder. For XPan with the record indicator:
 
 ```sh
 python3 tools/build.py \
   --profile xpan-crop \
   --record-indicator ding \
-  --rom ~/r5-private/gang100.bin \
   --toolchain ~/tools/xpack-arm-none-eabi-gcc-15.2.1-1.1/bin \
   --output build/my-r5
 ```
@@ -108,7 +104,7 @@ python3 tools/image_format.py verify build/my-r5/autoexec.bin
 
 The printed `sha256` must equal `format.sha256` in `build/my-r5/build.json`.
 
-**If the build refuses your ROM**, that's a safety check working. The ROM isn't an exact R5 `2.2.1` dump, or it's damaged. There is deliberately no way to force it.
+**If you build with `--rom` and it refuses your ROM**, that's a safety check working. The ROM isn't an exact R5 `2.2.1` dump, or it's damaged. There is deliberately no way to force it.
 
 ## Step 7: Install on your bootable card
 
@@ -143,7 +139,7 @@ Report what you saw, including what didn't work, using the [XPan test report](ht
 
 ## FAQ
 
-**Can I just copy someone else's files to my card?** No. You need BootDisk enabled in your camera, a bootable card, and an `autoexec.bin` built from your own ROM.
+**Can I just copy someone else's files to my card?** No. You need BootDisk enabled in your camera, a bootable card, and an `autoexec.bin` that you built yourself.
 
 **I formatted my card. Do I need to redo everything?** Only the card: the boot markers are usually gone, so the card needs to be made bootable again (on a Mac, with R Mod Assistant's Prepare card tab), and then you copy `autoexec.bin` back. BootDisk stays enabled in the camera.
 

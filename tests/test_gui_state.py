@@ -67,11 +67,7 @@ class StateTests(unittest.TestCase):
             argv = s.build_argv()
             self.assertNotIn("--rom", argv, "GUI must call the builder without --rom")
             parser = build_mod.build_parser()
-            # Until feat/build-without-rom makes --rom optional in tools/build.py, supply a
-            # placeholder only to argparse if --rom is still marked required on this branch.
-            rom_action = next((a for a in parser._actions if "--rom" in a.option_strings), None)
-            parse_argv = argv + ["--rom", str(self.tmp / "placeholder.bin")] if (rom_action and rom_action.required) else argv
-            args = parser.parse_args(parse_argv)
+            args = parser.parse_args(argv)
             self.assertIsNone(build_mod.cli_selection_error(args), argv)
             self.assertEqual(args.profile, profile)
             for oid, chosen in (("record_indicator", value), ("record_stop_indicator", stop_value)):
@@ -398,7 +394,7 @@ class RunnerTests(unittest.TestCase):
     def test_run_build_streams_and_reports_refusals(self):
         with tempfile.TemporaryDirectory() as tmp:
             lines = []
-            outcome = runner.run_build(["--profile", "xpan-crop", "--rom", "r.bin", "--toolchain", "t",
+            outcome = runner.run_build(["--profile", "xpan-crop", "--toolchain", "t",
                                         "--output", str(Path(tmp) / "out"), "--startup-wav", "a.wav"],
                                        Path(tmp) / "out", lines.append, poll_seconds=0.01)
             self.assertEqual(outcome.returncode, 2)
