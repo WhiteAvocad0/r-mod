@@ -18,7 +18,7 @@
       "why": "Canon's functions that R Mod calls in every image, and the startup block that it runs from a changed copy.",
       "regions": [
         {"name": "main_signature_window", "address": "0xE0100000", "bytes": 262144, "checksum": "0xE1EA0BDE", "purpose": "first 256 KiB of Canon's main program, the part whose sum the builder also uses as the firmware's signature: tells one firmware from another"},
-        {"name": "startup_4k", "address": "0xE0100000", "bytes": 4096, "checksum": "0x995EB5A1", "purpose": "Canon's startup block. R Mod runs a copy of it in which seven branches lead to R Mod", "also": {"every extras image: code": "Canon's startup block and init functions; R Mod's hooks for the menu and the second core lie in it"}},
+        {"name": "startup_4k", "address": "0xE0100000", "bytes": 4096, "checksum": "0x995EB5A1", "purpose": "Canon's startup block. R Mod runs a copy of it in which seven branches lead to R Mod", "also": {"every extras or XPan image: code": "Canon's startup block and init functions; R Mod's hooks for the menu and the second core lie in it"}},
         {"name": "camif_fixup", "address": "0xE0005B78", "bytes": 64, "checksum": "0xC77599B5", "purpose": "boot loader: prepares the CamIF processor; called at the start as Canon's own startup does"},
         {"name": "camif_status", "address": "0xE000D076", "bytes": 28, "checksum": "0x2A526F6D", "purpose": "boot loader: says whether the CamIF processor is ready; the start waits for it"},
         {"name": "init_factory", "address": "0xE027DC78", "bytes": 64, "checksum": "0x42BA7F49", "purpose": "creates Canon's init task; called with R Mod's own init function in place of Canon's"},
@@ -45,8 +45,8 @@
       ]
     },
     {
-      "needed_by": "every extras image: page tables",
-      "why": "An extras image makes a copy of the table by which the processor finds memory, and exchanges single pages of Canon's code in it. So the entries have to be the expected ones.",
+      "needed_by": "every extras or XPan image: page tables",
+      "why": "Such an image makes a copy of the table by which the processor finds memory, and exchanges single pages of Canon's code in it. So the entries have to be the expected ones.",
       "regions": [
         {"name": "boot_table_0080", "address": "0xE0000080", "bytes": 64, "checksum": "0x7BFD8402", "purpose": "16 equal entries for 0x02000000 to 0x02FFFFFF"},
         {"name": "boot_table_3800", "address": "0xE0003800", "bytes": 256, "checksum": "0xFFFFFFFF", "purpose": "entries for 0xE0000000 to 0xE3FFFFFF, Canon's ROM, whose pages R Mod exchanges. 4 entries, each 16 times in a row, which gives 0xFFFFFFFF"},
@@ -54,8 +54,8 @@
       ]
     },
     {
-      "needed_by": "every extras image: code",
-      "why": "Pages that R Mod's hooks and calls depend on. The list was made for the XPan crop. An extras image has no crop, but compares the whole list, because the extras call Canon's functions in many of these pages too.",
+      "needed_by": "every extras or XPan image: code",
+      "why": "Pages that R Mod's hooks and calls depend on. The list was made for the XPan crop. An extras image has no crop, but compares the whole list, because the extras call Canon's functions in many of these pages too. The three instructions that the playback of an XPan photo relies on (route_words in playback-mask-hooks.json) lie in page E0711000 of this list.",
       "regions": [
         {"name": "xpan_page_e0001000", "address": "0xE0001000", "bytes": 4096, "checksum": "0x00000000", "purpose": "page table of the boot loader: the entries for 0x40000000 to 0x7FFFFFFF. 64 entries, each 16 times in a row, which gives 0x00000000: a change of one entry is found, but a page of nothing but zeros would give the same"},
         {"name": "xpan_page_e000b000", "address": "0xE000B000", "bytes": 4096, "checksum": "0x98B55C35", "purpose": "boot loader: the hand-over to Canon's program, and the window through which the thumbnails are written (E000BC34)"},
@@ -170,7 +170,7 @@
         {"name": "xpan_page_e07fa000", "address": "0xE07FA000", "bytes": 4096, "checksum": "0xE9FD403C", "purpose": "picture review: reads the number of a photo job (GetJobID)"},
         {"name": "xpan_page_e07fd000", "address": "0xE07FD000", "bytes": 4096, "checksum": "0xD6EAE7A5", "purpose": "picture review: where a photo job keeps its aspect ratio"},
         {"name": "xpan_page_e0803000", "address": "0xE0803000", "bytes": 4096, "checksum": "0xCFF3305E", "purpose": "picture review: how Canon checks the handle of a photo job (E0803ED2)"},
-        {"name": "xpan_page_e0808000", "address": "0xE0808000", "bytes": 4096, "checksum": "0x19D2B4F2", "purpose": "cache functions, and the creation of Canon's heap"},
+        {"name": "xpan_page_e0808000", "address": "0xE0808000", "bytes": 4096, "checksum": "0x19D2B4F2", "purpose": "cache functions, and the creation of Canon's heap", "also": {"crop ratio": "cache functions, and the creation of Canon's heap"}},
         {"name": "xpan_page_e0809000", "address": "0xE0809000", "bytes": 4096, "checksum": "0x28CB7E41", "purpose": "semaphores (create, take, give), and memory from Canon's heap (E08093C0)", "also": {"shutter count": "semaphores: the read waits for its answer with one"}},
         {"name": "xpan_page_e080a000", "address": "0xE080A000", "bytes": 4096, "checksum": "0xBF8C35FD", "purpose": "copies memory, writes a line to Canon's log"},
         {"name": "xpan_page_e0840000", "address": "0xE0840000", "bytes": 4096, "checksum": "0x56420B60", "purpose": "picture review: how Canon tells a RAW photo (E0840D88)"},
@@ -219,7 +219,7 @@
       "why": "What --record-indicator and --record-stop-indicator need.",
       "regions": [
         {"name": "record_indicator_page_e07c6000", "address": "0xE07C6000", "bytes": 4096, "checksum": "0x6CB23996", "purpose": "GUI_SetRecordingState, with a hook: tells when recording starts and ends", "also": {"screenshot": "the word that says which mode the GUI is in, playback or not"}},
-        {"name": "record_indicator_page_e0a98000", "address": "0xE0A98000", "bytes": 4096, "checksum": "0xDBE9D470", "purpose": "keeps the state of recording: 0 idle, 3 recording", "also": {"shutter count": "the state of recording; the counters are read only when none runs"}},
+        {"name": "record_indicator_page_e0a98000", "address": "0xE0A98000", "bytes": 4096, "checksum": "0xDBE9D470", "purpose": "keeps the state of recording: 0 idle, 3 recording", "also": {"shutter count": "the state of recording; the counters are read only when none runs", "crop ratio": "the state of recording; the ratio is changed only when none runs"}},
         {"name": "record_indicator_page_e0b0b000", "address": "0xE0B0B000", "bytes": 4096, "checksum": "0x8DEDDE49", "purpose": "handleMovieButton: the two places that tell a press of the REC button and the start that follows"}
       ]
     },
@@ -237,14 +237,14 @@
         {"name": "screenshot_page_e04a8000", "address": "0xE04A8000", "bytes": 4096, "checksum": "0xC126DC6D", "purpose": "GUI: hook where each event of a button passes"},
         {"name": "screenshot_page_e0548000", "address": "0xE0548000", "bytes": 4096, "checksum": "0x3ABAA44F", "purpose": "starts the development of a picture (INDEV_DevelopStart)"},
         {"name": "screenshot_page_e0549000", "address": "0xE0549000", "bytes": 4096, "checksum": "0x306FEA5D", "purpose": "hook where the development of a picture ends (INDEV_DevelopEnd)"},
-        {"name": "screenshot_page_e0719000", "address": "0xE0719000", "bytes": 4096, "checksum": "0x39FE43E2", "purpose": "how Canon develops a picture in playback, and the word that says it is at work", "also": {"shutter count": "the word that says a picture is being developed; the counters are read only when it is 0"}},
+        {"name": "screenshot_page_e0719000", "address": "0xE0719000", "bytes": 4096, "checksum": "0x39FE43E2", "purpose": "how Canon develops a picture in playback, and the word that says it is at work", "also": {"shutter count": "the word that says a picture is being developed; the counters are read only when it is 0", "crop ratio": "the word that says a picture is being developed; the ratio is changed only when it is 0"}},
         {"name": "screenshot_page_e0750000", "address": "0xE0750000", "bytes": 4096, "checksum": "0xB80F5AC5", "purpose": "says which picture playback shows"},
-        {"name": "screenshot_page_e07e1000", "address": "0xE07E1000", "bytes": 4096, "checksum": "0x28F80C66", "purpose": "file functions: open, create"},
-        {"name": "screenshot_page_e07e2000", "address": "0xE07E2000", "bytes": 4096, "checksum": "0x99E5C926", "purpose": "file functions: read, write, close, remove, size"},
+        {"name": "screenshot_page_e07e1000", "address": "0xE07E1000", "bytes": 4096, "checksum": "0x28F80C66", "purpose": "file functions: open, create", "also": {"crop ratio": "file functions: open, create; for the presets in RMOD.CFG"}},
+        {"name": "screenshot_page_e07e2000", "address": "0xE07E2000", "bytes": 4096, "checksum": "0x99E5C926", "purpose": "file functions: read, write, close, remove, size", "also": {"crop ratio": "file functions: read, write, close, remove, size; for the presets in RMOD.CFG"}},
         {"name": "screenshot_page_e07e3000", "address": "0xE07E3000", "bytes": 4096, "checksum": "0x7075C459", "purpose": "file functions; the sources name no single one in this page"},
-        {"name": "screenshot_page_e07e4000", "address": "0xE07E4000", "bytes": 4096, "checksum": "0xD227A502", "purpose": "file functions: write out to the card, is the card ready"},
+        {"name": "screenshot_page_e07e4000", "address": "0xE07E4000", "bytes": 4096, "checksum": "0xD227A502", "purpose": "file functions: write out to the card, is the card ready", "also": {"crop ratio": "file functions: write out to the card, is the card ready; for the presets in RMOD.CFG"}},
         {"name": "screenshot_page_e07ea000", "address": "0xE07EA000", "bytes": 4096, "checksum": "0xDEC6F8FA", "purpose": "says where a block of Canon's shared memory lies and how long it is"},
-        {"name": "screenshot_page_e07f0000", "address": "0xE07F0000", "bytes": 4096, "checksum": "0xFC484E1B", "purpose": "gives the bus address of a buffer, and gives it back; for the file functions", "also": {"shutter count": "takes memory for a message to a task (E07F092A); runs while Canon reads a property"}},
+        {"name": "screenshot_page_e07f0000", "address": "0xE07F0000", "bytes": 4096, "checksum": "0xFC484E1B", "purpose": "gives the bus address of a buffer, and gives it back; for the file functions", "also": {"shutter count": "takes memory for a message to a task (E07F092A); runs while Canon reads a property", "crop ratio": "gives the bus address of a buffer, and gives it back; for the file functions"}},
         {"name": "screenshot_page_e08ab000", "address": "0xE08AB000", "bytes": 4096, "checksum": "0xD319F1EB", "purpose": "GUI: takes the press of a button; R Mod sends the release of INFO with it"},
         {"name": "screenshot_page_e091b000", "address": "0xE091B000", "bytes": 4096, "checksum": "0xC29EF4E6", "purpose": "used by the function in E07F0000: which addresses it accepts (E091BF76)"},
         {"name": "screenshot_page_e099d000", "address": "0xE099D000", "bytes": 4096, "checksum": "0x9EFE328B", "purpose": "takes and gives back a block of Canon's shared memory"},
@@ -272,6 +272,44 @@
         {"name": "shutter_count_mechanical_string_offset", "address": "0xE35022B0", "bytes": 4, "checksum": "0x000B0778", "purpose": "where the English text for item 0x0899 lies, \"Certification Logo Display\""},
         {"name": "shutter_count_total_english", "address": "0xE368A9D9", "bytes": 20, "checksum": "0x7FC1575C", "purpose": "the menu text \"Manual/software URL\", in place of which the count of all photos is shown"},
         {"name": "shutter_count_mechanical_english", "address": "0xE35B07BC", "bytes": 27, "checksum": "0x12E5CAE1", "purpose": "the menu text \"Certification Logo Display\", in place of which the shutter's movements are shown"}
+      ]
+    },
+    {
+      "needed_by": "XPan crop: table and symbol",
+      "why": "Two pieces of Canon's data that the XPan crop works with. The image has empty places for what it needs of them, and the camera copies that from its own ROM after all regions were equal.",
+      "regions": [
+        {"name": "framing_table", "address": "0xE20CFC64", "bytes": 3360, "checksum": "0x2BAEA070", "purpose": "Canon's table of the frames in live view: 70 rows of 12 numbers. The XPan crop changes three numbers in 12 of the rows. An image built without a dump has empty places for the rest of those rows, and the camera copies them from here"},
+        {"name": "menu_vector_resource", "address": "0xE38F614C", "bytes": 968, "checksum": "0x55C25E6A", "purpose": "Canon's drawing of the 16:9 symbol in the menu. The XPan crop shows its own outline in its place. An image built without a dump has empty places for the structure around the outline, and the camera copies it from here"}
+      ]
+    },
+    {
+      "needed_by": "crop ratio",
+      "why": "What --crop-ratio needs, with the XPan crop.",
+      "regions": [
+        {"name": "crop_ratio_page_e0616000", "address": "0xE0616000", "bytes": 4096, "checksum": "0xBE8F0E06", "purpose": "runs first in the refresh of the Quick Control screen (E0616676)"},
+        {"name": "crop_ratio_page_e0618000", "address": "0xE0618000", "bytes": 4096, "checksum": "0x6F3C2A15", "purpose": "draws the buttons of the Quick Control screen (E0618B00); the XPan button shows the ratio"},
+        {"name": "crop_ratio_page_e061b000", "address": "0xE061B000", "bytes": 4096, "checksum": "0x7C03277B", "purpose": "draws the buttons of the Quick Control screen (E061B2E6)"},
+        {"name": "crop_ratio_page_e06a0000", "address": "0xE06A0000", "bytes": 4096, "checksum": "0xDEA2ECCD", "purpose": "part of the dialog and on-screen keyboard code behind the ratio typed in the menu; the sources name no single function in it"},
+        {"name": "crop_ratio_page_e0748000", "address": "0xE0748000", "bytes": 4096, "checksum": "0x12B819D7", "purpose": "part of the dialog and on-screen keyboard code behind the ratio typed in the menu; the sources name no single function in it"},
+        {"name": "crop_ratio_page_e0749000", "address": "0xE0749000", "bytes": 4096, "checksum": "0x6A45C304", "purpose": "gives the dialog of a handle (E0749022)"},
+        {"name": "crop_ratio_page_e0792000", "address": "0xE0792000", "bytes": 4096, "checksum": "0xF68EB832", "purpose": "runs first in the refresh of the Quick Control screen (E07923A8)"},
+        {"name": "crop_ratio_page_e07b1000", "address": "0xE07B1000", "bytes": 4096, "checksum": "0x9D64FEA3", "purpose": "sets a property of a widget (E07B1B9C); for the picture with the ratio"},
+        {"name": "crop_ratio_page_e07c8000", "address": "0xE07C8000", "bytes": 4096, "checksum": "0xD6627FD5", "purpose": "draws a dialog (E07C8328)"},
+        {"name": "crop_ratio_page_e07ca000", "address": "0xE07CA000", "bytes": 4096, "checksum": "0x64885260", "purpose": "gives the focus id of a dialog (E07CA8B6)"},
+        {"name": "crop_ratio_page_e07e8000", "address": "0xE07E8000", "bytes": 4096, "checksum": "0xB27C3270", "purpose": "runs first in the refresh of the Quick Control screen (E07E8BFE)"},
+        {"name": "crop_ratio_page_e09ae000", "address": "0xE09AE000", "bytes": 4096, "checksum": "0xE496E750", "purpose": "opens Canon's on-screen keyboard (E09AE492)"},
+        {"name": "crop_ratio_page_e09b0000", "address": "0xE09B0000", "bytes": 4096, "checksum": "0x647929E9", "purpose": "part of the dialog and on-screen keyboard code behind the ratio typed in the menu; the sources name no single function in it"},
+        {"name": "crop_ratio_page_e09b1000", "address": "0xE09B1000", "bytes": 4096, "checksum": "0xDC603656", "purpose": "the store function of the on-screen keyboard (E09B1096); a hook there takes the typed text"},
+        {"name": "crop_ratio_page_e09d9000", "address": "0xE09D9000", "bytes": 4096, "checksum": "0x8C5ECC17", "purpose": "part of the dialog and on-screen keyboard code behind the ratio typed in the menu; the sources name no single function in it"},
+        {"name": "crop_ratio_page_e09da000", "address": "0xE09DA000", "bytes": 4096, "checksum": "0x41AC8B8C", "purpose": "part of the dialog and on-screen keyboard code behind the ratio typed in the menu; the sources name no single function in it"},
+        {"name": "crop_ratio_page_e09db000", "address": "0xE09DB000", "bytes": 4096, "checksum": "0x2F4A4D34", "purpose": "part of the dialog and on-screen keyboard code behind the ratio typed in the menu; the sources name no single function in it"},
+        {"name": "crop_ratio_page_e0b2a000", "address": "0xE0B2A000", "bytes": 4096, "checksum": "0x5EE63DC3", "purpose": "draws the info screen without live view (E0B2A59C)"},
+        {"name": "crop_ratio_page_e0b43000", "address": "0xE0B43000", "bytes": 4096, "checksum": "0xC7E5EEB9", "purpose": "runs first in the refresh of the Quick Control screen (E0B431DC)"},
+        {"name": "crop_ratio_page_e0b44000", "address": "0xE0B44000", "bytes": 4096, "checksum": "0x0FD2B39A", "purpose": "handles the events of the Quick Control screen (E0B44620); a hook there sees INFO"},
+        {"name": "crop_ratio_page_e0b45000", "address": "0xE0B45000", "bytes": 4096, "checksum": "0xB68CC68B", "purpose": "the refresh of the Quick Control screen (E0B451F6)"},
+        {"name": "crop_ratio_page_e0bc5000", "address": "0xE0BC5000", "bytes": 4096, "checksum": "0xDDF1EB7F", "purpose": "the menu page Cropping/aspect ratio: its text line (E0BC5E6E) and the picture of a row (E0BC5FDE)"},
+        {"name": "crop_ratio_page_e0bc6000", "address": "0xE0BC6000", "bytes": 4096, "checksum": "0xCB295596", "purpose": "handles the events of the menu page Cropping/aspect ratio (E0BC6284); a hook there sees the trash button"},
+        {"name": "crop_ratio_page_e1fe3000", "address": "0xE1FE3000", "bytes": 4096, "checksum": "0x7C0A9619", "purpose": "the table of the menu page Cropping/aspect ratio (E1FE3E44)"}
       ]
     }
   ]

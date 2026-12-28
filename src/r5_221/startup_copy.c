@@ -2,8 +2,9 @@
  * Canon's startup block from the running camera, for images built without a ROM dump. Runs from the loaded autoexec.bin
  * on the boot loader's stack, before the resident part is copied: no static data and no call to any other function.
  *
- * Three steps: compare all code of Canon that this image uses, copy the startup block, put R Mod's branches into the copy. It
- * writes only into the loaded file. So handoff.S can still start Canon's firmware after a 0, whatever step it came from. */
+ * Four steps: compare all code of Canon that this image uses, copy the startup block, put R Mod's branches into the copy,
+ * copy the other pieces of Canon's ROM that the image has empty places for. It writes only into the loaded file. So
+ * handoff.S can still start Canon's firmware after a 0, whatever step it came from. */
 #include "startup_copy.h"
 
 _Static_assert(sizeof(unsigned) == 4 && sizeof(unsigned short) == 2, "ROM words are u32, Thumb units are u16");
@@ -16,14 +17,15 @@ _Static_assert(sizeof(unsigned) == 4 && sizeof(unsigned short) == 2, "ROM words 
 #define STARTUP_WORDS 1024u /* 4 KiB */
 
 /* The places of the numbers in facts, as startup_copy.h describes them */
-enum { REGIONS, BRANCHES, STARTUP, HEAD_WORDS };
+enum { REGIONS, BRANCHES, STARTUP, PIECES, HEAD_WORDS };
 enum { REGION_OFFSET, REGION_WORDS, REGION_CHECKSUM, REGION_FACTS };
 enum { BRANCH_OFFSET, BRANCH_CANON, BRANCH_OURS, BRANCH_FACTS };
+enum { PIECE_OFFSET, PIECE_TO, PIECE_WORDS, PIECE_FACTS };
 
 /* Returns 1 when the block is ready to run, 0 when this camera's code is not the expected one. */
 ENTRY_CODE unsigned startup_from_camera(unsigned short *to, const volatile unsigned *rom, const unsigned *facts)
 {
-    const unsigned regions = facts[REGIONS], branches = facts[BRANCHES];
+    const unsigned regions = facts[REGIONS], branches = facts[BRANCHES], pieces = facts[PIECES];
     const volatile unsigned *startup = rom + facts[STARTUP] / 4u;
 
     /* 1. Compare every region with its checksum, the same sum as in root_page_checksum and in checksum of feature_contract.py. R
@@ -57,6 +59,20 @@ ENTRY_CODE unsigned startup_from_camera(unsigned short *to, const volatile unsig
             return 0u;
         at[0] = (unsigned short)facts[BRANCH_OURS];
         at[1] = (unsigned short)(facts[BRANCH_OURS] >> 16);
+    }
+    /* 4. Copy the other pieces of Canon's ROM into their empty places in the loaded file: tables and structure that R Mod
+     * uses next to its own numbers. Every piece lies in a region that step 1 has compared. PIECE_TO counts in bytes from the
+     * startup block, backwards by wrapping around; the pointer goes through an integer, so that the wrap is defined. */
+    for (unsigned n = 0u; n < pieces; n++, facts += PIECE_FACTS) {
+        const volatile unsigned *from = rom + facts[PIECE_OFFSET] / 4u;
+        unsigned short *at = (unsigned short *)((__UINTPTR_TYPE__)to + (int)facts[PIECE_TO]);
+
+        for (unsigned i = 0u; i < facts[PIECE_WORDS]; i++) {
+            const unsigned word = from[i];
+
+            at[2u * i] = (unsigned short)word;
+            at[2u * i + 1u] = (unsigned short)(word >> 16);
+        }
     }
     return 1u;
 }

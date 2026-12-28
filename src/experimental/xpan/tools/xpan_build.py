@@ -339,11 +339,54 @@ def _worker_limitation(indicator_on: bool, screenshot_on: bool, count_on: bool, 
 
 
 def _camera_regions(
-    target_contract: dict, xpan_contract: dict, indicator_on: bool, screenshot_on: bool, count_on: bool
+    target_contract: dict, xpan_contract: dict, indicator_on: bool, screenshot_on: bool, count_on: bool,
+    ratio_on: bool = False, crop: bool = False,
 ) -> list[dict]:
-    """The parts of Canon's code that the camera compares, for the extras that this build has."""
-    selected = zip(no_dump.EXTRAS, (indicator_on, screenshot_on, count_on))
-    return no_dump.regions(target_contract, xpan_contract, tuple(name for name, on in selected if on))
+    """The parts of Canon's ROM that the camera compares, for the crop and the extras that this build has."""
+    selected = zip(no_dump.EXTRAS, (indicator_on, screenshot_on, count_on, ratio_on), strict=True)
+    return no_dump.regions(target_contract, xpan_contract, tuple(name for name, on in selected if on), crop)
+
+
+# The objects that hold xpan_frame_row_cases, each its own copy: the header defines it static.
+ROW_TABLE_SOURCES = (("frame_native.c", "frame_native.o"), ("frame_row.c", "frame-row.o"))
+ROW_TABLE_RATIO_SOURCE = ("crop_ratio.c", "crop_ratio.o")
+ROW_CHECK_DIR = "row-check"
+ROW_CHECK_FIRST = 0xC0DE0000  # the values that stand for Canon's numbers in the second compile
+
+
+def _row_table_objects(ratio_on: bool) -> tuple[str, ...]:
+    return tuple(o for _s, o in (*ROW_TABLE_SOURCES, *((ROW_TABLE_RATIO_SOURCE,) if ratio_on else ())))
+
+
+def _row_check_profile(profile: dict) -> dict:
+    """The profile of a build without a dump, with another value than 0 in every place that the camera fills."""
+    admitted = [{**item, "original": list(item["original"]), "projected": list(item["projected"])} for item in profile["admitted"]]
+    table = bytearray(frame_row_profile.case_bytes(profile))
+    value = ROW_CHECK_FIRST
+    for _address, offset, size in frame_row_profile.camera_pieces():
+        for at in range(offset, offset + size, 4):
+            struct.pack_into("<I", table, at, value)
+            value += 1
+    for case, item in enumerate(admitted):
+        words = struct.unpack_from("<24I", table, case * 96)
+        item["original"], item["projected"] = list(words[:12]), list(words[12:])
+    return {**profile, "admitted": admitted}
+
+
+def _camera_pieces(symbols: dict, row_tables: list[int], crop: bool, manifest: dict, xpan_contract: dict) -> list:
+    """What the camera copies from its ROM into the loaded image, by the addresses where the places are linked."""
+    pieces = [no_dump.Piece(manifest["main_start"], symbols["boot_shadow_page"], 4096)]
+    if crop:
+        resource = xpan_contract["menu_vector_resource"]
+        pieces += [
+            no_dump.Piece(address, symbols["menu_vector"] + offset, size)
+            for address, offset, size in menu_vector.camera_pieces(resource["address"], resource["bytes"])
+        ]
+        pieces += [
+            no_dump.Piece(address, table + offset, size)
+            for table in row_tables for address, offset, size in frame_row_profile.camera_pieces()
+        ]
+    return pieces
 
 
 class XPanRomAdmission(NamedTuple):
@@ -381,8 +424,11 @@ def admit_xpan_rom(
     crop=False (--profile extras) admits a build without the XPan crop: it needs a
     cue or the screenshot, keeps only the runtime hooks and the extras' own hooks (of
     xpan_hooks too), and neither checks nor derives the framing rows, the menu vector
-    or the playback route words. Only that build may also come without a dump
-    (rom_path None): the camera then checks the same code itself (tools/no_dump.py)."""
+    or the playback route words.
+
+    rom_path None is a build without a dump: the camera then checks the same regions itself and copies what the
+    image needs of Canon's ROM (tools/no_dump.py). The framing rows and the menu vector then hold R Mod's own
+    numbers only."""
     if type(crop) is not bool:
         raise ValueError("crop must be bool")
     indicator = ri.admit_choice(indicator, "start")
@@ -399,8 +445,6 @@ def admit_xpan_rom(
     optional_extensions = _optional_extensions(indicator_on, screenshot_on, count_on, crop, ratio_on)
     if not crop and not optional_extensions:
         raise ValueError(NO_EXTRA_MESSAGE)
-    if rom_path is None and crop:
-        raise ValueError("the XPan crop needs a ROM dump")
     if rom_path is not None:
         rom_caller_path = str(rom_path)
         rom_resolved = Path(rom_path).resolve(strict=True)
@@ -430,15 +474,31 @@ def admit_xpan_rom(
     if rom_path is None:
         validate_xpan_target_contract_consistency(
             manifest, target_contract, xpan_contract, hooks=hooks_to_check, record_indicator=indicator_on,
-            screenshot=screenshot_on, shutter_count=count_on,
+            screenshot=screenshot_on, shutter_count=count_on, crop_ratio=ratio_on,
             guard_pages=[int(v, 16) for v in loaded_contract["source_guard_pages"]],
         )
-        provenance = no_dump.admission(
-            target_contract, _camera_regions(target_contract, xpan_contract, indicator_on, screenshot_on, count_on)
+        camera_regions = _camera_regions(
+            target_contract, xpan_contract, indicator_on, screenshot_on, count_on, ratio_on, crop
         )
+        provenance = no_dump.admission(target_contract, camera_regions)
+        if not crop:
+            return XPanRomAdmission(
+                None, None, None, hooks_to_check, no_dump.stand_in(manifest), {**provenance, "xpan_crop": False},
+                None, None, None,
+            )
+        # The camera compares the three route words as a part of their page: it has to be a guard page that it compares.
+        guard_pages = {int(v, 16) for v in loaded_contract["source_guard_pages"]}
+        compared_pages = {e["address"] for e in camera_regions if e["bytes"] == 4096}
+        for role, va, _raw in playback_mask_profile.ROUTE_WORDS:
+            if (va & ~4095) not in guard_pages or (va & ~4095) not in compared_pages:
+                raise ValueError(f"playback fit route word {role} at {hex(va)} lies in no page that the camera compares")
+        row_profile = frame_row_profile.build_profile_without_rom(
+            identity=no_dump.IDENTITY, expected_table_sha256=xpan_contract["framing_table"]["sha256"]
+        )
+        vector_bytes, vector_proof = menu_vector.build_without_rom(linearize=True)
         return XPanRomAdmission(
-            None, None, None, hooks_to_check, no_dump.stand_in(manifest), {**provenance, "xpan_crop": False},
-            None, None, None,
+            None, None, None, hooks_to_check, no_dump.stand_in(manifest), provenance, row_profile,
+            vector_bytes, vector_proof,
         )
 
     startup, rom_provenance = admit_xpan_rom_with_provenance(
@@ -567,14 +627,27 @@ def build_xpan_image(
     from_camera = rom_path is None
     if from_camera:
         camera_checksums = no_dump.load_checksums()
-        camera_regions = _camera_regions(target_contract, xpan_contract, indicator_on, screenshot_on, count_on)
+        camera_regions = _camera_regions(
+            target_contract, xpan_contract, indicator_on, screenshot_on, count_on, ratio_on, crop
+        )
+        row_objects = _row_table_objects(ratio_on) if crop else ()
+
+        def camera_facts(block: bytes, symbols: dict | None, row_tables: list[int] | None) -> str:
+            """startup-facts.inc; before the first link nothing has an address yet, and only the number of rows counts."""
+            symbols = symbols or {"boot_shadow_page": 0, "menu_vector": 0, "copied_startup": 0}
+            pieces = _camera_pieces(
+                symbols, [0] * len(row_objects) if row_tables is None else row_tables, crop, manifest, xpan_contract
+            )
+            return no_dump.facts(
+                camera_regions, camera_checksums, block, manifest, pieces=pieces, startup_address=symbols["copied_startup"]
+            )
 
     # Create output directory only after all inputs and derived resources validate cleanly.
     out = validate_output_dir(output_dir)
 
     boot_va = 0xE0100000
     boot_off = boot_va - manifest["rom_base"]
-    # The camera's own page is copied over it before use (feature_pages.c), so it may be empty.
+    # Without a dump it is empty, and the camera copies its own page into it (tools/no_dump.py).
     (out / "target-page.bin").write_bytes(bytes(4096) if from_camera else rom_bytes[boot_off : boot_off + 4096])
     if crop:
         frame_row_profile.write_generated(out / "frame-row", row_profile)
@@ -759,7 +832,7 @@ def build_xpan_image(
 
     (out / "startup.bin").write_bytes(startup)
     if from_camera:
-        (out / "startup-facts.inc").write_text(no_dump.facts(camera_regions, camera_checksums, startup, manifest))
+        (out / "startup-facts.inc").write_text(camera_facts(startup, None, None))
     linker = (XPAN_RESIDENT_DIR / "handoff.ld").read_text()
     for key, value in {
         "AUTOEXEC_BASE": manifest["autoexec_base"],
@@ -799,17 +872,34 @@ def build_xpan_image(
         c_sources.append((out / "rec-tone-bindings.c", "rec-tone-bindings.o"))
     if screenshot_on:
         c_sources.append((out / "capture-cue-bindings.c", "capture-cue-bindings.o"))
-    for source_file, object_name in c_sources:
+    def compile_c(source_file: Path, object_path: Path, first_includes: tuple[Path, ...] = ()) -> None:
         run(
             "gcc", "-c", "-std=c11", "-Os", "-DR5_CROP_ONLY=1", *indicator_defines, "-mgeneral-regs-only",
             "-DOBS_FIRMWARE",
             "-mcpu=cortex-a9", "-mthumb", "-mno-unaligned-access", "-ffreestanding", "-fno-builtin",
             "-fno-unwind-tables", "-fno-asynchronous-unwind-tables", "-fno-stack-protector", "-fno-common",
             "-fstack-usage", "-Wall", "-Wextra", "-Werror", "-DOBSERVER_FIRMWARE",
+            *(arg for include in first_includes for arg in ("-I", include)),
             "-I", out, *row_include, "-I", XPAN_RESIDENT_DIR, "-I", R5_221_SRC_DIR, "-I", XPAN_SRC_DIR,
-            source_file, "-o", out / object_name,
+            source_file, "-o", object_path,
         )
+
+    for source_file, object_name in c_sources:
+        compile_c(source_file, out / object_name)
         objects.append(out / object_name)
+    if from_camera and crop:
+        # The compiler sees 0 where the camera will put Canon's numbers. It must not have worked a 0 into the code: the same
+        # sources with other values in those places have to give the same objects, but for the table itself.
+        check_profile = _row_check_profile(row_profile)
+        frame_row_profile.write_generated(out / ROW_CHECK_DIR / "frame-row", check_profile)
+        own_table, check_table = frame_row_profile.case_bytes(row_profile), frame_row_profile.case_bytes(check_profile)
+        by_object = {object_name: source_file for source_file, object_name in c_sources}
+        for object_name in row_objects:
+            check_object = out / ROW_CHECK_DIR / object_name
+            compile_c(by_object[object_name], check_object, (out / ROW_CHECK_DIR, out / ROW_CHECK_DIR / "frame-row"))
+            found = check_object.read_bytes()
+            if found.count(check_table) != 1 or found.replace(check_table, own_table) != (out / object_name).read_bytes():
+                raise ValueError(f"{object_name} depends on Canon's framing numbers, which this build does not have")
 
     for source_name, object_name in (
         *asm_modules, *(ri.ASM_MODULES if indicator_on else ()), *(sc.ASM_MODULES if screenshot_on else ()),
@@ -852,7 +942,13 @@ def build_xpan_image(
     (out / "startup.bin").write_bytes(patched)
     if from_camera:
         no_dump.check_linked(symbols, manifest)
-        (out / "startup-facts.inc").write_text(no_dump.facts(camera_regions, camera_checksums, patched, manifest))
+        row_tables = sorted(
+            int(row.split()[0], 16) for row in run("nm", out / "handoff.elf").splitlines()
+            if row.split()[-1:] == ["xpan_frame_row_cases"]
+        ) if crop else []
+        if len(row_tables) != len(row_objects):
+            raise ValueError("another number of framing tables is linked than objects hold one")
+        (out / "startup-facts.inc").write_text(camera_facts(patched, symbols, row_tables))
 
     final = compile_link()
     if final != symbols:
@@ -897,6 +993,26 @@ def build_xpan_image(
 
     data = finalize_image(raw)
     facts = inspect_image(data)
+    if from_camera:
+        # Every place that the camera fills is empty in the file, and around them stands what R Mod wrote itself.
+        in_file = lambda address: symbols["_resident_load_offset"] + address - symbols["_resident_start"]
+        camera_pieces = _camera_pieces(symbols, row_tables, crop, manifest, xpan_contract)
+        for piece in camera_pieces:
+            if not symbols["_resident_start"] <= piece.to and piece.to + piece.size <= symbols["_resident_data_end"]:
+                raise ValueError("a place for Canon's bytes lies outside the resident part")
+            if any(data[in_file(piece.to) : in_file(piece.to) + piece.size]):
+                raise ValueError(f"the place for Canon's bytes at {hex(piece.to)} is not empty in the image")
+        rom_provenance = {
+            **rom_provenance, "camera_copied_pieces": len(camera_pieces),
+            "camera_copied_bytes": sum(piece.size for piece in camera_pieces),
+        }
+        if crop:
+            at = in_file(symbols["menu_vector"])
+            if data[at : at + len(vector_bytes)] != vector_bytes:
+                raise ValueError("linked menu vector differs from R Mod's own part")
+            own_table = frame_row_profile.case_bytes(row_profile)
+            if any(data[in_file(t) : in_file(t) + len(own_table)] != own_table for t in row_tables):
+                raise ValueError("a linked framing table differs from R Mod's own part")
 
     for forbidden_sym in FORBIDDEN_AUDIO_SYMBOLS:
         if forbidden_sym in symbols:

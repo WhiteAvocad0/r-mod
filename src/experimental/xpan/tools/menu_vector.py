@@ -17,6 +17,16 @@ RESOURCE_SHA = "4b68993fdc4260574570299af42a5ea588c3787b8e6740e1a4ba80f4eff18cf9
 XPAN_LINEAR_BYTES = 680
 XPAN_LINEAR_SHA = "4708131ff6e243482f7a34efeb49ddba268b86eb698d297c17780b2fd0c15869"
 
+# For a build without a ROM dump. Canon's resource is: 88 bytes of headers, the group with the outlines, 92 bytes behind it.
+# The image has R Mod's own group and the three length fields; the 180 other bytes are empty and the camera copies them.
+GROUP_OFFSET = 88
+TAIL_BYTES = 92
+LENGTH_FIELDS = (4, 16, 20)  # whole length twice, then where the frame chunk begins (counted from byte 12)
+# The box around Canon's four outlines, in its units (left, right, top, bottom). R Mod's outlines are scaled to fill it.
+STOCK_BOUNDS = (0, 1214, 0, 515)
+# R Mod's part of the linear vector: everything but the 180 bytes from Canon, which are 0 here.
+XPAN_OWN_SHA = "7cac4ebfceb7b9c81e0eaff5e13ab2b00070ce77bc9134d23c69f658ec20bd1a"
+
 # Khronos OpenVG 1.1 path markers.
 COMMANDS = {
     0: ("Z", 0), 2: ("M", 2), 4: ("L", 2), 6: ("H", 1),
@@ -243,12 +253,12 @@ def linearize_paths(paths: list[dict]) -> list[dict]:
     return result
 
 
-def make(original: bytes, font: dict, *, linearize: bool = False) -> tuple[bytes, dict, dict]:
-    old = decode(original)
+def xpan_paths(font: dict, bounds: tuple[int, int, int, int], *, linearize: bool = False) -> list[dict]:
+    """R Mod's four outlines, scaled into the box that Canon's outlines fill (left, right, top, bottom)."""
     glyphs = font["paths"]
-    if len(glyphs) != 4 or len(old["paths"]) != 4:
+    if len(glyphs) != 4:
         raise ValueError("expected four glyphs and four path slots")
-    old_l, old_r, old_t, old_b = control_bounds(old["paths"])
+    old_l, old_r, old_t, old_b = bounds
     new_l, new_r, new_t, new_b = control_bounds(glyphs)
     sx = (old_r - old_l) / (new_r - new_l)
     sy = (old_b - old_t) / (new_b - new_t)
@@ -270,7 +280,15 @@ def make(original: bytes, font: dict, *, linearize: bool = False) -> tuple[bytes
     x1 = arm([(l, t), (l + stroke, t), (r, b), (r - stroke, b)])
     x2 = arm([(r - stroke, t), (r, t), (l + stroke, b), (l, b)])
     merge = lambda a, b_p: {"segments": a["segments"] + b_p["segments"], "coordinates": a["coordinates"] + b_p["coordinates"]}
-    paths = [x1, merge(mapped[1], mapped[3]), x2, mapped[2]]
+    return [x1, merge(mapped[1], mapped[3]), x2, mapped[2]]
+
+
+def make(original: bytes, font: dict, *, linearize: bool = False) -> tuple[bytes, dict, dict]:
+    old = decode(original)
+    if len(old["paths"]) != 4:
+        raise ValueError("expected four glyphs and four path slots")
+    bounds = control_bounds(old["paths"])
+    paths = xpan_paths(font, bounds, linearize=linearize)
 
     budget = []
     for prior, new in zip(old["paths"], paths):
@@ -327,3 +345,56 @@ def build_from_rom(
         raise ValueError("stock menu vector resource SHA-256 mismatch")
     font = json.loads(FONT_PATH.read_text())
     return make(original, font, linearize=linearize)
+
+
+def camera_pieces(resource_va: int = RESOURCE_VA, resource_bytes: int = RESOURCE_BYTES, vector_bytes: int = XPAN_LINEAR_BYTES
+                  ) -> list[tuple[int, int, int]]:
+    """What the camera copies into the vector of a build without a dump: (address in the ROM, offset in the vector, bytes).
+
+    The headers but their three length fields, and everything behind the group of outlines."""
+    pieces, start = [], 0
+    for field in (*LENGTH_FIELDS, GROUP_OFFSET):
+        if field > start:
+            pieces.append((resource_va + start, start, field - start))
+        start = field + 4
+    pieces.append((resource_va + resource_bytes - TAIL_BYTES, vector_bytes - TAIL_BYTES, TAIL_BYTES))
+    return pieces
+
+
+def build_without_rom(*, linearize: bool = True, bounds: tuple[int, int, int, int] = STOCK_BOUNDS) -> tuple[bytes, dict]:
+    """The vector of a build without a ROM dump: R Mod's outlines and length fields, and 0 where Canon's structure goes.
+
+    The camera compares Canon's resource and copies its structure in (camera_pieces). The result then is the vector that
+    build_from_rom makes; XPAN_OWN_SHA holds R Mod's part to that. bounds: tests pass the box of an invented resource."""
+    font = json.loads(FONT_PATH.read_text())
+    group = pack_paths(xpan_paths(font, bounds, linearize=linearize))
+    vector = bytearray(GROUP_OFFSET) + group + bytes(TAIL_BYTES)
+    struct.pack_into("<I", vector, LENGTH_FIELDS[0], len(vector))
+    struct.pack_into("<I", vector, LENGTH_FIELDS[1], len(vector))
+    struct.pack_into("<I", vector, LENGTH_FIELDS[2], GROUP_OFFSET + len(group) - 12)
+    own_sha = hashlib.sha256(vector).hexdigest()
+    if linearize and bounds == STOCK_BOUNDS and (len(vector) != XPAN_LINEAR_BYTES or own_sha != XPAN_OWN_SHA):
+        raise ValueError("XPan menu vector differs from the one that is known to equal the build from a dump")
+    proof = {
+        "source_sha256": None,
+        "candidate_sha256": None,
+        "own_part_sha256": own_sha,
+        "source_bytes": RESOURCE_BYTES,
+        "candidate_bytes": len(vector),
+        "font": font["font"],
+        "from_camera": True,
+        "camera_eligible": False,
+        "scope": "Built without a ROM dump: R Mod's outlines and length fields only. The camera compares Canon's resource "
+                 "and copies the structure around the outlines from it at each start.",
+    }
+    if linearize:
+        proof["variant"] = "linear"
+    return bytes(vector), proof
+
+
+def own_part(vector: bytes, vector_pieces: list[tuple[int, int, int]] | None = None) -> bytes:
+    """A complete vector with 0 in every byte that the camera would copy."""
+    out = bytearray(vector)
+    for _rom, offset, size in camera_pieces(vector_bytes=len(vector)) if vector_pieces is None else vector_pieces:
+        out[offset : offset + size] = bytes(size)
+    return bytes(out)
