@@ -3,7 +3,8 @@
 Profiles, WAV input rules and opt-in options come from config/features.json (tools/features.py).
 Reads selected regular input files and writes the selected output directory only.
 Never contacts a camera, modifies raw card sectors, mutates source files, or installs tools.
-Requires explicit 64 MiB R5 2.2.1 ROM dump, 48 kHz mono 16-bit PCM WAVE files, and GCC 15.2.1 toolchain.
+Requires 48 kHz mono 16-bit PCM WAVE files (shutter-feedback) and the GCC 15.2.1 toolchain. The 64 MiB R5 2.2.1 ROM dump
+is optional (--rom); without it the camera checks and copies what the image needs of Canon's ROM (tools/no_dump.py).
 """
 from __future__ import annotations
 
@@ -47,6 +48,7 @@ from contracts import (
 )
 import features
 from image_format import finalize_image, inspect_image
+import no_dump
 from input_files import hash_regular_file, read_regular_file
 import record_indicator as ri
 import screenshot as sc
@@ -414,7 +416,7 @@ def check_rom(
 
 def build_image(
     *,
-    rom_path: Path,
+    rom_path: Path | None,
     startup_wav: Path | None = None,
     shutter_wav: Path | None = None,
     toolchain_dir: Path,
@@ -472,9 +474,14 @@ def build_image(
     validate_target_contract_consistency(manifest, target_contract)
     _, toolchain_admission = admit_toolchain(toolchain_dir, policy_path=policy_path)
 
-    rom_caller_path, rom_resolved, startup, rom_provenance = _admit_rom_file(
-        rom_path, manifest=manifest, target_contract=target_contract
-    )
+    from_camera = rom_path is None  # tools/no_dump.py: the camera supplies and checks what a dump does here
+    if from_camera:
+        camera_regions, camera_checksums = no_dump.regions(target_contract), no_dump.load_checksums()
+        startup, rom_provenance = no_dump.stand_in(manifest), no_dump.admission(target_contract, camera_regions)
+    else:
+        rom_caller_path, rom_resolved, startup, rom_provenance = _admit_rom_file(
+            rom_path, manifest=manifest, target_contract=target_contract
+        )
     actual_rom_sha256 = rom_provenance["sha256"]
 
     pcm, audio_facts, asset_provenance, provenance_paths = admit_audio_role(startup_wav)
@@ -491,6 +498,8 @@ def build_image(
         "capture_observer": True,
         "shutter_feedback": True,
     }
+    if from_camera:
+        configuration["startup_from_camera"] = True
 
     tracked = (
         [
@@ -507,6 +516,8 @@ def build_image(
                 "sound_worker.c",
                 "sound_boot.h",
                 "sound_boot.c",
+                "canon_start.h",
+                "canon_start.c",
             )
         ]
         + [
@@ -535,6 +546,7 @@ def build_image(
         ]
         + provenance_paths
         + shutter_provenance_paths
+        + (list(no_dump.INPUTS) if from_camera else [])
     )
     fingerprint = lambda: {str(p): hash_regular_file(p) for p in tracked}
     inputs = fingerprint()
@@ -548,7 +560,7 @@ def build_image(
     (out / "source-manifest.json").write_bytes(manifest_bytes)
     source_digest = hashlib.sha256(manifest_bytes).hexdigest()
 
-    body, log_offsets = build_template(actual_rom_sha256, source_digest)
+    body, log_offsets = build_template(actual_rom_sha256 or no_dump.IDENTITY, source_digest)
     (out / "audio-log-template.txt").write_bytes(body)
     (out / "audio.pcm").write_bytes(pcm)
     (out / "audio-descriptor.bin").write_bytes(bytes(DESCRIPTOR_BYTES))
@@ -578,6 +590,10 @@ def build_image(
     defs["observe_capture"] = 1
     defs["shutter_feedback"] = 1
     (out / "firmware.inc").write_text("".join(".equ FW_" + k.upper() + ", " + hex(v) + "\n" for k, v in defs.items()))
+
+    if from_camera:
+        with (out / "firmware.inc").open("a") as f:
+            f.write(no_dump.DEFINE)
 
     witness = manifest["witness"]
     fields = {name: index * 4 for index, name in enumerate(schema["field_order"])}
@@ -699,6 +715,8 @@ def build_image(
     )
 
     (out / "startup.bin").write_bytes(startup)
+    if from_camera:
+        (out / "startup-facts.inc").write_text(no_dump.facts(camera_regions, camera_checksums, startup, manifest))
     linker = (SRC_DIR / "handoff.ld").read_text()
     for key, value in {
         "AUTOEXEC_BASE": manifest["autoexec_base"],
@@ -715,7 +733,9 @@ def build_image(
         (out / "observer-bindings.c", "observer-bindings.o"),
         (SRC_DIR / "sound_worker.c", "sound_worker.o"),
         (SRC_DIR / "sound_boot.c", "sound_boot.o"),
+        (SRC_DIR / "canon_start.c", "canon_start.o"),
         (out / "sound-worker-bindings.c", "sound-worker-bindings.o"),
+        *([(no_dump.SOURCES[1], "startup_copy.o")] if from_camera else []),
     ]
     for source_file, object_name in c_sources:
         run(
@@ -751,6 +771,9 @@ def build_image(
     )
     patched = patch_startup(startup, symbols["copied_startup"], symbols, manifest=manifest)
     (out / "startup.bin").write_bytes(patched)
+    if from_camera:
+        no_dump.check_linked(symbols, manifest)
+        (out / "startup-facts.inc").write_text(no_dump.facts(camera_regions, camera_checksums, patched, manifest))
     (out / "audio-descriptor.bin").write_bytes(descriptor(symbols["audio_pcm"], len(pcm)))
     (out / "shutter-descriptor.bin").write_bytes(descriptor(symbols["shutter_pcm"], len(shutter_pcm)))
 
@@ -793,7 +816,7 @@ def build_image(
         raise ValueError("build inputs changed") from exc
     if current_inputs != inputs:
         raise ValueError("build inputs changed")
-    if hash_regular_file(rom_resolved, exact_bytes=rom_provenance["bytes"]) != actual_rom_sha256:
+    if not from_camera and hash_regular_file(rom_resolved, exact_bytes=rom_provenance["bytes"]) != actual_rom_sha256:
         raise ValueError("selected ROM changed during build")
     if hash_regular_file(audio_facts["resolved_path"], exact_bytes=audio_facts["wav_bytes"]) != audio_facts["wav_sha256"]:
         raise ValueError("selected startup WAV changed during build")
@@ -920,7 +943,7 @@ def build_image(
     }
 
     caller_input_hashes = {
-        "rom": {
+        "rom": None if from_camera else {
             "caller_input_path": rom_caller_path,
             "resolved_path": str(rom_resolved),
             "bytes": rom_provenance["bytes"],
@@ -1024,7 +1047,11 @@ def build_parser() -> argparse.ArgumentParser:
         default=FEATURES.default_profile,
         help=FEATURES.profile_cli_help,
     )
-    ap.add_argument("--rom", type=Path, required=True, help="Path to user's 64 MiB Canon EOS R5 2.2.1 ROM dump")
+    ap.add_argument(
+        "--rom", type=Path, required=False,
+        help="Path to user's 64 MiB Canon EOS R5 2.2.1 ROM dump. Without it the camera itself checks Canon's code at each "
+             "start and copies what the image needs of it",
+    )
     for spec in FEATURES.inputs.values():
         ap.add_argument(spec.flag, type=Path, required=False, help=spec.cli_help)
     ap.add_argument("--toolchain", type=Path, required=True, help="Directory containing arm-none-eabi GCC 15.2.1 binaries")
@@ -1063,7 +1090,7 @@ def main(argv: list[str] | None = None) -> int:
                 "output_image": record["output_image"],
                 "bytes": record["format"]["bytes"],
                 "sha256": record["format"]["sha256"],
-                "rom_sha256": record["caller_input_hashes"]["rom"]["sha256"],
+                "rom_sha256": record["rom_admission"]["sha256"],
                 "reservation": record["reservation"],
                 "record_indicator": indicator.get("cue", "off")
                 if args.profile in RECORD_INDICATOR.profiles

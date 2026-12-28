@@ -13,12 +13,14 @@
   },
   "framing_table": {
     "name": "framing_table",
+    "purpose": "Canon's table of the frames in live view: 70 rows of 12 numbers. The XPan crop changes three numbers in 12 of the rows. An image built without a dump has empty places for the rest of those rows, and the camera copies them from here",
     "address": 3792501860,
     "bytes": 3360,
     "sha256": "fbd829e896bb75a7d21193cb9b4afc81dcfb5f27a6f759628ea112626d0e2169"
   },
   "menu_vector_resource": {
     "name": "menu_vector_resource",
+    "purpose": "Canon's drawing of the 16:9 symbol in the menu. The XPan crop shows its own outline in its place. An image built without a dump has empty places for the structure around the outline, and the camera copies it from here",
     "address": 3817824588,
     "bytes": 968,
     "sha256": "4b68993fdc4260574570299af42a5ea588c3787b8e6740e1a4ba80f4eff18cf9"
@@ -26,18 +28,21 @@
   "boot_tables": [
     {
       "name": "boot_table_0080",
+      "purpose": "16 equal entries for 0x02000000 to 0x02FFFFFF",
       "address": 3758096512,
       "bytes": 64,
       "sha256": "f2f948eea05f9f7c32c255a380baaacc1cad32579ef5c69bedbdbd8e4905fa35"
     },
     {
       "name": "boot_table_3800",
+      "purpose": "entries for 0xE0000000 to 0xE3FFFFFF, Canon's ROM, whose pages R Mod exchanges. 4 entries, each 16 times in a row, which gives 0xFFFFFFFF",
       "address": 3758110720,
       "bytes": 256,
       "sha256": "8a7c16734ea1b33aac919b76de1088f1fbb8b45a5a7a274bdc749ce662c4f1f6"
     },
     {
       "name": "boot_table_4840",
+      "purpose": "entries for 0x01000000 to 0x01FFFFFF, in the table for the lower addresses",
       "address": 3758114880,
       "bytes": 64,
       "sha256": "056da280ff3a28b372ed4042db69d710f56dcaa0bf6d5d110fdc9d88ecc1e8c1"
@@ -46,936 +51,1092 @@
   "extra_code_fingerprints": [
     {
       "name": "xpan_page_e0001000",
+      "purpose": "page table of the boot loader: the entries for 0x40000000 to 0x7FFFFFFF. 64 entries, each 16 times in a row, which gives 0x00000000: a change of one entry is found, but a page of nothing but zeros would give the same",
       "address": 3758100480,
       "bytes": 4096,
       "sha256": "12879a4b75512c4927c04d62e850ab49082f3705e1fd8b31bcdc8f396afff4bc"
     },
     {
       "name": "xpan_page_e000b000",
+      "purpose": "boot loader: the hand-over to Canon's program, and the window through which the thumbnails are written (E000BC34)",
       "address": 3758141440,
       "bytes": 4096,
       "sha256": "658f57d23ebd5476b00666b5a31606eba7984f0e5833f49aa46acd46de52cb16"
     },
     {
       "name": "xpan_page_e0100000",
+      "purpose": "Canon's startup block and init functions; R Mod's hooks for the menu and the second core lie in it",
       "address": 3759144960,
       "bytes": 4096,
       "sha256": "2768bc9087e4911c8c611306106d8fd2b9a638d390476fe512910ae9e458fc53"
     },
     {
       "name": "xpan_page_e010a000",
+      "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs",
       "address": 3759185920,
       "bytes": 4096,
       "sha256": "5afc383ed13f38e54f841b716c94c41a50217df2764f23f1f07ae1ad21afa80d"
     },
     {
       "name": "xpan_page_e011f000",
+      "purpose": "how Canon checks a task's handle (E011F84E); the task that plays sounds relies on it",
       "address": 3759271936,
       "bytes": 4096,
       "sha256": "98f6a0c469dc61e162867d8c13be1b371d75754a0c23d48ad7ef9f8539175fea"
     },
     {
       "name": "xpan_page_e0124000",
+      "purpose": "Canon's log: where the time of a line comes from (E0124B1E)",
       "address": 3759292416,
       "bytes": 4096,
       "sha256": "f646416f010a2b7324bf7e848288a213495fadad9ca04bde610cd4f805dbedbc"
     },
     {
       "name": "xpan_page_e0125000",
+      "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs",
       "address": 3759296512,
       "bytes": 4096,
       "sha256": "a47b0db69415b8960d54debc93f612c13796753deb2b3d1f79e0110b53f1d50a"
     },
     {
       "name": "xpan_page_e012a000",
+      "purpose": "live view: the two places from which Canon copies the settings of a frame",
       "address": 3759316992,
       "bytes": 4096,
       "sha256": "d3007ce3b14fe61229c02669b52cbd935e2142d72357e3fa4a7b5223022ca959"
     },
     {
       "name": "xpan_page_e0131000",
+      "purpose": "live view: the places from which Canon asks for a row of the frame's table and for the frame's position",
       "address": 3759345664,
       "bytes": 4096,
       "sha256": "affd94f35ede57ebd292b44f571a4dca172fd18bf5e8e9d1fd1c7ded4a15f289"
     },
     {
       "name": "xpan_page_e0132000",
+      "purpose": "live view: a place from which Canon asks for a row of the frame's table",
       "address": 3759349760,
       "bytes": 4096,
       "sha256": "2fc3cf6fccfd290794f76413d10968b7baf07be293425fc04a72f6d90da1408f"
     },
     {
       "name": "xpan_page_e013c000",
+      "purpose": "crop of the photo: the place from which Canon asks for the cropped area",
       "address": 3759390720,
       "bytes": 4096,
       "sha256": "47096c7f08b48e6530c925354de59e4d3279245c1f2f0e3370c4c87a886ebf94"
     },
     {
       "name": "xpan_page_e013d000",
+      "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs",
       "address": 3759394816,
       "bytes": 4096,
       "sha256": "7c0b8028dcbba77ca03171104c57b7ababab464659e0cbea6233c00976bf90ae"
     },
     {
       "name": "xpan_page_e0140000",
+      "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs",
       "address": 3759407104,
       "bytes": 4096,
       "sha256": "7af7af8efdb03aae283f37972b6a961878ed707a8a1e3e4e489977c210fee656"
     },
     {
       "name": "xpan_page_e0146000",
+      "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs",
       "address": 3759431680,
       "bytes": 4096,
       "sha256": "0494e76369dd20d7c5bd6d7570c4db7a092ef19a569101aaa7cffd45a7e9f9ab"
     },
     {
       "name": "xpan_page_e0161000",
+      "purpose": "how Canon itself reads a large file (E0161812); R Mod does it in the same order",
       "address": 3759542272,
       "bytes": 4096,
       "sha256": "5bf3dba7f17c5be65d53607986032743bd994d87369f02ff15d955407e022eaa"
     },
     {
       "name": "xpan_page_e0167000",
+      "purpose": "preview in the photo file: the second set of Canon's steps, with a hook",
       "address": 3759566848,
       "bytes": 4096,
       "sha256": "883b0c2804b658fd4c050b9fed3fb79344b7ceeca9e0bb284cdabfebaf8a90df"
     },
     {
       "name": "xpan_page_e0171000",
+      "purpose": "preview and thumbnail in the photo file; the sources name no single function in it",
       "address": 3759607808,
       "bytes": 4096,
       "sha256": "faca6249446d89edbdb913b415a645be2464e7838a9b9a125a63399c7cfc14e9"
     },
     {
       "name": "xpan_page_e0172000",
+      "purpose": "JPEG: the two places from which Canon starts the encoding of the photo",
       "address": 3759611904,
       "bytes": 4096,
       "sha256": "cf391a1444c3e5072a2be9dbfdf996ae6791f376cd7cb66254fbe91b5127f794"
     },
     {
       "name": "xpan_page_e017b000",
+      "purpose": "crop of the photo: hook where Canon chooses the cropped area",
       "address": 3759648768,
       "bytes": 4096,
       "sha256": "9ff6cab8173dcbaa2aa344b88e68384f2049c9eebbb219092871d6306fa16ef9"
     },
     {
       "name": "xpan_page_e0181000",
+      "purpose": "thumbnail in the photo file: the engine of Canon's second set of steps",
       "address": 3759673344,
       "bytes": 4096,
       "sha256": "a15ac166edea2224fa5113e988ef0abaa8bdb0212d43995437d4a7460a52fe3f"
     },
     {
       "name": "xpan_page_e0190000",
+      "purpose": "picture review after the shot; the sources name no single function in it",
       "address": 3759734784,
       "bytes": 4096,
       "sha256": "6b0808d63d38c23cfa42d51da755a19c4c43089f31c868b2366d1375b7ef1c8e"
     },
     {
       "name": "xpan_page_e0191000",
+      "purpose": "picture review after the shot; the sources name no single function in it",
       "address": 3759738880,
       "bytes": 4096,
       "sha256": "c7aa2c80c83db76362d946047326f1ae48993738416db4d69d7ad6c0aae1fc21"
     },
     {
       "name": "xpan_page_e01bc000",
+      "purpose": "picture review after the shot; the sources name no single function in it",
       "address": 3759915008,
       "bytes": 4096,
       "sha256": "0d1ae28cdc338d48af3630711626a18d884b47c7b7cd4a57a4ae5d34dcdf5253"
     },
     {
       "name": "xpan_page_e01be000",
+      "purpose": "picture review after the shot; the sources name no single function in it",
       "address": 3759923200,
       "bytes": 4096,
       "sha256": "80870e765c769a72479a35969428fccd798e0b009be2539ba3c109e422eceff8"
     },
     {
       "name": "xpan_page_e026a000",
+      "purpose": "menu: gives an icon of the menu (E026AF46), and registers who gives it",
       "address": 3760627712,
       "bytes": 4096,
       "sha256": "5c9ae6afec0d802060c0cf4c82c3e86db84d86c88ae81e57ddcf68c96f45b58c"
     },
     {
       "name": "xpan_page_e02a5000",
+      "purpose": "log export: the one place for which R Mod renews the log report",
       "address": 3760869376,
       "bytes": 4096,
       "sha256": "55f3074e24b36584e384627a9a5b0ba013945ba78f678ec32e249823341b3454"
     },
     {
       "name": "xpan_page_e02a7000",
+      "purpose": "log export: hook where Canon copies the log",
       "address": 3760877568,
       "bytes": 4096,
       "sha256": "24e5e46cf356fff6f38fa27fec6c2e33ddc75287ea9477fe8993d891d2c659d7"
     },
     {
       "name": "xpan_page_e02b4000",
+      "purpose": "live view: a place from which Canon asks for the frame's position, and the function that goes on with it",
       "address": 3760930816,
       "bytes": 4096,
       "sha256": "f1b6d0b309874c30fed5a69f6c35dafcb3010fcdf1ecbf3fe52642b7b4aec3f9"
     },
     {
       "name": "xpan_page_e02d0000",
+      "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs",
       "address": 3761045504,
       "bytes": 4096,
       "sha256": "41434dcaad708e3a2e6d013071b80836b43bd5e8b0537b50c5c0707484e19d73"
     },
     {
       "name": "xpan_page_e02d2000",
+      "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs",
       "address": 3761053696,
       "bytes": 4096,
       "sha256": "bb49b6e7d5a5db1256d88cba683ec88dc0bceca053776f2053a865faad3e5a43"
     },
     {
       "name": "xpan_page_e02d8000",
+      "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs",
       "address": 3761078272,
       "bytes": 4096,
       "sha256": "e701d06ef40b47af1fdb6769bb11d44265be5338737ba316bf8569d0ba91148d"
     },
     {
       "name": "xpan_page_e02df000",
+      "purpose": "playback: the place from which Canon asks for a picture",
       "address": 3761106944,
       "bytes": 4096,
       "sha256": "ec86c0e9991d678e09ddcd71265319a44a91a2bb2fb8ee371c0d2a627dcc76a4"
     },
     {
       "name": "xpan_page_e02e7000",
+      "purpose": "playback: return addresses by which R Mod tells who asks for a picture (playback_native.c)",
       "address": 3761139712,
       "bytes": 4096,
       "sha256": "47e890478ebc10c669d8957f4d6d6cb4668b5d6dff36c7f69512afb98aeb6730"
     },
     {
       "name": "xpan_page_e02e8000",
+      "purpose": "playback: return addresses by which R Mod tells who asks for a picture (playback_native.c)",
       "address": 3761143808,
       "bytes": 4096,
       "sha256": "1c8aac5437fafc636be79a4b3d5ab1866a829b8c07ace8831d1b3f2310b9ce2a"
     },
     {
       "name": "xpan_page_e0301000",
+      "purpose": "Canon's stack for interrupts: R Mod knows from this page where it lies",
       "address": 3761246208,
       "bytes": 4096,
       "sha256": "c33efc1129ebe6ca6d372d5992111feafc5977486d56c55d0d3dcb2745dcdf33"
     },
     {
       "name": "xpan_page_e0306000",
+      "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs",
       "address": 3761266688,
       "bytes": 4096,
       "sha256": "683e977a9197366399325b252479cd5f52cf56b9564dc3b8ad353f7145cce883"
     },
     {
       "name": "xpan_page_e030b000",
+      "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs",
       "address": 3761287168,
       "bytes": 4096,
       "sha256": "3359308cd015b1ba423c524813d9df1b79020c8ee5b6173e186315c4f2ab73e3"
     },
     {
       "name": "xpan_page_e030c000",
+      "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs",
       "address": 3761291264,
       "bytes": 4096,
       "sha256": "ae1806f4bb8ba4e0b14b857e13cc2654b8de75ceb8c6fac263d839a5f6126b39"
     },
     {
       "name": "xpan_page_e0313000",
+      "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs",
       "address": 3761319936,
       "bytes": 4096,
       "sha256": "6c056e2af9f7cc61ac753d9b73dbc261d18bb6758225b02558b2107677553212"
     },
     {
       "name": "xpan_page_e0314000",
+      "purpose": "playback: hook where a picture's file tags have been read",
       "address": 3761324032,
       "bytes": 4096,
       "sha256": "0307187b69379fb795873bde44538daf6d999b75a5617a01952113889512481d"
     },
     {
       "name": "xpan_page_e0315000",
+      "purpose": "playback: return addresses by which R Mod tells who asks for a picture (playback_native.c)",
       "address": 3761328128,
       "bytes": 4096,
       "sha256": "4f761dc6e8e024286c62b217192dd84b374f7633dd1f75cd1008c412d575f7ee"
     },
     {
       "name": "xpan_page_e0316000",
+      "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs",
       "address": 3761332224,
       "bytes": 4096,
       "sha256": "d6f34ab4155d014976ac6554988d56c27f5ad631529557d26d4698ddf322cbae"
     },
     {
       "name": "xpan_page_e0317000",
+      "purpose": "playback: return addresses by which R Mod tells who asks for a picture (playback_native.c)",
       "address": 3761336320,
       "bytes": 4096,
       "sha256": "b0bc92f65ac3eafbc0a345a76e86595d67535e41b0b8e7c681565d59a8dcc204"
     },
     {
       "name": "xpan_page_e0318000",
+      "purpose": "playback: second hook where a picture's file tags have been read",
       "address": 3761340416,
       "bytes": 4096,
       "sha256": "83854fa2df64feafaecd8fa25e5c706977aea8f0920e4d1ebb5ebe3b589d8daf"
     },
     {
       "name": "xpan_page_e0319000",
+      "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs",
       "address": 3761344512,
       "bytes": 4096,
       "sha256": "d6e45587b3c782b33a8528572418e6d60433f3dfa815716ff3a4fb09d2473db2"
     },
     {
       "name": "xpan_page_e0321000",
+      "purpose": "playback: return addresses by which R Mod tells who asks for a picture (playback_native.c)",
       "address": 3761377280,
       "bytes": 4096,
       "sha256": "211b660087081a01e83604a8e1b9ba7f68ec1555b5d38a81dd4a7cf603f6a3fb"
     },
     {
       "name": "xpan_page_e0323000",
+      "purpose": "playback: return addresses by which R Mod tells who asks for a picture (playback_native.c)",
       "address": 3761385472,
       "bytes": 4096,
       "sha256": "54d0520c1f9366338332ae4137dfa96e67a86677701329d5c0a38525ed8998e7"
     },
     {
       "name": "xpan_page_e0324000",
+      "purpose": "playback: return addresses by which R Mod tells who asks for a picture (playback_native.c)",
       "address": 3761389568,
       "bytes": 4096,
       "sha256": "13bf1eb315b5d8f3789f704955459fdd74504945fa487c74a294f35653f37dc2"
     },
     {
       "name": "xpan_page_e0326000",
+      "purpose": "playback: return addresses by which R Mod tells who asks for a picture (playback_native.c)",
       "address": 3761397760,
       "bytes": 4096,
       "sha256": "560f3df71b31addfa1629b952a4d4470448216874b1be98d8b2a4ac113b6f43e"
     },
     {
       "name": "xpan_page_e0332000",
+      "purpose": "playback: return addresses by which R Mod tells who asks for a picture (playback_native.c)",
       "address": 3761446912,
       "bytes": 4096,
       "sha256": "1892dfb03b81d8cf21f1d6a438ecbe0813aef187fe3d8a02c303463c8cabf969"
     },
     {
       "name": "xpan_page_e0333000",
+      "purpose": "playback: return addresses by which R Mod tells who asks for a picture (playback_native.c)",
       "address": 3761451008,
       "bytes": 4096,
       "sha256": "00c243f91e3934f7d95b1c4497e47f5c7146584c7d303878e767422ee1fd483c"
     },
     {
       "name": "xpan_page_e0334000",
+      "purpose": "playback: hook where Canon loads a picture (E0334E4C)",
       "address": 3761455104,
       "bytes": 4096,
       "sha256": "0d0160a9178cda8c9354b328637de3443f14f6259bbaaf3e964a7e148ea63f77"
     },
     {
       "name": "xpan_page_e0335000",
+      "purpose": "playback: return addresses by which R Mod tells who asks for a picture (playback_native.c)",
       "address": 3761459200,
       "bytes": 4096,
       "sha256": "46d5278950a2dfd5f815e3cc886bd54816c188dc3ca21c44d4d6f821c4c80dc6"
     },
     {
       "name": "xpan_page_e0336000",
+      "purpose": "playback: return addresses by which R Mod tells who asks for a picture (playback_native.c)",
       "address": 3761463296,
       "bytes": 4096,
       "sha256": "5293a62723eda607211f3a915f9be57dc3c05f082868a60e63d7cd8275e3c058"
     },
     {
       "name": "xpan_page_e037c000",
+      "purpose": "live view: the places from which Canon asks for the frame's position, for the screen and the viewfinder",
       "address": 3761750016,
       "bytes": 4096,
       "sha256": "80f498b7f10e3490af80c00141c2842a3865ec2a11696e37748402d718231355"
     },
     {
       "name": "xpan_page_e0392000",
+      "purpose": "live view: hook where the position of the frame is given",
       "address": 3761840128,
       "bytes": 4096,
       "sha256": "59acc8d50c16c872a4d96e634d3647c5cd4a5ceefbf67d03b032d11fd685a8f0"
     },
     {
       "name": "xpan_page_e039e000",
+      "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs",
       "address": 3761889280,
       "bytes": 4096,
       "sha256": "ec9068591efee06142381fdba2064ba5a3a1b1a43f66b6e2266b2f61bee7c776"
     },
     {
       "name": "xpan_page_e03a6000",
+      "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs",
       "address": 3761922048,
       "bytes": 4096,
       "sha256": "a7c62071df737a47a27316dd6465ab06a66c09e7726ac55a4488b9f6dacc6b46"
     },
     {
       "name": "xpan_page_e03db000",
+      "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs",
       "address": 3762139136,
       "bytes": 4096,
       "sha256": "f57e90709b543751f2831e2dbb0accdd00d8a81315fda7c90d75d49aa261ea32"
     },
     {
       "name": "xpan_page_e03e1000",
+      "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs",
       "address": 3762163712,
       "bytes": 4096,
       "sha256": "f1c2c793f94a2e76ce5f591257f84a98d6f2b3cab7229ec9fe4e1367922ae390"
     },
     {
       "name": "xpan_page_e0451000",
+      "purpose": "says on which core code runs (E045168A); Canon's log asks it",
       "address": 3762622464,
       "bytes": 4096,
       "sha256": "f4ac7cfcfdf9f781274d74ff4699e6dcc81440b9c994e06d07babb6dc03d98a5"
     },
     {
       "name": "xpan_page_e04e1000",
+      "purpose": "gives the address of a buffer past the cache",
       "address": 3763212288,
       "bytes": 4096,
       "sha256": "ac7401d70b63806aa902e17d445dad00866da4c3868b21c565ed2891b92efcc1"
     },
     {
       "name": "xpan_page_e04e2000",
+      "purpose": "Canon's test whether an address is past the cache (E04E2046); the file functions refuse others",
       "address": 3763216384,
       "bytes": 4096,
       "sha256": "b392c1be7714cf75610db237ea12c934f704403ae487fc8a4d8f657bde600bb9"
     },
     {
       "name": "xpan_page_e04f9000",
+      "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs",
       "address": 3763310592,
       "bytes": 4096,
       "sha256": "23abd894f1aa16b094b145ad7155afa0b61ac8aeee54269268f3d79a757f4991"
     },
     {
       "name": "xpan_page_e04fa000",
+      "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs",
       "address": 3763314688,
       "bytes": 4096,
       "sha256": "749adf45d6a5462adf95c4a2e81855c6ac9faf3a99cf7de02393c9f2b44b1ae8"
     },
     {
       "name": "xpan_page_e052a000",
+      "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs",
       "address": 3763511296,
       "bytes": 4096,
       "sha256": "02a247aa84671af5f0d0d18a24ee5804071bc74b01240859308e3e8d638ac0be"
     },
     {
       "name": "xpan_page_e054c000",
+      "purpose": "picture review: hook where Canon has developed the picture",
       "address": 3763650560,
       "bytes": 4096,
       "sha256": "7140b10685ebd6d60c05436d9f0251882015ba6c140787630a1c6ec5928be664"
     },
     {
       "name": "xpan_page_e0594000",
+      "purpose": "picture review: shows the picture (E0594B38), called behind the hook in E054C000",
       "address": 3763945472,
       "bytes": 4096,
       "sha256": "5f90e135cb378707d3ab136afbbd06a31a057d7e0bd86db02667a01f2174bd42"
     },
     {
       "name": "xpan_page_e05de000",
+      "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs",
       "address": 3764248576,
       "bytes": 4096,
       "sha256": "9363c0afb01bd0a0a9a827ad7ac75484d80ea617c5579ed81ea2718af679a92c"
     },
     {
       "name": "xpan_page_e05df000",
+      "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs",
       "address": 3764252672,
       "bytes": 4096,
       "sha256": "79fdd9e27b9d9bd9f89a496fa6e8f13a551b5b5dea1511e90a6f6eb6220b6604"
     },
     {
       "name": "xpan_page_e05e3000",
+      "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs",
       "address": 3764269056,
       "bytes": 4096,
       "sha256": "62c6364346f834967d86868406e09e0a2d87292e2f91aea5ac78b7c0e067bfae"
     },
     {
       "name": "xpan_page_e05fd000",
+      "purpose": "picture review: SetDisplayDlgLiveView, the place that opens the review",
       "address": 3764375552,
       "bytes": 4096,
       "sha256": "6d241c42dc19cb877fc94198f09aeecb2988e6325f8895d9b0243b7954467987"
     },
     {
       "name": "xpan_page_e05fe000",
+      "purpose": "picture review after the shot; the sources name no single function in it",
       "address": 3764379648,
       "bytes": 4096,
       "sha256": "9fbe528f212b496222586dcc4efaa5bd375e01e2e240ae53e38b5894ffbe123d"
     },
     {
       "name": "xpan_page_e061d000",
+      "purpose": "Quick Control screen: what a key does on an item (E061DC98)",
       "address": 3764506624,
       "bytes": 4096,
       "sha256": "9ae33e9c74bd55d29c4ccb2edbe15db6003e2da1e2cc06e911c4c9f31b4d5782"
     },
     {
       "name": "xpan_page_e061e000",
+      "purpose": "Quick Control screen: the places from which it asks for the label of the aspect ratio and for its width",
       "address": 3764510720,
       "bytes": 4096,
       "sha256": "7ebc33c94f6c6f0d09dbe504b20bfe95172e24dda37f4eaebc88b36b28358ca5"
     },
     {
       "name": "xpan_page_e063b000",
+      "purpose": "picture review: the place that fills the description of the picture",
       "address": 3764629504,
       "bytes": 4096,
       "sha256": "092c24eacb210b142d9e43b910f1cac3d3f90fb07e13edb569d39cd8dc3c54ef"
     },
     {
       "name": "xpan_page_e063f000",
+      "purpose": "picture review: hook where the description of the picture is complete",
       "address": 3764645888,
       "bytes": 4096,
       "sha256": "386d611a0a6dc35cfa635659f951dce4805fece74651525ac04d888301dd036e"
     },
     {
       "name": "xpan_page_e069b000",
+      "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs",
       "address": 3765022720,
       "bytes": 4096,
       "sha256": "7aa2b9a211cf53fd66e701959ab23954015537a7c3408b07399fdc04b1df4946"
     },
     {
       "name": "xpan_page_e069e000",
+      "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs",
       "address": 3765035008,
       "bytes": 4096,
       "sha256": "51240b9ef2438fd61cc723ee7d693cca7abfff827d0f5054a1c58d2a3f3533c7"
     },
     {
       "name": "xpan_page_e06cb000",
+      "purpose": "playback: hook where the 16:9 outline is drawn",
       "address": 3765219328,
       "bytes": 4096,
       "sha256": "08a4632e70237985b58b1da02a4dfd9c519151ad1ce5147ea3aa914dbed3d886"
     },
     {
       "name": "xpan_page_e06cc000",
+      "purpose": "playback: where Canon goes on when no outline is drawn",
       "address": 3765223424,
       "bytes": 4096,
       "sha256": "5fdf17e5f7420495bab939b2cb932ffbe9b29dc3bcf0f3712fa162debe1642a3"
     },
     {
       "name": "xpan_page_e06ea000",
+      "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs",
       "address": 3765346304,
       "bytes": 4096,
       "sha256": "7160dc8a331fbf4e7199813ce75a7f427c449acc3da81e1fe1e467a3b708b7e3"
     },
     {
       "name": "xpan_page_e06eb000",
+      "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs",
       "address": 3765350400,
       "bytes": 4096,
       "sha256": "69dd86b9a76142b2adf4d81bfd6d5f5b603421a91d7a0ec69b7f7cf91f9fb0b9"
     },
     {
       "name": "xpan_page_e0710000",
+      "purpose": "playback: where a file is given back (E07104F4), and the hooks that fit the crop into the screen",
       "address": 3765501952,
       "bytes": 4096,
       "sha256": "0c76b652b15e760b2470ff8ab0f1ee282c4d9429f20699cfb167660f26d137a4"
     },
     {
       "name": "xpan_page_e0711000",
+      "purpose": "playback: draws one picture (E071106E); R Mod reads and changes which way it takes",
       "address": 3765506048,
       "bytes": 4096,
       "sha256": "e2812236f6b95750f306fc2cc6117fb1f6b087080d2c02b667841c24e2c99854"
     },
     {
       "name": "xpan_page_e0712000",
+      "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs",
       "address": 3765510144,
       "bytes": 4096,
       "sha256": "a65be2d96e58e400017b593429c42a572b65b4087ae2fe07030c911a23b58d4e"
     },
     {
       "name": "xpan_page_e0713000",
+      "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs",
       "address": 3765514240,
       "bytes": 4096,
       "sha256": "47c211b4517503df12c364a2865fc1c53d591f494c9ef066f3fdb410a31088df"
     },
     {
       "name": "xpan_page_e073f000",
+      "purpose": "playback: draws the 16:9 outline (E073FBC0)",
       "address": 3765694464,
       "bytes": 4096,
       "sha256": "a8d66c94d24707aace1be49eaa75260aaf18d15d55e57f7723dc3b8deda12182"
     },
     {
       "name": "xpan_page_e075b000",
+      "purpose": "playback: the place from which the 16:9 outline is asked for",
       "address": 3765809152,
       "bytes": 4096,
       "sha256": "465033fd66f4a54c8059fe770fa57c6f9b2690320090f4d35bc0cbb77328bb2b"
     },
     {
       "name": "xpan_page_e0773000",
+      "purpose": "playback: hook where a picture goes into Canon's cache",
       "address": 3765907456,
       "bytes": 4096,
       "sha256": "00ffaa3d3ed12b1d26db5c3bc976fb9075f287729fb51b0660526bc8da556f55"
     },
     {
       "name": "xpan_page_e077b000",
+      "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs",
       "address": 3765940224,
       "bytes": 4096,
       "sha256": "b4b916bdaa6149fb6a111ca608c7a9487238943ac22e3e16ff4ed1f70f1f7551"
     },
     {
       "name": "xpan_page_e077c000",
+      "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs",
       "address": 3765944320,
       "bytes": 4096,
       "sha256": "b151bf6028c6aadbaef3559f324191cf06bb29aceeff868c4cc51309c3d97e63"
     },
     {
       "name": "xpan_page_e078c000",
+      "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs",
       "address": 3766009856,
       "bytes": 4096,
       "sha256": "51bd1775de78d29f9ea581873c28b48d0bf6692b14e0885c63293b3e62c254fb"
     },
     {
       "name": "xpan_page_e078d000",
+      "purpose": "playback: draws a cropped picture (GRAPHICS_DrawOneImageForTrimImage, E078DE84)",
       "address": 3766013952,
       "bytes": 4096,
       "sha256": "37368b836a9ce8f23d454d35051878ec69cfd88bd4c0b066fd2fcde009246a02"
     },
     {
       "name": "xpan_page_e078e000",
+      "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs",
       "address": 3766018048,
       "bytes": 4096,
       "sha256": "5e7459f2b5a306bebe58ed1e61071bcd1b9c5570cbe609415c13db457d458a3a"
     },
     {
       "name": "xpan_page_e0791000",
+      "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs",
       "address": 3766030336,
       "bytes": 4096,
       "sha256": "4d78293f2128cae7a083d6f39b3d1173eb1bc92ba3188f8e7dffb854de6a8b36"
     },
     {
       "name": "xpan_page_e0793000",
+      "purpose": "Quick Control screen: the place from which it asks how wide the label is",
       "address": 3766038528,
       "bytes": 4096,
       "sha256": "183802ffa3470e1f16186b12937eaede50588280bea9a1645919e285be231bd2"
     },
     {
       "name": "xpan_page_e0797000",
+      "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs",
       "address": 3766054912,
       "bytes": 4096,
       "sha256": "a71090a30955b01c094179525380ebc6be5e27ede7a8997b5d502fe75914aa8c"
     },
     {
       "name": "xpan_page_e07c3000",
+      "purpose": "live view: the hooks where Canon computes and publishes the frame, and the place that copies a menu text",
       "address": 3766235136,
       "bytes": 4096,
       "sha256": "b5ef6832e40f600ef59ae0b6e452e8de35228de71cd644bdc3fe85ef8497ac0d"
     },
     {
       "name": "xpan_page_e07c4000",
+      "purpose": "live view: the hooks where Canon renews the frame",
       "address": 3766239232,
       "bytes": 4096,
       "sha256": "b1a1c83cfd6da27749f9cf4532bfea4c0c0b62fe1f97e27aa6db95dc31375b36"
     },
     {
       "name": "xpan_page_e07c5000",
+      "purpose": "sets and reads the two words that say a picture is being developed",
       "address": 3766243328,
       "bytes": 4096,
       "sha256": "d8653f84a4ac862dfd659d07a031ef07f5c44a700045914c8a1052f49ec49ce0"
     },
     {
       "name": "xpan_page_e07cb000",
+      "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs",
       "address": 3766267904,
       "bytes": 4096,
       "sha256": "032e6305bbcf30d319dec16fa8bfeeac5dc5963e35439688d6942e769db39cea"
     },
     {
       "name": "xpan_page_e07cc000",
+      "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs",
       "address": 3766272000,
       "bytes": 4096,
       "sha256": "77ff5fd3e3a7b6f6950f36af7f7bdf521a9489c4fb12d660dfbb91eb0a7dcaa4"
     },
     {
       "name": "xpan_page_e07d0000",
+      "purpose": "crop of the photo: hook where the GUI collects the settings of the photo",
       "address": 3766288384,
       "bytes": 4096,
       "sha256": "125f7426d22bae2a6e35918738d8af321c26a9dea4c9b94374ebd42c98866dc9"
     },
     {
       "name": "xpan_page_e07d2000",
+      "purpose": "crop of the photo: the place from which these settings are asked for",
       "address": 3766296576,
       "bytes": 4096,
       "sha256": "6f94f30fc8cfced2a0b2f765fc2b2835bee7f671952c8e6e67bbdd9768d4b1e4"
     },
     {
       "name": "xpan_page_e07d6000",
+      "purpose": "reads the aspect ratio that is set in the GUI (E07D6B68)",
       "address": 3766312960,
       "bytes": 4096,
       "sha256": "aa9e54b15f01327811d99b03e4f7d7dc5677452161cf53361301f424b45f34ba"
     },
     {
       "name": "xpan_page_e07dd000",
+      "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs",
       "address": 3766341632,
       "bytes": 4096,
       "sha256": "23e76b01cee484437ab62ea4decae4ea46222ff925080b391a5fb2480826efde"
     },
     {
       "name": "xpan_page_e07e7000",
+      "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs",
       "address": 3766382592,
       "bytes": 4096,
       "sha256": "08661451e2ff87b35ba00c0bed7135e4efd04495831dbc74b9f1e7591a362462"
     },
     {
       "name": "xpan_page_e07f1000",
+      "purpose": "asks whether audio is ready, waits some milliseconds, registers for the change of a property",
       "address": 3766423552,
       "bytes": 4096,
       "sha256": "0032c7063fcfa6e7ed3e0070043fdb74d182370ac6777c031c7bc403c3a17a5a"
     },
     {
       "name": "xpan_page_e07f6000",
+      "purpose": "live view: hook where a row of the frame's table is chosen",
       "address": 3766444032,
       "bytes": 4096,
       "sha256": "92af4272c86429d0b8abb97905035eb7db8830ba18408d8159bcd341d2b8e1b9"
     },
     {
       "name": "xpan_page_e07f7000",
+      "purpose": "gives memory past the cache (E07F7728), and keeps the state of the last photo job (E07F7AB6)",
       "address": 3766448128,
       "bytes": 4096,
       "sha256": "4b45e0169b35515923162306aa193f496288460d7dff0a2c47efc8a51155de19"
     },
     {
       "name": "xpan_page_e07fa000",
+      "purpose": "picture review: reads the number of a photo job (GetJobID)",
       "address": 3766460416,
       "bytes": 4096,
       "sha256": "7b95293e48e3a6bdd54ccdd60f455b3249b07f41a2af8bfb632201434e14359f"
     },
     {
       "name": "xpan_page_e07fd000",
+      "purpose": "picture review: where a photo job keeps its aspect ratio",
       "address": 3766472704,
       "bytes": 4096,
       "sha256": "32cf5690557e11f1d489caed57a537325c62496a0b230bab752741fd091e8cc7"
     },
     {
       "name": "xpan_page_e0803000",
+      "purpose": "picture review: how Canon checks the handle of a photo job (E0803ED2)",
       "address": 3766497280,
       "bytes": 4096,
       "sha256": "416c41eed898b3aab7e09142ee3e6d1ef344ea748faab8f4cb0c418f294ef39c"
     },
     {
       "name": "xpan_page_e0808000",
+      "purpose": "cache functions, and the creation of Canon's heap",
       "address": 3766517760,
       "bytes": 4096,
       "sha256": "6b3dcbef254b376a656637798f59ff08bca94e08fd263201ae36236f9c5e9e53"
     },
     {
       "name": "xpan_page_e0809000",
+      "purpose": "semaphores (create, take, give), and memory from Canon's heap (E08093C0)",
       "address": 3766521856,
       "bytes": 4096,
       "sha256": "40b1ac0e918fbccefdd59af003c2fc9503ff0ae684983d0baebd4b5a339678ce"
     },
     {
       "name": "xpan_page_e080a000",
+      "purpose": "copies memory, writes a line to Canon's log",
       "address": 3766525952,
       "bytes": 4096,
       "sha256": "d47c8c8e93b9532a362647a44da4527186f2c57ade1da2b23a832606fcb32c25"
     },
     {
       "name": "xpan_page_e0840000",
+      "purpose": "picture review: how Canon tells a RAW photo (E0840D88)",
       "address": 3766747136,
       "bytes": 4096,
       "sha256": "7a1d6884f975764e5a505e25b8d79ecc54d5696ae166dbe8087997fd713574c3"
     },
     {
       "name": "xpan_page_e084e000",
+      "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs",
       "address": 3766804480,
       "bytes": 4096,
       "sha256": "369c7ff702ff1a33111df1bed2e7279a3bacf34ed02f638b2a18723beeec42dd"
     },
     {
       "name": "xpan_page_e0863000",
+      "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs",
       "address": 3766890496,
       "bytes": 4096,
       "sha256": "50d3775071de9794568e0e5d3c824365daa840df61169680664a950df3312540"
     },
     {
       "name": "xpan_page_e0942000",
+      "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs",
       "address": 3767803904,
       "bytes": 4096,
       "sha256": "7e32d9e76bcbbadd9e8b16782c949607732b587b596c5f35cfe5e0d1be71e391"
     },
     {
       "name": "xpan_page_e098b000",
+      "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs",
       "address": 3768102912,
       "bytes": 4096,
       "sha256": "e63e80de0db02e8583391fdc5f736c7c6c607591666fcd8c4e65397f69775857"
     },
     {
       "name": "xpan_page_e098f000",
+      "purpose": "crop of the photo: hook where Canon gives the rectangle of an aspect ratio (E098FB2C)",
       "address": 3768119296,
       "bytes": 4096,
       "sha256": "a6db716c8f52c2cc3e1b8ce9217b4ea4570ddfc405993fc4106d5c7e05269fd9"
     },
     {
       "name": "xpan_page_e0990000",
+      "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs",
       "address": 3768123392,
       "bytes": 4096,
       "sha256": "9acaa4f9f77db1a36bffa712f7d8f0dcd91433db9a9831fc5e353ec7220ee22c"
     },
     {
       "name": "xpan_page_e09ab000",
+      "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs",
       "address": 3768233984,
       "bytes": 4096,
       "sha256": "3d005dbc5a70d33181736326d687d29498bde3fecd66baad8b7119afd59ec0ee"
     },
     {
       "name": "xpan_page_e09b2000",
+      "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs",
       "address": 3768262656,
       "bytes": 4096,
       "sha256": "926fcc80dd3a2d68b8e414713c40ed9004dd0e98d7a0afe9a66a6a65d9d90d3d"
     },
     {
       "name": "xpan_page_e09e1000",
+      "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs",
       "address": 3768455168,
       "bytes": 4096,
       "sha256": "065892e7190a553ded5d3261a9923871f362e4c3ed4dd4e504de5c2b3e840eff"
     },
     {
       "name": "xpan_page_e09fe000",
+      "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs",
       "address": 3768573952,
       "bytes": 4096,
       "sha256": "a14e657d0701a0e4f09399e7b3dbc2a64ff74dabd0efa363a0b651769506bea8"
     },
     {
       "name": "xpan_page_e0a02000",
+      "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs",
       "address": 3768590336,
       "bytes": 4096,
       "sha256": "69b73f9354c81b4aa40e6ca0777f485ba027d4c6c4fcc837a106fa26ff75d025"
     },
     {
       "name": "xpan_page_e0a03000",
+      "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs",
       "address": 3768594432,
       "bytes": 4096,
       "sha256": "b0874b172bb34b2c978772a86ef3770a95414f8c1986dbd610d0e37d1186d6fe"
     },
     {
       "name": "xpan_page_e0a06000",
+      "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs",
       "address": 3768606720,
       "bytes": 4096,
       "sha256": "0702a6c31f87e81901e01a1569ed120848eafc8dac907c16aef20d52779a8eb1"
     },
     {
       "name": "xpan_page_e0a0c000",
+      "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs",
       "address": 3768631296,
       "bytes": 4096,
       "sha256": "dba2c04e49b0e383b4160048efcd61dc9a4cea4775d016b877811860ba68e9ce"
     },
     {
       "name": "xpan_page_e0a41000",
+      "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs",
       "address": 3768848384,
       "bytes": 4096,
       "sha256": "8ad58cf2713939adce4841e73e8b1ceacb78760c5e2d7a5589623b2fd5c522c7"
     },
     {
       "name": "xpan_page_e0a94000",
+      "purpose": "picture review after the shot; the sources name no single function in it",
       "address": 3769188352,
       "bytes": 4096,
       "sha256": "2e3566320194f436c78b25202fc822427385f9789e9810d846c0de3adddcb2cc"
     },
     {
       "name": "xpan_page_e0a95000",
+      "purpose": "picture review: draws the outline of the aspect ratio, with a hook",
       "address": 3769192448,
       "bytes": 4096,
       "sha256": "d0c7c83a5f6efb38961742af987fdb95c5f7c121d090ce8485bf0467b1184d4f"
     },
     {
       "name": "xpan_page_e0b20000",
+      "purpose": "picture review: sets and clears the word that says a review is shown",
       "address": 3769761792,
       "bytes": 4096,
       "sha256": "88c2f2e0f57832f81e6b5a11b35a2b10c09b35cfca3fffb8018dbf8b89935bd7"
     },
     {
       "name": "xpan_page_e0b5d000",
+      "purpose": "gives a text of the menu (E0B5D22C); hook for the labels of R Mod",
       "address": 3770011648,
       "bytes": 4096,
       "sha256": "67dc55e1d477ee3fb0963fe5a731e102a0ef334227d3bb79fa0010ab68f30d67"
     },
     {
       "name": "xpan_page_e0cd8000",
+      "purpose": "thumbnail and preview in the photo file: hooks before the resize and the encoder",
       "address": 3771564032,
       "bytes": 4096,
       "sha256": "e4b5cf3d2b93b4265922ade49c6fc315a2eeb814c3faafddd8df26eebb559bbe"
     },
     {
       "name": "xpan_page_e0cd9000",
+      "purpose": "JPEG: the hooks where Canon encodes the photo and resizes its preview",
       "address": 3771568128,
       "bytes": 4096,
       "sha256": "6811e3f6c2c6be97c11e3ae2a5616704505a855070b13ac779a0575e6163534c"
     },
     {
       "name": "xpan_page_e0d05000",
+      "purpose": "preview and thumbnail in the photo file; the sources name no single function in it",
       "address": 3771748352,
       "bytes": 4096,
       "sha256": "15886346bebf78c0de40356a71a7dba11f150d169d77325b0d9f9d0353004568"
     },
     {
       "name": "xpan_page_e0d06000",
+      "purpose": "thumbnail in the photo file: the engine of Canon's first set of steps",
       "address": 3771752448,
       "bytes": 4096,
       "sha256": "cb590562c9ba7b1a5533432a70892f0005c8e7ae758f0b7aefa0f614f887001d"
     },
     {
       "name": "xpan_page_e0e2c000",
+      "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs",
       "address": 3772956672,
       "bytes": 4096,
       "sha256": "19bd74d0d5c366db91375a79fd5a907972148529dad776c8f33209ac35f00154"
     },
     {
       "name": "xpan_page_e0e2d000",
+      "purpose": "says where in memory the thumbnails lie (E0E2DEF8)",
       "address": 3772960768,
       "bytes": 4096,
       "sha256": "7e56c9b172802eb43d2384e282f926176d468491b6dd5f46c89a6ef247b123a5"
     },
     {
       "name": "xpan_page_e0e35000",
+      "purpose": "table: the entries through which Canon calls the hooked function in E054C000",
       "address": 3772993536,
       "bytes": 4096,
       "sha256": "1032217403ed71e831877e386fdef460604530e8ed8b6e1e3ee94319407dfa50"
     },
     {
       "name": "xpan_page_e0f28000",
+      "purpose": "the word that marks the handle of a photo job (E0F28178)",
       "address": 3773988864,
       "bytes": 4096,
       "sha256": "6a4ac2d7c89e2358441beefc2514eb4bdd371d5685f0fb157eb9471db2ec294c"
     },
     {
       "name": "xpan_page_e1732000",
+      "purpose": "table: the rectangles of the aspect ratios (E1732210)",
       "address": 3782418432,
       "bytes": 4096,
       "sha256": "34f7994955f35737c4f9c33edbdd82db6cc35e7fc6db042d400816669e7969e7"
     },
     {
       "name": "xpan_page_e1d56000",
+      "purpose": "table: Canon's settings for the JPEG of the photo (E1D56FE0), of which R Mod changes two words",
       "address": 3788857344,
       "bytes": 4096,
       "sha256": "e1789838613e984c3b57e4ea3201dd02ae19ca7f3848ad6da7b3098ec15bccc9"
     },
     {
       "name": "xpan_page_e1d57000",
+      "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs",
       "address": 3788861440,
       "bytes": 4096,
       "sha256": "c0edaa0f940fd40200ab84bed432d96ae0631fd8c289383519f12828e3ab265d"
     },
     {
       "name": "xpan_page_e1d5b000",
+      "purpose": "table: input records for the cropped area",
       "address": 3788877824,
       "bytes": 4096,
       "sha256": "92877536bada274610395845c06249bff974b209cee9af30d1c804cb7e5a30c5"
     },
     {
       "name": "xpan_page_e1d5c000",
+      "purpose": "table: the two descriptions of the cropped area",
       "address": 3788881920,
       "bytes": 4096,
       "sha256": "75d42dba8e310a850befa21c0adf238f0bbe8997e9611c23329517f92bf79346"
     },
     {
       "name": "xpan_page_e20bf000",
+      "purpose": "table: the ways a preview can take through Canon's encoder (E20BF084)",
       "address": 3792433152,
       "bytes": 4096,
       "sha256": "fc8e3bd4b47c285a3476306f001e55a3d4709bf0d66653ef54c6767ee590ebe4"
     },
     {
       "name": "xpan_page_e20cf000",
+      "purpose": "table: the frames of live view, 70 rows (E20CFC64)",
       "address": 3792498688,
       "bytes": 4096,
       "sha256": "0fb3bdabaa9a7a656b4894bee7265a58ca7fad53ccea5f58582060dfb2dbd34e"
     },
     {
       "name": "xpan_page_e20d0000",
+      "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs",
       "address": 3792502784,
       "bytes": 4096,
       "sha256": "e62c259d392f482bb5a713cbd6e2e126612ebe75c25913de8ba3bdc40a3055d1"
     },
     {
       "name": "xpan_page_e20da000",
+      "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs",
       "address": 3792543744,
       "bytes": 4096,
       "sha256": "ad85b36231219cc23c08c0e8a96cfff22c80f83524df91c1271bfd1492808923"
     },
     {
       "name": "xpan_page_e3500000",
+      "purpose": "start of the menu's icons and of the menu texts",
       "address": 3813670912,
       "bytes": 4096,
       "sha256": "06f536958dc68fdda89a0f2805ff3881564fbfc3ed7b89a8771e40465c4df237"
     },
     {
       "name": "xpan_page_e3516000",
+      "purpose": "the English text of the aspect ratio that the label takes the place of",
       "address": 3813761024,
       "bytes": 4096,
       "sha256": "198444bb2aae902f1d78bd9194f437ba419f9bbc7eb3d055d61543ea9414a552"
@@ -985,18 +1146,21 @@
   "record_indicator_code_fingerprints": [
     {
       "name": "record_indicator_page_e07c6000",
+      "purpose": "GUI_SetRecordingState, with a hook: tells when recording starts and ends",
       "address": 3766247424,
       "bytes": 4096,
       "sha256": "235d42b153ba7c1d96c311f922b0a058cf77e32641bdd28a6c43454d2a1304c4"
     },
     {
       "name": "record_indicator_page_e0a98000",
+      "purpose": "keeps the state of recording: 0 idle, 3 recording",
       "address": 3769204736,
       "bytes": 4096,
       "sha256": "6b1b1d92f6babfc2670820247588efbcf1e19a3b1a94573f804286624a23775a"
     },
     {
       "name": "record_indicator_page_e0b0b000",
+      "purpose": "handleMovieButton: the two places that tell a press of the REC button and the start that follows",
       "address": 3769675776,
       "bytes": 4096,
       "sha256": "be99677f2463d7164604eb574bc5636f45d31cee01b437502858e6a4052025aa"
@@ -1006,150 +1170,175 @@
   "screenshot_code_fingerprints": [
     {
       "name": "screenshot_page_e0108000",
+      "purpose": "codes of the buttons, as Canon sends them to the GUI",
       "address": 3759177728,
       "bytes": 4096,
       "sha256": "8975f82adc58b903022a9ffefb2982315266a400b96ce2e1f4e2fb23ac04bdd2"
     },
     {
       "name": "screenshot_page_e0109000",
+      "purpose": "codes of the buttons, as Canon sends them to the GUI (INFO among them)",
       "address": 3759181824,
       "bytes": 4096,
       "sha256": "f8dc6d4dbd57061f1d72eec9eb1f6becd216511da109b449a00281376ed4aef4"
     },
     {
       "name": "screenshot_page_e016c000",
+      "purpose": "says which displays are on, the screen or the viewfinder (E016CC58)",
       "address": 3759587328,
       "bytes": 4096,
       "sha256": "2bc964187ee4219b9865da20b8de5cae00359274e692acab28641feea4d8feea"
     },
     {
       "name": "screenshot_page_e0236000",
+      "purpose": "Canon's own function that saves the picture on the screen (SaveVRAM)",
       "address": 3760414720,
       "bytes": 4096,
       "sha256": "396ff70373f9ba8ef9a35254d377e6937fcb4c80033dc2bf3ed060f222f89e33"
     },
     {
       "name": "screenshot_page_e0260000",
+      "purpose": "gives the address of the picture that a display shows (E0260A0A)",
       "address": 3760586752,
       "bytes": 4096,
       "sha256": "2b328770e39724829d690223474985e17c86b9849f8ded4d29488fc643bc1b60"
     },
     {
       "name": "screenshot_page_e0263000",
+      "purpose": "how Canon itself writes the picture of a display to a file (E0263F2C)",
       "address": 3760599040,
       "bytes": 4096,
       "sha256": "f8dac0d42826c64edc352c2df623e6b4859cc38c2d25ea8d41f60c9560bc054e"
     },
     {
       "name": "screenshot_page_e04a7000",
+      "purpose": "GUI: sends an event, takes the events in turn",
       "address": 3762974720,
       "bytes": 4096,
       "sha256": "8e5a08199fba4191a016d05c19b0479c6740b06eff4dd9bf19d5f45f9a5193eb"
     },
     {
       "name": "screenshot_page_e04a8000",
+      "purpose": "GUI: hook where each event of a button passes",
       "address": 3762978816,
       "bytes": 4096,
       "sha256": "58aa0fc82adeb7b54428fc4320f8b847329d8a66552ba97eb705bb365320ea11"
     },
     {
       "name": "screenshot_page_e0548000",
+      "purpose": "starts the development of a picture (INDEV_DevelopStart)",
       "address": 3763634176,
       "bytes": 4096,
       "sha256": "dc0da72efdc23bafc0c7ff54a810e0df5abd727404144f4ecadc01efe44d3b31"
     },
     {
       "name": "screenshot_page_e0549000",
+      "purpose": "hook where the development of a picture ends (INDEV_DevelopEnd)",
       "address": 3763638272,
       "bytes": 4096,
       "sha256": "d7d29a64a2eabccb97228f70b6bc9b44f07737da7ac77ff397200c61841d052b"
     },
     {
       "name": "screenshot_page_e0719000",
+      "purpose": "how Canon develops a picture in playback, and the word that says it is at work",
       "address": 3765538816,
       "bytes": 4096,
       "sha256": "3cb12e1b3a9b261d0bb856af9127fa3460217aaa94035fa0d58a0f15dfb67cfd"
     },
     {
       "name": "screenshot_page_e0750000",
+      "purpose": "says which picture playback shows",
       "address": 3765764096,
       "bytes": 4096,
       "sha256": "aa041d34da71e828e79f5fc80411b908be3a0e3c84bdb8aada1d89c08dbb7b63"
     },
     {
       "name": "screenshot_page_e07c6000",
+      "purpose": "the word that says which mode the GUI is in, playback or not",
       "address": 3766247424,
       "bytes": 4096,
       "sha256": "235d42b153ba7c1d96c311f922b0a058cf77e32641bdd28a6c43454d2a1304c4"
     },
     {
       "name": "screenshot_page_e07e1000",
+      "purpose": "file functions: open, create",
       "address": 3766358016,
       "bytes": 4096,
       "sha256": "863e8585bfba9a603aecaddee39699ce9c72b97c881a5f6d24bfc0aa1a792900"
     },
     {
       "name": "screenshot_page_e07e2000",
+      "purpose": "file functions: read, write, close, remove, size",
       "address": 3766362112,
       "bytes": 4096,
       "sha256": "ce31c4b5de2cf3f6d5852767ca47969c082d33e4d77d8ffdfbbf2e79fca034c6"
     },
     {
       "name": "screenshot_page_e07e3000",
+      "purpose": "file functions; the sources name no single one in this page",
       "address": 3766366208,
       "bytes": 4096,
       "sha256": "50ff97e390d43addeab2e2df4f93cde6eaa08e3d4ca59ee45435c483bd9b0a3e"
     },
     {
       "name": "screenshot_page_e07e4000",
+      "purpose": "file functions: write out to the card, is the card ready",
       "address": 3766370304,
       "bytes": 4096,
       "sha256": "bc97544aad1b3f3143bba9bbe0fbe707dd11357ce75c5107eed9dbdeb634688a"
     },
     {
       "name": "screenshot_page_e07ea000",
+      "purpose": "says where a block of Canon's shared memory lies and how long it is",
       "address": 3766394880,
       "bytes": 4096,
       "sha256": "594da8ffc804d245d9b799a54237ce01ae67eab5d409aa0f4a2ce31b264d11cc"
     },
     {
       "name": "screenshot_page_e07f0000",
+      "purpose": "gives the bus address of a buffer, and gives it back; for the file functions",
       "address": 3766419456,
       "bytes": 4096,
       "sha256": "f548230ac45804a7544dd53cce667c7c0767f193c41c02d3c5169d249bda024c"
     },
     {
       "name": "screenshot_page_e08ab000",
+      "purpose": "GUI: takes the press of a button; R Mod sends the release of INFO with it",
       "address": 3767185408,
       "bytes": 4096,
       "sha256": "fa7433ce455293a822e0492ecd856e688ad6d98116ead20e9846cb4fbc2c102a"
     },
     {
       "name": "screenshot_page_e091b000",
+      "purpose": "used by the function in E07F0000: which addresses it accepts (E091BF76)",
       "address": 3767644160,
       "bytes": 4096,
       "sha256": "53e959ee52b0387ace4337bcbb69b5d2c105dbad0683b701a6698e1c4c0a8364"
     },
     {
       "name": "screenshot_page_e099d000",
+      "purpose": "takes and gives back a block of Canon's shared memory",
       "address": 3768176640,
       "bytes": 4096,
       "sha256": "c1febec801a6b5736ff32c99b6404459ee64ef30660b3587ccdc754a414190a3"
     },
     {
       "name": "screenshot_page_e0a08000",
+      "purpose": "says whether a picture can be resized",
       "address": 3768614912,
       "bytes": 4096,
       "sha256": "2415fb6166f2cac16ebf0e5cb348a2d4af521d84be1141248c03c4b1b22177c2"
     },
     {
       "name": "screenshot_page_e0ccb000",
+      "purpose": "hook where Canon encodes a JPEG",
       "address": 3771510784,
       "bytes": 4096,
       "sha256": "a4961ca20befc7036e5e0c3a1035fbd210a824dd76586a12f1c526003a586be7"
     },
     {
       "name": "screenshot_page_e0d5b000",
+      "purpose": "belongs to the screenshot; the sources do not say which code or data in this page it needs",
       "address": 3772100608,
       "bytes": 4096,
       "sha256": "add0fe7f3b4c6a2f90dc663376b750652cab06bd9739189b5d1d82f6c139ff52"
@@ -1159,120 +1348,140 @@
   "shutter_count_code_fingerprints": [
     {
       "name": "shutter_count_page_e0387000",
+      "purpose": "runs while Canon reads a property; the sources name no single function in it",
       "address": 3761795072,
       "bytes": 4096,
       "sha256": "49025b142c51b1ecf55f3d3c905f35d4f3da340d75d1a65c43751b49ac09bce5"
     },
     {
       "name": "shutter_count_page_e05bc000",
+      "purpose": "looks a property up and answers (E05BC1DC); runs while Canon reads one",
       "address": 3764109312,
       "bytes": 4096,
       "sha256": "70f5ca553aef756427e5899b8e1e6ec64e48b9fff3a40a0c59722d97be9acffc"
     },
     {
       "name": "shutter_count_page_e0719000",
+      "purpose": "the word that says a picture is being developed; the counters are read only when it is 0",
       "address": 3765538816,
       "bytes": 4096,
       "sha256": "3cb12e1b3a9b261d0bb856af9127fa3460217aaa94035fa0d58a0f15dfb67cfd"
     },
     {
       "name": "shutter_count_page_e07e6000",
+      "purpose": "sends a message to a task (E07E6D2E); runs while Canon reads a property",
       "address": 3766378496,
       "bytes": 4096,
       "sha256": "96e21ecda070b9e17090a8bffa781c81c7ddee6910fba95c839980bb3ac1c4e3"
     },
     {
       "name": "shutter_count_page_e07ef000",
+      "purpose": "the queue of messages to a task (E07EF414); runs while Canon reads a property",
       "address": 3766415360,
       "bytes": 4096,
       "sha256": "93e99d5f51937e8801e531b5007c6a66b4c0f399d28c3c081991f7892abbbaf4"
     },
     {
       "name": "shutter_count_page_e07f0000",
+      "purpose": "takes memory for a message to a task (E07F092A); runs while Canon reads a property",
       "address": 3766419456,
       "bytes": 4096,
       "sha256": "f548230ac45804a7544dd53cce667c7c0767f193c41c02d3c5169d249bda024c"
     },
     {
       "name": "shutter_count_page_e07f2000",
+      "purpose": "reads a property (E07F265E): this is how R Mod gets the counters",
       "address": 3766427648,
       "bytes": 4096,
       "sha256": "6a9214305d6f5033cbb9b806f75ff51f1e585ac7e0bacb141a360bef7b1b0c7b"
     },
     {
       "name": "shutter_count_page_e07f7000",
+      "purpose": "the state of the last photo job; the counters are read only when none is at work",
       "address": 3766448128,
       "bytes": 4096,
       "sha256": "4b45e0169b35515923162306aa193f496288460d7dff0a2c47efc8a51155de19"
     },
     {
       "name": "shutter_count_page_e0804000",
+      "purpose": "runs while Canon reads a property; the sources name no single function in it",
       "address": 3766501376,
       "bytes": 4096,
       "sha256": "e5bc35d7a873813003d32ffbc538d14e1a588c4b669f7ac4135ca17923d51ff5"
     },
     {
       "name": "shutter_count_page_e0805000",
+      "purpose": "runs while Canon reads a property; the sources name no single function in it",
       "address": 3766505472,
       "bytes": 4096,
       "sha256": "75ec91b77bd2962e88061d4e2e0e672d8ecab51137a50d4876188849057164c0"
     },
     {
       "name": "shutter_count_page_e0809000",
+      "purpose": "semaphores: the read waits for its answer with one",
       "address": 3766521856,
       "bytes": 4096,
       "sha256": "40b1ac0e918fbccefdd59af003c2fc9503ff0ae684983d0baebd4b5a339678ce"
     },
     {
       "name": "shutter_count_page_e0a98000",
+      "purpose": "the state of recording; the counters are read only when none runs",
       "address": 3769204736,
       "bytes": 4096,
       "sha256": "6b1b1d92f6babfc2670820247588efbcf1e19a3b1a94573f804286624a23775a"
     },
     {
       "name": "shutter_count_page_e0e28000",
+      "purpose": "table: which function answers each message of the property manager",
       "address": 3772940288,
       "bytes": 4096,
       "sha256": "bbc90316dcbfe9517af6c01b7ebfe9898129256fb1eb3ef605a3f50b834c45ac"
     },
     {
       "name": "shutter_count_total_property_id",
+      "purpose": "number of the property with all photos, as Canon's own code has it (its value is the checksum)",
       "address": 3766671032,
       "bytes": 4,
       "sha256": "4c8abb609ae53c796cc45a2653b4a8c7c777ded1a998fc4310558366a75f9c9b"
     },
     {
       "name": "shutter_count_mechanical_property_id",
+      "purpose": "number of the property with the shutter's movements, as Canon's own code has it (its value is the checksum)",
       "address": 3760729380,
       "bytes": 4,
       "sha256": "19b270d1679f4b5b7843ce3d5649e4dd4566a0638c05ef74e1978a13bd9df115"
     },
     {
       "name": "shutter_count_string_table",
+      "purpose": "head of the table of menu texts",
       "address": 3813670980,
       "bytes": 8,
       "sha256": "4e795d9735a4be699e326b7b926d3d07b6750fa7d58ab683000f84fe822278ee"
     },
     {
       "name": "shutter_count_total_string_offset",
+      "purpose": "where the English text for item 0x150A lies, \"Manual/software URL\"",
       "address": 3813692532,
       "bytes": 4,
       "sha256": "efd1a9596cf88167ff006127806be966bc80d00e3ee25a6adaae39a246837e36"
     },
     {
       "name": "shutter_count_mechanical_string_offset",
+      "purpose": "where the English text for item 0x0899 lies, \"Certification Logo Display\"",
       "address": 3813679792,
       "bytes": 4,
       "sha256": "8aa6b2d6e5590c9c981da66fa41a5ec8744a7d247cb503aef1329854380cbb3e"
     },
     {
       "name": "shutter_count_total_english",
+      "purpose": "the menu text \"Manual/software URL\", in place of which the count of all photos is shown",
       "address": 3815287257,
       "bytes": 20,
       "sha256": "05f836c6ef57e5a4e5d90e9e4e7de218f0d42fcfb0001d8e735287be937f162f"
     },
     {
       "name": "shutter_count_mechanical_english",
+      "purpose": "the menu text \"Certification Logo Display\", in place of which the shutter's movements are shown",
       "address": 3814393788,
       "bytes": 27,
       "sha256": "e945a3e2763c9c9da45c1bdd7e23fffc8e4bd3e61c1046ec70bce40a81667bf7"
@@ -1282,186 +1491,217 @@
   "crop_ratio_code_fingerprints": [
     {
       "name": "crop_ratio_page_e0616000",
+      "purpose": "runs first in the refresh of the Quick Control screen (E0616676)",
       "address": 3764477952,
       "bytes": 4096,
       "sha256": "5a4f8088a3acee9ea7c9c1e7cd710d951393cc63debbbc4855bd3a3470201e3d"
     },
     {
       "name": "crop_ratio_page_e0618000",
+      "purpose": "draws the buttons of the Quick Control screen (E0618B00); the XPan button shows the ratio",
       "address": 3764486144,
       "bytes": 4096,
       "sha256": "da0861babd800692d7ced4f942e01e0e3418f96d677c70d2d9b85f2e4cab00a3"
     },
     {
       "name": "crop_ratio_page_e061b000",
+      "purpose": "draws the buttons of the Quick Control screen (E061B2E6)",
       "address": 3764498432,
       "bytes": 4096,
       "sha256": "b81bbb663293328b52c25eea306d262f4a799aac76bf47fdd3648fae6306717d"
     },
     {
       "name": "crop_ratio_page_e06a0000",
+      "purpose": "part of the dialog and on-screen keyboard code behind the ratio typed in the menu; the sources name no single function in it",
       "address": 3765043200,
       "bytes": 4096,
       "sha256": "274f17bc63be8d750a1817e894a1f88dfbcb7a4c5fa502d59b238e192f3ca8ce"
     },
     {
       "name": "crop_ratio_page_e0719000",
+      "purpose": "the word that says a picture is being developed; the ratio is changed only when it is 0",
       "address": 3765538816,
       "bytes": 4096,
       "sha256": "3cb12e1b3a9b261d0bb856af9127fa3460217aaa94035fa0d58a0f15dfb67cfd"
     },
     {
       "name": "crop_ratio_page_e0748000",
+      "purpose": "part of the dialog and on-screen keyboard code behind the ratio typed in the menu; the sources name no single function in it",
       "address": 3765731328,
       "bytes": 4096,
       "sha256": "d428d8c126fff4ff19f1e3afb0828f35312622598cb785b4484f97c40f7621a5"
     },
     {
       "name": "crop_ratio_page_e0749000",
+      "purpose": "gives the dialog of a handle (E0749022)",
       "address": 3765735424,
       "bytes": 4096,
       "sha256": "67569a2c54cf118d418097738345f9393def4624e6593944d6dc4f82d8caf827"
     },
     {
       "name": "crop_ratio_page_e0792000",
+      "purpose": "runs first in the refresh of the Quick Control screen (E07923A8)",
       "address": 3766034432,
       "bytes": 4096,
       "sha256": "fff094a3ec8263d71795304dabace505c2bb01b46f5708587e0704980391c246"
     },
     {
       "name": "crop_ratio_page_e07b1000",
+      "purpose": "sets a property of a widget (E07B1B9C); for the picture with the ratio",
       "address": 3766161408,
       "bytes": 4096,
       "sha256": "7a74ab6cbedf6ed216109cb22b76ae93b2d15810492f0c1fbb6cd37c29366354"
     },
     {
       "name": "crop_ratio_page_e07c8000",
+      "purpose": "draws a dialog (E07C8328)",
       "address": 3766255616,
       "bytes": 4096,
       "sha256": "fe4667f58112994e9f372b2ad06f87c3b844306ed8993bfa611a3d9ac2aa823c"
     },
     {
       "name": "crop_ratio_page_e07ca000",
+      "purpose": "gives the focus id of a dialog (E07CA8B6)",
       "address": 3766263808,
       "bytes": 4096,
       "sha256": "22c9785e5dfc5c9c06b6e0e5894ccb8bd34cdb03a32c8e557a848273419b1f67"
     },
     {
       "name": "crop_ratio_page_e07e1000",
+      "purpose": "file functions: open, create; for the presets in RMOD.CFG",
       "address": 3766358016,
       "bytes": 4096,
       "sha256": "863e8585bfba9a603aecaddee39699ce9c72b97c881a5f6d24bfc0aa1a792900"
     },
     {
       "name": "crop_ratio_page_e07e2000",
+      "purpose": "file functions: read, write, close, remove, size; for the presets in RMOD.CFG",
       "address": 3766362112,
       "bytes": 4096,
       "sha256": "ce31c4b5de2cf3f6d5852767ca47969c082d33e4d77d8ffdfbbf2e79fca034c6"
     },
     {
       "name": "crop_ratio_page_e07e4000",
+      "purpose": "file functions: write out to the card, is the card ready; for the presets in RMOD.CFG",
       "address": 3766370304,
       "bytes": 4096,
       "sha256": "bc97544aad1b3f3143bba9bbe0fbe707dd11357ce75c5107eed9dbdeb634688a"
     },
     {
       "name": "crop_ratio_page_e07e8000",
+      "purpose": "runs first in the refresh of the Quick Control screen (E07E8BFE)",
       "address": 3766386688,
       "bytes": 4096,
       "sha256": "656d1159bc787437b14d7bd3d6007d5871d4d1ad9e45670bde9cbd31ff4d9ff3"
     },
     {
       "name": "crop_ratio_page_e07f0000",
+      "purpose": "gives the bus address of a buffer, and gives it back; for the file functions",
       "address": 3766419456,
       "bytes": 4096,
       "sha256": "f548230ac45804a7544dd53cce667c7c0767f193c41c02d3c5169d249bda024c"
     },
     {
       "name": "crop_ratio_page_e0808000",
+      "purpose": "cache functions, and the creation of Canon's heap",
       "address": 3766517760,
       "bytes": 4096,
       "sha256": "6b3dcbef254b376a656637798f59ff08bca94e08fd263201ae36236f9c5e9e53"
     },
     {
       "name": "crop_ratio_page_e09ae000",
+      "purpose": "opens Canon's on-screen keyboard (E09AE492)",
       "address": 3768246272,
       "bytes": 4096,
       "sha256": "daa01e4031004d152d1f21949cb7ea257d03b1ada41b8d48d6b942fc6f16c510"
     },
     {
       "name": "crop_ratio_page_e09b0000",
+      "purpose": "part of the dialog and on-screen keyboard code behind the ratio typed in the menu; the sources name no single function in it",
       "address": 3768254464,
       "bytes": 4096,
       "sha256": "1e1eca0bf04024487c19e0cd8c90e4c5422df2ce1b930eef5f766d60c5adae42"
     },
     {
       "name": "crop_ratio_page_e09b1000",
+      "purpose": "the store function of the on-screen keyboard (E09B1096); a hook there takes the typed text",
       "address": 3768258560,
       "bytes": 4096,
       "sha256": "7985944a3f5ecd44ad6cb84d6e5d1be6d2bc9ea8cb80c49d8077c202b9acb83b"
     },
     {
       "name": "crop_ratio_page_e09d9000",
+      "purpose": "part of the dialog and on-screen keyboard code behind the ratio typed in the menu; the sources name no single function in it",
       "address": 3768422400,
       "bytes": 4096,
       "sha256": "adebd4871b825887a28dae21a58ec0b2f8b0c396f52549d3fdb8169a11618c7a"
     },
     {
       "name": "crop_ratio_page_e09da000",
+      "purpose": "part of the dialog and on-screen keyboard code behind the ratio typed in the menu; the sources name no single function in it",
       "address": 3768426496,
       "bytes": 4096,
       "sha256": "91b8c41b7d931c0830e3c6ecef411da33fe6b3e882b63edd2d5a1730758cc23c"
     },
     {
       "name": "crop_ratio_page_e09db000",
+      "purpose": "part of the dialog and on-screen keyboard code behind the ratio typed in the menu; the sources name no single function in it",
       "address": 3768430592,
       "bytes": 4096,
       "sha256": "11037c0e467a917dbfc1cac01e96a84ef05fe66d62e22e986b5b764d6adf7eb8"
     },
     {
       "name": "crop_ratio_page_e0a98000",
+      "purpose": "the state of recording; the ratio is changed only when none runs",
       "address": 3769204736,
       "bytes": 4096,
       "sha256": "6b1b1d92f6babfc2670820247588efbcf1e19a3b1a94573f804286624a23775a"
     },
     {
       "name": "crop_ratio_page_e0b2a000",
+      "purpose": "draws the info screen without live view (E0B2A59C)",
       "address": 3769802752,
       "bytes": 4096,
       "sha256": "c27518730cee9287d3dd38f2e67f6e470197ce63c247e6e0462ec5f4b18e6e6e"
     },
     {
       "name": "crop_ratio_page_e0b43000",
+      "purpose": "runs first in the refresh of the Quick Control screen (E0B431DC)",
       "address": 3769905152,
       "bytes": 4096,
       "sha256": "9b2e71af9a6ef551725f3e9f8c1394df0d49d00083b70a9e59b27006a8dd04b8"
     },
     {
       "name": "crop_ratio_page_e0b44000",
+      "purpose": "handles the events of the Quick Control screen (E0B44620); a hook there sees INFO",
       "address": 3769909248,
       "bytes": 4096,
       "sha256": "1eef26980b7bc1c7cb9c10080f55bd38c3c40c79735e4cce3233cef4ba3bca45"
     },
     {
       "name": "crop_ratio_page_e0b45000",
+      "purpose": "the refresh of the Quick Control screen (E0B451F6)",
       "address": 3769913344,
       "bytes": 4096,
       "sha256": "d62b47394c66fb8f5400a79a5ed7df80ee9416d8b26fe964e9e43e8b0899fdf0"
     },
     {
       "name": "crop_ratio_page_e0bc5000",
+      "purpose": "the menu page Cropping/aspect ratio: its text line (E0BC5E6E) and the picture of a row (E0BC5FDE)",
       "address": 3770437632,
       "bytes": 4096,
       "sha256": "a8f1cf1911183694eca6bf1b2561e8df4592b1d5bfbf6c40202d309e8aed109b"
     },
     {
       "name": "crop_ratio_page_e0bc6000",
+      "purpose": "handles the events of the menu page Cropping/aspect ratio (E0BC6284); a hook there sees the trash button",
       "address": 3770441728,
       "bytes": 4096,
       "sha256": "9c1a0e85f1b5c8d073c1ef5320b54f134197ce7ad06e1ddfc3151ef9493640dc"
     },
     {
       "name": "crop_ratio_page_e1fe3000",
+      "purpose": "the table of the menu page Cropping/aspect ratio (E1FE3E44)",
       "address": 3791532032,
       "bytes": 4096,
       "sha256": "cf0905c9cbd12721c475317cd4c414a62c631b0b681ee0b9c10ff1a2fe38406f"

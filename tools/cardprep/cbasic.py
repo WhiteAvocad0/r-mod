@@ -7,7 +7,8 @@ Research basis (EOS R5 firmware 2.2.1):
   "for DC_scriptdisk") and B:/extend.m when SCRIPT (6 B) is at FAT32 VBR +0x1F0
   and the user presses Playback then SET once.
 - SaveAllRomImageToFile() writes gang1NN.bin (0xE0000000..0xE4000000, 64 MiB)
-  and gang2NN.bin to A:/ if CFexpress is mounted, otherwise B:/ (SD card).
+  and gang2NN.bin (0xF0000000..0xF4000000, also 64 MiB) to A:/ if CFexpress is
+  mounted, otherwise B:/ (SD card).
 - EnableBootDisk() (0xE0B38D62) writes 0xFFFFFFFF to BootInfo +0x04 (VA
   0xE3FF8004, file offset 0x3FF8004); DisableBootDisk() (0xE0B38D74) writes
   0x00000000.
@@ -52,7 +53,7 @@ from messages import joined, message, phrase
 from gui import card
 
 ROM_BYTES = 0x4000000  # 67,108,864 bytes (64 MiB, exact EOS R5 2.2.1 size)
-MIN_UNTESTED_ROM_BYTES = 1 * 1024 * 1024  # 1 MiB (excludes tiny files such as 16 KiB gang2NN.bin)
+MIN_UNTESTED_ROM_BYTES = 1 * 1024 * 1024  # 1 MiB (gang2NN.bin is left out by its name, see GANG1_RE)
 MAX_UNTESTED_ROM_BYTES = 256 * 1024 * 1024  # 256 MiB (bounds reads while covering 16-256 MiB ROMs)
 _STREAM_CHUNK = 1024 * 1024
 _DIFF_SLICE = 4096

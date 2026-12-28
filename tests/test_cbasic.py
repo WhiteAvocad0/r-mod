@@ -241,7 +241,7 @@ class CardStagingAndCollectionTests(unittest.TestCase):
         two_mib = 2 * 1024 * 1024
         before_data = bytearray(b"\xAA" * two_mib)
         (self.card_dir / "gang100.bin").write_bytes(bytes(before_data))
-        (self.card_dir / "gang200.bin").write_bytes(b"\x00" * 16384)  # too small; ignored
+        (self.card_dir / "gang200.bin").write_bytes(b"\x00" * two_mib)  # the other ROM; ignored by its name
 
         with mock.patch.object(card.shutil, "disk_usage", return_value=self.disk_usage_ok), \
                 mock.patch.object(cbasic.shutil, "disk_usage", return_value=self.disk_usage_ok), \

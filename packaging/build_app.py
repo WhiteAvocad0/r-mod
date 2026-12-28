@@ -284,6 +284,9 @@ def stage_tree(dest: Path) -> str:
                            "archive", "--format=tar", commit], stdout=subprocess.PIPE) as proc:
         with tarfile.open(fileobj=proc.stdout, mode="r|") as tar:
             tar.extractall(dest, filter="data")
+        # tarfile stops at the end mark, and git may still have a block of padding to write. If nobody reads it, git fails with
+        # a broken pipe (status 141); whether there is one depends only on the size of the tree.
+        proc.stdout.read()
     if proc.returncode:
         raise SystemExit(f"git archive failed with status {proc.returncode}")
     algorithm = git("rev-parse", "--show-object-format").strip() or "sha1"

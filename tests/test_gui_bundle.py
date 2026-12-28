@@ -191,6 +191,31 @@ class PackagingTests(unittest.TestCase):
                                   check=True).stdout.decode().strip()
         self.assertEqual(build_app.git_blob_id(data, "sha1"), expected)
 
+    def test_staging_reads_git_archive_to_its_end(self):
+        """An archive whose end mark is split over its last two blocks: tarfile does not read the last one by itself."""
+        build_app = load_build_app()
+        unread = []
+
+        class WatchedPopen(subprocess.Popen):
+            def __exit__(self, *exc):
+                if self.stdout and not self.stdout.closed:
+                    unread.append(len(self.stdout.read()))
+                return super().__exit__(*exc)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            repo, dest = Path(tmp) / "repo", Path(tmp) / "staged"
+            repo.mkdir()
+            data = b"x" * 8192  # with the commit's record (1024 bytes) and the file's header (512): 512 bytes short of a block
+            (repo / "file.bin").write_bytes(data)
+            for args in (["init", "-q"], ["add", "file.bin"],
+                         ["-c", "user.name=test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false",
+                          "commit", "-q", "-m", "test"]):
+                subprocess.run(["git", "-C", str(repo), *args], check=True)
+            with mock.patch.object(build_app, "ROOT", repo), mock.patch.object(subprocess, "Popen", WatchedPopen):
+                build_app.stage_tree(dest)
+            self.assertEqual((dest / "file.bin").read_bytes(), data)
+        self.assertEqual(unread, [0])
+
     def test_read_me_covers_the_unsigned_app_and_its_limits(self):
         build_app = load_build_app()
         windows = build_app.README["windows"] + build_app.README_COMMON

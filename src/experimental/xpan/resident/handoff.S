@@ -47,10 +47,34 @@ check_image:
  bne 2b
  ldr r3, =FW_SIGNATURE
  cmp r2, r3
- bne stage0_fail
+ /* R Mod cannot start on this camera: go back to Canon instead of waiting for ever. */
+ bne canon_start
  mrc p15, 0, r0, c0, c0, 5
  ands r0, r0, #15
  bne secondary_wait
+.ifdef FW_STARTUP_FROM_CAMERA
+ /* Built without a ROM dump: the image has no Canon code. Compare this camera's code, then put its startup block into
+  * the loaded image, from where it is copied with the rest. Nothing else is written, so a difference starts Canon. */
+ /* C code needs the stack at a multiple of 8. r9 keeps the place where the boot loader had it. */
+ mov r9, sp
+ bic r0, r9, #7
+ mov sp, r0
+ /* r0 = the block in the loaded image, r1 = Canon's ROM, r2 = the table to compare with */
+ ldr r0, =_resident_load_offset
+ add r0, r8, r0
+ ldr r1, =copied_startup
+ add r0, r0, r1
+ ldr r1, =_resident_start
+ sub r0, r0, r1
+ ldr r1, =FW_ROM_BASE
+ adrl r2, startup_facts
+ blx startup_from_camera
+ mov sp, r9
+ /* 0: Canon's code is not the expected one. The resident part is not installed and nothing is hooked yet, so Canon can still
+  * start. startup_from_camera has written at most into the startup block of the loaded file, and nobody runs that now. */
+ cmp r0, #0
+ beq canon_start
+.endif
  ldr r0, =_resident_load_offset
  add r0, r8, r0
  ldr r1, =_resident_start
@@ -96,6 +120,8 @@ boot_mmu_early_capture_end:
  ldr r0, =resident_entry
  bx r0
 secondary_wait:
+ /* The value canon_start writes to the slot would never end this loop. It need not: the second core waits in the boot
+  * loader and does not run this file. */
  ldr r0, =FW_SECONDARY_SLOT
  ldr r2, =secondary_trace_entry
 6: dmb sy
@@ -106,7 +132,46 @@ secondary_wait:
 stage0_fail:
  wfi
  b stage0_fail
+/* Another firmware than the one this image is for: nothing of ours is copied or hooked, core 0 starts Canon as the
+ * boot loader does. canon_start.c finds the second core's slot and has the loader copy the CamIF programs again, which it
+ * erased when it read autoexec.bin. When the loader is not known well enough for that, the camera stops as before. */
+canon_start:
+ /* Core 0 only: two cores that both started Canon's main program would destroy each other's data. The low four bits of MPIDR
+  * are the number of the core. */
+ mrc p15, 0, r0, c0, c0, 5
+ ands r0, r0, #15
+ bne stage0_fail
+ /* C code needs the stack at a multiple of 8. r9 keeps the place where the boot loader had it. */
+ mov r9, sp
+ bic r0, r9, #7
+ mov sp, r0
+ /* canon_start_prepare(Canon's ROM, start of its main program, the second core's slot on 2.2.1, this file) gives the place for
+  * the start address of the second core, or 0 when Canon must not be started. */
+ ldr r0, =FW_ROM_BASE
+ ldr r1, =FW_MAIN_START
+ ldr r2, =FW_SECONDARY_SLOT
+ mov r3, r8
+ blx canon_start_prepare
+ mov sp, r9
+ /* 0: the boot loader is not known well enough. Canon's program would then lack its start address for the second core or the
+  * CamIF programs, and could leave lens and sensor hardware half started. */
+ cmp r0, #0
+ beq stage0_fail
+ /* The boot loader's own hand-over: Canon's start address into the slot, then the jump. + 1 is the Thumb bit. The barrier keeps
+  * the order, as in the boot loader: otherwise the second core could see a later write of Canon's code before it sees the new
+  * address, and run autoexec.bin again. When it sees them depends on memory and caches, set up as the boot loader left them. */
+ mov r1, r0
+ ldr r0, =(FW_MAIN_START+1)
+ str r0, [r1]
+ dmb sy
+ bx r0
 .ltorg
+.ifdef FW_STARTUP_FROM_CAMERA
+.balign 4
+/* The table for startup_from_camera, written by tools/no_dump.py in each build: which regions to compare, and the branches */
+startup_facts:
+.include "startup-facts.inc"
+.endif
 
 .section .resident,"ax",%progbits
 .thumb

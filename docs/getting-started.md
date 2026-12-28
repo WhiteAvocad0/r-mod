@@ -22,6 +22,8 @@ Three separate things must all be true before the camera runs this mod:
 
 **Why there is no download:** the build uses small parts of Canon's own firmware, read from *your* camera's ROM dump. Those parts can't legally be redistributed, so everyone builds their own copy locally. That also protects you: the builder refuses any ROM that isn't an exact EOS R5 firmware `2.2.1` image.
 
+**Building without the ROM dump (command line only):** `tools/build.py` can build every profile without `--rom`. The image then holds nothing from Canon's firmware. The camera checks its own firmware at each start, copies the small parts it needs from itself, and starts normally without the mod if anything differs. This is new. An emulator with a real ROM showed the same result as a build with the dump, and one XPan image built this way ran on an EOS R5 on 28 December 2026. Details: [usage.md](usage.md#2-firmware-guard--provenance). R Mod Assistant still asks for the dump.
+
 **So copying files alone is not enough.** A card from a friend won't work in a camera without BootDisk enabled, and an `autoexec.bin` on a card without boot markers is ignored.
 
 ---
@@ -38,7 +40,7 @@ Three separate things must all be true before the camera runs this mod:
 
 | Prerequisite | How to tell it's done |
 | --- | --- |
-| Your own ROM dump | You have a file of exactly **67,108,864 bytes** (64 MiB) from *your* camera, often named `gang100.bin`. Keep it private: never upload or share it. |
+| Your own ROM dump | You have a file of exactly **67,108,864 bytes** (64 MiB) from *your* camera, often named `gang100.bin`. Keep it private: never upload or share it. The command line can also build without it (see above). |
 | BootDisk enabled in the camera | Confirmed by R Mod Assistant's `BOOTFLAG.TXT` firmware-checked readback (no firmware copy needed just for BootDisk) or a `64 MiB` ROM readback. If you're not sure, assume it is **not** enabled. R Mod Assistant also offers **Turn card startup off** for EOS R5 `2.2.1` (not tested on a camera yet). |
 | A bootable SD card | The card's boot sector carries the `EOS_DEVELOP` and `BOOTDISK` markers (FAT32 cards up to 32 GB, or exFAT with the extra checksum described in [sdxc.md](sdxc.md)). On a Mac, format the card in the camera (this erases it, so copy your photos and videos off first), then choose it in R Mod Assistant's [Get your card ready](gui.md#step-6-get-your-card-ready) step and press **Get this card ready**. It backs up the boot sectors automatically, asks once to confirm, writes only the markers, and says "Already prepared" if they're already there. **Undo the last change** puts the backup back. |
 
