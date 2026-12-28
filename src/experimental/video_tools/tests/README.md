@@ -149,7 +149,7 @@ cmake -S src/experimental/video_tools/tests -B build/video-tools-tests
 python3 src/experimental/video_tools/tests/tidy.py build/video-tools-tests
 ```
 
-It prints how often each check found something, and then each place with file and line. With names of files at the end, such as `scopes.c test_scopes.cpp`, only these are read. The exit code is 0 with findings too; it is 1 only when a file could not be read, because then findings can be missing.
+It prints how often each check found something, and then each place with file and line. With names of files at the end, such as `scopes.c test_scopes.cpp`, only these are read. With `--since COMMIT` only the files are read that changed after that commit, and those that include them. The exit code is 0 with findings too; it is 1 only when a file could not be read, because then findings can be missing.
 
 Each C file of `src/` is read twice: as the tests compile it, and as the builder compiles it for the camera. So the parts in `#ifdef OBSERVER_FIRMWARE`, which [no test reaches](#what-a-pc-cannot-reach), are looked at too.
 
@@ -159,7 +159,7 @@ The checks stand in two files: [`../.clang-tidy`](../.clang-tidy) for the C file
 
 The job `video-tools-unit-tests` runs them for each pull request and after each merge, on Ubuntu and on macOS. The coverage is measured on Ubuntu and stands in the summary of the job.
 
-The job `video-tools-clang-tidy` writes the findings of clang-tidy into its summary, on Ubuntu. It stays green with findings; if it could not read everything, it shows a warning.
+The job `video-tools-clang-tidy` writes the findings of clang-tidy into its summary, on Ubuntu. It reads only what the pull request or the push has changed, because all files take a quarter of an hour; a change of the rules, of `tidy.py` or of `CMakeLists.txt` reads all of them. It stays green with findings; if it could not read everything, it shows a warning.
 
 ## Add tests for a file
 

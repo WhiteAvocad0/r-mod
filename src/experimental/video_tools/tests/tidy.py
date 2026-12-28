@@ -3,10 +3,11 @@
 """What clang-tidy finds in the C files of the video tools and in their tests. It only informs: findings are no error.
 
     cmake -S src/experimental/video_tools/tests -B BUILD_FOLDER
-    python3 src/experimental/video_tools/tests/tidy.py BUILD_FOLDER [FILE ...]
+    python3 src/experimental/video_tools/tests/tidy.py BUILD_FOLDER [--since COMMIT] [FILE ...]
 
 Prints the findings and how often each check found something, also into the summary of a GitHub job. FILE is the name of a file, such as scopes.c;
-without one all are read. Nothing has to be built before, only the first command is needed: from it come the options that each file is compiled with.
+without one all are read. With --since only what changed after that commit is read, and the files that include it: that is how GitHub does it, where all
+files take a quarter of an hour. Nothing has to be built before, only the first command is needed: from it come the options that each file is compiled with.
 
 Each C file is read twice, as the tests compile it for a PC and as the build compiles it for the camera, because the parts under
 #ifdef OBSERVER_FIRMWARE are in no test. What is checked stands in ../.clang-tidy for the C files and in .clang-tidy here for the tests.
@@ -33,6 +34,7 @@ XPAN = ROOT / "src" / "experimental" / "xpan"
 CAMERA = ["--target=arm-none-eabi", "-mcpu=cortex-a9", "-mthumb", "-std=c11", "-Os", "-ffreestanding", "-fno-builtin", "-fno-common",
           "-DOBSERVER_FIRMWARE", "-DOBS_FIRMWARE", "-DR5_CROP_ONLY=1", "-DR5_XPAN_CROP_OFF=1"]
 WARNINGS = ["-Wall", "-Wextra"]
+INCLUDE = re.compile(r'^\s*#\s*include\s*[<"]([^>"]+)[>"]', re.M)
 FINDING = re.compile(r"^(?P<file>.+?):(?P<line>\d+):(?P<column>\d+): (?:warning|error): (?P<text>.*) \[(?P<check>[^\[\]]+)\]$")
 
 
@@ -81,6 +83,30 @@ def units(build, folder):
     return list(found)
 
 
+def touched(since):
+    """The files that can have other findings than at that commit: the changed ones and each one that includes them. None: all of them."""
+    names = subprocess.run(["git", "diff", "--name-only", "--no-renames", since], cwd=ROOT, check=True, capture_output=True, text=True).stdout
+    found = {(ROOT / name).resolve() for name in names.splitlines()}
+    if any(path.is_relative_to(VIDEO_TOOLS) and path.name in (".clang-tidy", "tidy.py", "CMakeLists.txt") for path in found):
+        return None  # the rules, or how every file is read
+    included = {}
+    for file in VIDEO_TOOLS.rglob("*"):
+        if file.suffix not in (".c", ".cpp", ".h", ".inc"):
+            continue
+        # The rules of the tests say nothing about a file outside tests/, so a test need not be read again for one
+        test = file.is_relative_to(TESTS) and file.suffix != ".c"
+        places = [file.parent, TESTS]
+        if not test:
+            places += [VIDEO_TOOLS / "src", VIDEO_TOOLS / "inc", XPAN / "resident", ROOT / "src" / "r5_221", XPAN]
+        words = INCLUDE.findall(file.read_text(encoding="utf-8"))
+        included[file.resolve()] = {(place / word).resolve() for word in words for place in places}
+    more = found
+    while more:
+        more = {file for file, headers in included.items() if file not in found and headers & more}
+        found = found | more
+    return found
+
+
 def read(tool, unit):
     """(findings, why the file could not be read or None) of one file with one set of options."""
     file, words = unit
@@ -99,10 +125,10 @@ def read(tool, unit):
     return findings, fault and f"{file.name}{' for the camera' if CAMERA[0] in words else ''}: {fault}"
 
 
-def report(findings, faults, version):
-    """The text in Markdown: counts, list, and what could not be read."""
+def report(findings, faults, version, part=""):
+    """The text in Markdown: counts, list, and what could not be read. "part" says what was read when it was not everything."""
     counts = Counter((check, "Tests" if file.startswith("tests/") else "C files") for file, _, _, check in findings)
-    text = ["### clang-tidy of the video tools", "", f"{len(findings)} findings, for information only ({version}).", ""]
+    text = ["### clang-tidy of the video tools", "", f"{len(findings)} findings, for information only ({version}).{part}", ""]
     if findings:
         text += ["| Check | C files | Tests |", "| --- | --: | --: |"]
         checks = Counter(check for *_, check in findings)
@@ -120,6 +146,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("build", type=Path, help="the build folder of the tests, made by cmake")
     parser.add_argument("files", nargs="*", metavar="FILE", help="read only the files with these names")
+    parser.add_argument("--since", metavar="COMMIT", help="read only what changed after this commit, and the files that include it")
     parser.add_argument("--jobs", type=int, default=2, help="how many files are read at the same time (default 2)")
     parser.add_argument("--tool", default="clang-tidy", help="the clang-tidy to use, for example clang-tidy-18")
     args = parser.parse_intermixed_args(argv)
@@ -131,6 +158,12 @@ def main(argv=None):
     work = [unit for unit in units(args.build.resolve(), folder) if not args.files or unit[0].name in args.files]
     if not work:
         parser.error("no such file in the tests")
+    part = ""
+    if args.since:
+        every, changed = len({file for file, _ in work}), touched(args.since)
+        if changed is not None:
+            work = [unit for unit in work if unit[0] in changed]
+            part = f" Read: {len({file for file, _ in work})} of {every} files, those that changed after {args.since[:7]} and those that include them."
     said = subprocess.run([args.tool, "--version"], check=True, capture_output=True, text=True).stdout
     version = re.search(r"version \S+", said)
     findings, faults, times = {}, [], Counter()
@@ -142,7 +175,7 @@ def main(argv=None):
     # What only some images use is not unused: such a finding counts when it is there with each set of options
     sets = Counter(file.relative_to(VIDEO_TOOLS).as_posix() for file, _ in work)
     findings = {key: text for key, text in findings.items() if "unused" not in key[3] or times[key] >= sets[key[0]]}
-    text = report(findings, faults, version[0] if version else "unknown version")
+    text = report(findings, faults, version[0] if version else "unknown version", part)
     print("\n".join(text))
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:

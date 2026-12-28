@@ -62,7 +62,8 @@ jobs:
         run: python3 "$TESTS/coverage.py" "$BUILD"
 
   # What clang-tidy finds in the C files of the video tools and in their tests, in the summary of the job. For information only: findings are no
-  # error, and when the job itself cannot do its work, it shows a warning and stays green too.
+  # error, and when the job itself cannot do its work, it shows a warning and stays green too. Only the files are read that the request or the push
+  # has changed, and those that include them, because all of them take a quarter of an hour.
   video-tools-clang-tidy:
     name: video-tools clang-tidy (information only)
     runs-on: ubuntu-latest
@@ -70,6 +71,7 @@ jobs:
     env:
       TESTS: src/experimental/video_tools/tests
       BUILD: build/video-tools-tests
+      SINCE: ${{ github.event.pull_request.base.sha || github.event.before }}
     steps:
       - uses: actions/checkout@v4
       - name: clang-tidy, GoogleTest and gmock from Ubuntu
@@ -85,7 +87,12 @@ jobs:
         timeout-minutes: 30
         run: |
           cmake -S "$TESTS" -B "$BUILD"
-          python3 "$TESTS/tidy.py" "$BUILD" --jobs 4
+          # Without that commit everything is read
+          if git fetch --quiet --depth=1 origin "$SINCE"; then
+            python3 "$TESTS/tidy.py" "$BUILD" --jobs 4 --since "$SINCE"
+          else
+            python3 "$TESTS/tidy.py" "$BUILD" --jobs 4
+          fi
       - name: Warn when findings can be missing
         if: steps.packages.outcome != 'success' || steps.findings.outcome != 'success'
         run: echo "::warning title=clang-tidy of the video tools::clang-tidy could not read everything, so findings can be missing. The log of this job says why."
