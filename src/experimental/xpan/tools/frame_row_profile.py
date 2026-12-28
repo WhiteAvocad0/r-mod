@@ -22,6 +22,71 @@ ADMITTED = (
     (45, "7001"), (51, "7021"), (56, "8001"), (62, "8021"),
 )
 
+# Words 7, 9 and 11 of each admitted row after the projection, in the order of ADMITTED: R Mod's own numbers (the height
+# of the frame and where it begins). A build without a ROM dump has only these; tools/no_dump.py compares them with a dump.
+CHANGED_WORDS = (7, 9, 11)
+PROJECTED = (
+    (378, 152, 152), (356, 163, 163), (590, 238, 238), (554, 256, 256),
+    (520, 210, 340), (490, 225, 355), (236, 95, 122), (224, 101, 128),
+    (284, 114, 146), (268, 122, 154), (598, 241, 241), (564, 258, 258),
+)
+
+
+def build_profile_without_rom(
+    *, identity: str, expected_table_sha256: str = TABLE_SHA, projected: tuple[tuple[int, int, int], ...] = PROJECTED
+) -> dict:
+    """The profile of a build without a ROM dump: Canon's numbers are 0, and the camera copies them from its own ROM.
+
+    Only the three projected words of each row are there (PROJECTED; tests pass those of an invented table).
+    camera_pieces says what the camera copies."""
+    admitted = []
+    for (index, key), changed in zip(ADMITTED, projected, strict=True):
+        projected = [0] * ROW_WORDS
+        for word, value in zip(CHANGED_WORDS, changed):
+            projected[word] = value
+        admitted.append({"index": index, "key": key, "original": [0] * ROW_WORDS, "projected": projected})
+    return {
+        "schema": "canon-r5-lab.frame-row-profile.v1",
+        "from_camera": True,
+        "source": {"caller_path": None, "resolved_path": None, "bytes": None, "sha256": identity},
+        "table": {
+            "rom_va": TABLE_VA,
+            "initialized_ram_va": TABLE_RAM,
+            "file_offset": TABLE_OFFSET,
+            "rows": TABLE_ROWS,
+            "row_bytes": ROW_BYTES,
+            "bytes": TABLE_ROWS * ROW_BYTES,
+            "sha256": expected_table_sha256,
+        },
+        "rows": None,
+        "admitted": admitted,
+        "scope": "Built without a ROM dump: only the three projected words of each row. The camera compares Canon's table "
+                 "and copies the other words of these rows from it at each start.",
+    }
+
+
+def case_bytes(profile: dict) -> bytes:
+    """xpan_frame_row_cases as the compiler lays it out: for each row its 12 original and its 12 projected words."""
+    return b"".join(struct.pack("<24I", *item["original"], *item["projected"]) for item in profile["admitted"])
+
+
+def camera_pieces() -> list[tuple[int, int, int]]:
+    """What the camera copies into one xpan_frame_row_cases of a build without a dump: (address in the ROM, offset in the
+    table, bytes). Each original row whole, and of each projected row every word that the projection leaves as it is."""
+    kept = [w for w in range(ROW_WORDS) if w not in CHANGED_WORDS]
+    runs = [[kept[0], 1]]
+    for word in kept[1:]:
+        if word == runs[-1][0] + runs[-1][1]:
+            runs[-1][1] += 1
+        else:
+            runs.append([word, 1])
+    pieces = []
+    for case, (index, _key) in enumerate(ADMITTED):
+        row = TABLE_VA + index * ROW_BYTES
+        pieces.append((row, case * 2 * ROW_BYTES, ROW_BYTES))
+        pieces.extend((row + 4 * first, case * 2 * ROW_BYTES + ROW_BYTES + 4 * first, 4 * count) for first, count in runs)
+    return pieces
+
 
 def build_profile_from_rom(
     rom_bytes: bytes,
