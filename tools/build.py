@@ -3,7 +3,8 @@
 Profiles, WAV input rules and opt-in options come from config/features.json (tools/features.py).
 Reads selected regular input files and writes the selected output directory only.
 Never contacts a camera, modifies raw card sectors, mutates source files, or installs tools.
-Requires explicit 64 MiB R5 2.2.1 ROM dump, 48 kHz mono 16-bit PCM WAVE files, and GCC 15.2.1 toolchain.
+Requires 48 kHz mono 16-bit PCM WAVE files (shutter-feedback) and the GCC 15.2.1 toolchain. The 64 MiB R5 2.2.1 ROM dump
+is optional (--rom); without it the camera checks and copies what the image needs of Canon's ROM (tools/no_dump.py).
 """
 from __future__ import annotations
 
@@ -413,9 +414,6 @@ def check_rom(
     return summary
 
 
-XPAN_NEEDS_ROM = "the following arguments are required for --profile xpan-crop: --rom"
-
-
 def build_image(
     *,
     rom_path: Path | None,
@@ -448,8 +446,6 @@ def build_image(
     )
     if error:
         raise ValueError(error)
-    if rom_path is None and profile == "xpan-crop":
-        raise ValueError(XPAN_NEEDS_ROM)
     if profile in XPAN_BUILD_PROFILES:
         from xpan_build import build_xpan_image
 
@@ -1053,8 +1049,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     ap.add_argument(
         "--rom", type=Path, required=False,
-        help="Path to user's 64 MiB Canon EOS R5 2.2.1 ROM dump. Needed for --profile xpan-crop. Without it the camera "
-             "itself checks Canon's code at each start",
+        help="Path to user's 64 MiB Canon EOS R5 2.2.1 ROM dump. Without it the camera itself checks Canon's code at each "
+             "start and copies what the image needs of it",
     )
     for spec in FEATURES.inputs.values():
         ap.add_argument(spec.flag, type=Path, required=False, help=spec.cli_help)
@@ -1071,8 +1067,6 @@ def main(argv: list[str] | None = None) -> int:
     error = cli_selection_error(args)
     if error:
         ap.error(error)
-    if args.rom is None and args.profile == "xpan-crop":
-        ap.error(XPAN_NEEDS_ROM)
 
     record = build_image(
         rom_path=args.rom,
