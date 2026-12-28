@@ -16,7 +16,7 @@
    - **Card markers and copying `autoexec.bin` do NOT enable the camera's internal `BootDisk` flag.**
    - Activation is a persistent camera-side change. This preview does not provide a general activation or uninstaller workflow; preserve the evidence and backups required by the model-reviewed workflow you use.
 3. **Your Own `64 MiB` ROM Dump (`0xE0000000..0xE4000000`), or a build without one**:
-   - The command line can build every profile without a dump: leave `--rom` out ([Firmware Guard & Provenance](#2-firmware-guard--provenance)). No camera has run an `xpan-crop` image built that way yet. R Mod Assistant still asks for the dump.
+   - The command line can build every profile without a dump: leave `--rom` out ([Firmware Guard & Provenance](#2-firmware-guard--provenance)). An `xpan-crop` image built that way ran on one R5 on 28 December 2026. R Mod Assistant still asks for the dump.
    - For a build with a dump, obtain your own `67,108,864`-byte (`64 MiB`) main ROM dump (commonly `gang100.bin` via a trusted read-only Canon Basic `SaveAllRomImageToFile()` workflow on a FAT32 SDHC card).
    - **Never** upload, commit, or share Canon ROM dumps or firmware `.FIR` files.
 4. **Host Tools**:
