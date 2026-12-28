@@ -45,7 +45,7 @@ We are now building **Magic Lantern for the EOS R5**, with R Mod's features in i
 
 - **This is experimental.** It can freeze the camera, show an error or lose files on the card. Use a spare card and back up your photos.
 - **One step stays on inside the camera.** The camera's BootDisk setting has to be turned on once and stays on after you format or remove the card. While BootDisk is on, a bootable card without `autoexec.bin` can stop the camera from starting. R Mod Assistant also includes a way to turn card startup off again on EOS R5 `2.2.1` (not tested on a camera yet).
-- **There is no ready-made mod to download.** You build it on your computer from a copy of your own camera's firmware, because Canon's files can't be shared.
+- **There is no ready-made mod to download.** You build it on your computer. The build holds nothing of Canon's firmware: the camera checks its own firmware at each start and uses what it needs from there.
 - **To go back to normal,** turn the camera off, take the card out and turn it on again. This worked on the test camera, but it can't be promised for every problem.
 
 ## Get started
@@ -54,14 +54,13 @@ Follow the **[Getting started guide](docs/getting-started.md)**. It goes from ch
 
 There are two ways to build:
 
-- **With a window:** [R Mod Assistant](docs/gui.md) for Mac and Windows leads you through every step. [Download version 0.2.0](https://github.com/WhiteAvocad0/r-mod/releases/tag/app-v0.2.0). It is a prototype.
-- **With commands:** you need Python 3.11 or newer, the GNU Arm toolchain 15.2.1 and your firmware copy. For example, XPan with crop presets:
+- **With a window:** [R Mod Assistant](docs/gui.md) for Mac and Windows leads you through every step. [Download version 0.2.0](https://github.com/WhiteAvocad0/r-mod/releases/tag/app-v0.2.0). It is a prototype. Version 0.2.0 still asks for a copy of your camera's firmware; the next version won't.
+- **With commands:** you need Python 3.11 or newer and the GNU Arm toolchain 15.2.1. For example, XPan with crop presets:
 
   ```sh
   python3 tools/build.py \
     --profile xpan-crop \
     --crop-ratio camera \
-    --rom /path/to/eos-r5-221-rom.bin \
     --toolchain /path/to/arm-none-eabi-15.2.1/bin \
     --output build/my-r5-xpan
   ```

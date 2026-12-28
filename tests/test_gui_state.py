@@ -26,13 +26,12 @@ from test_contracts import make_synthetic_contract_and_rom
 
 
 def ready(s: state.AssistantState, tmp: Path) -> None:
-    """Fill every input with a path and a passing result, as the window would after its checks."""
-    s.set_rom(tmp / "rom.bin")
+    """Fill every required input with a path and a passing result (no firmware copy needed)."""
     for input_id in s.manifest.inputs:
         s.set_input(input_id, tmp / f"{input_id}.wav")
     s.set_toolchain(tmp / "tc")
     s.set_output_dir(tmp / "out")
-    for what, input_id in (("rom", None), ("toolchain", None), *(("input", i) for i in s.manifest.inputs)):
+    for what, input_id in (("toolchain", None), *(("input", i) for i in s.manifest.inputs)):
         key = s.begin(what, input_id)
         s.finish(what, key, True, "ok", input_id=input_id)
 
@@ -66,7 +65,9 @@ class StateTests(unittest.TestCase):
                 continue
             self.assertEqual(s.blockers(), [])
             argv = s.build_argv()
-            args = build_mod.build_parser().parse_args(argv)
+            self.assertNotIn("--rom", argv, "GUI must call the builder without --rom")
+            parser = build_mod.build_parser()
+            args = parser.parse_args(argv)
             self.assertIsNone(build_mod.cli_selection_error(args), argv)
             self.assertEqual(args.profile, profile)
             for oid, chosen in (("record_indicator", value), ("record_stop_indicator", stop_value)):
@@ -125,24 +126,27 @@ class StateTests(unittest.TestCase):
 
     def test_stale_check_results_are_ignored_and_rechecked(self):
         s = state.AssistantState()
+        # R5 builds never check a firmware copy.
         s.set_rom(self.tmp / "rom.bin")
+        self.assertNotIn(("rom", None), s.needs_check())
+        # In test mode (strict_rom=False), the optional firmware copy is checked and stale results are ignored.
+        s.set_strict_rom(False)
         self.assertIn(("rom", None), s.needs_check())
         key = s.begin("rom")
         self.assertEqual(s.rom_check().status, state.CHECKING)
         self.assertNotIn(("rom", None), s.needs_check())
-        s.set_profile("xpan-crop")  # ROM admission differs per profile
-        self.assertFalse(s.finish("rom", key, True, "accepted for shutter-feedback"))
+        s.set_rom(self.tmp / "other.bin")
+        self.assertFalse(s.finish("rom", key, True, "Saved (not checked)"))
         self.assertEqual(s.rom_check().status, state.UNCHECKED)
         key = s.begin("rom")
-        self.assertTrue(s.finish("rom", key, True, "accepted for xpan-crop"))
-        s.set_option("record_indicator", "ding")  # the indicator adds fingerprinted pages
-        self.assertEqual(s.rom_check().status, state.UNCHECKED)
-        s.set_option("record_indicator", "off")
-        self.assertEqual(s.rom_check().status, state.OK)
-        s.set_option("record_stop_indicator", "dong")  # so does the stop cue on its own
-        self.assertEqual(s.rom_check().status, state.UNCHECKED)
-        s.set_option("record_stop_indicator", "off")
-        self.assertEqual(s.rom_check().status, state.OK)
+        self.assertTrue(s.finish("rom", key, True, "Saved (not checked)"))
+        # Toolchain and WAV checks also ignore stale results when paths change.
+        s.set_toolchain(self.tmp / "tc1")
+        tc_key = s.begin("toolchain")
+        s.set_toolchain(self.tmp / "tc2")
+        self.assertFalse(s.finish("toolchain", tc_key, True, "old tc"))
+        self.assertEqual(s.toolchain_check().status, state.UNCHECKED)
+        self.assertIn(("toolchain", None), s.needs_check())
 
     def test_startup_toolchain_detection_never_replaces_a_picked_toolchain(self):
         s = state.AssistantState()
@@ -159,14 +163,19 @@ class StateTests(unittest.TestCase):
         s = state.AssistantState()
         s.set_output_dir(None)
         text = " ".join(s.blockers())
-        for needle in ("ROM", "Startup sound", "Shutter sound", "toolchain", "output folder"):
+        self.assertNotIn("ROM", text)
+        for needle in ("Startup sound", "Shutter sound", "toolchain", "output folder"):
             self.assertIn(needle, text)
         with self.assertRaises(ValueError):
             s.build_argv()
         ready(s, self.tmp)
-        key = s.begin("rom")
-        s.finish("rom", key, False, "firmware signature mismatch")
-        self.assertTrue(any("signature mismatch" in b for b in s.blockers()))
+        self.assertEqual(s.blockers(), [])
+        self.assertNotIn("--rom", s.build_argv())
+        key = s.begin("toolchain")
+        s.finish("toolchain", key, False, "wrong GCC version")
+        self.assertTrue(any("wrong GCC version" in b for b in s.blockers()))
+        key = s.begin("toolchain")
+        s.finish("toolchain", key, True, "GCC 15.2.1")
         s.set_output_dir(ROOT / "src" / "out")
         self.assertTrue(any("source directory" in b for b in s.blockers()))
         (self.tmp / "exists").mkdir()
@@ -175,21 +184,20 @@ class StateTests(unittest.TestCase):
         s.building = True
         self.assertIn("A build is already running.", s.blockers())
 
-    def test_unchecked_rom_invalidates_when_switching_mode_and_cannot_build(self):
+    def test_test_mode_optional_rom_is_never_checked_on_r5_and_never_passed_to_builder(self):
         s = state.AssistantState()
         ready(s, self.tmp)
         s.set_strict_rom(False)
-        self.assertEqual(s.rom_check().status, state.UNCHECKED)
+        s.set_rom(self.tmp / "other.bin")
+        self.assertIn(("rom", None), s.needs_check())
         key = s.begin("rom")
         s.finish("rom", key, True, "Saved (not checked)", {"verified": False, "bytes": 2 * 1024 * 1024})
         self.assertEqual(s.rom_check().status, state.OK)
-        self.assertTrue(any("not checked for EOS R5 2.2.1" in b for b in s.blockers()))
-        with self.assertRaises(ValueError):
-            s.build_argv()
-        # Switching back to strict R5 mode invalidates the unchecked result immediately.
+        # Switching back to R5 mode drops the ROM check and builds cleanly without --rom.
         s.set_strict_rom(True)
-        self.assertEqual(s.rom_check().status, state.UNCHECKED)
-        self.assertIn(("rom", None), s.needs_check())
+        self.assertNotIn(("rom", None), s.needs_check())
+        self.assertEqual(s.blockers(), [])
+        self.assertNotIn("--rom", s.build_argv())
 
     def test_default_output_dir_is_under_ignored_build(self):
         m = features.load()
@@ -386,7 +394,7 @@ class RunnerTests(unittest.TestCase):
     def test_run_build_streams_and_reports_refusals(self):
         with tempfile.TemporaryDirectory() as tmp:
             lines = []
-            outcome = runner.run_build(["--profile", "xpan-crop", "--rom", "r.bin", "--toolchain", "t",
+            outcome = runner.run_build(["--profile", "xpan-crop", "--toolchain", "t",
                                         "--output", str(Path(tmp) / "out"), "--startup-wav", "a.wav"],
                                        Path(tmp) / "out", lines.append, poll_seconds=0.01)
             self.assertEqual(outcome.returncode, 2)
@@ -425,6 +433,24 @@ class RunnerTests(unittest.TestCase):
                 runner.write_contents(s, features.load())
             (out / "autoexec.bin").write_bytes(b"\x02" * 64)
             self.assertFalse(runner.summarize(out).sha256_matches_build_json)
+
+            # Builds made without a firmware copy omit caller_input_hashes.rom (or set it to null).
+            for variant, caller_hashes in (
+                ("omitted", {"toolchain": {"gcc_version": "15.2.1"}}),
+                ("null", {"rom": None, "toolchain": {"gcc_version": "15.2.1"}}),
+            ):
+                with self.subTest(rom_field=variant):
+                    out_norom = Path(tmp) / f"norom-{variant}"
+                    out_norom.mkdir()
+                    rec = {**record, "caller_input_hashes": caller_hashes}
+                    (out_norom / "build.json").write_text(json.dumps(rec))
+                    (out_norom / "autoexec.bin").write_bytes(image)
+                    sn = runner.summarize(out_norom)
+                    self.assertTrue(sn.sha256_matches_build_json)
+                    self.assertIsNone(sn.rom_sha256)
+                    txt = runner.write_contents(sn, features.load()).read_text()
+                    self.assertIn("Built without a firmware copy", txt)
+                    self.assertNotIn("None", txt)
 
 
 class NoTkinterTests(unittest.TestCase):

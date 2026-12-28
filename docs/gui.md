@@ -3,7 +3,7 @@
 > [!WARNING]
 > **Prototype.** This is [issue #16](https://github.com/WhiteAvocad0/r-mod/issues/16): a step-by-step setup wizard. It builds `autoexec.bin` on your computer and can write the two boot markers onto a card you formatted in the camera (macOS only; the exFAT path was verified on the owner's Mac and camera, FAT32 is untested). Then it copies `autoexec.bin` to the card. It runs the same builder and checks as the [command line](usage.md#4-build-offline). Every build is a public repackaged build and is **hardware-untested**. Follow the steps in the Assistant. The Help menu includes the guides for reference. You use this at your own risk.
 
-R Mod Assistant is a desktop window that guides an owner of an original Canon EOS R5 on firmware `2.2.1` through everything, one step at a time, without a terminal. Owners of any other EOS R camera (or an R5 on other firmware) can use it to [help test](#testing-on-another-camera): the mods are built for the R5 `2.2.1` only. In steps 2 and 3 it can prepare a `<= 32 GB` FAT32 SDHC Canon Basic card for you to run in the camera to make a read-only ROM dump or enable/disable BootDisk, and verify the returned files by readback (macOS gets one-click raw `SCRIPT` boot-sector marking through `authopen`; other systems can stage `extend.m` and `script.req` onto a card that already carries `SCRIPT` at `0x1F0`). On a Mac the assistant can also make a camera-formatted SD card bootable for `autoexec.bin` ([step 6](#step-6-get-your-card-ready)); elsewhere you need an already bootable card.
+R Mod Assistant is a desktop window that guides an owner of an original Canon EOS R5 on firmware `2.2.1` through everything, one step at a time, without a terminal or a firmware copy. Owners of any other EOS R camera (or an R5 on other firmware) can use it to [help test](#testing-on-another-camera): the mods are built for the R5 `2.2.1` only. In step 2 it can prepare a `<= 32 GB` FAT32 SDHC Canon Basic card for you to run in the camera to enable or disable BootDisk and verify `BOOTFLAG.TXT` by readback (macOS gets one-click raw `SCRIPT` boot-sector marking through `authopen`; other systems can stage `extend.m` and `script.req` onto a card that already carries `SCRIPT` at `0x1F0`). On a Mac the assistant can also make a camera-formatted SD card bootable for `autoexec.bin` ([step 5](#step-5-get-your-card-ready)); elsewhere you need an already bootable card.
 
 Choose **English**, **简体中文** or **Español** from the language menu in the upper-right corner. The assistant switches immediately, keeps your place, and remembers the language the next time you open it.
 
@@ -19,7 +19,7 @@ There is a ready-made, **unsigned** app for macOS and Windows on the repository'
 
 `SHA256SUMS.txt` on the same page lists each file's SHA-256.
 
-Packages built from version 0.2.0 include xPack GNU Arm Embedded GCC 15.2.1-1.1, unmodified (see [Licences and source code](#licences-and-source-code)). The build step checks it automatically and works offline. Versions 0.1.x and [source checkouts](#launch) require a separately installed compiler. Supply your own camera’s ROM dump for every version.
+Packages built from version 0.2.0 include xPack GNU Arm Embedded GCC 15.2.1-1.1, unmodified (see [Licences and source code](#licences-and-source-code)). The build step checks it automatically and works offline. Versions 0.1.x and [source checkouts](#launch) require a separately installed compiler. No camera firmware copy is needed for EOS R5 `2.2.1`.
 
 ### macOS
 
@@ -36,7 +36,7 @@ Packages built from version 0.2.0 include xPack GNU Arm Embedded GCC 15.2.1-1.1,
 1. Right-click the `.zip` and choose **Extract All...**, for example into your Documents folder. Run the app from the extracted **R Mod Assistant** folder, not from inside the zip, and keep its `_internal` folder next to `R Mod Assistant.exe`.
 2. Open **R Mod Assistant.exe**. Because the app isn't signed with a code-signing certificate, Microsoft Defender SmartScreen may say *Windows protected your PC*: click **More info**, then **Run anyway**. Windows remembers this for that copy of the app.
 3. Leave the extracted app folder together. It contains the compiler and the files GCC uses to build your mod.
-4. **Card preparation is macOS only.** Writing a card's boot markers ([step 6](#step-6-get-your-card-ready)) and the one-click Canon Basic cards in steps 2 and 3 are offered on a Mac only. On Windows, prepare the card on a Mac first, choose *My card is already ready* in step 6, then put the mod on that card in [part 2 of step 6](#part-2-put-the-mod-on-the-card).
+4. **Card preparation is macOS only.** Writing a card's boot markers ([step 5](#step-5-get-your-card-ready)) and the one-click Canon Basic card in step 2 are offered on a Mac only. On Windows, prepare the card on a Mac first, choose *My card is already ready* in step 5, then put the mod on that card in [part 2 of step 5](#part-2-put-the-mod-on-the-card).
 
 The Windows app has been checked by its CI self-test on GitHub's `windows-latest` runner, and on one Windows 11 PC (15 December 2026), where it was built, passed the same self-test and its window was timed and resized. A real build with a ROM and the copy to a card haven't been tried on Windows.
 
@@ -87,49 +87,37 @@ If Tkinter is missing, the assistant prints these hints and exits. The command-l
 
 ## What it does
 
-*Screenshot, described:* the app opens on a welcome screen with two choices, **Set up for the first time** (or **Continue setup**, with the step you stopped at) and **Update my card** (once steps 1 to 3 are done), and a short "What you'll need" list.
+*Screenshot, described:* the app opens on a welcome screen with two choices, **Set up for the first time** (or **Continue setup**, with the step you stopped at) and **Update my card** (once steps 1 and 2 are done), and a short "What you'll need" list.
 
-The setup window has a light sidebar on the left: the app's mark and name, a *Prototype* caption, "Step N of 8" with a thin progress line, and the eight steps in five groups (*Get started*, *One-time camera setup*, *Make your mod*, *Put it on your camera*, *Help other owners*). The current step is a white row with a filled ink number; a finished step shows a tick, a later step an outlined number, and a locked step is greyed out. Steps where you take the card to the camera (2, 3 and 7) carry a vermilion dot and **Camera visit**, and the step's own heading repeats it. At the bottom of the sidebar are **Get your screenshots** (the [Screenshots](#screenshots) tool), the link to switch paths (**Update my card instead** or **Show all steps**) and the note *Progress saves automatically.* The top bar names the part of the setup you are in, with **Language** and **Help** on the right. The current step fills the middle, with short side notes and **Technical details** in a narrow column on its right (below the step in a narrow window). At the bottom are **Back**, a short note saying what is still needed, and **Continue** (**Finish** on the last step).
+The setup window has a light sidebar on the left: the app's mark and name, a *Prototype* caption, "Step N of 7" with a thin progress line, and the seven steps in five groups (*Get started*, *One-time camera setup*, *Make your mod*, *Put it on your camera*, *Help other owners*). The current step is a white row with a filled ink number; a finished step shows a tick, a later step an outlined number, and a locked step is greyed out. Steps where you take the card to the camera (2 and 6) carry a vermilion dot and **Camera visit**, and the step's own heading repeats it. At the bottom of the sidebar are **Get your screenshots** (the [Screenshots](#screenshots) tool; in test mode an optional **Copy camera firmware (optional)** extra also appears there), the link to switch paths (**Update my card instead** or **Show all steps**) and the note *Progress saves automatically.* The top bar names the part of the setup you are in, with **Language** and **Help** on the right. The current step fills the middle, with short side notes and **Technical details** in a narrow column on its right (below the step in a narrow window). At the bottom are **Back**, a short note saying what is still needed, and **Continue** (**Finish** on the last step).
 
 The window uses the system font (SF Pro on macOS, Segoe UI on Windows, Cantarell, Ubuntu or DejaVu Sans on Linux) on a warm off-white background, with near-black text and buttons, lists with hairline dividers instead of boxed cards, and ink checkboxes with a white tick. One vermilion colour marks progress, camera visits, cautions and keyboard focus; nothing else is coloured. On macOS, Windows and GNOME it starts in the desktop's light or dark appearance; set `R5_ASSISTANT_APPEARANCE=light` or `dark` to choose one yourself. The fonts, colours and spacing are defined in [`tools/gui/theme.py`](../tools/gui/theme.py).
 
-Each step opens on the current task. Additional instructions, equipment lists and technical details expand in place. The two camera workflows keep the computer, camera and returned-card actions on separate screens.
+Each step opens on the current task. Additional instructions, equipment lists and technical details expand in place. The camera workflow keeps the computer, camera and returned-card actions on separate screens.
 
 **Continue** works only when the step's check passes (or the step was skipped); on *Choose your mods*, pressing **Continue** is what confirms your choice. On the last step, *Tell us how it went*, the button reads **Finish**; the report is optional, so **Finish** always works there and then says what to do next. **Back** always works. Clicking a step in the list jumps to it, unless it is locked; clicking a locked step shows, next to **Continue**, what must be finished first.
 
-**Progress is saved** in `~/.r5-build-assistant/wizard.json` after every change, so you can close the window and continue later. On reopening, anything that can be checked again is checked again before it counts: the ROM, the WAV files, the toolchain, and whether the last build still matches its `build.json`. A copy to the card counts only for the same, still-verified build. The file holds paths and your confirmations, never ROM or card data. Progress saved by the earlier nine-step version reopens on the step that took over its work (Build tools on *Build your mod*, Prepare the boot card and Copy on *Get your card ready*).
+**Progress is saved** in `~/.r5-build-assistant/wizard.json` after every change, so you can close the window and continue later. On reopening, anything that can be checked again is checked again before it counts: the WAV files, the toolchain, a saved `BOOTFLAG.TXT`, and whether the last build still matches its `build.json`. A copy to the card counts only for the same, still-verified build. The file holds paths and your confirmations, never ROM or card data. Progress saved by earlier versions reopens on the step that took over its work (the old firmware-copy step on *Enable card startup*, Build tools on *Build your mod*, Prepare the boot card and Copy on *Get your card ready*); any previously chosen firmware-copy path is ignored and the user's file is never deleted.
 
-**Returning owners:** once the one-time steps (1 to 3) are done, the welcome screen and the sidebar offer **Update my card**. The short path is *Choose your mods*, *Build your mod* and *Get your card ready*. The card is got ready again because formatting it in the camera removes its markers; **Get this card ready** writes nothing when they are still there, and **My card is already ready** skips it. **Show all steps** in the sidebar returns to the full setup from any step.
+**Returning owners:** once the one-time steps (1 and 2) are done, the welcome screen and the sidebar offer **Update my card**. The short path is *Choose your mods*, *Build your mod* and *Get your card ready*. The card is got ready again because formatting it in the camera removes its markers; **Get this card ready** writes nothing when they are still there, and **My card is already ready** skips it. **Show all steps** in the sidebar returns to the full setup from any step.
 
 ### Step 1. Your camera
 
 Choose your camera from the list (every EOS R model, or *Other EOS R camera*) and type the firmware version shown in the camera's Setup menu; the step shows how to find it. An **EOS R5** with **2.2.1** says *Tested: the mods are built for this camera.* and you can continue. Any other camera or firmware says *Untested on this camera* and opens [test mode](#testing-on-another-camera). **What will I need for setup?** lists the equipment for the full setup.
 
-This is your own statement. The ROM check in step 2 verifies the firmware itself, and only an R5 `2.2.1` copy can be built.
+This is your own statement. The BootDisk card script checks the EOS R5 `2.2.1` firmware signature before changing anything, and the mod itself checks the camera's firmware when it starts.
 
-### Step 2. ROM dump (one time)
+### Step 2. Enable BootDisk (one time)
 
-The wizard calls this step **Copy camera firmware**. It remembers your place if you close the window while the card is in the camera.
-
-1. **At your computer**, back up the photos on your camera-formatted FAT32 SDHC card (32 GB or smaller). Insert it in the Mac’s built-in slot and choose **Find my SD card**. Select the card, then **Prepare this card**. Check the named card before confirming. The Assistant checks the SCRIPT marker and verifies the FAT32 volume before it copies the scripts. If verification stops here, keep the card in the Mac and follow the [verification recovery steps](#card-verification-on-macos). For an existing script-marked card, open **Which SD card can I use?** for the folder staging option.
-2. **At your camera**, follow the on-screen checklist. Keep it open until you have returned the card to the computer.
-3. **Back at your computer**, choose **Import and check firmware copy** and select the returned card. The Assistant saves a private copy locally and checks it with the builder. **Continue** becomes available after verification.
-
-If you already have the firmware file from your own camera, choose **I already have a firmware copy**. If you already ran the camera step, choose **I’m returning with a card from the camera**. Both routes are available on Windows and Linux too.
-
-If you only want to turn BootDisk on or off (for example for a Magic Lantern build that needs no firmware copy), you can go straight to Step 3 from the link on this step or the sidebar. Building R Mod still requires a verified EOS R5 `2.2.1` firmware copy.
-
-### Step 3. Enable BootDisk (one time)
-
-**Enable card startup** explains the BootDisk setting and requires no firmware copy. While BootDisk is on, a bootable card (`EOS_DEVELOP` / `BOOTDISK` markers) without `autoexec.bin` can stop the camera from starting.
+**Enable card startup** explains the BootDisk setting. While BootDisk is on, a bootable card (`EOS_DEVELOP` / `BOOTDISK` markers) without `autoexec.bin` can stop the camera from starting.
 
 Read the acknowledgement before preparing a card. Select a small camera-formatted FAT32 SDHC card (up to 32 GB, at least 1 MiB free on EOS R5 `2.2.1`) and confirm the named device. On EOS R5 `2.2.1`, the card script first checks the 256 KiB firmware signature at `0xE0100000` (expected `0x22C94093` — if it doesn't match, it changes nothing), writes `B:/BOOTFLAG.TXT` (with the found and expected values, no serial number or personal data), calls `EnableBootDisk()`, and reads back BootInfo (`0xE3FF8000` `+0x00`, `+0x04`, `+0x0C`, `+0x24`) into `BOOTFLAG.TXT`. After running the card in the camera, return it to your computer and choose **Check the returned card**. The Assistant parses `BOOTFLAG.TXT` strictly, confirms the BootInfo readback, saves a local copy, and removes `extend.m` and `script.req` from the card.
 
-For an earlier setup, expand **My camera already starts from a card**. Checking an existing `BOOTFLAG.TXT` or 64 MiB firmware copy can verify the setting. Confirming a previous check yourself records an owner confirmation. If step 2 already verified the setting, continue straight to the feature choices.
+For an earlier setup, expand **My camera already starts from a card**. Choose **Check a BOOTFLAG.TXT file…** to verify an existing `BOOTFLAG.TXT` result file, or tick **I previously confirmed that card startup is enabled on this camera.** to record an owner confirmation. This step never asks for a firmware copy.
 
 **Turn card startup off (not tested on a camera yet)** lets an EOS R5 `2.2.1` owner prepare a card (or stage onto an already script-marked card) to run `DisableBootDisk()` with the same firmware `2.2.1` signature check and `B:/BOOTFLAG.TXT` BootInfo readback confirmation (`BootInfo +0x04 == 0x00000000`; `"DisableBootDisk() called"` alone is never treated as confirmed). Turning it off means mods will not start until BootDisk is turned on again; your photos and camera settings are not the target of this step. **Other card options** holds staging for an already script-marked enable card. The camera-side action always runs in the camera when you use the prepared card.
 
-### Step 4. Choose your mods
+### Step 3. Choose your mods
 
 *Screenshot, described:* one list with a checkbox per mod, all at the same level: **XPan panorama**, **Screenshot button** (`--screenshot rate`), **Sound when recording starts** with a small menu (Ding, Chirp, Beep), **Sound when recording stops** (Dong), **Shutter count in the menu** (`--shutter-count`) with a small menu (Total, Total + mechanical) and **Custom startup and shutter sounds**. Tick only what you want. Each row says **Tested** or, in vermilion, **Not tested yet**, from the status in [`config/features.json`](../config/features.json); the full test notes are in `BUILD-CONTENTS.txt`. Ticking a start sound begins with the tested choice (Ding); untick and tick it again and it keeps the last one you chose.
 
@@ -143,9 +131,9 @@ Ding was tested on the REC press on a private lab build with XPan. Chirp ran in 
 
 With custom sounds ticked, two rows appear for **Startup sound (WAV)** and **Shutter sound (WAV)**, each with **Choose…**. Each WAV is checked by the builder's own WAV admission, which needs 48 kHz mono 16-bit PCM. A check mark then shows its length, for example "WAV accepted: 48 kHz mono 16-bit, 300 ms, 28,800 bytes embedded." An error message gives the reason the WAV was refused. [usage.md](usage.md#3-convert-your-audio-clips) has an `ffmpeg` command to convert clips.
 
-### Step 5. Build your mod
+### Step 4. Build your mod
 
-*In your mod* lists what the next build contains, with a **Change** link back to step 4. Choose **Build my mod**. The result says **Your mod is ready** once the file is built and double-checked; the side column then shows the file name, its SHA-256 and the memory left, with **Show the build folder** and **What's in this build**. **Build log** and **Build folder** expand below.
+*In your mod* lists what the next build contains, with a **Change** link back to step 3. Choose **Build my mod**. The assistant runs `tools/build.py` without `--rom` (no firmware copy needed). The result says **Your mod is ready** once the file is built and double-checked; the side column then shows the file name, its SHA-256 and the memory left, with **Show the build folder** and **What's in this build**. **Build log** and **Build folder** expand below.
 
 The compiler is checked by itself. In the packaged app the included compiler passes the check and never shows. When running from a source checkout or using an older 0.1.x app, the assistant searches for an existing GNU Arm 15.2.1 toolchain; if none passes, a **Compiler** section appears on this step. Unpack [xPack GNU Arm Embedded GCC 15.2.1-1.1](https://github.com/xpack-dev-tools/arm-none-eabi-gcc-xpack/releases/tag/v15.2.1-1.1) and choose its `bin` folder. The check covers the compiler version and the `arm-none-eabi` target. Experienced users can choose a compatible compiler there too.
 
@@ -157,9 +145,9 @@ How the build works:
 - It also writes `BUILD-CONTENTS.txt` in the output folder: a plain-language list of the profile, options and their status, the WAVs used, the image's SHA-256, the memory margin, the `source_manifest_sha256` to quote in test reports, and what the build does *not* include.
 - If the builder refuses, a red result box headed "Build refused or failed" shows its last error line.
 
-### Step 6. Get your card ready
+### Step 5. Get your card ready
 
-**Switch to the card you take photos with now.** If the small card used to copy the firmware is still in the computer, eject it and insert your photo card. This step accepts SDHC and SDXC cards, including SDXC cards larger than 32 GB. It has two parts on one page: first the card gets its boot markers, then the mod goes on it. The side column says that each change can be undone (**Undo the last change**, **Restore from a backup…**) and how formatting affects the card.
+**Switch to the card you take photos with now.** If the small card used for step 2 is still in the computer, eject it and insert your photo card. This step accepts SDHC and SDXC cards, including SDXC cards larger than 32 GB. It has two parts on one page: first the card gets its boot markers, then the mod goes on it. The side column says that each change can be undone (**Undo the last change**, **Restore from a backup…**) and how formatting affects the card.
 
 #### Part 1. Get the card ready
 
@@ -232,7 +220,7 @@ This is only for a card that is **already bootable**. Choose the card's top fold
 
 The copy step **never** formats or partitions a card, never opens a raw disk, never writes boot sectors, and never deletes anything except its own temporary file from the current copy. Temporary files left by an interrupted earlier copy are reported and left alone.
 
-### Step 7. Try it on your camera
+### Step 6. Try it on your camera
 
 *Screenshot, described:* a *First test* checklist with a count ("2 of 6"):
 - eject the card from the computer;
@@ -242,13 +230,13 @@ The copy step **never** formats or partitions a card, never opens a raw disk, ne
 - try your new mods;
 - wait for the card light to go out before turning the camera off.
 
-The side column says what to do *If the camera freezes* (take out the battery, then the SD card, and turn the camera on without the card). The step is locked until this build is on the card. **Continue** works once every item is ticked. Never upload your ROM, photos or card images.
+The side column says what to do *If the camera freezes* (take out the battery, then the SD card, and turn the camera on without the card). The step is locked until this build is on the card. **Continue** works once every item is ticked. Never upload firmware copies, photos or card images.
 
-### Step 8. Tell us how it went
+### Step 7. Tell us how it went
 
 Four questions with one-click answers (did the steps work, did the camera start normally afterwards, did it freeze, did it show an error) and an optional comment; the step asks you not to include your name, email address or serial number. **What will be sent** shows the whole report in plain words before anything leaves the computer. **Send report** sends it to `reports.rcount.app` and shows its number (for example `RM-7KQ3XM2D`); quote it in an issue if you want it deleted. **Copy report** puts it on the clipboard, and the side column links the public GitHub form for anyone who prefers that.
 
-The report holds your answers, the app version, the computer's system name (for example *macOS 26.2*), the camera model and firmware you chose, which steps finished, the size of your ROM copy and the mods you built. It never holds the ROM, a hash of the ROM (the copy contains per-camera settings, so a hash would single out one camera), photos, serial numbers, file paths, names or email addresses. The service keeps no IP addresses. Its code is in [`services/reports`](../services/reports/README.md).
+The report holds your answers, the app version, the computer's system name (for example *macOS 26.2*), the camera model and firmware you chose, which steps finished, the mods you built, and (only if used in test mode) the size of an optional firmware copy. It never holds any firmware copy, a hash of a firmware copy, photos, serial numbers, file paths, names or email addresses. The service keeps no IP addresses. Its code is in [`services/reports`](../services/reports/README.md).
 
 ### Testing on another camera
 
@@ -258,7 +246,7 @@ Choosing any camera other than an EOS R5 on `2.2.1` opens test mode and shows *U
 
 - There are no mods for your camera yet, so the camera steps add nothing to it.
 - Nobody has tried these steps on your camera. What happens is unknown.
-- The firmware-copy card calls Canon's `SaveAllRomImageToFile()` to read the camera's firmware onto the SD card without writing inside the camera; on an unknown camera it may do nothing, save a different file, or fail.
+- An optional firmware-copy extra calls Canon's `SaveAllRomImageToFile()` to read the camera's firmware onto the SD card without writing inside the camera; on an unknown camera it may do nothing, save a different file, or fail.
 - The card-startup card calls Canon's `EnableBootDisk()` and `SaveAllRomImageToFile()` to write the permanent BootDisk setting inside the camera and save firmware to the card; on an unknown camera its effect is unverified and turning it off hasn't been tested.
 - The camera may freeze. Take out the battery, then the SD card, to recover.
 - Card startup is a permanent change inside the camera. Turning it off again hasn't been tested.
@@ -266,19 +254,19 @@ Choosing any camera other than an EOS R5 on `2.2.1` opens test mode and shows *U
 - You can skip these steps and still send a report.
 - R Mod isn't made or supported by Canon. Whether to test is your choice.
 
-Ticking **I understand, and I want to test on my camera.** enables **Continue**; choosing another camera or firmware asks again. The path is then five steps: *Your camera*, *Copy camera firmware*, *Enable card startup*, *Choose your mods* (every mod is listed as *Not built for your camera yet*, and none can be ticked) and *Tell us how it went*. There is no build, card or **Update my card** path, because the builder accepts only a verified R5 `2.2.1` ROM: each camera needs its own version of the mods.
+Ticking **I understand, and I want to test on my camera.** enables **Continue**; choosing another camera or firmware asks again. The path is then four steps: *Your camera*, *Enable card startup*, *Choose your mods* (every mod is listed as *Not built for your camera yet*, and none can be ticked) and *Tell us how it went*. There is no build, card or **Update my card** path, because the mods are built for the EOS R5 `2.2.1` only: each camera needs its own version.
 
-Both one-time camera steps are open in test mode (`OTHER_CAMERA_READY` in `tools/gui/wizard.py`), with differences from the R5 `2.2.1` path:
+In test mode (`OTHER_CAMERA_READY` in `tools/gui/wizard.py`):
 
-- **Skip this step** is always available on both camera steps, so nobody gets stuck before the report.
-- **Copy camera firmware (`ROM`)**: the card script calls only Canon's named `SaveAllRomImageToFile()` procedure (no hardcoded R5 addresses and no flash writes). Returned `gang1NN.bin` dumps or chosen files from `1 MiB` to `256 MiB` are saved privately with SHA-256 readback, `extend.m` and `script.req` are removed from the card, and the copy is marked **not checked** (`verified: False`). Unchecked copies can never be used to build.
-- **Enable card startup (`BOOTDISK`)**: the card script calls Canon's named `EnableBootDisk()` followed by `SaveAllRomImageToFile()` (no hardcoded R5 addresses and no hardcoded `B:/` path, because reading `*0xE0100000` or assuming slot `B:/` has not been shown safe on unknown models; `DisableBootDisk()` is hardware-untested everywhere). The app never reads R5 `2.2.1`'s fixed BootInfo offset (`0x3FF8004`) on another camera: it saves the returned copy, removes the script files, byte-compares against Step 2's copy if available, and records the result as **unverified** (sent as `unknown` in the report).
+- **Skip this step** is always available on *Enable card startup*, so nobody gets stuck before the report.
+- **Copy camera firmware (optional extra)**: not shown as a required step. Owners who want to help test can open **Copy camera firmware (optional)** from the sidebar or from the link on *Enable card startup* / *Tell us how it went*. The card script calls only Canon's named `SaveAllRomImageToFile()` procedure (no hardcoded R5 addresses and no flash writes). Returned `gang1NN.bin` dumps or chosen files from `1 MiB` to `256 MiB` are saved privately with SHA-256 readback, `extend.m` and `script.req` are removed from the card, and the copy is marked **not checked** (`verified: False`).
+- **Enable card startup (`BOOTDISK`)**: the card script calls Canon's named `EnableBootDisk()` followed by `SaveAllRomImageToFile()` (no hardcoded R5 addresses and no hardcoded `B:/` path, because reading `*0xE0100000` or assuming slot `B:/` has not been shown safe on unknown models; `DisableBootDisk()` is hardware-untested everywhere). The app never reads R5 `2.2.1`'s fixed BootInfo offset (`0x3FF8004`) on another camera: it saves the returned copy, removes the script files, byte-compares against your optional firmware copy if present, and records the result as **unverified** (sent as `unknown` in the report).
 
 See the [porting guide](porting.md#3-opening-the-apps-camera-steps-to-other-cameras) for details and hardware-verification boundaries.
 
 ### What this tool cannot do
 
-Step 1's **Technical details** lists what is out of scope. The assistant never changes the camera by itself: the ROM dump and BootDisk steps prepare a Canon Basic card that you run yourself in the camera, and verify the returned files by readback. It doesn't format or partition cards, write the MBR, write anything except the planned boot-sector markers (`SCRIPT` at `0x1F0` on FAT32 in steps 2–3, or `EOS_DEVELOP`/`BOOTDISK` in [Get your card ready](#step-6-get-your-card-ready)), write the camera's firmware or NVRAM directly, download the toolchain, or test anything on the camera. See [Getting started → Step 2](getting-started.md#step-2-check-the-one-time-prerequisites).
+Step 1's **Technical details** lists what is out of scope. The assistant never changes the camera by itself: step 2 (and the optional test-mode firmware-copy extra) prepares a Canon Basic card that you run yourself in the camera, and verifies the returned files by readback. It doesn't format or partition cards, write the MBR, write anything except the planned boot-sector markers (`SCRIPT` at `0x1F0` on FAT32 in step 2, or `EOS_DEVELOP`/`BOOTDISK` in [Get your card ready](#step-5-get-your-card-ready)), write the camera's firmware or NVRAM directly, download the toolchain, or test anything on the camera. See [Getting started → Step 2](getting-started.md#step-2-check-the-one-time-prerequisites).
 
 ## Screenshots
 
@@ -324,8 +312,8 @@ Adding an option takes more than a manifest entry: the builder must implement it
 - The final read-back may come from the operating system's cache rather than the card itself. Ejecting properly flushes the card.
 - Copying needs a build from the current session; it can't pick an older build folder.
 - **Desktop app: unsigned.** The macOS app has only PyInstaller's ad-hoc signature, so Gatekeeper asks once per version, and Windows SmartScreen may warn about the Windows app (see [Download the app](#download-the-app)). Their CI self-tests run on GitHub's macOS 15 (Intel), latest macOS (Apple Silicon) and latest Windows runners; neither app has been tried on other systems, and GitHub's last Intel macOS runner image is announced to be retired in 2027. The Windows app has not built `autoexec.bin` with a real toolchain and ROM yet.
-- On EOS R5 `2.2.1`, the assistant verifies whether BootDisk is enabled or disabled from either the returned `B:/BOOTFLAG.TXT` result file (firmware `2.2.1` signature + BootInfo readback at `0xE3FF8000`..`0xE3FF8024`, requiring no 64 MiB firmware copy) or a returned `64 MiB` ROM dump (`gang1NN.bin`, BootInfo flag at file offset `0x3FF8004`); without either file it records only your manual confirmation. On other cameras (test mode), BootDisk is never marked verified.
-- **Canon Basic ROM dump and BootDisk steps.** An owner reported that step 2 reached sector read-back on a 16 GB FAT32 card, then macOS returned `-69846` when starting volume verification. The recovery path still needs confirmation on a real card. The Canon Basic card preparation (`SCRIPT` at FAT32 `0x1F0`, `script.req`, `extend.m`), `BOOTFLAG.TXT` parser, and `gang1NN.bin` BootInfo readback verifier are tested on synthetic FAT32 images and lab-derived fixtures. `SaveAllRomImageToFile()` and the earlier `EnableBootDisk()` + dump flow matched the reference camera's `gang100.bin`/`gang200.bin`/`gang101.bin`/`gang201.bin`; the new firmware-checked `B:/BOOTFLAG.TXT` enable and disable scripts (including Canon Basic file I/O and direct `0xE3FF8000` BootInfo readback) and `DisableBootDisk()` (`0xE0B38D74`) are **not tested on a camera yet**. Canon Basic requires a `<= 32 GB` FAT32 SDHC card; `> 32 GB` SDXC exFAT cards are refused for Canon Basic even though they work for native `autoexec.bin` booting in step 6.
+- On EOS R5 `2.2.1`, the assistant verifies whether BootDisk is enabled or disabled from the returned `B:/BOOTFLAG.TXT` result file (firmware `2.2.1` signature + BootInfo readback at `0xE3FF8000`..`0xE3FF8024`) and never asks for a firmware copy; without `BOOTFLAG.TXT` it records only your manual confirmation. On other cameras (test mode), BootDisk is never marked verified.
+- **Canon Basic BootDisk step (and optional test-mode firmware copy).** An owner reported that an earlier FAT32 card preparation reached sector read-back on a 16 GB FAT32 card, then macOS returned `-69846` when starting volume verification. The recovery path still needs confirmation on a real card. The Canon Basic card preparation (`SCRIPT` at FAT32 `0x1F0`, `script.req`, `extend.m`) and `BOOTFLAG.TXT` parser are tested on synthetic FAT32 images and lab-derived fixtures. `SaveAllRomImageToFile()` and the earlier `EnableBootDisk()` + dump flow matched the reference camera's `gang100.bin`/`gang200.bin`/`gang101.bin`/`gang201.bin`; the new firmware-checked `B:/BOOTFLAG.TXT` enable and disable scripts (including Canon Basic file I/O and direct `0xE3FF8000` BootInfo readback) and `DisableBootDisk()` (`0xE0B38D74`) are **not tested on a camera yet**. Canon Basic requires a `<= 32 GB` FAT32 SDHC card; `> 32 GB` SDXC exFAT cards are refused for Canon Basic even though they work for native `autoexec.bin` booting in step 5.
 - **Prepare card: verified for exFAT on one Mac and camera only.** On 18 November 2026 the owner's Mac (macOS 27.3) prepared a camera-formatted 128 GB exFAT card through `authopen`. The read-back and `diskutil verifyVolume` passed, a second Prepare said *Already prepared*, and the camera booted it. FAT32 cards, other Macs and macOS versions, Windows and Linux are untested. The host tests use image files only: synthetic FAT32 and exFAT boot areas (including ones rebuilt from the lab cards' recorded geometry that reproduce the lab's recorded hashes and checksums), plus `fsck_msdos` on a real FAT32 image file.
 - Only the Mac's built-in SD slot is offered. USB card readers are refused.
 - "Camera-formatted" is checked from the boot sectors, not proven. A FAT32 card formatted on a computer usually has boot code where the markers go and is refused. An exFAT card formatted by macOS looks the same as a camera-formatted one and is accepted, which is why the warning says to format in the camera.
@@ -336,7 +324,7 @@ Adding an option takes more than a manifest entry: the builder must implement it
 
 - **"Fixed build profile refuses ambient overrides"**: your environment sets a variable such as `CFLAGS` or `PYTHONPATH`. Start the assistant from a shell without it.
 - **"The output folder already exists"**: choose another folder; the builder never reuses one.
-- **ROM refused**: the ROM isn't an exact R5 `2.2.1` dump, or it's damaged. This is a safety check working.
+- **BootDisk check failed / Wrong camera firmware**: `BOOTFLAG.TXT` reported a different firmware signature (so BootDisk was not changed), was missing, or appeared damaged.
 - **Getting the card ready is refused** ("unexpected bytes where BOOTDISK goes", "geometry mismatch", "not an MBR partition table"): format the card in the camera and try again. These checks protect cards the tool doesn't understand.
 - **"refused. Nothing was written" / "changed since it was read, or it is another card"**: the MBR or boot sectors differ from the read the plan was made from (the card was swapped, reinserted or changed). Nothing was written; press Prepare again.
 - **Password prompt or confirmation cancelled**: nothing was written, and the card is mounted again.
@@ -347,6 +335,6 @@ Adding an option takes more than a manifest entry: the builder must implement it
 
 If `diskutil verifyVolume` reports **Error starting file system verification** (`-69846`) after the marker bytes have been checked, macOS has not examined the filesystem yet. The Assistant remounts the selected card, checks its identity and tries verification once more. The retry reads the volume without rewriting any marker sectors.
 
-If the check still cannot start, or the card needs to be remounted, the Assistant can offer to **Retry verification**. Follow any prompt to reinsert the same card, then choose **Retry**. The Assistant reads the boot sectors again. In steps 2 and 3 it copies the setup files only after the volume passes verification and it confirms the card’s mount folder. Wait for the camera instructions before removing the card. If you reopen the Assistant, select the same card and start preparation again. It verifies the volume even when the markers are already present.
+If the check still cannot start, or the card needs to be remounted, the Assistant can offer to **Retry verification**. Follow any prompt to reinsert the same card, then choose **Retry**. The Assistant reads the boot sectors again. In step 2 (and the optional test-mode firmware-copy extra) it copies the setup files only after the volume passes verification and it confirms the card’s mount folder. Wait for the camera instructions before removing the card. If you reopen the Assistant, select the same card and start preparation again. It verifies the volume even when the markers are already present.
 
 If the filesystem check runs and reports an error, read the diagnostic in the result and check the card with Disk Utility’s First Aid. A sector read-back mismatch is a separate failure. Keep the card out of the camera and use **Undo** with the backup identified in the report.

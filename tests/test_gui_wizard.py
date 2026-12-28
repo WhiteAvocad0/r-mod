@@ -32,17 +32,12 @@ class Base(unittest.TestCase):
         self.a.set_profile("xpan-crop")
         self.w = wz.Wizard(self.a, state_file=self.file)
 
-    def rom_ok(self, ok=True, message="ROM accepted"):
-        self.a.set_rom(self.tmp / "gang100.bin")
-        self.a.finish("rom", self.a.rom_key(), ok, message)
-
     def toolchain_ok(self, ok=True):
         self.a.set_toolchain(self.tmp / "bin")
         self.a.finish("toolchain", self.a.toolchain_key(), ok, "GCC 15.2.1" if ok else "wrong GCC version")
 
     def one_time(self):
         self.w.set_camera_confirmed(True)
-        self.rom_ok()
         self.w.set_bootdisk("confirmed")
 
     def walk(self, *steps):
@@ -52,21 +47,21 @@ class Base(unittest.TestCase):
 
 
 class Steps(Base):
-    def test_eight_steps_in_order_with_no_placeholders(self):
-        self.assertEqual([s.id for s in wz.STEPS], [wz.CAMERA, wz.ROM, wz.BOOTDISK, wz.FEATURES, wz.BUILD,
+    def test_seven_steps_in_order_with_no_placeholders(self):
+        self.assertEqual([s.id for s in wz.STEPS], [wz.CAMERA, wz.BOOTDISK, wz.FEATURES, wz.BUILD,
                                                     wz.CARD, wz.TEST, wz.REPORT])
-        self.assertEqual([s.number for s in wz.STEPS], list(range(1, 9)))
-        self.assertEqual([s.id for s in wz.STEPS if s.camera_visit], [wz.ROM, wz.BOOTDISK, wz.TEST])
-        self.assertEqual([s.group for s in wz.STEPS], [wz.START, wz.CAMERA_SETUP, wz.CAMERA_SETUP, wz.MAKE,
+        self.assertEqual([s.number for s in wz.STEPS], list(range(1, 8)))
+        self.assertEqual([s.id for s in wz.STEPS if s.camera_visit], [wz.BOOTDISK, wz.TEST])
+        self.assertEqual([s.group for s in wz.STEPS], [wz.START, wz.CAMERA_SETUP, wz.MAKE,
                                                        wz.MAKE, wz.PUT_ON, wz.PUT_ON, wz.FEEDBACK])
         self.assertEqual([s.id for s in wz.STEPS if s.placeholder], [])
-        self.assertIn("SaveAllRomImageToFile", wz.GUIDE[wz.ROM].details)
         self.assertIn("EnableBootDisk", wz.GUIDE[wz.BOOTDISK].details)
+        self.assertIn("SaveAllRomImageToFile", wz.TEST_MODE_GUIDE[wz.ROM].details)
         self.assertEqual(set(wz.GUIDE), set(wz.STEP_BY_ID))
 
     def test_card_size_and_numbered_steps(self):
         cards = {step: wz.GUIDE[step].card for step in wz.STEP_BY_ID}
-        self.assertEqual(cards, {wz.CAMERA: None, wz.ROM: wz.SMALL_CARD, wz.BOOTDISK: wz.SMALL_CARD,
+        self.assertEqual(cards, {wz.CAMERA: None, wz.BOOTDISK: wz.SMALL_CARD,
                                  wz.FEATURES: None, wz.BUILD: None, wz.CARD: wz.ANY_CARD, wz.TEST: wz.ANY_CARD,
                                  wz.REPORT: None})
         overview = {n.card for n in wz.GUIDE[wz.CAMERA].needs if n.card}
@@ -86,19 +81,17 @@ class Steps(Base):
 
 
 class Gating(Base):
-    def test_next_only_when_the_step_passes(self):
+    def test_new_r5_user_walks_all_seven_steps_without_firmware_copy(self):
         self.assertFalse(self.w.next())
         self.assertIn("Choose your camera", self.w.next_blockers()[0])
         self.w.set_camera_confirmed(True)
         self.walk(wz.CAMERA)
-        self.assertFalse(self.w.next())  # no ROM yet
-        self.rom_ok(False, "firmware signature mismatch")
-        self.assertIn("refused", self.w.next_blockers()[0])
-        self.rom_ok()
-        self.walk(wz.ROM)
+        # Step 2 is BootDisk directly (no firmware copy step).
+        self.assertEqual(self.w.current, wz.BOOTDISK)
         self.assertFalse(self.w.next())
-        self.w.set_bootdisk("confirmed")
-        self.assertIn("not verified", self.w.status(wz.BOOTDISK).message)
+        bf = self.tmp / "bootflag-enable.txt"
+        self.w.set_bootdisk("verified", rom_path=bf, rom_sha256="11" * 32, evidence="bootflag")
+        self.assertIn("BOOTFLAG.TXT readback", self.w.status(wz.BOOTDISK).message)
         self.walk(wz.BOOTDISK)
         self.assertEqual(self.w.status(wz.FEATURES).status, wz.NEEDS_ACTION, "not confirmed yet")
         self.assertEqual(self.w.next_blockers(), [], "Next is what confirms the choice")
@@ -106,6 +99,10 @@ class Gating(Base):
         self.assertTrue(self.w.saved.features_confirmed)
         self.assertIn("compiler", self.w.status(wz.BUILD).message, "the build step asks for the compiler itself")
         self.toolchain_ok()
+        self.a.set_output_dir(self.tmp / "out")
+        self.assertEqual(self.a.blockers(), [])
+        self.assertNotIn("--rom", self.a.build_argv())
+        self.assertIsNone(self.a.rom_path)
         self.assertEqual(self.w.status(wz.BUILD).status, wz.NEEDS_ACTION)
         self.w.set_build(FakeSummary(self.tmp / "out"))
         self.walk(wz.BUILD)
@@ -125,6 +122,11 @@ class Gating(Base):
         self.assertEqual(self.w.next_blockers(), [], "the report is optional: Finish can be pressed")
         self.assertFalse(self.w.next(), "the last step has no next")
         self.assertEqual(self.w.current, wz.REPORT)
+        facts = self.w.report_facts()
+        self.assertEqual(facts.steps["rom"], "skipped")
+        self.assertEqual(facts.steps["bootdisk"], "ok")
+        self.assertIsNone(facts.rom_size)
+        self.assertIsNone(facts.rom_sha256)
         self.w.set_report_sent("RM-ABCDEFGH")
         self.assertEqual(self.w.status(wz.REPORT).status, wz.DONE)
         self.assertTrue(self.w.back())
@@ -134,6 +136,9 @@ class Gating(Base):
 
     def test_blocked_step_when_a_check_fails(self):
         self.one_time()
+        self.assertEqual(self.w.status(wz.BUILD).status, wz.BLOCKED)
+        self.assertIn(wz.STEP_BY_ID[wz.FEATURES].title, self.w.status(wz.BUILD).message)
+        self.assertFalse(self.w.can_goto(wz.BUILD))
         self.w.confirm_features()
         self.toolchain_ok(False)
         build = self.w.status(wz.BUILD)
@@ -141,12 +146,7 @@ class Gating(Base):
         self.assertIn("compiler was refused", build.message)
         self.assertTrue(self.w.can_goto(wz.BUILD))
         self.assertFalse(self.w.goto(wz.CARD))
-        self.rom_ok(False, "Input size must be exactly 67108864 bytes")
-        self.assertEqual(self.w.status(wz.BUILD).status, wz.BLOCKED)
-        self.assertIn(wz.STEP_BY_ID[wz.ROM].title, self.w.status(wz.BUILD).message)
-        self.assertFalse(self.w.can_goto(wz.BUILD))
         self.toolchain_ok()
-        self.rom_ok()
         self.assertTrue(self.w.goto(wz.BUILD))
 
     def test_changing_features_invalidates_build_copy_and_test(self):
@@ -181,6 +181,8 @@ class Gating(Base):
         with self.assertRaises(ValueError):
             self.w.set_bootdisk("verified")
         with self.assertRaises(ValueError):
+            self.w.set_bootdisk("verified", rom_path=self.tmp / "gang101.bin", rom_sha256="ab" * 32, evidence="rom")
+        with self.assertRaises(ValueError):
             self.w.set_bootdisk("hacked")
 
         self.w.set_bootdisk("disabled")
@@ -188,46 +190,13 @@ class Gating(Base):
         self.assertIn("0x00000000", self.w.status(wz.BOOTDISK).message)
         self.assertFalse(self.w.next())
 
-        rom = self.tmp / "gang101.bin"
-        self.w.set_bootdisk("verified", rom_path=rom, rom_sha256="ab" * 32)
-        self.assertEqual(self.w.status(wz.BOOTDISK).status, wz.DONE)
-        self.assertIn("verified by ROM readback", self.w.status(wz.BOOTDISK).message)
-        self.assertEqual(self.w.saved.bootdisk_rom_path, str(rom))
-
-        # Resume trusts verified state only if verify_bootdisk confirms it.
-        w_ok = wz.Wizard(AssistantState(), state_file=self.file)
-        w_ok.load(verify_bootdisk=lambda p, sha: (p == rom and sha == "ab" * 32))
-        self.assertEqual(w_ok.saved.bootdisk, "verified")
-
-        w_bad = wz.Wizard(AssistantState(), state_file=self.file)
-        w_bad.load(verify_bootdisk=lambda _p, _sha: False)
-        self.assertEqual(w_bad.saved.bootdisk, "unknown")
-        self.assertIsNone(w_bad.saved.bootdisk_rom_path)
-        self.assertIsNone(w_bad.saved.bootdisk_rom_sha256)
-
-        # Missing path/hash in saved JSON is also downgraded to unknown on load.
-        self.file.write_text(json.dumps({"version": 1, "bootdisk": "verified"}))
-        w_incomplete = wz.Wizard(AssistantState(), state_file=self.file)
-        w_incomplete.load()
-        self.assertEqual(w_incomplete.saved.bootdisk, "unknown")
-
-    def test_bootdisk_confirmed_via_bootflag_without_step_2_rom_keeps_build_strict(self):
-        # User can go straight to Step 3 (BootDisk) without Step 2 (ROM), confirm via BOOTFLAG.TXT,
-        # and also turn it off again — while normal R Mod builds still strictly require a verified ROM.
-        self.w.set_camera("EOS R5", "2.2.1")
-        self.assertEqual(self.w.status(wz.ROM).status, wz.NEEDS_ACTION)
-        self.assertTrue(self.w.can_goto(wz.BOOTDISK))
-        self.assertTrue(self.w.goto(wz.BOOTDISK))
-
         bf_en = self.tmp / "bootflag-enable.txt"
         self.w.set_bootdisk("verified", rom_path=bf_en, rom_sha256="11" * 32, evidence="bootflag")
         self.assertEqual(self.w.status(wz.BOOTDISK).status, wz.DONE)
         self.assertIn("BOOTFLAG.TXT readback", self.w.status(wz.BOOTDISK).message)
-        self.assertEqual(self.w.status(wz.ROM).status, wz.NEEDS_ACTION)
-        self.assertEqual(self.w.status(wz.BUILD).status, wz.BLOCKED)
-        self.assertTrue(any("ROM" in b for b in self.a.blockers()))
+        self.assertEqual(self.w.saved.bootdisk_rom_path, str(bf_en))
 
-        # Resume re-checks saved BOOTFLAG.TXT evidence.
+        # Resume trusts verified state only if verify_bootdisk confirms BOOTFLAG.TXT.
         w_ok = wz.Wizard(AssistantState(), state_file=self.file)
         w_ok.load(verify_bootdisk=lambda p, sha: (p == bf_en and sha == "11" * 32))
         self.assertEqual((w_ok.saved.bootdisk, w_ok.saved.bootdisk_evidence), ("verified", "bootflag"))
@@ -235,6 +204,8 @@ class Gating(Base):
         w_bad = wz.Wizard(AssistantState(), state_file=self.file)
         w_bad.load(verify_bootdisk=lambda _p, _sha: False)
         self.assertEqual(w_bad.saved.bootdisk, "unknown")
+        self.assertIsNone(w_bad.saved.bootdisk_rom_path)
+        self.assertIsNone(w_bad.saved.bootdisk_rom_sha256)
 
         # Turning off via BOOTFLAG.TXT records disabled state and re-checks on resume.
         bf_dis = self.tmp / "bootflag-disable.txt"
@@ -251,9 +222,15 @@ class Gating(Base):
         w_dis_bad.load(verify_bootdisk_disabled=lambda _p, _sha: False)
         self.assertEqual(w_dis_bad.saved.bootdisk, "unknown")
 
+        # Missing path/hash in saved JSON is also downgraded to unknown on load.
+        self.file.write_text(json.dumps({"version": 1, "bootdisk": "verified", "bootdisk_evidence": "bootflag"}))
+        w_incomplete = wz.Wizard(AssistantState(), state_file=self.file)
+        w_incomplete.load()
+        self.assertEqual(w_incomplete.saved.bootdisk, "unknown")
+
 
 class Resume(Base):
-    def test_progress_survives_and_is_rechecked(self):
+    def test_progress_survives_and_is_rechecked_without_rom(self):
         self.one_time()
         self.w.confirm_features()
         self.toolchain_ok()
@@ -263,24 +240,89 @@ class Resume(Base):
         self.w.goto(wz.CARD)
         saved = json.loads(self.file.read_text())
         self.assertEqual(saved["current"], wz.CARD)
-        self.assertEqual(saved["rom_path"], str(self.tmp / "gang100.bin"))
-        # Reopen: ROM and toolchain are re-checked by the window's check loop, the build by verify_build.
+        self.assertIsNone(saved["rom_path"])
+        # Reopen: toolchain and build are re-checked; no firmware copy check runs.
         a2 = AssistantState()
         w2 = wz.Wizard(a2, state_file=self.file)
         w2.load(verify_build=lambda p: (FakeSummary(p), None))
         self.assertTrue(w2.saved.camera_confirmed)
-        self.assertEqual(a2.rom_path, self.tmp / "gang100.bin")
-        self.assertEqual(w2.status(wz.ROM).message, "Checking the ROM...")  # stored path, not yet re-checked
-        self.assertIn(("rom", None), a2.needs_check())
+        self.assertIsNone(a2.rom_path)
+        self.assertNotIn(("rom", None), a2.needs_check())
         self.assertIn(("toolchain", None), a2.needs_check())
         self.assertEqual(w2.saved.copied_sha256, "ab" * 32, "the same build was copied")
-        a2.finish("rom", a2.rom_key(), True, "ROM accepted")
         a2.finish("toolchain", a2.toolchain_key(), True, "GCC 15.2.1")
         self.assertEqual(w2.status(wz.CARD).status, wz.DONE)
         self.assertEqual(w2.current, wz.CARD)
 
+    def test_old_saved_progress_with_and_without_firmware_copy_reopens_cleanly(self):
+        # 1. Old saved progress stopped at removed step "rom" with a real user file on disk:
+        #    reopens on BootDisk, ignores the old path, runs no ROM check, never deletes the file.
+        user_rom = self.tmp / "my-private-gang100.bin"
+        user_rom.write_bytes(b"keep-user-firmware-file-untouched")
+        self.file.write_text(json.dumps({
+            "version": wz.STATE_VERSION,
+            "camera_model": "EOS R5",
+            "camera_firmware": "2.2.1",
+            "camera_confirmed": True,
+            "current": "rom",
+            "rom_path": str(user_rom),
+        }))
+        a1 = AssistantState()
+        w1 = wz.Wizard(a1, state_file=self.file)
+        w1.load(verify_bootdisk=lambda _p, _sha: (_ for _ in ()).throw(AssertionError("must not check old ROM")))
+        self.assertEqual(w1.current, wz.BOOTDISK)
+        self.assertIsNone(a1.rom_path)
+        self.assertIsNone(w1.saved.rom_path)
+        self.assertNotIn(("rom", None), a1.needs_check())
+        self.assertTrue(user_rom.is_file())
+        self.assertEqual(user_rom.read_bytes(), b"keep-user-firmware-file-untouched")
+
+        # 2. Old saved progress halfway through (on Build) with an old ROM path AND legacy ROM-verified BootDisk:
+        #    never opens the old ROM file, keeps the user on Build, migrates BootDisk to confirmed, Update my card works.
+        self.file.write_text(json.dumps({
+            "version": wz.STATE_VERSION,
+            "camera_model": "EOS R5",
+            "camera_firmware": "2.2.1",
+            "camera_confirmed": True,
+            "current": "build",
+            "profile": "xpan-crop",
+            "features_confirmed": True,
+            "rom_path": str(user_rom),
+            "bootdisk": "verified",
+            "bootdisk_rom_path": str(user_rom),
+            "bootdisk_rom_sha256": "ab" * 32,
+        }))
+        a2 = AssistantState()
+        w2 = wz.Wizard(a2, state_file=self.file)
+        w2.load(verify_bootdisk=lambda _p, _sha: (_ for _ in ()).throw(AssertionError("must not check old ROM")))
+        self.assertEqual(w2.current, wz.BUILD)
+        self.assertIsNone(a2.rom_path)
+        self.assertEqual(w2.saved.bootdisk, "confirmed")
+        self.assertIsNone(w2.saved.bootdisk_rom_path)
+        self.assertEqual(w2.status(wz.BOOTDISK).status, wz.DONE)
+        self.assertNotEqual(w2.status(wz.BUILD).status, wz.BLOCKED)
+        self.assertEqual(w2.start_update(), [])
+        self.assertTrue(user_rom.is_file())
+        self.assertEqual(user_rom.read_bytes(), b"keep-user-firmware-file-untouched")
+
+        # 3. Old saved progress WITHOUT any firmware copy (e.g. halfway on Features): reopens cleanly and can update.
+        self.file.write_text(json.dumps({
+            "version": wz.STATE_VERSION,
+            "camera_model": "EOS R5",
+            "camera_firmware": "2.2.1",
+            "camera_confirmed": True,
+            "current": "features",
+            "bootdisk": "confirmed",
+        }))
+        a3 = AssistantState()
+        w3 = wz.Wizard(a3, state_file=self.file)
+        w3.load()
+        self.assertEqual(w3.current, wz.FEATURES)
+        self.assertIsNone(a3.rom_path)
+        self.assertEqual(w3.start_update(), [])
+
     def test_progress_saved_on_a_merged_step_reopens_on_its_new_home(self):
-        for old, new in (("toolchain", wz.BUILD), ("bootcard", wz.CARD), ("copy", wz.CARD)):
+        for old, new in (("rom", wz.BOOTDISK), ("toolchain", wz.BUILD), ("bootcard", wz.CARD), ("copy", wz.CARD)):
             self.file.write_text(json.dumps({"version": 1, "current": old}))
             w2 = wz.Wizard(AssistantState(), state_file=self.file)
             w2.load()
@@ -346,12 +388,13 @@ class ReturningUser(Base):
 
     def test_the_short_path_can_be_left_from_any_step(self):
         self.one_time()
+        self.assertIsNone(self.a.rom_path)
         self.w.start_update()
         self.w.confirm_features()
         self.assertTrue(self.w.goto(wz.BUILD))
         self.w.start_full()
         self.assertEqual(self.w.saved.mode, "full")
-        self.assertEqual(len(self.w.path()), 8)
+        self.assertEqual(len(self.w.path()), 7)
         self.assertEqual(self.w.current, wz.BUILD, "switching keeps the current step")
         self.assertTrue(self.w.goto(wz.CAMERA))
         saved = json.loads(self.file.read_text())
@@ -377,21 +420,21 @@ class TestMode(Base):
         self.assertTrue(self.w.test_mode)
         self.assertFalse(self.a.strict_rom)
         self.assertEqual(self.w.path(), list(wz.TEST_PATH))
-        self.assertEqual((self.w.number(wz.REPORT), self.w.total()), (5, 5))
+        self.assertNotIn(wz.ROM, self.w.path(), "firmware copy is an optional extra, not a required step")
+        self.assertEqual((self.w.number(wz.REPORT), self.w.total()), (4, 4))
         self.assertIn("Read the note about your camera", self.w.next_blockers()[0])
         self.w.set_consent(True)
         self.assertEqual(self.w.status(wz.CAMERA).status, wz.DONE)
         self.assertIn("no mods yet", self.w.status(wz.CAMERA).message)
         self.walk(wz.CAMERA)
-        # Step 2 (ROM) accepts an unchecked copy in test mode; Step 3 (BootDisk) records unverified -> report "unknown".
-        self.assertEqual(self.w.status(wz.ROM).status, wz.NEEDS_ACTION)
+        # Step 2 is BootDisk; ROM copy is optional and can be done via the optional extra.
+        self.assertEqual(self.w.current, wz.BOOTDISK)
+        self.assertEqual(self.w.status(wz.BOOTDISK).status, wz.NEEDS_ACTION)
         rom = self.tmp / "r6ii.bin"
         rom.write_bytes(b"\x00" * 1024)
         self.a.set_rom(rom)
         self.a.finish("rom", self.a.rom_key(), True, "Saved (not checked)", {"verified": False, "bytes": 1024})
         self.assertEqual(self.w.status(wz.ROM).status, wz.DONE)
-        self.walk(wz.ROM)
-        self.assertEqual(self.w.status(wz.BOOTDISK).status, wz.NEEDS_ACTION)
         self.w.set_bootdisk("unverified", rom_path=rom, rom_sha256="cd" * 32)
         self.assertEqual(self.w.status(wz.BOOTDISK).status, wz.DONE)
         self.assertIn("could not be verified", self.w.status(wz.BOOTDISK).message)
@@ -409,7 +452,7 @@ class TestMode(Base):
         self.assertEqual(facts.rom_size, 1024)
         self.assertIsNone(facts.rom_sha256)
 
-    def test_switching_back_to_r5_invalidates_unchecked_rom_and_unverified_bootdisk(self):
+    def test_switching_back_to_r5_clears_optional_rom_and_unverified_bootdisk_without_deleting_file(self):
         self.w.set_camera("EOS R6 Mark II", "1.5.0")
         self.w.set_consent(True)
         rom = self.tmp / "r6ii.bin"
@@ -423,7 +466,9 @@ class TestMode(Base):
         self.w.set_camera("EOS R5", "2.2.1")
         self.assertFalse(self.w.test_mode)
         self.assertTrue(self.a.strict_rom)
-        self.assertEqual(self.w.status(wz.ROM).status, wz.NEEDS_ACTION)
+        self.assertIsNone(self.a.rom_path)
+        self.assertTrue(rom.is_file(), "never delete the user's file")
+        self.assertEqual(self.w.status(wz.ROM).status, wz.SKIPPED)
         self.assertEqual(self.w.saved.bootdisk, "unknown")
         self.assertEqual(self.w.status(wz.BOOTDISK).status, wz.NEEDS_ACTION)
 
@@ -456,13 +501,13 @@ class TestMode(Base):
         rom_guide = self.w.guide_for(wz.ROM)
         bd_guide = self.w.guide_for(wz.BOOTDISK)
         self.assertIn("not checked", rom_guide.details)
+        self.assertIn("Optional extra", rom_guide.details)
         self.assertNotIn("67,108,864", rom_guide.details)
         self.assertNotIn("0x3FF8004", bd_guide.details)
         self.assertNotIn("0xE0B38D62", bd_guide.details)
         self.assertIn("unverified", bd_guide.details)
 
         self.w.set_camera("EOS R5", "2.2.1")
-        self.assertEqual(self.w.guide_for(wz.ROM), wz.GUIDE[wz.ROM])
         self.assertEqual(self.w.guide_for(wz.BOOTDISK), wz.GUIDE[wz.BOOTDISK])
 
     def test_another_camera_or_firmware_asks_again(self):
@@ -492,7 +537,7 @@ class TestMode(Base):
         self.w.load()
         self.assertEqual((self.w.saved.camera_model, self.w.saved.camera_firmware), ("EOS R5", "2.2.1"))
         self.assertFalse(self.w.test_mode)
-        self.assertEqual(self.w.current, wz.ROM)
+        self.assertEqual(self.w.current, wz.BOOTDISK)
 
     def open_steps(self, **ready):
         """Open camera steps to untested cameras for this test."""
@@ -521,27 +566,27 @@ class TestMode(Base):
         self.w.set_consent(True)
         self.assertFalse(self.w.can_skip(), "not a camera step")
         self.walk(wz.CAMERA)
-        for step in (wz.ROM, wz.BOOTDISK):
-            self.assertEqual(self.w.current, step)
-            self.assertFalse(self.w.next(), "it isn't done")
-            self.assertTrue(self.w.skip())
-            self.assertEqual((self.w.status(step).status, self.w.status(step).message), (wz.SKIPPED, "You skipped this step."))
+        self.assertEqual(self.w.current, wz.BOOTDISK)
+        self.assertFalse(self.w.next(), "it isn't done")
+        self.assertTrue(self.w.skip())
+        self.assertEqual((self.w.status(wz.BOOTDISK).status, self.w.status(wz.BOOTDISK).message),
+                         (wz.SKIPPED, "You skipped this step."))
         self.walk(wz.FEATURES)
         self.assertEqual(self.w.current, wz.REPORT)
         self.assertEqual({self.w.report_facts().steps[k] for k in ("rom", "bootdisk")}, {"skipped"})
         self.w.load()
-        self.assertEqual(self.w.saved.skipped_setup, [wz.ROM, wz.BOOTDISK], "kept for the next start")
-        self.w.goto(wz.ROM)
+        self.assertEqual(self.w.saved.skipped_setup, [wz.BOOTDISK], "kept for the next start")
+        self.w.goto(wz.BOOTDISK)
         self.assertFalse(self.w.can_skip(), "already skipped: Continue works")
         self.assertTrue(self.w.next())
         self.w.set_camera("EOS R7", "1.6.0")
         self.assertEqual(self.w.saved.skipped_setup, [], "another camera starts over")
 
     def test_the_tested_camera_cannot_skip(self):
-        self.open_steps(rom=True)
+        self.open_steps(bootdisk=True)
         self.w.set_camera("EOS R5", "2.2.1")
         self.walk(wz.CAMERA)
-        self.assertEqual((self.w.can_skip(), self.w.skip(), self.w.current), (False, False, wz.ROM))
+        self.assertEqual((self.w.can_skip(), self.w.skip(), self.w.current), (False, False, wz.BOOTDISK))
 
     def test_opening_a_step_asks_for_consent_again(self):
         self.open_steps(rom=False, bootdisk=False)
@@ -589,14 +634,21 @@ class TestMode(Base):
             "Compare an existing firmware copy…",
             "Firmware copy saved (not checked)",
             "Firmware copy saved (not verified)",
+            wz.GUIDE[wz.CAMERA].details,
             wz.GUIDE[wz.BOOTDISK].why, wz.GUIDE[wz.BOOTDISK].details,
             "BootDisk is enabled (verified by BOOTFLAG.TXT readback: BootInfo +0x04 = 0xFFFFFFFF).",
             "BootDisk is disabled (verified by BOOTFLAG.TXT readback: BootInfo +0x04 = 0x00000000). Mods will not start until you turn it on again.",
+            "Continue once card startup is verified with BOOTFLAG.TXT or you confirm a previous check.",
             "Turn card startup off (not tested on a camera yet)",
             "Prepare card to turn card startup off (not tested)…",
             "Use a card already marked for scripts (turn off)…",
-            "Only turning BootDisk on or off?",
-            "Only turning BootDisk on or off? Go to Step 3",
+            "Check a BOOTFLAG.TXT file…",
+            "Choose a BOOTFLAG.TXT file",
+            "I previously confirmed that card startup is enabled on this camera.",
+            "Copy camera firmware (optional)",
+            "Optional: copy your camera’s firmware to help testing",
+            "Optional  ·  For testing",
+            "Optional for testing",
             "Bootable cards",
             "Wrong camera firmware",
             "Card startup enabled",
@@ -614,8 +666,7 @@ class TestMode(Base):
         self.assertEqual((self.w.saved.skipped_setup, self.w.saved.test_consent_steps), ([wz.ROM], []))
 
     def test_the_report_holds_no_fingerprint_of_the_software_copy(self):
-        (self.tmp / "gang100.bin").write_bytes(b"\0" * 1024)
-        self.a.set_option("record_indicator", "ding")  # the ROM check depends on the options, so first
+        self.a.set_option("record_indicator", "ding")
         self.a.set_option("screenshot", "rate")
         self.one_time()
         self.w.set_build(FakeSummary(self.tmp / "out", options={"record_indicator": "ding",
@@ -625,8 +676,8 @@ class TestMode(Base):
         self.assertEqual((facts.mode, facts.model, facts.firmware), ("supported", "EOS R5", "2.2.1"))
         self.assertIsNone(facts.rom_sha256)
         self.assertIsNone(facts.build_sha256)
-        self.assertEqual(facts.rom_size, 1024)
-        self.assertEqual(facts.steps["rom"], "ok")
+        self.assertIsNone(facts.rom_size)
+        self.assertEqual(facts.steps["rom"], "skipped")
         self.assertEqual(facts.mods, ("xpan-crop", "record_indicator:ding", "screenshot:rate"))
         self.w.set_camera("EOS R10", "1.6.0")
         facts = self.w.report_facts()

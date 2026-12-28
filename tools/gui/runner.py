@@ -120,7 +120,7 @@ class BuildSummary:
     heap_floor: int
     heap_pool: int
     source_manifest_sha256: str
-    rom_sha256: str
+    rom_sha256: str | None
     gcc_version: str
     wavs: dict[str, dict]
 
@@ -149,11 +149,14 @@ def summarize(output_dir: Path) -> BuildSummary:
     } if profile in ("xpan-crop", "extras") else {}  # the builds that take the extras
     if profile == "xpan-crop":
         options["crop_ratio"] = (record.get("crop_ratio") or {}).get("choice", "off")
+    caller_hashes = record.get("caller_input_hashes") or {}
     wavs = {}
     for key in ("startup_wav", "shutter_wav"):
-        facts = record["caller_input_hashes"].get(key)
+        facts = caller_hashes.get(key)
         if facts:
             wavs[key] = facts
+    rom_info = caller_hashes.get("rom")
+    rom_sha256 = rom_info.get("sha256") if isinstance(rom_info, dict) else None
     return BuildSummary(
         output_dir=out,
         autoexec=autoexec,
@@ -166,8 +169,8 @@ def summarize(output_dir: Path) -> BuildSummary:
         heap_floor=firmware["minimum_user_left"],
         heap_pool=firmware["user_length"],
         source_manifest_sha256=record["witness"]["source_manifest_sha256"],
-        rom_sha256=record["caller_input_hashes"]["rom"]["sha256"],
-        gcc_version=record["caller_input_hashes"]["toolchain"]["gcc_version"],
+        rom_sha256=rom_sha256,
+        gcc_version=caller_hashes["toolchain"]["gcc_version"],
         wavs=wavs,
     )
 
@@ -211,11 +214,13 @@ def contents_text(s: BuildSummary, manifest: features.FeatureManifest, now: date
         f"  SHA-256 {s.sha256}" + ("" if s.sha256_matches_build_json else "  (DOES NOT MATCH build.json)"),
         memory_line(s),
         f"Source manifest SHA-256 (quote this in test reports): {s.source_manifest_sha256}",
-        f"Built from your ROM with SHA-256 {s.rom_sha256} (keep the ROM private).",
+        (f"Built from your ROM with SHA-256 {s.rom_sha256} (keep the ROM private)."
+         if s.rom_sha256
+         else "Built without a firmware copy (the mod checks the camera’s firmware at start)."),
         f"Toolchain: GNU Arm GCC {s.gcc_version}",
         "",
-        "Not in this build and not done by the build: enabling BootDisk in the camera, writing card",
-        "boot markers, or dumping the ROM. The card must be prepared (the assistant's Prepare card",
+        "Not in this build and not done by the build: enabling BootDisk in the camera or writing card",
+        "boot markers. The card must be prepared (the assistant's Prepare card",
         "tab can write the boot markers on macOS) before you copy autoexec.bin to it.",
         "Full provenance: build.json and source-manifest.json in this folder.",
     ]

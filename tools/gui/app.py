@@ -61,57 +61,35 @@ def verify_build(out: Path):
 
 
 def verify_bootdisk(rom_path: Path, expected_sha256: str) -> bool:
-    """On resume: verified BootDisk counts only if the saved BOOTFLAG.TXT or ROM dump still matches and shows enabled."""
+    """On resume: verified BootDisk counts only if the saved BOOTFLAG.TXT still matches and shows enabled."""
     p = Path(rom_path)
     try:
         st = os.lstat(p)
     except OSError:
         return False
-    if not stat.S_ISREG(st.st_mode):
-        return False
-    if st.st_size <= cbasic.MAX_BOOTFLAG_BYTES:
-        try:
-            res = cbasic.inspect_bootflag_file(p)
-        except (cbasic.CBasicError, OSError):
-            return False
-        return res.sha256 == expected_sha256 and res.outcome == "enabled"
-    try:
-        data = card._read_file(p, cbasic.ROM_BYTES)
-    except (card.CardError, OSError):
-        return False
-    if hashlib.sha256(data).hexdigest() != expected_sha256:
+    if not stat.S_ISREG(st.st_mode) or st.st_size > cbasic.MAX_BOOTFLAG_BYTES:
         return False
     try:
-        return cbasic.inspect_bootinfo(data).state == "enabled"
-    except (cbasic.CBasicError, ValueError):
+        res = cbasic.inspect_bootflag_file(p)
+    except (cbasic.CBasicError, OSError):
         return False
+    return res.sha256 == expected_sha256 and res.outcome == "enabled"
 
 
 def verify_bootdisk_disabled(rom_path: Path, expected_sha256: str) -> bool:
-    """On resume: confirmed disabled BootDisk counts only if its saved BOOTFLAG.TXT or ROM dump still matches."""
+    """On resume: confirmed disabled BootDisk counts only if its saved BOOTFLAG.TXT still matches."""
     p = Path(rom_path)
     try:
         st = os.lstat(p)
     except OSError:
         return False
-    if not stat.S_ISREG(st.st_mode):
-        return False
-    if st.st_size <= cbasic.MAX_BOOTFLAG_BYTES:
-        try:
-            res = cbasic.inspect_bootflag_file(p)
-        except (cbasic.CBasicError, OSError):
-            return False
-        return res.sha256 == expected_sha256 and res.outcome == "disabled"
-    try:
-        data = card._read_file(p, cbasic.ROM_BYTES)
-    except (card.CardError, OSError):
-        return False
-    if hashlib.sha256(data).hexdigest() != expected_sha256:
+    if not stat.S_ISREG(st.st_mode) or st.st_size > cbasic.MAX_BOOTFLAG_BYTES:
         return False
     try:
-        return cbasic.inspect_bootinfo(data).state == "disabled"
-    except (cbasic.CBasicError, ValueError):
+        res = cbasic.inspect_bootflag_file(p)
+    except (cbasic.CBasicError, OSError):
         return False
+    return res.sha256 == expected_sha256 and res.outcome == "disabled"
 
 
 def verify_bootdisk_untested(rom_path: Path, expected_sha256: str) -> bool:
@@ -372,9 +350,7 @@ class App:
         self.panels = {}
         self.utilities = {}  # utility id -> (frame, None, canvas), like panels but outside the setup steps
         self._camera_panel()
-        self._rom_tab()
         self._bootdisk_panel()
-        self._pending_panel(ROM)
         self._pending_panel(BOOTDISK)
         self._features_tab()
         self._build_tab()
@@ -382,6 +358,7 @@ class App:
         self._test_panel()
         self._report_panel()
         self._screenshots_panel()
+        self._rom_tab()
         # The first screen covers the window until the person starts; tests and --self-test skip it.
         self.welcome = self._welcome() if welcome else None
         if self.welcome is not None:
@@ -667,6 +644,9 @@ class App:
         tools = ttk.Frame(bottom, style="Sidebar.TFrame")
         tools.pack(fill="x")
         self.tool_rows = {}
+        rom_parts = self._side_row(tools, ROM, "Copy camera firmware (optional)",
+                                   lambda: self._open_utility(ROM))
+        self.tool_rows[ROM] = {"parts": rom_parts, "hover": False}
         parts = self._side_row(tools, shots.SCREENSHOTS, "Get your screenshots",
                                lambda: self._open_utility(shots.SCREENSHOTS))
         parts[0].pack(fill="x")
@@ -814,6 +794,9 @@ class App:
         if wiz.saved.mode == "update" or not wiz.one_time_done():
             label = "Show all steps" if wiz.saved.mode == "update" else "Update my card instead"
             menu.add_command(label=self.words.render(label), command=self._switch_mode)
+        if wiz.test_mode and wizard_mod.OTHER_CAMERA_READY.get(ROM, False):
+            menu.add_command(label=self.words.render("Copy camera firmware (optional)"),
+                             command=lambda: self._open_utility(ROM))
         menu.add_command(label=self.words.render("Get your screenshots"),
                          command=lambda: self._open_utility(shots.SCREENSHOTS))
 
@@ -933,13 +916,13 @@ class App:
         info = STEP_BY_ID[w.current]
         self.words.configure(note, text=message("Pick up at step {number}: {title}.", number=w.number(w.current),
                                                 title=phrase(info.title)) if started else
-                             "About 30 minutes, with three short visits to your camera.")
+                             "About 20 minutes, with two short visits to your camera.")
         self.words.configure(button, text="Continue" if started else "Start setup")
         heading, note, button = self.welcome_rows["update"]
         missing = w.one_time_done() or w.test_mode
         self.words.configure(note, text="No mods are built for your camera yet." if w.test_mode else
                              "Change your mods and put a new build on your card." if not missing else
-                             "For later: once steps 1 to 3 are done, change your mods here.")
+                             "For later: once steps 1 and 2 are done, change your mods here.")
         button.configure(state="disabled" if missing else "normal")
 
     def _leave_welcome(self):
@@ -1004,14 +987,26 @@ class App:
         button.pack(anchor="w", pady=(XS, 0))
         return button
 
-    def _panel(self, step_id: str, extra_details: str = "", *, utility: bool = False, pending: bool = False):
+    def _panel(
+        self,
+        step_id: str,
+        extra_details: str = "",
+        *,
+        utility: bool = False,
+        pending: bool = False,
+        utility_title: str | None = None,
+        utility_guide: Guide | None = None,
+        utility_eyebrow: str | None = None,
+    ):
         """A wizard step: where you are (on this computer or at the camera), its title and what it is for,
         a body for its controls, the step's result once it is done, and side notes with the technical
         details. A utility (outside the setup steps) has the same shape without the step's result."""
         tk, ttk, p = self.tk, self.ttk, self.theme.palette
         if utility:
-            title, guide, visit = shots.TITLE, shots.GUIDE, False
-            eyebrow = "Tool  ·  Outside setup"
+            title = shots.TITLE if utility_title is None else utility_title
+            guide = shots.GUIDE if utility_guide is None else utility_guide
+            visit = False
+            eyebrow = "Tool  ·  Outside setup" if utility_eyebrow is None else utility_eyebrow
             key = step_id
         else:
             info, guide = STEP_BY_ID[step_id], PENDING_GUIDE if pending else GUIDE[step_id]
@@ -1070,8 +1065,8 @@ class App:
         why_label = self._text(column, guide.why, "Muted.TLabel", pady=(S, 0))
         body = ttk.Frame(column)
         body.pack(fill="x", pady=(S, 0))
-        check = None if utility or (step_id == ROM and not pending) else Callout(self, column, pady=(L, 0))
-        if utility:
+        check = None if utility else Callout(self, column, pady=(L, 0))
+        if utility and step_id == shots.SCREENSHOTS:
             help_box = self._disclosure(column, "Step-by-step instructions")
             if isinstance(guide.todo, str):
                 self._text(help_box, guide.todo)
@@ -1231,7 +1226,7 @@ class App:
         guide.pack(fill="x")
         if self.prep.supported:
             self.bd_setup_note = self._text(guide, "Use your Mac’s built-in SD slot and a camera-formatted FAT32 SDHC card "
-                       "(up to 32 GB). Back up your photos first. No firmware copy is needed for this step.")
+                       "(up to 32 GB). Back up your photos first.")
         else:
             self.bd_setup_note = self._text(guide, "Preparing a fresh card requires a Mac with a built-in SD slot. You can check "
                        "a returned card or use a card already marked for scripts on this computer.")
@@ -1243,11 +1238,15 @@ class App:
             lambda: self._prepare_cbasic_card("enable_bootdisk", self.bootdisk_guide_status), primary=True)
         self.words.widget(self.ttk.Button, guide, text="I’m returning with a card from the camera", style="Link.TButton",
                         command=lambda: self._bootdisk_page("verify")).pack(anchor="w", pady=(M, 0))
+        self.bd_optional_rom_link = self.words.widget(
+            self.ttk.Button, guide, text="Optional: copy your camera’s firmware to help testing",
+            style="Link.TButton", command=lambda: self._open_utility(ROM),
+        )
         existing = self._disclosure(guide, "My camera already starts from a card")
-        self.bd_verify_file_button = self._button(self._buttons(existing), "Check BOOTFLAG.TXT or a firmware copy…",
+        self.bd_verify_file_button = self._button(self._buttons(existing), "Check a BOOTFLAG.TXT file…",
                                                 self._verify_bootdisk_file)
         self.bootdisk_box = self.words.widget(self.ttk.Checkbutton, existing, variable=self.bootdisk_var, command=self._bootdisk_changed,
-            text="I previously confirmed this setting by checking a firmware copy from this camera.")
+            text="I previously confirmed that card startup is enabled on this camera.")
         self.bootdisk_box.pack(anchor="w", pady=(M, 0))
         self.bd_turn_off = self._disclosure(guide, "Turn card startup off (not tested on a camera yet)")
         turn_off = self.bd_turn_off
@@ -1363,6 +1362,12 @@ class App:
         self.report_comment.bind("<KeyRelease>", lambda _e: self._refresh_report())
         preview = self._disclosure(tab, "What will be sent", pady=(L, 0))
         self.report_preview, _ = self._textbox(preview, 9)
+        self.report_optional_rom_slot = Slot(ttk, tab, pady=(M, 0))
+        self.report_optional_rom_link = self.words.widget(
+            ttk.Button, self.report_optional_rom_slot.frame,
+            text="Optional: copy your camera’s firmware to help testing",
+            style="Link.TButton", command=lambda: self._open_utility(ROM),
+        )
         buttons = self._buttons(tab, pady=(L, 0))
         self.report_send = self._button(buttons, "Send report", self._send_report)
         self._button(buttons, "Copy report", self._copy_report)
@@ -1486,9 +1491,16 @@ class App:
         canvas, size = mark, int(mark.cget("width"))
         canvas.delete("all")
         colour = p.accent if current else p.text_muted
-        # A small picture frame: the screenshots tool.
-        canvas.create_rectangle(3, 5, size - 4, size - 6, outline=colour, width=1.5)
-        canvas.create_line(5, size - 8, 9, size - 12, 12, size - 9, size - 6, size - 13, fill=colour, width=1.2)
+        if key == ROM:
+            # A small card/file outline: optional test-mode firmware copy.
+            canvas.create_polygon(4, 3, size - 7, 3, size - 4, 6, size - 4, size - 4, 4, size - 4,
+                                  outline=colour, fill="", width=1.4)
+            canvas.create_line(7, 8, size - 7, 8, fill=colour, width=1.1)
+            canvas.create_line(7, 12, size - 7, 12, fill=colour, width=1.1)
+        else:
+            # A small picture frame: the screenshots tool.
+            canvas.create_rectangle(3, 5, size - 4, size - 6, outline=colour, width=1.5)
+            canvas.create_line(5, size - 8, 9, size - 12, 12, size - 9, size - 6, size - 13, fill=colour, width=1.2)
 
     def _visible(self):
         """(id, (frame, check, canvas)) of what the content area shows: a utility or the current step."""
@@ -1578,13 +1590,26 @@ class App:
         for label, step_id in self._eyebrows.values():
             self.words.configure(label, text=message("Step {number} of {total}", number=w.number(step_id),
                                                      total=w.total()))
-        for step_id in (ROM, BOOTDISK):
+        for step_id in (BOOTDISK,):
             guide = w.guide_for(step_id)
             if step_id in self._why_labels:
                 self.words.configure(self._why_labels[step_id], text=guide.why)
             if step_id in self._details_labels:
                 details_label, extra = self._details_labels[step_id]
                 self.words.configure(details_label, text=joined("\n\n", (t for t in (guide.details, extra) if t)))
+        show_optional_rom = w.test_mode and wizard_mod.OTHER_CAMERA_READY.get(ROM, False)
+        if self.utility == ROM and not show_optional_rom:
+            self.utility = None
+        rom_row = self.tool_rows[ROM]["parts"][0]
+        if show_optional_rom:
+            if not rom_row.winfo_manager():
+                rom_row.pack(fill="x", before=self.tool_rows[shots.SCREENSHOTS]["parts"][0])
+        elif rom_row.winfo_manager():
+            rom_row.pack_forget()
+        if show_optional_rom:
+            self.report_optional_rom_slot.show(self.report_optional_rom_link)
+        else:
+            self.report_optional_rom_slot.hide(self.report_optional_rom_link)
         self._paint_progress()
         missing = w.one_time_done()
         if w.saved.mode == "update":
@@ -1624,7 +1649,7 @@ class App:
         else:
             self.skip_button.grid_remove()
         if self.utility is not None:
-            self.words.configure(self.toolbar_title, text="Tools")
+            self.words.configure(self.toolbar_title, text="Optional for testing" if self.utility == ROM else "Tools")
             self.words.configure(self.back_button, state="normal", text="Back to setup")
             self.words.configure(self.next_button, state="disabled", text="Continue")
             self.words.configure(self.nav_note, text="")
@@ -1734,13 +1759,19 @@ class App:
     # -- tabs ---------------------------------------------------------------
 
     def _rom_tab(self):
-        tab = self._panel(ROM)
+        tab = self._panel(
+            ROM,
+            utility=True,
+            utility_title="Copy camera firmware (optional)",
+            utility_guide=wizard_mod.TEST_MODE_GUIDE[ROM],
+            utility_eyebrow="Optional  ·  For testing",
+        )
         host = self.ttk.Frame(tab)
         host.pack(fill="x", pady=(M, 0))
         self.rom_pages = {name: self.ttk.Frame(host) for name in ("prepare", "camera", "return", "file")}
         start = self.rom_pages["prepare"]
         self._text(start, "At your computer", "Subheading.TLabel", pady=(0, S))
-        self._badge(start, GUIDE[ROM].card).pack(anchor="w")
+        self._badge(start, wizard_mod.TEST_MODE_GUIDE[ROM].card).pack(anchor="w")
         if self.prep.supported:
             self._text(start, "Back up your photos first. Insert a camera-formatted SDHC card into your Mac’s "
                        "built-in SD slot. Use FAT32 with at least 300 MiB free.")
@@ -1761,8 +1792,6 @@ class App:
         saved_copy.pack(anchor="w", pady=(M, 0))
         self.words.widget(self.ttk.Button, start, text="I’m returning with a card from the camera", style="Link.TButton",
                         command=lambda: self._rom_page("return")).pack(anchor="w")
-        self.words.widget(self.ttk.Button, start, text="Only turning BootDisk on or off? Go to Step 3",
-                        style="Link.TButton", command=lambda: self._sidebar_clicked(BOOTDISK)).pack(anchor="w")
         help_box = self.ttk.Frame(start)
         help_toggle = self.words.widget(self.ttk.Button, start, text="▸  Which SD card can I use?", style="Toggle.TButton")
         help_toggle.pack(anchor="w", pady=(M, 0))
@@ -1791,9 +1820,13 @@ class App:
 
         returned = self.rom_pages["return"]
         self._text(returned, "Back at your computer", "Subheading.TLabel", pady=(0, S))
-        self.rom_return_note = self._text(returned, "Choose the SD card in the folder picker. The Assistant will find the firmware "
-                   "copy, save it on this computer and verify it.")
-        self.rom_import_button = self._button(self._buttons(returned), "Import and check firmware copy…",
+        self.rom_return_note = self._text(
+            returned,
+            "Choose the SD card in the folder picker. The Assistant will look for a gang1NN.bin firmware "
+            "copy, save it on this computer without checking it, and remove the script files from the card. "
+            "If your camera used another filename, go back and choose it with ‘I already have a firmware copy…’.",
+        )
+        self.rom_import_button = self._button(self._buttons(returned), "Import firmware copy (not checked)…",
                                              self._import_rom_from_card, primary=True)
         self._button(self._buttons(returned), "Review camera instructions", lambda: self._rom_page("camera"))
 
@@ -1805,9 +1838,6 @@ class App:
         for page in (camera, returned, file):
             self._button(self._buttons(page, pady=(S, 0)), "Back to firmware copy options",
                          lambda: self._rom_page("prepare"))
-        self._aside_note(ROM, "Only turning BootDisk on or off?",
-                         "You don’t need a firmware copy just for BootDisk: go straight to Step 3 (Enable card "
-                         "startup) in the sidebar. Building R Mod still needs a verified firmware copy.")
         self.rom_cbasic_busy = Busy(self, tab)
         self.rom_guide_status = Callout(self, tab)
 
@@ -1818,7 +1848,7 @@ class App:
         self.wizard.save()
         self.rom_guide_status.clear()
         self.refresh()
-        self.panels[ROM][2].yview_moveto(0)
+        self.utilities[ROM][2].yview_moveto(0)
 
     def _features_tab(self):
         """One flat tick-list: each mod is its own row. XPan, the screenshot button and the recording sounds
@@ -2195,13 +2225,6 @@ class App:
     def _card_busy(self) -> bool:
         return bool(self.cbasic_busy or self.prep.busy or self.prep.session is not None or self.copying)
 
-    def _selected_rom_args(self) -> tuple[str, dict[str, str | None]]:
-        options = {
-            oid: (self.state.options[oid] if self.state.manifest.option_availability(self.state.profile, oid)[0] else None)
-            for oid in self.state.manifest.options
-        }
-        return self.state.profile, options
-
     @staticmethod
     def _refused_cards(cards):
         rows = (message("{whole_id} ({model}): {reason}", whole_id=c.whole_id,
@@ -2266,21 +2289,6 @@ class App:
         self.rom_import_button.configure(state="normal" if not busy else "disabled")
         test_mode = self.wizard.test_mode
         self.words.configure(
-            self.rom_return_note,
-            text=(
-                "Choose the SD card in the folder picker. The Assistant will look for a gang1NN.bin firmware "
-                "copy, save it on this computer without checking it, and remove the script files from the card. "
-                "If your camera used another filename, go back and choose it with ‘I already have a firmware copy…’."
-                if test_mode
-                else "Choose the SD card in the folder picker. The Assistant will find the firmware "
-                     "copy, save it on this computer and verify it."
-            ),
-        )
-        self.words.configure(
-            self.rom_import_button,
-            text="Import firmware copy (not checked)…" if test_mode else "Import and check firmware copy…",
-        )
-        self.words.configure(
             self.bootdisk_ack_box,
             text=(
                 "I understand this is permanent, turning it off is untested, there are no mods for my camera "
@@ -2297,9 +2305,14 @@ class App:
                     "300 MiB free. Back up your photos first."
                     if test_mode
                     else "Use your Mac’s built-in SD slot and a camera-formatted FAT32 SDHC card (up to 32 GB). "
-                         "Back up your photos first. No firmware copy is needed for this step."
+                         "Back up your photos first."
                 ),
             )
+        if test_mode and wizard_mod.OTHER_CAMERA_READY.get(ROM, False):
+            if not self.bd_optional_rom_link.winfo_manager():
+                self.bd_optional_rom_link.pack(anchor="w", pady=(XS, 0))
+        elif self.bd_optional_rom_link.winfo_manager():
+            self.bd_optional_rom_link.pack_forget()
         self.words.configure(
             self.bd_verify_note,
             text=(
@@ -2317,7 +2330,7 @@ class App:
         )
         self.words.configure(
             self.bd_verify_file_button,
-            text="Compare an existing firmware copy…" if test_mode else "Check BOOTFLAG.TXT or a firmware copy…",
+            text="Compare an existing firmware copy…" if test_mode else "Check a BOOTFLAG.TXT file…",
         )
         self.words.configure(
             self.bd_disable_note,
@@ -2378,8 +2391,8 @@ class App:
         self.bd_stage_button.configure(state="normal" if (ack and not busy) else "disabled")
         self.bd_verify_card_button.configure(state="normal" if not busy else "disabled")
         self.bd_verify_file_button.configure(state="normal" if not busy else "disabled")
-        self.rom_cbasic_busy.set((self.cbasic_busy or p.busy) if self.wizard.current == ROM else None)
-        self.bd_cbasic_busy.set(self.cbasic_busy if self.wizard.current == BOOTDISK else None)
+        self.rom_cbasic_busy.set((self.cbasic_busy or p.busy) if self.utility == ROM else None)
+        self.bd_cbasic_busy.set(self.cbasic_busy if self.wizard.current == BOOTDISK and self.utility is None else None)
 
     @staticmethod
     def _set_cbasic_status(callout: Callout, text: str, kind: str = NEUTRAL):
@@ -2720,8 +2733,9 @@ class App:
         )
 
     def _collect_from_returned_card(self, mode: str, status_callout: Callout):
-        if self._card_busy():
-            self._set_cbasic_status(status_callout, "Wait for the current card operation to finish.", WARNING)
+        if self._card_busy() or not self.wizard.test_mode:
+            if self._card_busy():
+                self._set_cbasic_status(status_callout, "Wait for the current card operation to finish.", WARNING)
             return
         folder = self.filedialog.askdirectory(
             title=self.words.render("Choose the returned SD card folder"),
@@ -2739,15 +2753,9 @@ class App:
         before_rom = None
         if mode == "bootdisk" and self.state.rom_path is not None and self.state.rom_path.is_file():
             before_rom = self.state.rom_path
-        test_mode = self.wizard.test_mode
-        profile, options = self._selected_rom_args()
         backup_dir = self.prep.backup_root / f"cbasic-returned-{datetime.now().strftime('%Y%m%d-%H%M%S')}"
 
-        self.cbasic_busy = (
-            "Reading firmware copy from the card..."
-            if test_mode
-            else "Reading and verifying gang1NN.bin from the card..."
-        )
+        self.cbasic_busy = "Reading firmware copy from the card..."
         self._set_cbasic_status(status_callout, self.cbasic_busy, INFO)
         self.refresh()
 
@@ -2758,46 +2766,25 @@ class App:
                     "Verification failed\n{returned}",
                     returned=returned), DANGER)
                 self.refresh()
-                self.messagebox.showerror(self.words.render("ROM dump / BootInfo check"), self.words.render(error_text(returned)))
+                self.messagebox.showerror(self.words.render("Firmware copy check"), self.words.render(error_text(returned)))
                 return
-            if test_mode != self.wizard.test_mode:
+            if not self.wizard.test_mode:
                 self.refresh()
                 return
             self.cbasic_baselines.pop(mode_key, None)
-            if test_mode:
-                if mode == "rom":
-                    self.state.set_rom(returned.local_path)
-                    self.wizard.saved.rom_page = "file"
-                    self.wizard.save()
-                    kind = SUCCESS
-                    dialog_title = "Firmware copy saved (not checked)"
-                else:
-                    self.wizard.saved.bootdisk_page = "auto"
-                    self.wizard.set_bootdisk("unverified", rom_path=returned.local_path, rom_sha256=returned.sha256)
-                    if self.state.rom_path is None:
-                        self.state.set_rom(returned.local_path)
-                    kind = WARNING
-                    dialog_title = "Firmware copy saved (not verified)"
-            elif mode == "rom":
+            if mode == "rom":
                 self.state.set_rom(returned.local_path)
                 self.wizard.saved.rom_page = "file"
                 self.wizard.save()
-                if returned.bootinfo.state == "enabled":
-                    self.wizard.saved.bootdisk_page = "auto"
-                    self.wizard.set_bootdisk("verified", rom_path=returned.local_path, rom_sha256=returned.sha256)
                 kind = SUCCESS
-                dialog_title = "ROM dump verified"
+                dialog_title = "Firmware copy saved (not checked)"
             else:
                 self.wizard.saved.bootdisk_page = "auto"
-                if returned.bootinfo.state == "enabled":
-                    self.wizard.set_bootdisk("verified", rom_path=returned.local_path, rom_sha256=returned.sha256)
-                    if self.state.rom_path is None:
-                        self.state.set_rom(returned.local_path)
-                    kind = SUCCESS
-                else:
-                    self.wizard.set_bootdisk("disabled")
-                    kind = WARNING
-                dialog_title = "ROM dump verified"
+                self.wizard.set_bootdisk("unverified", rom_path=returned.local_path, rom_sha256=returned.sha256)
+                if self.state.rom_path is None:
+                    self.state.set_rom(returned.local_path)
+                kind = WARNING
+                dialog_title = "Firmware copy saved (not verified)"
             text = joined("\n", returned.messages)
             self._set_cbasic_status(status_callout, text, kind)
             self.refresh()
@@ -2810,11 +2797,9 @@ class App:
                 baseline_gang1=baseline_gang1,
                 require_new=require_new,
                 before_rom=before_rom,
-                profile=profile,
-                options=options,
                 clean_scripts=True,
                 backup_dir=backup_dir,
-                strict_target=not test_mode,
+                strict_target=False,
                 check_bootdisk=(mode == "bootdisk"),
             ),
             done,
@@ -2825,15 +2810,12 @@ class App:
             return
         test_mode = self.wizard.test_mode
         target: Path | None = None
-        if self.state.rom_path is not None and self.state.rom_path.is_file():
+        if test_mode and self.state.rom_path is not None and self.state.rom_path.is_file():
             choice = self.messagebox.askyesnocancel(
-                self.words.render("Compare firmware copy" if test_mode else "Verify BootDisk from ROM"),
+                self.words.render("Compare firmware copy"),
                 self.words.render(message(
-                    "Use the firmware copy already selected in Step 2?\n\n{rom_path}\n\n"
-                    "Yes = use Step 2’s copy\nNo = choose another copy to compare against Step 2’s copy"
-                    if test_mode
-                    else "Check the ROM dump already selected in Step 2?\n\n{rom_path}\n\n"
-                         "Yes = check Step 2's ROM\nNo = choose another ROM file",
+                    "Use your optional firmware copy?\n\n{rom_path}\n\n"
+                    "Yes = use that copy\nNo = choose another copy to compare against it",
                     rom_path=self.state.rom_path)),
             )
             if choice is None:
@@ -2844,16 +2826,15 @@ class App:
             picked = self.filedialog.askopenfilename(title=self.words.render(
                 "Choose a firmware copy (e.g. gang101.bin)"
                 if test_mode
-                else "Choose BOOTFLAG.TXT or a 64 MiB ROM dump"
+                else "Choose a BOOTFLAG.TXT file"
             ))
             if not picked:
                 return
             target = Path(picked)
 
         before_path = None
-        if self.state.rom_path is not None and self.state.rom_path.is_file() and target != self.state.rom_path:
+        if test_mode and self.state.rom_path is not None and self.state.rom_path.is_file() and target != self.state.rom_path:
             before_path = self.state.rom_path
-        profile, options = self._selected_rom_args()
         self.cbasic_busy = "Checking the camera startup setting…"
         self._set_cbasic_status(self.bootdisk_guide_status, self.cbasic_busy, INFO)
         self.refresh()
@@ -2871,11 +2852,10 @@ class App:
                 return
             if not result.ok:
                 self._set_cbasic_status(self.bootdisk_guide_status, message(
-                    "BootDisk check failed\n{message}" if result.facts.get("evidence") == "bootflag" else "ROM refused\n{message}",
+                    "BootDisk check failed\n{message}",
                     message=phrase(result.message)), DANGER)
                 self.refresh()
                 return
-            evidence = result.facts.get("evidence", "rom")
             state_value = result.facts.get("boot_disk_state")
             if state_value == "unverified":
                 self.wizard.saved.bootdisk_page = "auto"
@@ -2887,30 +2867,24 @@ class App:
                 )
             elif state_value == "enabled":
                 self.wizard.saved.bootdisk_page = "auto"
-                self.wizard.set_bootdisk("verified", rom_path=target, rom_sha256=result.facts["rom_sha256"], evidence=evidence)
+                self.wizard.set_bootdisk("verified", rom_path=target, rom_sha256=result.facts["rom_sha256"], evidence="bootflag")
                 self._set_cbasic_status(self.bootdisk_guide_status, message(
                     "BootDisk enabled\n{message}",
                     message=phrase(result.message)), SUCCESS)
             else:
-                self.wizard.saved.bootdisk_page = "setup" if evidence == "bootflag" else "auto"
-                self.wizard.set_bootdisk("disabled", rom_path=target, rom_sha256=result.facts["rom_sha256"], evidence=evidence)
+                self.wizard.saved.bootdisk_page = "setup"
+                self.wizard.set_bootdisk("disabled", rom_path=target, rom_sha256=result.facts["rom_sha256"], evidence="bootflag")
                 self._set_cbasic_status(
                     self.bootdisk_guide_status,
-                    message(
-                        "BootDisk disabled\n{message}",
-                        message=phrase(result.message))
-                    if evidence == "bootflag"
-                    else message(
-                        "BootDisk disabled\n{message} Enable BootDisk on the camera before running autoexec.bin.",
-                        message=phrase(result.message)),
-                    SUCCESS if evidence == "bootflag" else WARNING,
+                    message("BootDisk disabled\n{message}", message=phrase(result.message)),
+                    SUCCESS,
                 )
             self.refresh()
 
         self._background(
             (lambda: checks.check_bootinfo_untested(target, before_path=before_path))
             if test_mode
-            else (lambda: checks.check_bootdisk_file(target, before_path=before_path, profile=profile, options=options)),
+            else (lambda: checks.check_bootflag(target)),
             done,
         )
 
@@ -3154,12 +3128,8 @@ class App:
         s = self.state
         key = s.begin(what, input_id)
         if what == "rom":
-            rom, profile, options, strict = key
-            work = (
-                (lambda: checks.check_rom(Path(rom), profile=profile, options=dict(options)))
-                if strict
-                else (lambda: checks.check_rom_untested(Path(rom)))
-            )
+            rom, _profile, _options, _strict = key
+            work = lambda: checks.check_rom_untested(Path(rom))
         elif what == "toolchain":
             work = lambda: checks.check_toolchain(Path(key[0]))
         else:
@@ -3349,7 +3319,7 @@ class App:
             "Warning: {reason}",
             reason=phrase(w)) for w in info.warnings]
         if self.summary is None:
-            lines.append("Build your mod first (step 5).")
+            lines.append("Build your mod first (step 4).")
         if info.errors:
             kind, headline = DANGER, "This folder is refused"
         elif info.warnings:

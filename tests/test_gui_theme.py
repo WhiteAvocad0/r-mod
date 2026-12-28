@@ -244,9 +244,11 @@ class WindowSmokeTests(WindowFixture):
         app.refresh()
         self.assertFalse(app.next_button.instate(["disabled"]))
         app._next()
-        self.assertEqual(app.wizard.current, w.ROM)
-        self.assertEqual(self.visible_step(app), [w.ROM])
-        self.assertEqual(app._side_focus(w.ROM, 1), "break")
+        self.assertEqual(app.wizard.current, w.BOOTDISK)
+        self.assertEqual(self.visible_step(app), [w.BOOTDISK])
+        self.assertEqual(app._side_focus(w.BOOTDISK, 1), "break")
+        self.assertFalse(app.tool_rows[w.ROM]["parts"][0].winfo_manager(), "optional ROM extra is hidden on R5")
+        self.assertEqual(app.bd_verify_file_button.cget("text"), "Check a BOOTFLAG.TXT file…")
         self.assertTrue(app.bootdisk_box.instate(["disabled"]))   # needs the acknowledgement first
         app.bootdisk_ack.set(True)
         app.refresh()
@@ -270,18 +272,16 @@ class WindowSmokeTests(WindowFixture):
         # A locked step says why in the footer instead of doing nothing.
         app._sidebar_clicked(w.BUILD)
         self.assertEqual(app.wizard.current, w.CAMERA)
-        self.assertIn("Step 5 is locked", app.nav_note.cget("text"))
+        self.assertIn("Step 4 is locked", app.nav_note.cget("text"))
         self.assertEqual(str(app.nav_note.cget("style")), "Hint.Caption.TLabel")
         self.assertEqual(app.toolbar_title.cget("text"), "Get started")
-        self.assertEqual(app.progress_label.cget("text"), "Step 1 of 8")
+        self.assertEqual(app.progress_label.cget("text"), "Step 1 of 7")
         app.wizard.set_camera_confirmed(True)
         app._next()
         self.assertNotIn("locked", app.nav_note.cget("text"))
-        # The short path is offered from the sidebar once steps 1 to 3 are done, and can be left again.
+        # The short path is offered from the sidebar once steps 1 and 2 are done (no firmware copy needed).
         self.assertFalse(app.mode_link.winfo_manager())
         app.wizard.set_bootdisk("confirmed")
-        app.state.set_rom(self.work_dir / "gang100.bin")
-        app.state.finish("rom", app.state.rom_key(), True, "ROM accepted")
         app.refresh()
         self.assertTrue(app.mode_link.winfo_manager())
         app.mode_link.invoke()
@@ -291,7 +291,7 @@ class WindowSmokeTests(WindowFixture):
         self.assertEqual([g for g, label in app.group_labels.items() if label.winfo_manager()], ["make", "put-on"])
         app.mode_link.invoke()
         self.assertEqual(app.wizard.saved.mode, "full")
-        self.assertEqual(len([r for r in app.side_rows.values() if r["parts"][0].winfo_manager()]), 8)
+        self.assertEqual(len([r for r in app.side_rows.values() if r["parts"][0].winfo_manager()]), 7)
         self.assertEqual(sum(1 for label in app.group_labels.values() if label.winfo_manager()), 5)
         # Features: one flat tick-list. Each mod is independent; custom sounds is a separate build.
         profile = lambda pid: app.profile_rows[pid][0]
@@ -366,16 +366,7 @@ class WindowSmokeTests(WindowFixture):
         self.assertTrue(reopened.bd_pages["verify"].winfo_manager())
         self.assertFalse(reopened.bd_pages["setup"].winfo_manager())
 
-        # Step 2 offers a direct link to Step 3 for BootDisk-only users without copying firmware.
-        reopened.wizard.goto(w.ROM)
-        reopened.refresh()
-        start = reopened.rom_pages["prepare"]
-        jump = next(button for button in self._descendants(start)
-                    if button.winfo_class() == "TButton" and "Step 3" in button.cget("text"))
-        jump.invoke()
-        self.assertEqual(reopened.wizard.current, w.BOOTDISK)
-
-        # Resume verifier helpers accept valid BOOTFLAG.TXT files and reject mismatches/tampering.
+        # Resume verifier helpers accept valid BOOTFLAG.TXT files and reject mismatches/tampering or 64 MiB ROMs.
         from test_cbasic import make_bootflag_bytes
         bf_en = self.work_dir / "bf_en.txt"
         raw_en = make_bootflag_bytes(action="enable", boot_disk=0xFFFFFFFF)
@@ -393,10 +384,16 @@ class WindowSmokeTests(WindowFixture):
         self.assertTrue(self.app_mod.verify_bootdisk_disabled(bf_dis, sha_dis))
         self.assertFalse(self.app_mod.verify_bootdisk(bf_dis, sha_dis))
 
-    def test_returned_card_shortcut_and_resume(self):
+        big = self.work_dir / "old_rom.bin"
+        big.write_bytes(b"\x00" * (128 * 1024))
+        self.assertFalse(self.app_mod.verify_bootdisk(big, hashlib.sha256(big.read_bytes()).hexdigest()))
+
+    def test_optional_rom_returned_card_shortcut_and_resume_in_test_mode(self):
         app = self.build("light")
-        app.wizard.goto(self.wizard_mod.ROM)
-        app.refresh()
+        w = self.wizard_mod
+        app.wizard.set_camera("EOS R6 Mark II", "1.5.0")
+        app.wizard.set_consent(True)
+        app._open_utility(w.ROM)
         start = app.rom_pages["prepare"]
         self.assertTrue(start.winfo_manager())
         self.assertFalse(app.rom_pages["return"].winfo_manager())
@@ -405,20 +402,19 @@ class WindowSmokeTests(WindowFixture):
         shortcut.invoke()
         self.assertFalse(start.winfo_manager())
         self.assertTrue(app.rom_pages["return"].winfo_manager())
-        self.assertTrue(app.next_button.instate(["disabled"]))
         self._destroy()
         self.root = make_root()
         reopened = self.build("light")
+        reopened._open_utility(w.ROM)
         self.assertTrue(reopened.rom_pages["return"].winfo_manager())
-        self.assertTrue(reopened.next_button.instate(["disabled"]))
 
     def test_camera_visits_and_card_size_are_named(self):
         app = self.build("light")
         w = self.wizard_mod
         visits = [step for step, row in app.side_rows.items() if row["parts"][4].winfo_children()]
-        self.assertEqual(visits, [w.ROM, w.BOOTDISK, w.TEST])
-        self.assertEqual(app.side_rows[w.ROM]["parts"][4].label.cget("text"), "Camera visit")
-        badges = {str(widget.cget("text")) for widget in self._descendants(app.panels[w.ROM][0])
+        self.assertEqual(visits, [w.BOOTDISK, w.TEST])
+        self.assertEqual(app.side_rows[w.BOOTDISK]["parts"][4].label.cget("text"), "Camera visit")
+        badges = {str(widget.cget("text")) for widget in self._descendants(app.utilities[w.ROM][0])
                   if widget.winfo_class() == "TLabel" and "CardBadge" in str(widget.cget("style"))}
         self.assertEqual(badges, {"SD card ≤ 32 GB"})
 
@@ -426,27 +422,34 @@ class WindowSmokeTests(WindowFixture):
         app = self.build("light")
         w = self.wizard_mod
         self.assertFalse(app.consent_box.winfo_manager())
+        self.assertFalse(app.tool_rows[w.ROM]["parts"][0].winfo_manager())
         app.camera_model.current(w.CAMERA_MODELS.index("EOS R6 Mark II"))
         app._camera_changed()
         app.camera_fw_var.set("1.5.0")
         self.root.update_idletasks()
         self.assertTrue(app.wizard.test_mode)
         self.assertTrue(app.consent_box.winfo_manager())
+        self.assertTrue(app.tool_rows[w.ROM]["parts"][0].winfo_manager(), "optional ROM extra appears in test mode")
         self.assertEqual(str(app.camera_fit.cget("style")), "Row.Warning.Caption.TLabel")
         self.assertTrue(app.next_button.instate(["disabled"]), "testing needs the person's agreement")
-        self.assertEqual(app.progress_label.cget("text"), "Step 1 of 5")
+        self.assertEqual(app.progress_label.cget("text"), "Step 1 of 4")
         app.consent_var.set(True)
         app.wizard.set_consent(True)
         app.refresh()
         self.assertFalse(app.next_button.instate(["disabled"]))
         app._next()
-        self.assertEqual(self.visible_step(app), [w.ROM], "ROM step is open in test mode")
+        self.assertEqual(self.visible_step(app), [w.BOOTDISK], "BootDisk step is open in test mode; ROM is optional extra")
         self.assertTrue(app.skip_button.winfo_manager())
-        self.assertIn("not checked", app.rom_import_button.cget("text"))
-        app._skip()
-        self.assertEqual(self.visible_step(app), [w.BOOTDISK], "BootDisk step is open in test mode")
-        self.assertTrue(app.skip_button.winfo_manager())
+        self.assertTrue(app.bd_optional_rom_link.winfo_manager())
         self.assertIn("not verified", app.bd_verify_card_button.cget("text"))
+        # Opening the optional firmware copy extra shows it as a utility with Back to setup.
+        app.bd_optional_rom_link.invoke()
+        self.assertEqual(app.utility, w.ROM)
+        self.assertTrue(app.utilities[w.ROM][0].winfo_manager())
+        self.assertIn("not checked", app.rom_import_button.cget("text"))
+        app._back()
+        self.assertIsNone(app.utility)
+        self.assertEqual(self.visible_step(app), [w.BOOTDISK])
         app._skip()
         self.assertEqual(self.visible_step(app), [w.FEATURES])
         self.assertTrue(app.option_widgets["screenshot"][0].instate(["disabled"]))
@@ -466,17 +469,14 @@ class WindowSmokeTests(WindowFixture):
 
     def test_an_open_camera_step_shows_a_skip_button_on_another_camera(self):
         w = self.wizard_mod
-        with mock.patch.dict(w.OTHER_CAMERA_READY, {w.ROM: True, w.BOOTDISK: False}):
+        with mock.patch.dict(w.OTHER_CAMERA_READY, {w.ROM: False, w.BOOTDISK: False}):
             app = self.build("light")
             self.assertFalse(app.skip_button.winfo_manager())
             app.wizard.set_camera("EOS R6 Mark II", "1.5.0")
             app.wizard.set_consent(True)
             app.refresh()
+            self.assertFalse(app.tool_rows[w.ROM]["parts"][0].winfo_manager())
             app._next()
-            self.assertEqual(self.visible_step(app), [w.ROM], "the real step, not the stand-in page")
-            self.assertTrue(app.skip_button.winfo_manager())
-            self.assertTrue(app.next_button.instate(["disabled"]))
-            app._skip()
             self.assertEqual(self.visible_step(app), ["bootdisk:pending"])
             self.assertFalse(app.skip_button.winfo_manager())
 
