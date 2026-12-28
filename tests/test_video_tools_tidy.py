@@ -37,6 +37,7 @@ class Tidy(unittest.TestCase):
         self.commands = []
         self.answers = {}  # name of the file: (text, exit code) of clang-tidy
         self.asked = []
+        self.changed = []  # what git says that has changed
 
     def compiled(self, file, *words):
         """One line of what CMake writes down."""
@@ -45,6 +46,9 @@ class Tidy(unittest.TestCase):
         self.commands.append({"directory": self.build.as_posix(), "command": command, "file": path})
 
     def clang_tidy(self, command, **_):
+        if command[0] == "git":
+            self.assertEqual(command[-1], "0123456789")
+            return subprocess.CompletedProcess(command, 0, "".join(f"{path}\n" for path in self.changed), "")
         if command[1] == "--version":
             return subprocess.CompletedProcess(command, 0, "LLVM version 18.1.3\n", "")
         self.asked.append(command)
@@ -57,6 +61,7 @@ class Tidy(unittest.TestCase):
         (self.build / "compile_commands.json").write_text(json.dumps(self.commands), encoding="utf-8")
         out = io.StringIO()
         summary = self.build / "summary.md"
+        summary.unlink(missing_ok=True)
         with mock.patch.object(tidy.subprocess, "run", self.clang_tidy), \
                 mock.patch.object(tidy.shutil, "which", return_value="clang-tidy"), mock.patch.dict(os.environ, GITHUB_STEP_SUMMARY=str(summary)), \
                 contextlib.redirect_stdout(out):
@@ -107,6 +112,62 @@ class Tidy(unittest.TestCase):
         self.compiled("src/markers.c")
         self.run_it("markers.c")
         self.assertEqual({Path(command[3]).name for command in self.asked}, {"markers.c"})
+
+    def written(self, file, text=""):
+        """A file of the video tools, with its text."""
+        path = self.tools / file
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+        return path.as_posix()
+
+    def read_since(self):
+        """The files that are read when "changed" has changed, and what is said."""
+        self.asked = []
+        code, text = self.run_it("--since", "0123456789")
+        self.assertEqual(code, 0)
+        return {Path(command[3]).name for command in self.asked}, text
+
+    def some_files(self):
+        """scopes.c takes one.h through two.h, markers.c takes nothing, and there is a test for each."""
+        self.written("inc/one.h")
+        self.written("src/two.h", '#include "one.h"\n')
+        self.written("src/scopes.c", '#include "two.h"\n')
+        self.written("tests/support/help.h", '#include "two.h"\n')
+        self.written("tests/test_scopes.cpp", '#include <vector>\n#include "support/help.h"\n')
+        self.written("tests/test_markers.cpp")
+        for file in ("src/scopes.c", "src/markers.c", "tests/test_scopes.cpp", "tests/test_markers.cpp"):
+            self.compiled(file)
+
+    def test_since_a_commit_only_the_changed_files_are_read(self):
+        self.some_files()
+        self.changed = [(self.tools / "src" / "markers.c").as_posix(), "docs/usage.md", "src/no_longer_there.c"]
+        files, text = self.read_since()
+        self.assertEqual(files, {"markers.c"})
+        self.assertIn("Read: 1 of 4 files, those that changed after 0123456 and those that include them.", text)
+
+    def test_a_changed_header_reads_the_files_that_include_it_also_through_another_one(self):
+        """But no test for a header outside tests/, because the rules of the tests say nothing about it."""
+        self.some_files()
+        self.changed = [(self.tools / "inc" / "one.h").as_posix()]
+        self.assertEqual(self.read_since()[0], {"scopes.c"})
+        self.changed = [(self.tools / "tests" / "support" / "help.h").as_posix()]
+        self.assertEqual(self.read_since()[0], {"test_scopes.cpp"})
+
+    def test_when_nothing_of_it_has_changed_nothing_is_read_and_that_is_no_error(self):
+        self.some_files()
+        self.changed = ["README.md"]
+        files, text = self.read_since()
+        self.assertEqual(files, set())
+        self.assertIn("Read: 0 of 4 files", text)
+
+    def test_other_rules_read_everything(self):
+        self.some_files()
+        for file in (".clang-tidy", "tests/.clang-tidy", "tests/tidy.py", "tests/CMakeLists.txt"):
+            with self.subTest(file):
+                self.changed = [(self.tools / file).as_posix()]
+                files, text = self.read_since()
+                self.assertEqual(files, {"scopes.c", "markers.c", "test_scopes.cpp", "test_markers.cpp"})
+                self.assertNotIn("Read:", text)
 
     def test_findings_are_counted_once_and_are_no_error(self):
         place = self.tools / "src" / "scopes.c"
