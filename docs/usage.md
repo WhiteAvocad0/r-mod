@@ -518,7 +518,7 @@ A bright place in the diagram means that many points of the picture are like tha
 - Other firmware versions: Canon's code for the unit has not been compared there. A build for one of them is refused with that reason; a build without `--firmware` starts on `2.2.1` only.
 - Not with the XPan crop, and not with custom sounds.
 
-**Evidence boundary:** on an EOS R5 with `2.2.1` an automatic test showed the waveform, the RGB parade and the vectorscope in 14 movie modes, in standby and while recording. The longest clip was 4 minutes, with an earlier state of the code. A person saw the waveform and the vectorscope over the live picture. Nobody has compared the values with a known signal on a camera.
+**Evidence boundary:** on an EOS R5 with `2.2.1` an automatic test showed the waveform, the RGB parade and the vectorscope in 14 movie modes, in standby and while recording. In a run of long clips they stayed on for 25 and 15 minutes in Full HD, as fast at the end as at the begin. A person saw the waveform and the vectorscope over the live picture. These runs had a build with more video tools than this one. A later test, without the quick row, histogram, CIE diagram and playback, showed that the settings are written about 0.2 seconds after the menu has closed, two seconds after a change while it stays open, and after a clip but not in it; and in 4K at 30p that Canon's memory lists have the unit only while a diagram is chosen. With `--quick-row` they always have it. With all diagrams off nothing changed in the memory of the diagrams in 8K MP4 at 30p, in 4K at 120p and in 4K at 30p, in standby and while recording; a write of the same content, or one that is changed back between two looks 0.7 seconds apart, would not be seen. REC or a power off in the middle of a write was not tried. Nobody has compared the values with a known signal on a camera.
 
 ### Page for the video tools (`--video-menu`)
 
@@ -685,7 +685,7 @@ The first value of each row counts until another is chosen, except `WFM: VF`, `S
 - The pages are English in every language of the camera.
 - Not with the XPan crop, and not with custom sounds.
 
-**Evidence boundary:** on an EOS R5 with `2.2.1` the pages opened, values were chosen there, and the diagram was seen over the live picture in both sizes, without gaps: on the rear screen it begins 4 points after a multiple of 16, because at other places a diagram in size `Normal` had narrow vertical gaps. `Fullscreen` was used by a person as well. The line with both names, the page `Trace and Lines`, `Canon Histogram` and the diagram in the viewfinder have run in host tests only. An automatic test could not change the tab with the main dial; this is repaired since, and the camera has not run the repair yet.
+**Evidence boundary:** on an EOS R5 with `2.2.1` the pages opened, values were chosen there, and the diagram was seen over the live picture in both sizes, without gaps: on the rear screen it begins 4 points after a multiple of 16, because at other places a diagram in size `Normal` had narrow vertical gaps. `Fullscreen` was used by a person as well. The line with both names, the page `Trace and Lines`, `Canon Histogram` and the diagram in the viewfinder have run in host tests only. An automatic test changed the tab with both dials and chose each value of the row `Menu Color`; the colors stayed when the tab changed.
 
 ### Quick row (`--quick-row`)
 
@@ -743,7 +743,7 @@ Canon opens no menu during a clip. So the button `Menu` of the row then opens th
 - **Software only:** Canon's own window system draws the buttons, as it draws its histogram. The buttons are never in your recording.
 - The words are English in every language of the camera.
 
-**Evidence boundary:** the row worked on an EOS R5 with `2.2.1`, with the buttons in Canon's look. The row for the number of the line, the tap on the diagram, the hint and the panel have run in host tests only. SET as the button and the joystick passed an automatic test on a camera; Magnify as the button is not proven, because that step of the test had a fault of its own.
+**Evidence boundary:** the row worked on an EOS R5 with `2.2.1`, with the buttons in Canon's look. The row for the number of the line, the tap on the diagram and the hint have run in host tests only. SET as the button and the joystick passed an automatic test on a camera, Magnify as the button a later one, with a short press and a long one.
 
 ### Histogram as a diagram (`--histogram`)
 
@@ -764,7 +764,7 @@ python3 tools/build.py --profile extras \
 - When Canon counts nothing for half a second, the diagram goes, and it comes back by itself with the next numbers.
 - **Never in your recording,** and in movie mode only, as the other diagrams.
 
-**Evidence boundary:** on an EOS R5 with `2.2.1` an automatic test showed it in five movie modes, among them 8K MP4 and 4K at 120p; with Canon Log 3 and HDR PQ in standby only. While recording in 4K at 120p the test could not read a whole diagram, so that is open.
+**Evidence boundary:** on an EOS R5 with `2.2.1` an automatic test showed it in five movie modes, among them 8K MP4 and 4K at 120p; with Canon Log 3 and HDR PQ in standby only. A later test showed it while recording in 4K at 120p too.
 
 ### CIE diagram (`--cie-diagram`)
 
@@ -786,7 +786,7 @@ python3 tools/build.py --profile extras \
 - When the picture cannot be read, the diagram stays away and the next try comes after 5 seconds, for as long as it is chosen.
 - **Never in your recording,** and in movie mode only, as the other diagrams.
 
-**Evidence boundary:** on an EOS R5 with `2.2.1` an automatic test measured it on the rear screen in Full HD and in 8K MP4: about 0.6 seconds in standby and 1.0 while recording. With Canon Log 3 and HDR PQ it was measured in standby only. In 4K at 120p no measurement was finished; this is repaired since, and the camera has not run the repair yet. The viewfinder was not checked, and the colors were not compared with a reference.
+**Evidence boundary:** on an EOS R5 with `2.2.1` an automatic test measured it on the rear screen in Full HD and in 8K MP4: about 0.6 seconds in standby and 1.0 while recording. With Canon Log 3 and HDR PQ it was measured in standby only. In 4K at 120p no measurement was finished; after a repair it took 1.6 seconds in standby and 4.4 while recording. The viewfinder was not checked, and the colors were not compared with a reference.
 
 ### Diagrams in playback (`--playback-scopes`)
 
@@ -809,7 +809,7 @@ python3 tools/build.py --profile extras \
 - When an image cannot be read, the diagram stays away. The next image is tried at once, and the same one again and again for as long as it is there.
 - **Nothing in your photos and clips is changed.**
 
-**Evidence boundary:** on an EOS R5 with `2.2.1` an automatic test showed all five diagrams over the start image of a clip, there after 0.4 to 0.9 seconds, and a new one with the next image. Photos, a paused clip and the viewfinder were not tested.
+**Evidence boundary:** on an EOS R5 with `2.2.1` an automatic test showed all five diagrams over the start image of a clip, there after 0.4 to 0.9 seconds, and a new one with the next image. A later test showed them over a photo, and the waveform and the CIE diagram over a paused clip. The viewfinder was not tested.
 
 ---
 

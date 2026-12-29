@@ -87,7 +87,7 @@ Waveform, RGB parade, vectorscope, histogram, CIE diagram, false color and marke
 
 The menu illustrations in this guide are schematic.
 
-The tools need firmware `2.2.1`. An automatic test on a camera has also shown the histogram, the CIE diagram, and the diagrams in playback over the start image of a clip. Tested on a PC only, not on a camera yet, are the diagrams over photos and paused clips, the scale in nits, the zebra levels in the waveform, the menu pages for false color and markers, the tap on a diagram, the choice of the button with its hint, and the panel while recording. An image has the tools that were [chosen when it was built](#23-build-options). How to build one, and which tools were tested on a camera, is described in the [detailed usage](../../../../docs/usage.md#extras-without-xpan---profile-extras).
+The tools need firmware `2.2.1`. An automatic test on a camera has also shown the histogram, the CIE diagram, and the diagrams in playback over photos and paused clips. Tested on a PC only, not on a camera yet, are the scale in nits, the zebra levels in the waveform, the menu pages for false color and markers, the tap on a diagram, and the hint for the button of the quick row. An image has the tools that were [chosen when it was built](#23-build-options). How to build one, and which tools were tested on a camera, is described in the [detailed usage](../../../../docs/usage.md#extras-without-xpan---profile-extras).
 
 ## 1. Tools at a glance
 
@@ -329,7 +329,7 @@ Use it for saturated light and clothes: LED walls, neon, stage light, flowers. I
 - The curve of Canon Log, Canon Log 3 or HDR PQ is calculated out first, so the diagram shows the colors as they are coded for the recording. In HLG there is no diagram, and the button keeps saying `CIE`.
 - Points that are nearly black are left out, because their color is noise.
 - `Scale` on the page `Vectorscope Settings` switches the horseshoe and the triangles.
-- A measurement took about 0.6 seconds in standby and 1 second while recording, on a camera in Full HD and in 8K MP4. In 4K at 120p none was finished in the test.
+- A measurement took about 0.6 seconds in standby and 1 second while recording, on a camera in Full HD and in 8K MP4. In 4K at 120p it took 1.6 seconds in standby and 4.4 while recording.
 
 ## 8. False color
 
@@ -987,7 +987,7 @@ Canon opens no menu during a clip. The button `Menu` then shows the pages of [ch
 | Situation | Behavior |
 | --- | --- |
 | Photo mode | No diagram and no false color over the live picture. Markers and the [diagrams in playback](#12-diagrams-in-playback) work. |
-| 8K MP4, 4K at 100p and 120p | No waveform, parade or vectorscope. All other movie modes, including 8K RAW, have them. The histogram and the CIE diagram worked in 8K MP4 in a test on a camera. In 4K at 120p the histogram worked in standby, the CIE diagram did not appear. 4K at 100p was not tested. |
+| 8K MP4, 4K at 100p and 120p | No waveform, parade or vectorscope. All other movie modes, including 8K RAW, have them. The histogram and the CIE diagram worked in 8K MP4 and in 4K at 120p in tests on a camera, in standby and while recording. 4K at 100p was not tested. |
 | HLG | No CIE diagram, no scale in nits. |
 | Display connected to HDMI | No diagram. No false color on the external display. |
 | Camera warns of heat | The diagram stops until the camera has cooled down. |

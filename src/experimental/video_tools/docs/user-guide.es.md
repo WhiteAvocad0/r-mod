@@ -1,4 +1,4 @@
-<!-- en: 452df574 -->
+<!-- en: 4380437a -->
 
 # Herramientas de vídeo: guía del usuario
 
@@ -89,7 +89,7 @@ Forma de onda, parade RGB, vectorscopio, histograma, diagrama CIE, falso color y
 
 Las ilustraciones del menú de esta guía son esquemáticas. Los nombres que aparecen en la cámara están en inglés; su significado figura entre paréntesis la primera vez.
 
-Las herramientas necesitan el firmware `2.2.1`. Una prueba automática en una cámara también ha mostrado el histograma, el diagrama CIE y los diagramas en la reproducción sobre la imagen inicial de un clip. Probados solo en un PC, todavía no en una cámara: los diagramas sobre fotos y clips en pausa, la escala en nits, los niveles de la cebra en la forma de onda, las páginas del menú del falso color y de las marcas, el toque en un diagrama, la elección del botón con su aviso y el panel durante la grabación. Una compilación tiene las herramientas [elegidas al prepararla](#23-opciones-de-compilación). Cómo preparar una compilación con estas herramientas, y cuáles se han probado en una cámara, se describe en las [instrucciones detalladas (en inglés)](../../../../docs/usage.md#extras-without-xpan---profile-extras).
+Las herramientas necesitan el firmware `2.2.1`. Una prueba automática en una cámara también ha mostrado el histograma, el diagrama CIE y los diagramas en la reproducción sobre fotos y clips en pausa. Probados solo en un PC, todavía no en una cámara: la escala en nits, los niveles de la cebra en la forma de onda, las páginas del menú del falso color y de las marcas, el toque en un diagrama y el aviso del botón de la fila rápida. Una compilación tiene las herramientas [elegidas al prepararla](#23-opciones-de-compilación). Cómo preparar una compilación con estas herramientas, y cuáles se han probado en una cámara, se describe en las [instrucciones detalladas (en inglés)](../../../../docs/usage.md#extras-without-xpan---profile-extras).
 
 <!-- en: 3a0d3280 -->
 
@@ -324,7 +324,7 @@ El histograma muestra cuántos puntos de la imagen tienen cada nivel, de oscuro 
 
 Para el nivel de una tarjeta gris o de una cara, use la [forma de onda](#3-forma-de-onda) o el [spot](#9-spot).
 
-<!-- en: ecfd91f2 -->
+<!-- en: 6c405439 -->
 
 ## 7. Diagrama CIE
 
@@ -345,7 +345,7 @@ Es útil con luz y telas saturadas: paredes LED, neón, luz de escenario, flores
 - Primero se deshace por cálculo la curva de Canon Log, Canon Log 3 o HDR PQ, así que el diagrama muestra los colores tal como están codificados para la grabación. En HLG no hay diagrama y el botón sigue mostrando `CIE`.
 - Los puntos casi negros se omiten, porque su color es ruido.
 - `Scale` en la página `Vectorscope Settings` activa y desactiva la herradura y los triángulos.
-- En una cámara, en Full HD y en 8K MP4, una medición tardó unos 0,6 segundos en espera y 1 segundo durante la grabación. En 4K a 120p no terminó ninguna en la prueba.
+- En una cámara, en Full HD y en 8K MP4, una medición tardó unos 0,6 segundos en espera y 1 segundo durante la grabación. En 4K a 120p tardó 1,6 segundos en espera y 4,4 durante la grabación.
 
 <!-- en: 7126fbd0 -->
 
@@ -1012,7 +1012,7 @@ Durante un clip, Canon no abre ningún menú. El botón `Menu` muestra entonces 
 - El panel se cierra solo tras 8 segundos de inactividad.
 - En la pantalla trasera, los botones de la cámara y los toques fuera del panel conservan la función de Canon, salvo en un diagrama que [reacciona al toque](#154-tocar-un-diagrama).
 
-<!-- en: 2fb0330a -->
+<!-- en: ccc6cf30 -->
 
 ## 16. Límites
 
@@ -1021,7 +1021,7 @@ Durante un clip, Canon no abre ningún menú. El botón `Menu` muestra entonces 
 | Situación | Comportamiento |
 | --- | --- |
 | Modo de foto | Sin diagrama ni falso color sobre la imagen en directo. Las marcas y los [diagramas en la reproducción](#12-diagramas-en-la-reproducción) funcionan. |
-| 8K MP4, 4K a 100p y 120p | Sin forma de onda, parade ni vectorscopio. Todos los demás modos de vídeo, también 8K RAW, los tienen. En una prueba en una cámara, el histograma y el diagrama CIE funcionaron en 8K MP4. En 4K a 120p el histograma funcionó en espera, pero el diagrama CIE no apareció. No se ha probado 4K a 100p. |
+| 8K MP4, 4K a 100p y 120p | Sin forma de onda, parade ni vectorscopio. Todos los demás modos de vídeo, también 8K RAW, los tienen. En pruebas en una cámara, el histograma y el diagrama CIE funcionaron en 8K MP4 y en 4K a 120p, en espera y durante la grabación. No se ha probado 4K a 100p. |
 | HLG | Sin diagrama CIE ni escala en nits. |
 | Pantalla conectada por HDMI | Sin diagrama. Sin falso color en la pantalla externa. |
 | La cámara avisa de calor | El diagrama se detiene hasta que la cámara se haya enfriado. |
