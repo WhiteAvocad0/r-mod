@@ -21,7 +21,7 @@ void guide_finish(uint32_t *map, uint32_t signal);
 uint32_t guide_markers(uint32_t display, const struct markers_picture *picture, struct markers_box *boxes);
 void guide_panel(uint32_t display, uint32_t page, uint32_t list, uint32_t first, uint32_t focus, uint32_t right);
 void guide_hint(void);
-void guide_row(uint32_t display, uint32_t row, uint32_t free, uint32_t focus);
+void guide_row(uint32_t display, uint32_t row, uint32_t free, uint32_t focus, uint32_t measure);
 uint32_t guide_key(void);
 uint32_t guide_colour(uint32_t place);
 #endif

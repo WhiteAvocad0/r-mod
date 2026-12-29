@@ -324,7 +324,7 @@ El histograma muestra cuántos puntos de la imagen tienen cada nivel, de oscuro 
 
 Para el nivel de una tarjeta gris o de una cara, use la [forma de onda](#3-forma-de-onda) o el [spot](#9-spot).
 
-<!-- en: e92f77b3 -->
+<!-- en: ecfd91f2 -->
 
 ## 7. Diagrama CIE
 
@@ -338,11 +338,11 @@ Es útil con luz y telas saturadas: paredes LED, neón, luz de escenario, flores
 
 1. Encuadre y mantenga la cámara quieta.
 2. Seleccione `CIE Diagram` en la fila `WFM Function` o pulse `CIE` en la [fila rápida](#151-pantalla-trasera).
-3. El diagrama aparece después de un momento. Es una sola medición: no sigue la imagen.
-4. Para medir de nuevo, pulse `CIE` otra vez cuando el diagrama ya se vea, o abra y cierre la página del menú.
+3. El botón muestra un momento `Measuring` (midiendo) y después aparece el diagrama. Es una sola medición: no sigue la imagen.
+4. Mientras se ve el diagrama, el mismo botón muestra `Measure again` (medir de nuevo): púlselo para una nueva medición. El diagrama anterior se queda hasta que el nuevo esté completo; una pulsación antes de eso no cambia nada. Sin la fila rápida, abra y cierre la página del menú.
 
 - También mide de nuevo al cambiar el modo de vídeo o la gamma, o al alternar entre la pantalla trasera y el visor.
-- Primero se deshace por cálculo la curva de Canon Log, Canon Log 3 o HDR PQ, así que el diagrama muestra los colores tal como están codificados para la grabación. En HLG no hay diagrama.
+- Primero se deshace por cálculo la curva de Canon Log, Canon Log 3 o HDR PQ, así que el diagrama muestra los colores tal como están codificados para la grabación. En HLG no hay diagrama y el botón sigue mostrando `CIE`.
 - Los puntos casi negros se omiten, porque su color es ruido.
 - `Scale` en la página `Vectorscope Settings` activa y desactiva la herradura y los triángulos.
 - En una cámara, en Full HD y en 8K MP4, una medición tardó unos 0,6 segundos en espera y 1 segundo durante la grabación. En 4K a 120p no terminó ninguna en la prueba.
@@ -563,7 +563,7 @@ El diagrama seleccionado aparece también sobre una foto o un clip en la reprodu
 - **Oculto** en el índice, con la imagen ampliada, mientras un mensaje cubre una foto, y con HDMI en 4K.
 - Las fotos y los clips no se modifican.
 
-<!-- en: 412139a8 -->
+<!-- en: 252c7d23 -->
 
 ## 13. Procedimientos de trabajo
 
@@ -637,7 +637,7 @@ Para un solo formato, `Aspect Marker` con `Mask 50%` o `Mask 75%` se valora más
 
 1. Ajuste Canon Log 3 o Canon Log, encuadre la luz o la pared LED y mida con el [diagrama CIE](#7-diagrama-cie).
 2. Los puntos fuera del triángulo de BT.709 se recortarán, o habrá que comprimirlos en el etalonaje.
-3. Si no es lo que quiere, haga la luz menos saturada o mézclela con blanco. Pulse `CIE` y compare.
+3. Si no es lo que quiere, haga la luz menos saturada o mézclela con blanco. Pulse `Measure again` y compare.
 4. Compruebe el recorte por separado con el [parade RGB](#137-recorte-en-un-canal): el diagrama CIE no dice nada de la luminosidad.
 
 <!-- en: 233d7ee3 -->
@@ -871,7 +871,7 @@ La línea de `Select Line` y los números de las marcas se introducen en el mism
 
 Solo `OK` guarda el número.
 
-<!-- en: e955f577 -->
+<!-- en: c64cf8d8 -->
 
 ## 15. Fila rápida
 
@@ -890,7 +890,7 @@ Toque el botón con el histograma, debajo de la imagen, para abrir la fila, y la
 | `WFM Off` | Ningún diagrama en esta pantalla; se conserva la selección |
 | `Waveform`, `Vectorscope` | Activa el diagrama. Si ya está activado, una pulsación da acceso a sus tipos y a su ganancia |
 | `Histogram` | Muestra el [histograma](#6-histograma) |
-| `CIE` | Muestra el [diagrama CIE](#7-diagrama-cie). Cada pulsación siguiente mide de nuevo |
+| `CIE` | Muestra el [diagrama CIE](#7-diagrama-cie). Después el botón muestra `Measuring` y, cuando se ve el diagrama, `Measure again`: cada pulsación mide de nuevo |
 | `Marks` | [Marcas](#10-marcas) activadas o no, en esta pantalla |
 | `Place Locked`, `Place Free` | Posición bloqueada o libre. Con la posición libre, puede arrastrar el diagrama con el dedo |
 | `< Left`, `Right >` | Pone el diagrama en el otro lado |
@@ -927,9 +927,27 @@ Pulse `Select Line` en la fila de la forma de onda. Si ese tipo aún no estaba a
 
 ### 15.3 Mover un diagrama
 
+En la pantalla trasera puede arrastrar un diagrama con el dedo a cualquier lugar de la imagen, en espera y durante la grabación. Un botón de la fila rápida lo permite, así que un toque accidental no mueve nada:
+
+| Botón | Un dedo sobre el diagrama |
+| --- | --- |
+| `Place Locked` (posición bloqueada) | No lo mueve. Al abrir la fila siempre está bloqueado |
+| `Place Free` (posición libre), en color | Lo arrastra |
+
+![Una forma de onda sobre una cara, y la misma después de que un dedo la arrastrara sobre la camiseta](images/quick-move.jpg)
+
+**Figura 47.** **A** La forma de onda tapa una cara; la fila está abierta y muestra `Place Free`. **B** La forma de onda se ha arrastrado sobre la camiseta y la fila está cerrada. El marco y la línea indican la posición anterior y el recorrido del dedo; no aparecen en la pantalla de la cámara.[^scenes]
+
 1. Abra la fila y toque `Place Locked`. Cambia a `Place Free`.
-2. Arrastre el diagrama. Se queda dentro de la imagen.
-3. Cierre la fila. El diagrama queda bloqueado y su posición se conserva al apagar, una para la forma de onda y otra para el vectorscopio.
+2. Ponga un dedo sobre el diagrama y arrástrelo. Se queda dentro de la imagen.
+3. Cierre la fila. El diagrama queda bloqueado de nuevo y su posición se conserva al apagar.
+
+**Ejemplos**
+
+- **Entrevista:** arrastre la forma de onda de la cara a la ropa o al fondo, para que se sigan viendo los ojos y el enfoque.
+- **Rótulo inferior o logotipo:** deje libre la zona del gráfico y ponga el diagrama en una esquina del otro lado.
+- **Dos diagramas alternados:** la forma de onda, la parade y el histograma comparten una posición; el vectorscopio y el diagrama CIE, otra. Ponga la forma de onda abajo y el vectorscopio arriba: al cambiar entre ellos, cada uno vuelve a su sitio.
+- **De vuelta al lado:** toque `< Left` o `Right >`. `Reset Position` en la página `Extended Settings` lo hace para todos los diagramas a la vez.
 
 `Fullscreen` no se puede mover, por lo que no están los botones de posición y lado. En el visor, un diagrama de otro tamaño está siempre a la derecha o a la izquierda.
 
@@ -952,7 +970,7 @@ Un toque en el diagrama puede cambiar su tamaño sin abrir la fila, también dur
 
 ![La fila rápida en el visor](images/quick-row-finder.jpg)
 
-**Figura 47.** La fila rápida en el visor. Está seleccionado `< Left`; la forma de onda y las líneas de encuadre están activadas.[^scenes]
+**Figura 48.** La fila rápida en el visor. Está seleccionado `< Left`; la forma de onda y las líneas de encuadre están activadas.[^scenes]
 
 | Control | Efecto |
 | --- | --- |
@@ -966,7 +984,7 @@ El botón de color es el seleccionado. Una barra amarilla señala lo que está a
 
 ![El aviso en el visor](images/quick-hint.jpg)
 
-**Figura 48.** El aviso en el visor, aquí para el botón de previsualización de la profundidad de campo.[^scenes]
+**Figura 49.** El aviso en el visor, aquí para el botón de previsualización de la profundidad de campo.[^scenes]
 
 **Aviso:** un segundo después de mirar por el visor, una línea nombra este botón durante tres segundos. Aparece las cinco primeras veces después de encender la cámara, nunca durante la grabación. Una vez abierta la fila en el visor, el aviso ya no aparece. `Viewfinder Hint` lo activa de nuevo.
 
@@ -974,7 +992,7 @@ El botón de color es el seleccionado. Una barra amarilla señala lo que está a
 
 ![El panel sobre la imagen en directo, con una página y con una lista abierta](images/panel.jpg)
 
-**Figura 49.** El panel en la pantalla trasera: **A** la primera página, **B** la lista de `WFM Function`.[^scenes]
+**Figura 50.** El panel en la pantalla trasera: **A** la primera página, **B** la lista de `WFM Function`.[^scenes]
 
 Durante un clip, Canon no abre ningún menú. El botón `Menu` muestra entonces las páginas del [capítulo 14](#14-páginas-del-menú) como un panel sobre la imagen en directo, con las mismas filas y valores. Nunca aparece en la grabación.
 
@@ -1052,7 +1070,7 @@ Ninguno es más nítido: a partir de la misma imagen, ambos dieron el mismo diag
 
 El procesador trabaja en tramos cortos de unos 8 ms, 4 ms durante la grabación, para que los botones respondan rápido y la imagen en directo siga siendo fluida. Cuenta como máximo 300 líneas, repartidas por la imagen. Mientras tanto, la unidad de forma de onda descansa. En la reproducción, los diagramas tienen los mismos pasos verticales que sobre la imagen en directo, pero se cuentan menos puntos, por lo que las líneas finas y las altas luces muy pequeñas se detectan con menos seguridad. En una cámara, un histograma necesitó unos 3 ms de tiempo del procesador, y una medición CIE unos 0,2 segundos en total.
 
-<!-- en: a0c91a2e -->
+<!-- en: 755209a1 -->
 
 ## 17. Solución de problemas
 
@@ -1087,7 +1105,7 @@ El búfer de grabación estaba lleno en más de tres cuartas partes, o la cámar
 | Los números llegan hasta 10000 | `Vertical Scale for HDR` está en `PQ/HLG`: la escala está en [nits](#36-escala-en-nits-para-hdr-pq) |
 | Líneas continuas con `Z1` o `Z2` | `Waveform Lines` está en `Zebra` |
 | El histograma está cortado arriba | Una superficie grande y uniforme. Una columna está llena con alrededor del 3 % de todos los puntos |
-| El diagrama CIE no sigue la imagen | Se [mide una vez](#7-diagrama-cie). Pulse `CIE` otra vez |
+| El diagrama CIE no sigue la imagen | Se [mide una vez](#7-diagrama-cie). Pulse `Measure again` en la fila rápida |
 | `Spot` o `Select Line` muestra toda la imagen | En la reproducción, ambos miden toda la imagen |
 
 ### 17.4 No hay falso color, o los colores están en un nivel equivocado

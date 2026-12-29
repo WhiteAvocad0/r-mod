@@ -68,9 +68,9 @@ SYMBOLS = ("quick_row_step", "quick_row_items", "quick_row_api", "quick_row_stat
            "quick_keys_state", "quick_menu_step", "quick_menu_state", "quick_drag_step", "quick_drag_state",
            "quick_tap", "quick_tap_state", "quick_hold_take", "quick_hold_step", "quick_hold_state", "quick_hint_step", "quick_hint_state",
            "video_panel_step", "video_panel_state")
-OBJECTS = {"quick_row_state": 3388, "quick_line_state": 16, "quick_touch_state": 72, "quick_keys_state": 112, "quick_menu_state": 96, "quick_drag_state": 28,
+OBJECTS = {"quick_row_state": 3400, "quick_line_state": 16, "quick_touch_state": 72, "quick_keys_state": 112, "quick_menu_state": 96, "quick_drag_state": 28,
            "quick_tap_state": 8, "quick_hold_state": 28, "quick_hint_state": 12, "video_panel_state": 108}  # bytes in our own memory
-ROW_BYTES = (3388, 3724, 4060)  # quick_row_state again, by the number of buttons for diagrams that the processor makes (counted.py)
+ROW_BYTES = (3400, 3736, 4072)  # quick_row_state again, by the number of buttons for diagrams that the processor makes (counted.py)
 MENU_OBJECTS = {"video_settings_state": 232}  # with the places of both diagrams
 
 

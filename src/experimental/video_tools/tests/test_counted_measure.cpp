@@ -214,12 +214,17 @@ TEST_F(Measure, CountsLinesFromTheWholePictureAndMakesTheMap)
 /* One measurement, and then nothing more is copied, until the button asks for the next one */
 TEST_F(Measure, StandsUntilItIsAskedForAgain)
 {
+    EXPECT_EQ(counted_measure_says(), uint32_t{COUNTED_RESTS});
+    step();
+    EXPECT_EQ(counted_measure_says(), uint32_t{COUNTED_RESTS}); /* no picture was accepted yet */
     ASSERT_GT(until_ready(), 0);
     world.lines.clear();
     for (int n = 0; n < 1000; ++n)
         EXPECT_EQ(step(0u), uint32_t{COUNTED_FINE});
     EXPECT_TRUE(world.lines.empty());
+    EXPECT_EQ(counted_measure_says(), uint32_t{COUNTED_STANDS});
     counted_measure_again();
+    EXPECT_EQ(counted_measure_says(), uint32_t{COUNTED_RESTS});
     ASSERT_GT(until_ready(0u), 0);
     EXPECT_EQ(world.lines.size(), 288u);
     EXPECT_EQ(counted_measure_state.map, 3u); /* the old one stays on the screen meanwhile */
@@ -234,6 +239,7 @@ TEST_F(Measure, ASecondPressDuringAMeasurementChangesNothing)
         step();
     const size_t lines = world.lines.size();
     ASSERT_GT(lines, 0u);
+    EXPECT_EQ(counted_measure_says(), uint32_t{COUNTED_WORKS});
     counted_measure_again();
     ASSERT_GT(until_ready(), 0);
     EXPECT_EQ(world.lines.size(), 288u);

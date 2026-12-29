@@ -322,11 +322,11 @@ Use it for saturated light and clothes: LED walls, neon, stage light, flowers. I
 
 1. Frame the shot and hold the camera still.
 2. Select `CIE Diagram` in the row `WFM Function`, or press `CIE` in the [quick row](#151-rear-screen).
-3. After a moment the diagram appears. It is one measurement and does not follow the picture.
-4. To measure again, press `CIE` once more when the diagram is there, or open the menu page and leave it.
+3. The button says `Measuring` for a moment, then the diagram appears. It is one measurement and does not follow the picture.
+4. As long as the diagram is there, the same button says `Measure again`: press it for a new measurement. The old diagram stays until the new one is complete; a press before that changes nothing. Without the quick row, open the menu page and leave it.
 
 - It also measures again after a change of the movie mode, the gamma or the display.
-- The curve of Canon Log, Canon Log 3 or HDR PQ is calculated out first, so the diagram shows the colors as they are coded for the recording. In HLG there is no diagram.
+- The curve of Canon Log, Canon Log 3 or HDR PQ is calculated out first, so the diagram shows the colors as they are coded for the recording. In HLG there is no diagram, and the button keeps saying `CIE`.
 - Points that are nearly black are left out, because their color is noise.
 - `Scale` on the page `Vectorscope Settings` switches the horseshoe and the triangles.
 - A measurement took about 0.6 seconds in standby and 1 second while recording, on a camera in Full HD and in 8K MP4. In 4K at 120p none was finished in the test.
@@ -609,7 +609,7 @@ For one format alone, `Aspect Marker` with `Mask 50%` or `Mask 75%` is faster to
 
 1. Set Canon Log 3 or Canon Log, frame the light or the LED wall, and measure with the [CIE diagram](#7-cie-diagram).
 2. Points outside the triangle of BT.709 will be cut off or have to be compressed in grading.
-3. If that is not wanted, make the light less saturated or mix in white light. Press `CIE` and compare.
+3. If that is not wanted, make the light less saturated or mix in white light. Press `Measure again` and compare.
 4. Check clipping separately with the [RGB parade](#137-clipping-in-one-channel): the CIE diagram says nothing about brightness.
 
 ## 14. Menu pages
@@ -858,7 +858,7 @@ Tap the button with the histogram below the picture to open the row, and X to cl
 | `WFM Off` | No diagram on this display; the selection is kept |
 | `Waveform`, `Vectorscope` | Switches the diagram on. If it is on already, a press opens its types and its gain |
 | `Histogram` | Shows the [histogram](#6-histogram) |
-| `CIE` | Shows the [CIE diagram](#7-cie-diagram). Each further press measures again |
+| `CIE` | Shows the [CIE diagram](#7-cie-diagram). Then the button says `Measuring`, and when the diagram is there `Measure again`: each press measures anew |
 | `Marks` | [Markers](#10-markers) on or off, on this display |
 | `Place Locked`, `Place Free` | Free: a finger moves the diagram |
 | `< Left`, `Right >` | Puts the diagram on the other side |
@@ -895,9 +895,27 @@ Press `Select Line` in the row of the waveform. If this type was not on yet, the
 
 ### 15.3 Moving a diagram
 
+On the rear screen a finger can drag a diagram to any place in the picture, in standby and while recording. A button of the quick row allows it, so a touch by accident moves nothing:
+
+| Button | A finger on the diagram |
+| --- | --- |
+| `Place Locked` | Does not move it. It is always locked when the row opens |
+| `Place Free`, colored | Drags it |
+
+![A waveform over a face, and the same waveform after a finger has dragged it over the shirt](images/quick-move.jpg)
+
+**Figure 47.** **A** The waveform covers a face; the row is open and shows `Place Free`. **B** The waveform was dragged over the shirt and the row is closed. Frame and line show the old place and the way of the finger; they are not on the camera's screen.[^scenes]
+
 1. Open the row and tap `Place Locked`. It changes to `Place Free`.
-2. Drag the diagram. It stays inside the picture.
-3. Close the row. The diagram is locked, and its place is kept after power off, one for the waveform and one for the vectorscope.
+2. Put a finger on the diagram and drag it. It stays inside the picture.
+3. Close the row. The diagram is locked again, and its place is kept after power off.
+
+**Examples**
+
+- **Interview:** drag the waveform from the face to the clothes or the background, so eyes and focus stay visible.
+- **Lower third or logo:** keep the area of the graphic free, and put the diagram into a corner on the other side.
+- **Two diagrams in turn:** waveform, parade and histogram share one place, vectorscope and CIE diagram another. Put the waveform at the bottom and the vectorscope at the top: each comes back to its own place when you change between them.
+- **Back to the side:** tap `< Left` or `Right >`. `Reset Position` on the page `Extended Settings` does it for all diagrams at once.
 
 `Fullscreen` cannot be moved, so the buttons for place and side are not there. In the viewfinder a diagram of another size always stands at the right or left.
 
@@ -920,7 +938,7 @@ A tap on the diagram can change its size, without opening the row, also while re
 
 ![The quick row in the viewfinder](images/quick-row-finder.jpg)
 
-**Figure 47.** The quick row in the viewfinder. `< Left` is selected; the waveform and the framing lines are on.[^scenes]
+**Figure 48.** The quick row in the viewfinder. `< Left` is selected; the waveform and the framing lines are on.[^scenes]
 
 | Control | Effect |
 | --- | --- |
@@ -934,7 +952,7 @@ The colored button is the selected one. A yellow bar marks what is on. The row c
 
 ![The hint in the viewfinder](images/quick-hint.jpg)
 
-**Figure 48.** The hint in the viewfinder, here for the depth-of-field button.[^scenes]
+**Figure 49.** The hint in the viewfinder, here for the depth-of-field button.[^scenes]
 
 **Hint:** one second after you look into the viewfinder, a line names this button for three seconds. It appears at the first five looks after the camera was switched on, never while recording. Once you have opened the row in the viewfinder, the hint stays off. `Viewfinder Hint` switches it on again.
 
@@ -942,7 +960,7 @@ The colored button is the selected one. A yellow bar marks what is on. The row c
 
 ![The panel over the live picture, with a page and with an open list](images/panel.jpg)
 
-**Figure 49.** The panel on the rear screen: **A** the first page, **B** the list of `WFM Function`.[^scenes]
+**Figure 50.** The panel on the rear screen: **A** the first page, **B** the list of `WFM Function`.[^scenes]
 
 Canon opens no menu during a clip. The button `Menu` then shows the pages of [chapter 14](#14-menu-pages) as a panel over the live picture, with the same rows and values. The panel is never in the recording.
 
@@ -1051,7 +1069,7 @@ The recording buffer was more than three quarters full, or the camera warned of 
 | The numbers go up to 10000 | `Vertical Scale for HDR` is at `PQ/HLG`: the scale is in [nits](#36-scale-in-nits-for-hdr-pq) |
 | Whole lines with `Z1` or `Z2` | `Waveform Lines` is at `Zebra` |
 | The histogram is cut off at the top | A large even area. A column is full at about 3 % of all points |
-| The CIE diagram does not follow the picture | It is [measured once](#7-cie-diagram). Press `CIE` again |
+| The CIE diagram does not follow the picture | It is [measured once](#7-cie-diagram). Press `Measure again` in the quick row |
 | `Spot` or `Select Line` shows the whole image | In playback both measure the whole image |
 
 ### 17.4 No false color, or colors at the wrong level

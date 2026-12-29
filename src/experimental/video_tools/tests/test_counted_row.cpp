@@ -12,6 +12,8 @@
 #include <vector>
 
 extern "C" {
+#include "counted.h"
+#include "counted_picture.h"
 #include "live_dialog.h"
 #include "quick_row.h"
 #include "scopes.h"
@@ -33,6 +35,9 @@ struct World {
     uint32_t display, contact, number, busy;
     bool held; /* the depth-of-field button, for a second */
     int again; /* how often the CIE diagram was to be measured again */
+    uint32_t says; /* what the measurement does: enum counted_says */
+    bool slow; /* Canon does not draw yet what was asked for, */
+    bool gone; /* or has taken the old picture away for a request that was too late */
     std::vector<uint32_t> keys;
     std::vector<live_dialog_item> items;
 } world;
@@ -53,7 +58,9 @@ extern const struct quick_row_api quick_row_api = {read_word, [] { return 1u; },
 uint32_t live_dialog_picture(uint32_t display) { return display == world.display; }
 uint32_t scopes_clean_page(void) { return 0u; }
 uint32_t video_movie_lines(void) { return 1080u; }
+struct counted_state counted_state;
 void counted_measure_again(void) { ++world.again; }
+uint32_t counted_measure_says(void) { return world.says; }
 uint32_t video_page_busy(void) { return world.busy; }
 uint32_t live_dialog_write(uint32_t, const struct live_dialog_item *item, uint32_t count, uint32_t *, uint32_t room)
 {
@@ -69,13 +76,20 @@ uint32_t live_dialog_write(uint32_t, const struct live_dialog_item *item, uint32
 void live_dialog_step(struct live_dialog *live, const struct live_dialog_owner *owner)
 {
     uint32_t view[LIVE_VIEW_WORDS];
+    const bool there = live->dialog && !world.gone;
     live->dialog = owner->wanted(view);
     if (!live->dialog) {
         world.items.clear();
         return;
     }
-    if (live->made && view[0] == live->drawn[0] && view[1] == live->drawn[1] && view[2] == live->drawn[2])
+    if (live->made && there && live->posted == live->served && view[0] == live->drawn[0] && view[1] == live->drawn[1] && view[2] == live->drawn[2])
         return;
+    if (world.slow) {
+        live->posted = live->served + !world.gone;
+        live->dialog = !world.gone;
+        return;
+    }
+    live->served = live->posted;
     EXPECT_NE(owner->write(view), 0u);
     for (uint32_t i = 0u; i < LIVE_VIEW_WORDS; ++i)
         live->drawn[i] = view[i];
@@ -121,12 +135,14 @@ namespace {
 
 class Row : public ::testing::Test {
 protected:
-    Row()
+    Row() { SetUpAgain(); }
+    static void SetUpAgain()
     {
         world = World();
         quick_row_state = {};
         quick_touch_state = {};
         scopes_state = {};
+        counted_state = {};
         video_settings_state = {};
         tick();
     }
@@ -210,6 +226,30 @@ protected:
     static void key(uint32_t which)
     {
         world.keys.push_back(which);
+        tick();
+    }
+    /* The CIE diagram is chosen and is being measured, in the open row of the rear screen */
+    static void measuring()
+    {
+        open_rear();
+        press("CIE");
+        counted_state.kind = COUNTED_CIE;
+        measure(COUNTED_WORKS);
+    }
+    static void measure(uint32_t says)
+    {
+        world.says = says;
+        tick();
+    }
+    /* A finger comes down on this button. Returns the contact, for the moment when it is let go */
+    static uint32_t down(const std::string &name)
+    {
+        const Button at = buttons().at(name);
+        return quick_touch_state.contact = (uint32_t{QUICK_AT_ROW} + 1u) << 29 | ++world.number << 19 | (at.y + 20u) << 10 | (at.x + 30u);
+    }
+    static void let_go(uint32_t contact)
+    {
+        world.contact = contact;
         tick();
     }
     static uint32_t kind() { return video_setting_chosen(VIDEO_SET_SCOPE_KIND); }
@@ -312,6 +352,252 @@ TEST_F(Row, APressOnCieMeasuresAgainWhenItIsThere)
     press("Vectorscope"); /* the vectorscope itself, not its row */
     EXPECT_EQ(kind(), VIDEO_KIND_VECTOR);
     EXPECT_EQ(bright(), (Set{"Vectorscope", "Marks"}));
+}
+
+/* What the button says: the name, while it is measured that it is, and then that a press measures again. It stays the same button in its place */
+TEST_F(Row, TheButtonOfCieSaysWhatTheMeasurementDoes)
+{
+    open_rear();
+    press("CIE");
+    const Button at = buttons().at("CIE"); /* not begun yet */
+    counted_state.kind = COUNTED_CIE;
+    measure(COUNTED_WORKS);
+    EXPECT_EQ(bright(), (Set{"Measuring", "Marks"}));
+    measure(COUNTED_STANDS);
+    EXPECT_EQ(bright(), (Set{"Measureagain", "Marks"}));
+    EXPECT_EQ(buttons().at("Measureagain").x, at.x);
+    EXPECT_EQ(buttons().at("Measureagain").y, at.y);
+    press("Measureagain");
+    EXPECT_EQ(world.again, 1);
+    counted_state.row = COUNTED_ROWS; /* the old diagram stays on the screen, so no other word comes between */
+    for (const uint32_t says : {COUNTED_RESTS, COUNTED_WORKS}) {
+        measure(says);
+        EXPECT_EQ(names(), (Words{"WFMOff", "Waveform", "Vectorscope", "Histogram", "Measuring", "Marks", "PlaceLocked", "< Left", "SizeNormal", "Menu"}));
+    }
+}
+
+/* With HLG each try is refused before a picture is counted, every five seconds: the row must not be drawn anew each time */
+TEST_F(Row, TriesThatAreRefusedDrawNothing)
+{
+    open_rear();
+    press("CIE");
+    const uint32_t made = quick_row_state.live.made;
+    for (int n = 0; n < 10; ++n) {
+        counted_state.kind = COUNTED_CIE;
+        tick(3);
+        counted_state.kind = COUNTED_NONE;
+        tick(3);
+    }
+    EXPECT_EQ(quick_row_state.live.made, made);
+    EXPECT_EQ(bright(), (Set{"CIE", "Marks"}));
+}
+
+/* No diagram: refused, switched off, or another one is chosen while the last one still has its maps */
+TEST_F(Row, WithoutADiagramTheButtonSaysCie)
+{
+    open_rear();
+    press("CIE");
+    for (const uint32_t says : {COUNTED_WORKS, COUNTED_STANDS}) {
+        for (const uint32_t other : {uint32_t{COUNTED_NONE}, uint32_t{COUNTED_HISTOGRAM}}) {
+            counted_state.kind = other;
+            measure(says);
+            EXPECT_EQ(bright(), (Set{"CIE", "Marks"})) << other;
+        }
+        counted_state.kind = COUNTED_CIE;
+        press("WFMOff");
+        EXPECT_EQ(bright(), (Set{"WFMOff", "Marks"}));
+        EXPECT_EQ(buttons().count("CIE"), 1u);
+        press("Histogram");
+        EXPECT_EQ(bright(), (Set{"Histogram", "Marks"}));
+        EXPECT_EQ(buttons().count("CIE"), 1u);
+        press("CIE");
+    }
+}
+
+/* A measurement ends at any moment. A finger that is down then still means the same button, in this row also another one */
+TEST_F(Row, AFingerThatIsDownWhenTheMeasurementEndsStillPresses)
+{
+    measuring();
+    uint32_t contact = down("Measuring");
+    measure(COUNTED_STANDS);
+    EXPECT_EQ(buttons().count("Measureagain"), 1u);
+    let_go(contact);
+    EXPECT_EQ(world.again, 1);
+    contact = down("WFMOff");
+    measure(COUNTED_WORKS);
+    let_go(contact);
+    EXPECT_EQ(video_setting_chosen(VIDEO_SET_SCOPE_REAR), VIDEO_OFF);
+    /* But when a button itself has changed meanwhile, it does nothing, as before */
+    contact = down("CIE");
+    video_setting_choose(VIDEO_SET_SCOPE_REAR, VIDEO_ON);
+    tick();
+    let_go(contact);
+    EXPECT_EQ(world.again, 1);
+}
+
+/* Or it is let go while Canon draws the new words: the tap waits for them, 25 ticks at most, and counts once. The tick that brings them still waits */
+TEST_F(Row, ATapDuringTheNewWordsWaitsForThem)
+{
+    for (const int wait : {1, 24, 25, 26}) {
+        SetUpAgain();
+        measuring();
+        const uint32_t contact = down("WFMOff");
+        world.slow = true;
+        measure(COUNTED_STANDS);
+        world.contact = contact;
+        tick(wait);
+        EXPECT_EQ(video_setting_chosen(VIDEO_SET_SCOPE_REAR), VIDEO_ON) << wait;
+        world.slow = false;
+        tick(3);
+        EXPECT_EQ(video_setting_chosen(VIDEO_SET_SCOPE_REAR), wait < 25 ? VIDEO_OFF : VIDEO_ON) << wait;
+        video_setting_choose(VIDEO_SET_SCOPE_REAR, VIDEO_ON);
+        tick(60);
+        EXPECT_EQ(video_setting_chosen(VIDEO_SET_SCOPE_REAR), VIDEO_ON) << wait; /* not a second time */
+    }
+}
+
+/* The measurement ends before Canon has drawn "Measuring": Canon takes the old picture away and draws nothing, and the next request brings the row */
+TEST_F(Row, ATapWaitsAlsoWhileTheRowIsAwayForNewWords)
+{
+    for (const uint32_t says : {COUNTED_WORKS, COUNTED_STANDS}) { /* other words than before, and the same ones */
+        SetUpAgain();
+        measuring();
+        const uint32_t contact = down("WFMOff");
+        world.slow = true;
+        measure(COUNTED_STANDS);
+        world.gone = true;
+        world.contact = contact;
+        measure(says);
+        EXPECT_EQ(quick_row_state.live.dialog, 0u);
+        EXPECT_EQ(video_setting_chosen(VIDEO_SET_SCOPE_REAR), VIDEO_ON);
+        world.gone = world.slow = false;
+        tick(3);
+        EXPECT_EQ(video_setting_chosen(VIDEO_SET_SCOPE_REAR), VIDEO_OFF) << says;
+    }
+}
+
+/* It waits only for new words. After a moment on another display nobody sees a button yet, and the same tap means nothing, with and without a measurement */
+TEST_F(Row, ATapDoesNotWaitForARowThatComesBack)
+{
+    for (const int n : {0, 1, 2, 3}) {
+        const bool cie = n & 1, up_first = n & 2; /* the finger goes up before the row is drawn, or just after it */
+        SetUpAgain();
+        open_rear();
+        if (cie) {
+            press("CIE");
+            counted_state.kind = COUNTED_CIE;
+            measure(COUNTED_WORKS);
+        }
+        const uint32_t contact = down("WFMOff");
+        world.display = 1u;
+        tick(3);
+        world.display = 0u;
+        world.slow = true;
+        tick();
+        if (up_first) {
+            world.contact = contact;
+            tick();
+        }
+        world.slow = false;
+        tick(1);
+        if (!up_first)
+            world.contact = contact;
+        tick(3);
+        EXPECT_EQ(video_setting_chosen(VIDEO_SET_SCOPE_REAR), VIDEO_ON) << n;
+        press("WFMOff"); /* the row is there again */
+        EXPECT_EQ(video_setting_chosen(VIDEO_SET_SCOPE_REAR), VIDEO_OFF) << n;
+    }
+}
+
+/* While it is measured a press on the button asks for nothing, also when the measurement ends before the new words are there. After its end it does */
+TEST_F(Row, ATapBeforeTheDiagramIsCompleteAsksForNothing)
+{
+    for (const uint32_t says : {COUNTED_WORKS, COUNTED_STANDS}) {
+        SetUpAgain();
+        open_rear();
+        press("CIE");
+        const uint32_t contact = down("CIE");
+        counted_state.kind = COUNTED_CIE;
+        world.slow = true;
+        measure(says);
+        world.contact = contact;
+        tick(2);
+        measure(COUNTED_STANDS);
+        world.slow = false;
+        tick(3);
+        EXPECT_EQ(world.again, says == COUNTED_STANDS) << says;
+    }
+}
+
+/* The button that is held for a second closes the row: nothing is chosen any more, by a tap that waits or by one of this tick */
+TEST_F(Row, ARowThatClosesTakesNoTap)
+{
+    for (const bool waits : {true, false}) {
+        SetUpAgain();
+        measuring();
+        const uint32_t contact = down("WFMOff");
+        if (waits) {
+            world.slow = true;
+            measure(COUNTED_STANDS);
+            world.contact = contact;
+            tick();
+            world.slow = false;
+        } else {
+            world.contact = contact;
+        }
+        world.held = true;
+        tick(40);
+        EXPECT_EQ(quick_row_state.row, uint32_t{QUICK_CLOSED});
+        EXPECT_EQ(video_setting_chosen(VIDEO_SET_SCOPE_REAR), VIDEO_ON) << waits;
+    }
+}
+
+TEST_F(Row, ATapThatWaitsIsForgottenWhenTheButtonsChange)
+{
+    measuring();
+    const uint32_t contact = down("Measuring");
+    world.slow = true;
+    measure(COUNTED_STANDS);
+    world.contact = contact;
+    tick(2);
+    video_setting_choose(VIDEO_SET_SCOPE_KIND, 0u); /* chosen elsewhere: now the same place means the CIE diagram again */
+    down("WFMOff"); /* the next finger is down already */
+    world.slow = false;
+    tick(40);
+    EXPECT_EQ(world.again, 0);
+    EXPECT_EQ(kind(), 0u);
+}
+
+TEST_F(Row, TheNewerOfTwoTapsThatWaitCounts)
+{
+    measuring();
+    const uint32_t first = down("WFMOff");
+    world.slow = true;
+    measure(COUNTED_STANDS);
+    world.contact = first;
+    tick(2);
+    world.contact = down("Marks");
+    tick(2);
+    world.slow = false;
+    tick(3);
+    EXPECT_EQ(video_setting_chosen(VIDEO_SET_SCOPE_REAR), VIDEO_ON);
+    EXPECT_EQ(bright(), (Set{"Measureagain"}));
+}
+
+TEST_F(Row, InTheViewfinderTheButtonSaysTheSame)
+{
+    video_setting_choose(VIDEO_SET_SCOPE_KIND, VIDEO_KIND_CIE);
+    open_finder();
+    key(QUICK_KEY_SET); /* the focus is at the vectorscope, and this is its row */
+    EXPECT_EQ(names(), (Words{"Back", "Normal", "Spot", "Lines", "Histogram", "CIE"}));
+    counted_state.kind = COUNTED_CIE;
+    measure(COUNTED_WORKS);
+    EXPECT_EQ(names(), (Words{"Back", "Normal", "Spot", "Lines", "Histogram", "Measuring"}));
+    measure(COUNTED_STANDS);
+    EXPECT_EQ(names(), (Words{"Back", "Normal", "Spot", "Lines", "Histogram", "Measureagain"}));
+    EXPECT_EQ(bright(), (Set{"Measureagain"})); /* the focus stays */
+    key(QUICK_KEY_SET);
+    EXPECT_EQ(world.again, 1);
 }
 
 /* And it has the window of the vectorscope */

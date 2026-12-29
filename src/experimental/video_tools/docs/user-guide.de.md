@@ -324,7 +324,7 @@ Das Histogramm zeigt, wie viele Punkte des Bildes jeden Pegel haben, links dunke
 
 Für den Pegel einer Graukarte oder eines Gesichts verwenden Sie die [Waveform](#3-waveform) oder den [Spot](#9-spot).
 
-<!-- en: e92f77b3 -->
+<!-- en: ecfd91f2 -->
 
 ## 7. CIE-Diagramm
 
@@ -338,11 +338,11 @@ Es hilft bei gesättigtem Licht und gesättigten Stoffen: LED-Wände, Neon, Büh
 
 1. Richten Sie das Bild ein und halten Sie die Kamera ruhig.
 2. Wählen Sie `CIE Diagram` in der Zeile `WFM Function`, oder drücken Sie `CIE` in der [Schnellleiste](#151-bildschirm).
-3. Nach einem Moment erscheint das Diagramm. Es ist eine einzelne Messung und folgt dem Bild nicht.
-4. Für eine neue Messung drücken Sie `CIE` noch einmal, sobald das Diagramm da ist, oder öffnen und schließen Sie die Menüseite.
+3. Die Taste zeigt einen Moment lang `Measuring` (Messung läuft), dann erscheint das Diagramm. Es ist eine einzelne Messung und folgt dem Bild nicht.
+4. Solange das Diagramm da ist, zeigt dieselbe Taste `Measure again` (neu messen): Drücken Sie sie für eine neue Messung. Das alte Diagramm bleibt, bis das neue fertig ist; ein Druck davor ändert nichts. Ohne Schnellleiste öffnen und schließen Sie die Menüseite.
 
 - Es misst auch neu, wenn Sie den Movie-Modus oder das Gamma ändern oder zwischen Bildschirm und Sucher wechseln.
-- Die Kurve von Canon Log, Canon Log 3 oder HDR PQ wird zuerst herausgerechnet; das Diagramm zeigt die Farben so, wie sie für die Aufnahme codiert sind. Bei HLG gibt es kein Diagramm.
+- Die Kurve von Canon Log, Canon Log 3 oder HDR PQ wird zuerst herausgerechnet; das Diagramm zeigt die Farben so, wie sie für die Aufnahme codiert sind. Bei HLG gibt es kein Diagramm, und auf der Taste steht weiter `CIE`.
 - Fast schwarze Punkte bleiben weg, denn ihre Farbe ist Rauschen.
 - `Scale` auf der Seite `Vectorscope Settings` schaltet das Hufeisen und die Dreiecke.
 - Eine Messung dauerte an einer Kamera in Full HD und in 8K MP4 etwa 0,6 Sekunden in Bereitschaft und 1 Sekunde während der Aufnahme. In 4K mit 120p wurde im Test keine fertig.
@@ -563,7 +563,7 @@ Das gewählte Diagramm erscheint auch über einem Foto oder Clip in der Wiederga
 - **Ausgeblendet** in der Übersicht, bei vergrößertem Bild, solange eine Meldung ein Foto verdeckt, und mit HDMI in 4K.
 - Fotos und Clips werden nicht verändert.
 
-<!-- en: 412139a8 -->
+<!-- en: 252c7d23 -->
 
 ## 13. Arbeitsabläufe
 
@@ -637,7 +637,7 @@ Für ein einzelnes Format lässt sich der Ausschnitt mit `Aspect Marker` auf `Ma
 
 1. Stellen Sie Canon Log 3 oder Canon Log ein, wählen Sie den Ausschnitt mit dem Licht oder der LED-Wand und messen Sie mit dem [CIE-Diagramm](#7-cie-diagramm).
 2. Punkte außerhalb des Dreiecks von BT.709 werden abgeschnitten oder müssen im Grading komprimiert werden.
-3. Ist das nicht gewünscht, machen Sie das Licht weniger gesättigt oder mischen Sie Weiß dazu. Drücken Sie `CIE` und vergleichen Sie.
+3. Ist das nicht gewünscht, machen Sie das Licht weniger gesättigt oder mischen Sie Weiß dazu. Drücken Sie `Measure again` und vergleichen Sie.
 4. Prüfen Sie das Clipping getrennt mit der [RGB-Parade](#137-clipping-in-einem-kanal): Das CIE-Diagramm sagt nichts über die Helligkeit.
 
 <!-- en: 233d7ee3 -->
@@ -871,7 +871,7 @@ Die Zeile von `Select Line` und die Zahlen der Markierungen werden auf derselben
 
 Nur `OK` übernimmt die Zahl.
 
-<!-- en: e955f577 -->
+<!-- en: c64cf8d8 -->
 
 ## 15. Schnellleiste
 
@@ -890,7 +890,7 @@ Tippen Sie auf die Taste mit dem Histogramm unter dem Bild, um die Leiste zu öf
 | `WFM Off` | Schaltet das Diagramm dort aus, wo Sie die Leiste bedienen, auf dem Bildschirm oder im Sucher; die Auswahl bleibt erhalten |
 | `Waveform`, `Vectorscope` | Schaltet das Diagramm ein. Ist es bereits eingeschaltet, öffnet ein Druck die Auswahl von Typ und Verstärkung |
 | `Histogram` | Zeigt das [Histogramm](#6-histogramm) |
-| `CIE` | Zeigt das [CIE-Diagramm](#7-cie-diagramm). Jeder weitere Druck misst neu |
+| `CIE` | Zeigt das [CIE-Diagramm](#7-cie-diagramm). Danach zeigt die Taste `Measuring` und, sobald das Diagramm da ist, `Measure again`: Jeder Druck misst neu |
 | `Marks` | [Markierungen](#10-markierungen) ein oder aus, dort, wo Sie die Leiste bedienen |
 | `Place Locked`, `Place Free` | Position gesperrt oder frei. Frei: Sie verschieben das Diagramm mit dem Finger |
 | `< Left`, `Right >` | Stellt das Diagramm auf die andere Seite |
@@ -927,9 +927,27 @@ Drücken Sie `Select Line` in der Tastenreihe der Waveform. War dieser Typ noch 
 
 ### 15.3 Ein Diagramm verschieben
 
+Auf dem Bildschirm lässt sich ein Diagramm mit dem Finger an jede Stelle des Bildes ziehen, in Bereitschaft und während der Aufnahme. Eine Taste der Schnellleiste gibt es frei, damit eine versehentliche Berührung nichts verschiebt:
+
+| Taste | Ein Finger auf dem Diagramm |
+| --- | --- |
+| `Place Locked` (Position gesperrt) | Verschiebt es nicht. Beim Öffnen der Leiste ist es immer gesperrt |
+| `Place Free` (Position frei), farbig | Zieht es mit |
+
+![Eine Waveform über einem Gesicht, und dieselbe Waveform, nachdem ein Finger sie auf das Shirt gezogen hat](images/quick-move.jpg)
+
+**Abbildung 47.** **A** Die Waveform verdeckt ein Gesicht; die Leiste ist offen und zeigt `Place Free`. **B** Die Waveform wurde auf das Shirt gezogen, die Leiste ist geschlossen. Rahmen und Linie zeigen die alte Position und den Weg des Fingers; auf dem Bildschirm der Kamera sind sie nicht zu sehen.[^scenes]
+
 1. Öffnen Sie die Leiste und tippen Sie auf `Place Locked`. Die Taste wechselt zu `Place Free`.
-2. Ziehen Sie das Diagramm. Es bleibt innerhalb des Bildes.
-3. Schließen Sie die Leiste. Das Diagramm ist gesperrt, und seine Position bleibt nach dem Ausschalten erhalten, je eine für Waveform und Vektorskop.
+2. Legen Sie einen Finger auf das Diagramm und ziehen Sie es. Es bleibt innerhalb des Bildes.
+3. Schließen Sie die Leiste. Das Diagramm ist wieder gesperrt, und seine Position bleibt nach dem Ausschalten erhalten.
+
+**Beispiele**
+
+- **Interview:** Ziehen Sie die Waveform vom Gesicht auf die Kleidung oder den Hintergrund, damit Augen und Schärfe sichtbar bleiben.
+- **Bauchbinde oder Logo:** Halten Sie den Bereich der Grafik frei und legen Sie das Diagramm in eine Ecke auf der anderen Seite.
+- **Zwei Diagramme im Wechsel:** Waveform, Parade und Histogramm teilen sich eine Position, Vektorskop und CIE-Diagramm eine andere. Legen Sie die Waveform nach unten und das Vektorskop nach oben: Beim Wechsel steht jedes wieder an seinem Platz.
+- **Zurück an die Seite:** Tippen Sie auf `< Left` oder `Right >`. `Reset Position` auf der Seite `Extended Settings` erledigt das für alle Diagramme auf einmal.
 
 `Fullscreen` lässt sich nicht verschieben, deshalb fehlen dort die Tasten für Position und Seite. Im Sucher steht ein Diagramm in einer anderen Größe immer rechts oder links.
 
@@ -952,7 +970,7 @@ Ein Tippen auf das Diagramm kann seine Größe ändern, ohne dass Sie die Leiste
 
 ![Die Schnellleiste im Sucher](images/quick-row-finder.jpg)
 
-**Abbildung 47.** Die Schnellleiste im Sucher. `< Left` ist angewählt; Waveform und Hilfslinien sind eingeschaltet.[^scenes]
+**Abbildung 48.** Die Schnellleiste im Sucher. `< Left` ist angewählt; Waveform und Hilfslinien sind eingeschaltet.[^scenes]
 
 | Bedienung | Wirkung |
 | --- | --- |
@@ -966,7 +984,7 @@ Die farbige Taste ist die angewählte. Ein gelber Balken markiert, was eingescha
 
 ![Der Hinweis im Sucher](images/quick-hint.jpg)
 
-**Abbildung 48.** Der Hinweis im Sucher, hier für die Schärfentiefe-Prüftaste.[^scenes]
+**Abbildung 49.** Der Hinweis im Sucher, hier für die Schärfentiefe-Prüftaste.[^scenes]
 
 **Hinweis:** Eine Sekunde nachdem Sie in den Sucher blicken, nennt eine Zeile drei Sekunden lang diese Taste. Sie erscheint bei den ersten fünf Blicken nach dem Einschalten der Kamera, nie während der Aufnahme. Haben Sie die Leiste im Sucher einmal geöffnet, bleibt der Hinweis aus. `Viewfinder Hint` schaltet ihn wieder ein.
 
@@ -974,7 +992,7 @@ Die farbige Taste ist die angewählte. Ein gelber Balken markiert, was eingescha
 
 ![Das Bedienfeld über dem Livebild, mit einer Seite und mit einer geöffneten Liste](images/panel.jpg)
 
-**Abbildung 49.** Das Bedienfeld auf dem Bildschirm: **A** die erste Seite, **B** die Liste von `WFM Function`.[^scenes]
+**Abbildung 50.** Das Bedienfeld auf dem Bildschirm: **A** die erste Seite, **B** die Liste von `WFM Function`.[^scenes]
 
 Während eines Clips öffnet Canon kein Menü. Die Taste `Menu` zeigt dann die Seiten aus [Kapitel 14](#14-menüseiten) als Bedienfeld über dem Livebild, mit denselben Zeilen und Werten. In der Aufnahme ist es nie zu sehen.
 
@@ -1052,7 +1070,7 @@ Beide lösen gleich fein auf: Aus demselben Bild ergaben beide dasselbe Diagramm
 
 Der Prozessor arbeitet in kurzen Abschnitten von etwa 8 ms, während der Aufnahme 4 ms, damit die Tasten schnell reagieren und das Livebild flüssig bleibt. Er zählt höchstens 300 Zeilen, über das Bild verteilt. Die Waveform-Einheit ruht währenddessen. Bei der Wiedergabe haben die Diagramme dieselben Schritte in der Höhe wie über dem Livebild, aber es werden weniger Punkte gezählt; feine Linien und sehr kleine Spitzlichter sind daher weniger sicher zu erkennen. An einer Kamera brauchte ein Histogramm etwa 3 ms Prozessorzeit, eine CIE-Messung insgesamt etwa 0,2 Sekunden.
 
-<!-- en: a0c91a2e -->
+<!-- en: 755209a1 -->
 
 ## 17. Fehlersuche
 
@@ -1087,7 +1105,7 @@ Der Aufnahmepuffer war zu mehr als drei Vierteln voll, oder die Kamera hat vor �
 | Die Zahlen gehen bis 10000 | `Vertical Scale for HDR` steht auf `PQ/HLG`: Die Skala ist in [Nits](#36-skala-in-nits-für-hdr-pq) |
 | Durchgezogene Linien mit `Z1` oder `Z2` | `Waveform Lines` steht auf `Zebra` |
 | Das Histogramm ist oben abgeschnitten | Eine große gleichmäßige Fläche. Eine Säule ist bei etwa 3 % aller Punkte voll |
-| Das CIE-Diagramm folgt dem Bild nicht | Es wird [einmal gemessen](#7-cie-diagramm). Drücken Sie `CIE` noch einmal |
+| Das CIE-Diagramm folgt dem Bild nicht | Es wird [einmal gemessen](#7-cie-diagramm). Drücken Sie `Measure again` in der Schnellleiste |
 | `Spot` oder `Select Line` zeigt das ganze Bild | Bei der Wiedergabe messen beide das ganze Bild |
 
 ### 17.4 Keine Falschfarben oder Farben beim falschen Pegel

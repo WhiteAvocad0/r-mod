@@ -9,6 +9,9 @@
 #include <string>
 
 extern "C" {
+#ifdef R5_CIE
+#include "counted.h"
+#endif
 #include "quick_row.h"
 #include "scopes.h"
 #include "video_line.h"
@@ -50,7 +53,9 @@ uint32_t video_movie_lines(void)
     return lines;
 }
 #ifdef R5_CIE
+struct counted_state counted_state;
 void counted_measure_again(void) {}
+uint32_t counted_measure_says(void) { return 0u; }
 #endif
 uint32_t scopes_clean_page(void) { return 0u; }
 uint32_t video_page_busy(void) { return camera.page_open; }

@@ -9,6 +9,9 @@
 #include "support/canon_memory.h"
 
 extern "C" {
+#ifdef R5_CIE
+#include "counted.h"
+#endif
 #include "quick_row.h"
 #include "scopes.h"
 #include "video_menu.h"
@@ -48,7 +51,9 @@ uint32_t quick_keys_set_down(void) { return 0u; }
 uint32_t quick_keys_next(uint32_t) { return QUICK_KEY_NONE; }
 uint32_t quick_button_long(void) { return 0u; }
 #ifdef R5_CIE
+struct counted_state counted_state;
 void counted_measure_again(void) {}
+uint32_t counted_measure_says(void) { return 0u; }
 #endif
 uint32_t live_dialog_picture(uint32_t display) { return camera.live_picture && display == camera.display; }
 void live_dialog_apply(struct live_dialog *, const struct live_dialog_owner *, uint32_t) {}
