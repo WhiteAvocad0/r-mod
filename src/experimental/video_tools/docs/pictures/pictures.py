@@ -449,6 +449,29 @@ def quick_row_line(camera):
 
 
 @picture
+def quick_move(camera):
+    """The diagram covers a face; the button says Free, and a finger drags it over the shirt. Marked in B: where it was, and the way of the finger."""
+    camera.choose(MARKERS, {"Show on": "Off"})
+    upper = screen(camera, scenes.skin_tones())
+    was = camera.plan()
+    buttons(upper, camera.row(0, FIRST_ROW, free=1), (720, 480))
+    camera.move(0, 832, 512)
+    lower = screen(camera, scenes.skin_tones())
+    now = camera.plan()
+    lower.frame(was["x"], was["y"], was["w"], was["h"], ACCENT, 2)
+    begin, end = ((plan["x"] + plan["w"] // 2, plan["y"] + plan["h"] // 2) for plan in (was, now))
+    lower.line(*begin, *end, ACCENT, 6)
+    lower.disc(*begin, 9, ACCENT)
+    lower.disc(*end, 16, ACCENT)
+    canvas = Canvas(1024, 582 + GAP + 529, PAPER)
+    canvas.paste(0, 0, upper.crop(0, 100, 1024, 582))
+    canvas.paste(0, 582 + GAP, lower.crop(0, 100, 1024, 529))
+    mark(canvas, 40, 40, "A")
+    mark(canvas, 40, 582 + GAP + 40, "B")
+    return canvas
+
+
+@picture
 def quick_row_finder(camera):
     camera.choose(MAIN, {"WFM: VF": "On"})
     canvas = screen(camera, scenes.interview(), markers=True, finder=1)

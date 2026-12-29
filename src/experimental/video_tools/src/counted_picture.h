@@ -152,6 +152,8 @@ struct counted_measure_state { /* worker */
 extern struct counted_measure_state counted_measure_state;
 void counted_measure_reset(void); /* the next step begins a measurement */
 void counted_measure_again(void); /* the same, but only when the last one has ended: a button that is pressed twice changes nothing */
+enum counted_says { COUNTED_RESTS, COUNTED_WORKS, COUNTED_STANDS }; /* no picture was accepted yet; one is counted; the last measurement is complete */
+uint32_t counted_measure_says(void); /* for the words on the button of the CIE diagram */
 /* Worker, every tick. "choice" as in counted_state; "shown": the map on the screen, SCOPES_MAPS for none; it is not written. enum counted_why.
  * COUNTED_READY: .map is complete. COUNTED_OTHER, in playback: the finished diagram belongs to an image that is not there any more */
 uint32_t counted_measure_step(uint32_t choice, uint32_t shown);

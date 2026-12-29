@@ -174,11 +174,17 @@ CODE static const struct words *words_of(uint32_t look, uint32_t button)
     static const struct words sizes[] DATA = {{"Size", "Normal"}, {"Size", "2x"}, {"Full-", "screen"}};
     static const struct words gains[] DATA = {{"Gain", "1x"}, {"Gain", "2x"}, {"Gain", "4x"}};
     static const struct words locks[] DATA = {{"Place", "Locked"}, {"Place", "Free"}};
+#ifdef R5_CIE
+    static const struct words measures[] DATA = {{"Measu-", "ring"}, {"Measure", "again"}};
+#endif
     switch (button) {
     case QUICK_LOCK: return &locks[(look & LOOK_FREE) != 0u];
     case QUICK_SIDE: return &sides[(look & LOOK_LEFT) != 0u];
     case QUICK_SIZE: return &sizes[look >> LOOK_SIZE_AT & 3u];
     case QUICK_GAIN: return &gains[look >> LOOK_GAIN_AT & 3u];
+#ifdef R5_CIE
+    case QUICK_CIE: return look & LOOK_MEASURED ? &measures[1] : look & LOOK_MEASURING ? &measures[0] : &plain[button];
+#endif
     default: return &plain[button];
     }
 }

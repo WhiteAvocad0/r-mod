@@ -3,6 +3,7 @@
  * When the quick row is there, and what its buttons do (quick_row.h). */
 #include "quick_row.h"
 #ifdef R5_CIE
+#include "counted.h"
 #include "counted_picture.h"
 #endif
 #include "scopes.h"
@@ -30,6 +31,7 @@ struct quick_row_state quick_row_state;
 #define FINDER 1u
 /* Ticks */
 #define AWAY 25u       /* half a second in a menu or on another display closes the row; an eye may leave the viewfinder for a moment */
+#define LATE_MOST 25u  /* for a tap that ends while Canon draws new words */
 #define IDLE 400u      /* viewfinder, and the panel: 8 s without an input */
 #define RECORDS 3u     /* CANON_RECORDING_STATE while a clip runs; 0 without one, else it begins or ends */
 
@@ -91,6 +93,11 @@ CODE static uint32_t look_now(uint32_t display, uint32_t open)
 #endif
 #ifdef R5_CIE
     look |= video_setting_chosen(VIDEO_SET_SCOPE_KIND) == VIDEO_KIND_CIE ? LOOK_CIE : 0u;
+    /* Not at each try that is refused, as every five seconds with HLG: only when a picture is counted, or while the last diagram waits for the next one */
+    if ((look & LOOK_CIE) && (look & LOOK_ON) && counted_state.kind == COUNTED_CIE) {
+        const uint32_t says = counted_measure_says();
+        look |= says == COUNTED_STANDS ? LOOK_MEASURED : says == COUNTED_WORKS || counted_state.row ? LOOK_MEASURING : 0u;
+    }
 #endif
     return display == FINDER ? look | (S.focus + 1u) << LOOK_FOCUS_AT : look;
 }
@@ -349,13 +356,16 @@ CODE static void press_place(uint32_t place, uint32_t look, uint32_t contact)
 
 /* ---- on the worker: the finger ---- */
 
-/* 1: the dialog on the screen is the one that is wanted now, so a button means what is written on it */
+/* 1: the dialog on the screen is the one that is wanted now, so a button means what is written on it. LOOK_WORDS may differ: a measurement ends at any
+ * moment, also under a finger */
 CODE static uint32_t drawn_now(uint32_t view[LIVE_VIEW_WORDS])
 {
     const uint32_t served = S.live.served;
     BARRIER(); /* no request is open, so nobody writes "drawn" */
-    return S.live.posted == served && S.live.dialog && wanted(view) && view[0] == S.live.drawn[0] && view[1] == S.live.drawn[1] && view[2] == S.live.drawn[2] &&
-           view[3] == S.live.drawn[3];
+    if (S.live.posted != served || !S.live.dialog || !wanted(view))
+        return 0u;
+    const uint32_t words = view[1] & VIDEO_PANEL_WORD ? 0u : LOOK_WORDS; /* the panel has other things in these bits */
+    return view[0] == S.live.drawn[0] && !((view[1] ^ S.live.drawn[1]) & ~words) && view[2] == S.live.drawn[2] && view[3] == S.live.drawn[3];
 }
 
 /* Of so many places, those in the lower line */
@@ -377,21 +387,59 @@ CODE static uint32_t place_at(uint32_t contact)
     return 0u;
 }
 
-/* A finger that was down before this picture of the row meant another one. Only the number of the line, and a value or a mark in the same lines of
- * the panel, leave
- * all buttons as they are. */
-CODE static void look_at_picture(void)
+/* A finger that was down before this picture of the row meant another one. Only the number of the line, a value or a mark in the same lines of the panel,
+ * and LOOK_WORDS leave all buttons as they are. Returns 1 for a picture with other buttons. */
+CODE static uint32_t look_at_picture(void)
 {
     if (S.live.posted != S.live.served) /* Canon's task writes "drawn" now */
-        return;
+        return 0u;
     BARRIER();
-    const uint32_t drawn = S.live.drawn[1], panel = drawn & VIDEO_PANEL_WORD, look = panel ? drawn & ~VIDEO_PANEL_MARKS : drawn & LOOK_ROW;
+    const uint32_t drawn = S.live.drawn[1], panel = drawn & VIDEO_PANEL_WORD, number = (drawn & LOOK_ROW) == QUICK_LINE_NUMBER;
+    const uint32_t look = panel ? drawn & ~VIDEO_PANEL_MARKS : number ? QUICK_LINE_NUMBER : drawn, other = look ^ S.made_look;
     if (S.made == S.live.made)
-        return;
-    if ((look != QUICK_LINE_NUMBER && !panel) || look != S.made_look)
+        return 0u;
+    const uint32_t changed = S.unseen || (panel || number ? other : other & ~LOOK_WORDS); /* nobody saw a button before the first picture */
+    S.unseen = 0u;
+    if (changed)
         S.old = quick_touch_state.contact;
     S.made = S.live.made;
     S.made_look = look;
+    return changed;
+}
+
+/* 1: Canon draws the row anew, and all buttons stay what they are. Also when it has taken the old picture away and the next one is not asked for yet, as
+ * after a request that came too late: the measurement had ended meanwhile */
+CODE static uint32_t new_words(uint32_t view[LIVE_VIEW_WORDS])
+{
+    if ((S.live.posted == S.live.served && S.live.dialog) || !S.row || S.unseen || !wanted(view) || view[0])
+        return 0u;
+    return !((view[1] ^ S.made_look) & ~LOOK_WORDS);
+}
+
+/* Such a drawing begins by itself, so a tap that ends during it waits for the picture, half a second at most. Returns the tap for this tick. "S.late" is
+ * the one that waits; a newer one takes its place */
+CODE static uint32_t tap_in_time(uint32_t contact)
+{
+    uint32_t view[LIVE_VIEW_WORDS];
+    if (contact)
+        S.late_ticks = 0u;
+    else
+        contact = S.late;
+    S.late = 0u;
+    if (S.closing) /* a row that closes chooses nothing more */
+        return 0u;
+    const uint32_t area = QUICK_CONTACT_AREA(contact);
+    if (!contact || area == QUICK_AT_PANEL || area == QUICK_AT_DIAGRAM || !new_words(view))
+        return contact;
+#ifdef R5_CIE
+    /* It has come before the diagram was complete, so it does not ask for the next one */
+    const uint32_t place = place_at(contact);
+    if ((view[1] & LOOK_MEASURING) && place && quick_row_button(view[1], place - 1u) == QUICK_CIE)
+        return 0u;
+#endif
+    if (++S.late_ticks <= LATE_MOST)
+        S.late = contact;
+    return 0u;
 }
 
 CODE static void finger_on_panel(uint32_t contact)
@@ -404,9 +452,10 @@ CODE static void finger_on_panel(uint32_t contact)
 CODE static void finger(uint32_t contact)
 {
     uint32_t view[LIVE_VIEW_WORDS];
+    contact = tap_in_time(contact);
     const uint32_t now = drawn_now(view); /* first this: then no picture comes between the two looks */
-    look_at_picture();
-    if (!contact || contact == S.old || !now || view[0])
+    const uint32_t changed = look_at_picture();
+    if (!contact || contact == S.old || !now || view[0] || changed) /* a tap that is over at the first look at other buttons meant none of them */
         return;
     if (QUICK_CONTACT_AREA(contact) == QUICK_AT_SYMBOL) {
         S.display = 0u;
@@ -571,6 +620,7 @@ CODE void quick_row_step(void)
     S.away = !S.row || there ? 0u : S.away + 1u;
     if (S.away >= AWAY)
         S.closing = 1u;
+    S.unseen = S.unseen || !there; /* until the next picture: look_at_picture() */
     if (button_long(display))
         toggle(display);
     if (S.row && S.display == FINDER)

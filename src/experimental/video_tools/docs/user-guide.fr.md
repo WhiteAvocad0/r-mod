@@ -328,7 +328,7 @@ L'histogramme montre combien de points de l'image ont chaque niveau, du sombre �
 
 Pour le niveau d'une charte de gris ou d'un visage, utilisez la [forme d'onde](#3-forme-donde) ou le [spot](#9-spot).
 
-<!-- en: e92f77b3 -->
+<!-- en: ecfd91f2 -->
 
 ## 7. Diagramme CIE
 
@@ -342,11 +342,11 @@ Il est utile avec des lumières et des tissus saturés : murs LED, néons, écl
 
 1. Cadrez et gardez l'appareil immobile.
 2. Sélectionnez `CIE Diagram` dans la ligne `WFM Function`, ou appuyez sur `CIE` dans la [barre rapide](#151-écran-arrière).
-3. Le diagramme apparaît après un moment. C'est une mesure unique : il ne suit pas l'image.
-4. Pour une nouvelle mesure, appuyez encore sur `CIE` une fois le diagramme affiché, ou ouvrez puis fermez la page de menu.
+3. Le bouton affiche un moment `Measuring` (mesure en cours), puis le diagramme apparaît. C'est une mesure unique : il ne suit pas l'image.
+4. Tant que le diagramme est affiché, le même bouton indique `Measure again` (mesurer à nouveau) : appuyez dessus pour une nouvelle mesure. L'ancien diagramme reste affiché jusqu'à ce que le nouveau soit complet ; un appui avant ce moment ne change rien. Sans la barre rapide, ouvrez puis fermez la page de menu.
 
 - Il mesure aussi à nouveau quand vous changez de mode vidéo ou de gamma, ou passez d'un afficheur à l'autre.
-- La courbe de Canon Log, de Canon Log 3 ou de HDR PQ est d'abord retirée par le calcul ; le diagramme montre donc les couleurs telles qu'elles sont codées pour l'enregistrement. En HLG, il n'y a pas de diagramme.
+- La courbe de Canon Log, de Canon Log 3 ou de HDR PQ est d'abord retirée par le calcul ; le diagramme montre donc les couleurs telles qu'elles sont codées pour l'enregistrement. En HLG, il n'y a pas de diagramme et le bouton continue d'afficher `CIE`.
 - Les points presque noirs sont écartés : leur couleur n'est que du bruit.
 - `Scale` dans la page `Vectorscope Settings` active et désactive le fer à cheval et les triangles.
 - Sur un appareil, en Full HD et en 8K MP4, une mesure a pris environ 0,6 seconde en attente et 1 seconde pendant l'enregistrement. En 4K à 120p, aucune ne s'est terminée pendant le test.
@@ -567,7 +567,7 @@ Le diagramme sélectionné apparaît aussi sur une photo ou un clip en lecture. 
 - **Masqué** dans l'index, avec une image agrandie, tant qu'un message couvre une photo, et avec HDMI en 4K.
 - Les photos et les clips ne sont pas modifiés.
 
-<!-- en: 412139a8 -->
+<!-- en: 252c7d23 -->
 
 ## 13. Méthodes de travail
 
@@ -641,7 +641,7 @@ Pour un seul format, `Aspect Marker` avec `Mask 50%` ou `Mask 75%` se juge plus 
 
 1. Réglez Canon Log 3 ou Canon Log, cadrez la lumière ou le mur LED et mesurez avec le [diagramme CIE](#7-diagramme-cie).
 2. Les points hors du triangle de BT.709 seront écrêtés, ou devront être comprimés à l'étalonnage.
-3. Si ce n'est pas voulu, rendez la lumière moins saturée ou ajoutez-y du blanc. Appuyez sur `CIE` et comparez.
+3. Si ce n'est pas voulu, rendez la lumière moins saturée ou ajoutez-y du blanc. Appuyez sur `Measure again` et comparez.
 4. Vérifiez l'écrêtage à part avec la [parade RVB](#137-écrêtage-dun-canal) : le diagramme CIE ne dit rien de la luminosité.
 
 <!-- en: 233d7ee3 -->
@@ -875,7 +875,7 @@ La ligne de `Select Line` et les nombres des repères se saisissent sur le même
 
 Seul `OK` enregistre le nombre.
 
-<!-- en: e955f577 -->
+<!-- en: c64cf8d8 -->
 
 ## 15. Barre rapide
 
@@ -894,7 +894,7 @@ Touchez le bouton avec l'histogramme, sous l'image, pour ouvrir la barre, et le 
 | `WFM Off` | Aucun diagramme sur cet afficheur ; la sélection est conservée |
 | `Waveform`, `Vectorscope` | Active le diagramme. S'il est déjà actif, un appui donne accès à ses types et à son gain |
 | `Histogram` | Affiche l'[histogramme](#6-histogramme) |
-| `CIE` | Affiche le [diagramme CIE](#7-diagramme-cie). Chaque nouvel appui mesure à nouveau |
+| `CIE` | Affiche le [diagramme CIE](#7-diagramme-cie). Le bouton indique ensuite `Measuring`, puis `Measure again` une fois le diagramme affiché : chaque appui mesure à nouveau |
 | `Marks` | [Repères](#10-repères) actifs ou non, sur cet afficheur |
 | `Place Locked`, `Place Free` | Position verrouillée ou libre. Libre : vous déplacez le diagramme au doigt |
 | `< Left`, `Right >` | Place le diagramme de l'autre côté |
@@ -931,9 +931,27 @@ Appuyez sur `Select Line` dans la rangée de la forme d'onde. Si ce type n'étai
 
 ### 15.3 Déplacer un diagramme
 
+Sur l'écran arrière, vous pouvez faire glisser un diagramme avec le doigt n'importe où dans l'image, en attente et pendant l'enregistrement. Un bouton de la barre rapide l'autorise ; un contact involontaire ne déplace donc rien :
+
+| Bouton | Un doigt sur le diagramme |
+| --- | --- |
+| `Place Locked` (position verrouillée) | Ne le déplace pas. Il est toujours verrouillé à l'ouverture de la barre |
+| `Place Free` (position libre), en couleur | Le fait glisser |
+
+![Une forme d'onde sur un visage, et la même après qu'un doigt l'a fait glisser sur le t-shirt](images/quick-move.jpg)
+
+**Figure 47.** **A** La forme d'onde couvre un visage ; la barre est ouverte et affiche `Place Free`. **B** La forme d'onde a été glissée sur le t-shirt et la barre est fermée. Le cadre et la ligne montrent l'ancienne position et le trajet du doigt ; ils n'apparaissent pas sur l'écran de l'appareil.[^scenes]
+
 1. Ouvrez la barre et touchez `Place Locked`. Le bouton affiche alors `Place Free`.
-2. Faites glisser le diagramme. Il reste à l'intérieur de l'image.
-3. Fermez la barre. Le diagramme est verrouillé et sa position est conservée après l'arrêt, une pour la forme d'onde et une pour le vecteurscope.
+2. Posez un doigt sur le diagramme et faites-le glisser. Il reste à l'intérieur de l'image.
+3. Fermez la barre. Le diagramme est de nouveau verrouillé et sa position est conservée après l'arrêt.
+
+**Exemples**
+
+- **Interview :** faites glisser la forme d'onde du visage vers les vêtements ou l'arrière-plan ; les yeux et la mise au point restent visibles.
+- **Bandeau ou logo :** laissez libre la zone de l'habillage graphique et placez le diagramme dans un coin du côté opposé.
+- **Deux diagrammes en alternance :** la forme d'onde, la parade et l'histogramme partagent une position, le vecteurscope et le diagramme CIE une autre. Placez la forme d'onde en bas et le vecteurscope en haut : chacun retrouve sa place quand vous passez de l'un à l'autre.
+- **Retour sur le côté :** touchez `< Left` ou `Right >`. `Reset Position` sur la page `Extended Settings` le fait pour tous les diagrammes à la fois.
 
 `Fullscreen` ne peut pas être déplacé, les boutons de position et de côté sont donc absents. Dans le viseur, un diagramme d'une autre taille est toujours à droite ou à gauche.
 
@@ -956,7 +974,7 @@ Un toucher sur le diagramme peut en changer la taille sans ouvrir la barre, mêm
 
 ![La barre rapide dans le viseur](images/quick-row-finder.jpg)
 
-**Figure 47.** La barre rapide dans le viseur. `< Left` est sélectionné ; la forme d'onde et les repères de cadrage sont actifs.[^scenes]
+**Figure 48.** La barre rapide dans le viseur. `< Left` est sélectionné ; la forme d'onde et les repères de cadrage sont actifs.[^scenes]
 
 | Commande | Effet |
 | --- | --- |
@@ -970,7 +988,7 @@ Le bouton coloré est celui qui est sélectionné. Une barre jaune signale ce qu
 
 ![Le rappel dans le viseur](images/quick-hint.jpg)
 
-**Figure 48.** Le rappel dans le viseur, ici pour la touche de contrôle de profondeur de champ.[^scenes]
+**Figure 49.** Le rappel dans le viseur, ici pour la touche de contrôle de profondeur de champ.[^scenes]
 
 **Rappel :** une seconde après que vous avez porté l'œil au viseur, une ligne nomme cette touche pendant trois secondes. Elle apparaît les cinq premières fois après la mise en marche de l'appareil, jamais pendant l'enregistrement. Une fois la barre ouverte dans le viseur, le rappel ne revient plus. `Viewfinder Hint` le réactive.
 
@@ -978,7 +996,7 @@ Le bouton coloré est celui qui est sélectionné. Une barre jaune signale ce qu
 
 ![Le panneau sur l'image en direct, avec une page et avec une liste ouverte](images/panel.jpg)
 
-**Figure 49.** Le panneau sur l'écran arrière : **A** la première page, **B** la liste de `WFM Function`.[^scenes]
+**Figure 50.** Le panneau sur l'écran arrière : **A** la première page, **B** la liste de `WFM Function`.[^scenes]
 
 Pendant un clip, Canon n'ouvre pas de menu. Le bouton `Menu` affiche alors les pages du [chapitre 14](#14-pages-de-menu) dans un panneau sur l'image en direct, avec les mêmes lignes et les mêmes valeurs. Il n'apparaît jamais dans l'enregistrement.
 
@@ -1079,7 +1097,7 @@ Il n'y a rien de nouveau à régler. La taille, la position, le gain, l'opacité
 - **Pauses :** l'image en direct et l'enregistrement sont prioritaires. Lorsque l'appareil a lui-même besoin d'une des unités, par exemple au début d'un clip, le diagramme reste figé une seconde, puis disparaît. Il revient de lui-même, en général dans les trois secondes environ après la libération de l'unité.
 - **Moins de colonnes :** si le comptage prend trop de temps, la forme d'onde n'a que 160 colonnes jusqu'à ce que l'image en direct redémarre, par exemple après un passage par le menu.
 
-<!-- en: 401ef0ff -->
+<!-- en: 462d9b75 -->
 
 ## 17. Dépannage
 
@@ -1115,7 +1133,7 @@ Le tampon d'enregistrement était rempli à plus des trois quarts, ou l'appareil
 | Les nombres vont jusqu'à 10000 | `Vertical Scale for HDR` est sur `PQ/HLG` : l'échelle est en [nits](#36-échelle-en-nits-pour-hdr-pq) |
 | Lignes continues avec `Z1` ou `Z2` | `Waveform Lines` est sur `Zebra` |
 | L'histogramme est coupé en haut | Une grande surface unie. Une colonne est pleine à environ 3 % de tous les points |
-| Le diagramme CIE ne suit pas l'image | Il est [mesuré une fois](#7-diagramme-cie). Appuyez encore sur `CIE` |
+| Le diagramme CIE ne suit pas l'image | Il est [mesuré une fois](#7-diagramme-cie). Appuyez sur `Measure again` dans la barre rapide |
 | `Spot` ou `Select Line` montre l'image entière | En lecture, les deux mesurent l'image entière |
 
 ### 17.4 Pas de fausses couleurs, ou des couleurs au mauvais niveau

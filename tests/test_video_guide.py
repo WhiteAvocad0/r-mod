@@ -225,14 +225,15 @@ class Words(unittest.TestCase):
                     self.camera.choose("Assistance Functions", {"WFM Function": kind, "WFM: VF": "On"})
                     self.camera.choose("Waveform Settings" if kind[0] in "WH" else "Vectorscope Settings", {"Position": side})
                     for row in (pictures.FIRST_ROW, pictures.WAVEFORM_ROW, pictures.VECTOR_ROW, pictures.LINE_ROW):
-                        for free in (0, 1):
+                        for free, measure in ((0, 0), (1, 0), (0, 1), (0, 2)):
                             words = []
-                            for item in self.camera.row(display, row, free=free):
+                            for item in self.camera.row(display, row, free=free, measure=measure):
                                 if item.kind == cam.BUTTON:
                                     words.append([])
                                 elif item.kind == cam.WORD:
                                     words[-1].append(item.label)
                             seen |= {" ".join(pair).replace("- ", "") for pair in words if pair}
+        self.assertLessEqual({"Measuring", "Measure again"}, seen)
         self.assertIn("Line 540", seen)  # the button in the middle of the last row has the number of the line
         seen.remove("Line 540")
         self.assertGreater(len(seen), 21)

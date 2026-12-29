@@ -110,8 +110,8 @@ def imports(name: str, usual: set) -> set:
 
 
 def quick_row_imports(name: str, options: tuple[str, ...]) -> frozenset:
-    """What an object of the quick row takes more: its button CIE measures again."""
-    return frozenset({"counted_measure_again"} if name == "quick_row" and "cie_diagram" in options else ())
+    """What an object of the quick row takes more: its button CIE measures again, and says whether a measurement is at work."""
+    return frozenset({"counted_measure_again", "counted_measure_says", "counted_state"} if name == "quick_row" and "cie_diagram" in options else ())
 
 
 def facts(option: str) -> dict:

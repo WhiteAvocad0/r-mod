@@ -81,6 +81,9 @@ U live_dialog_model_ok(U canon) { return canon != 0u; }
 U scopes_clean_page(void) { return 0u; }
 U scopes_pointer_ok(U pointer, U bytes) { return pointer && bytes; }
 void counted_measure_again(void) {}
+struct counted_state counted_state;
+static U measures; /* what the measurement of the CIE diagram does */
+U counted_measure_says(void) { return measures; }
 U video_choice(void) { return video_choice_state.choice; }
 
 /* What a dialog shows, instead of the form that Canon wants */
@@ -289,9 +292,11 @@ U guide_markers(U display, const struct markers_picture *picture, struct markers
 }
 
 /* ---- buttons and pages over the live picture ---- */
-/* The quick row, or only the button that opens it: into guide_items */
-void guide_row(U display, U row, U free, U focus)
+/* The quick row, or only the button that opens it: into guide_items. measure, of the CIE diagram: 0 there is none, 1 it is being measured, 2 it stands */
+void guide_row(U display, U row, U free, U focus, U measure)
 {
+    counted_state.kind = measure ? COUNTED_CIE : COUNTED_NONE;
+    measures = measure == 2u ? COUNTED_STANDS : measure ? COUNTED_WORKS : COUNTED_RESTS;
     quick_row_state.free = free;
     quick_row_state.focus = focus;
     guide_count = quick_row_items(display, row ? look_now(display, row) : 0u, row == QUICK_LINE_NUMBER ? quick_line_number() : 0u, guide_items);

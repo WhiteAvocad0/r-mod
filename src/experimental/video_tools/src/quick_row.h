@@ -21,6 +21,7 @@
  * themselves while they are held; Line shows its number and puts it in the middle. Place says Locked, and after a press Free: then a finger on the diagram moves it, on the rear screen, in standby and while recording,
  * and a tap on it does nothing. The buttons look like Canon's own touch icons over the live picture. It is locked again when the row closes.
  * The diagrams of the processor (counted.h), in an image that has them, stand beside Wave and Vector, and in the viewfinder in the row of Vector.
+ * The CIE diagram is one measurement, so its button says Measuring, and then Measure again for as long as the diagram stands.
  * Fullscreen has one place, so there is no side and no lock. Each button changes a setting of the menu (video_settings.h), so menu and row always
  * agree and the choice stays after power off.
  *
@@ -78,7 +79,11 @@ enum quick_button {
 #ifdef VIDEO_COUNTED_KINDS
 #define LOOK_HISTOGRAM 0x40000000u /* the histogram is chosen, which has the window of the waveform (counted.h), */
 #define LOOK_CIE 0x20000000u       /* or the CIE diagram, with LOOK_VECTOR: it has the window of the vectorscope */
+#define LOOK_MEASURING 0x1000000u  /* it is being measured, */
+#define LOOK_MEASURED 0x2000000u   /* or it stands, and a press on its button measures again. Neither: there is no diagram now, as with HLG */
+#define LOOK_WORDS (LOOK_MEASURING | LOOK_MEASURED) /* other words on a button, that means the same: a press counts, whichever of them it has read */
 #else
+#define LOOK_WORDS 0u
 #define LOOK_HISTOGRAM 0u
 #define LOOK_CIE 0u
 #endif
@@ -248,6 +253,8 @@ struct quick_row_state {
     uint32_t free;             /* worker: 1, a finger moves the diagram */
     uint32_t away, idle;       /* worker: ticks without the live picture, ticks without a key */
     uint32_t made, made_look, old; /* worker: dialogs so far, where the buttons of the newest one are, and the last contact before it */
+    uint32_t late, late_ticks; /* worker: a tap that waits for new words on a button, and for how long */
+    uint32_t unseen;           /* worker: 1, the row was closed or away and has no new picture yet: no tap waits for it, and a finger that is down means nothing */
     struct live_dialog_item items[QUICK_ITEMS]; /* Canon's GUI task */
     uint32_t resource[QUICK_RESOURCE_BYTES / 4u];
 };

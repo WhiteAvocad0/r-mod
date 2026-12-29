@@ -93,7 +93,7 @@ class Option(unittest.TestCase):
             cd.check_object("counted", moved, "", options)
         button = cd.quick_row_imports("quick_row", OPTIONS)
         self.assertEqual((button, cd.quick_row_imports("quick_row", ("histogram",)), cd.quick_row_imports("quick_keys", OPTIONS)),
-                         ({"counted_measure_again"}, frozenset(), frozenset()))
+                         ({"counted_measure_again", "counted_measure_says", "counted_state"}, frozenset(), frozenset()))
         qr.check_object("quick_row", listing((*qr.IMPORTS["quick_row"], *button)), "", button)
         with self.assertRaises(ValueError):
             qr.check_object("quick_row", listing((*qr.IMPORTS["quick_row"], *button)), "")

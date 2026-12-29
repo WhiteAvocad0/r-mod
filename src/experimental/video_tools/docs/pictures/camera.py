@@ -208,6 +208,11 @@ class Camera:
         if self.line_number() != number:
             raise ValueError(f"no line {number}")
 
+    def move(self, vector, x, y):
+        """As a finger does it: the middle of the diagram on the rear screen. vector: 0 waveform, parade and histogram, 1 vectorscope and CIE diagram."""
+        self.lib.video_place_choose(vector, x // 4 | y // 4 << 8)
+        self.lib.video_settings_use()
+
     # ---- the diagrams ----
     def _plan(self, display):
         out = (U * self.lib.guide_plan_words())()
@@ -270,8 +275,9 @@ class Camera:
             raise ValueError("no key")
         return self._items()
 
-    def row(self, display=0, row=0, free=0, focus=0):
-        self.lib.guide_row(display, row, free, focus)
+    def row(self, display=0, row=0, free=0, focus=0, measure=0):
+        """measure, of the CIE diagram: 0 there is none, 1 it is being measured, 2 it stands."""
+        self.lib.guide_row(display, row, free, focus, measure)
         return self._items()
 
     def panel(self, title, open_list=None, focus=0, right=1, display=0):

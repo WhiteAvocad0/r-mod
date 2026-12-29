@@ -38,11 +38,16 @@ CODE void counted_measure_reset(void)
     S.other = S.waited = S.way = 0u;
 }
 
-#ifdef R5_CIE /* only its button asks for it */
+#ifdef R5_CIE /* only its button asks for them */
 CODE void counted_measure_again(void)
 {
     if (S.phase == MEASURED)
         counted_measure_reset();
+}
+CODE uint32_t counted_measure_says(void)
+{
+    const uint32_t phase = S.phase;
+    return phase == MEASURED ? COUNTED_STANDS : phase == WAITING ? COUNTED_RESTS : COUNTED_WORKS;
 }
 #endif
 
