@@ -279,6 +279,7 @@ TEST_F(Panel, reset_position_puts_both_diagrams_back)
     press(point(VIDEO_PANEL_WIDTH - 60u, 20u)); /* the lower lines */
     const Buttons now = lines();
     press_line(std::find(now.begin(), now.end(), "Extended Settings") - now.begin());
+    press(point(VIDEO_PANEL_WIDTH - 60u, 20u));
     const Buttons extended = lines();
     const auto reset = std::find(extended.begin(), extended.end(), "Reset Position");
     ASSERT_NE(reset, extended.end());

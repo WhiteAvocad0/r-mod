@@ -88,7 +88,7 @@ def defines(choice: str) -> list[str]:
 
 def page_bytes(*, colors: bool, markers: bool, row: bool = False) -> int:
     """struct video_page_state: a piece for each page with rows, and what the markers need more."""
-    return 528 + 96 * (false_color_key.menu_pages(colors=colors, markers=markers, row=row) - 1) + 16 * markers
+    return 532 + 96 * (false_color_key.menu_pages(colors=colors, markers=markers, row=row) - 1) + 16 * markers
 
 
 def facts(choice: str) -> dict:

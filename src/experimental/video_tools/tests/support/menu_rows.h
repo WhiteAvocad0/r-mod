@@ -68,6 +68,9 @@ inline const std::vector<MenuRows> &menu_pages()
 #endif
 #ifdef R5_QUICK_ROW
           {"Button and Touch", {}, VIDEO_OPENS + VIDEO_PAGE_TOUCH},
+#endif
+          {"Menu Color", {"Cine Orange", "Red", "Magenta", "Blue", "Purple", "Yellow", "Green"}, VIDEO_SET_MENU_COLOUR},
+#ifdef R5_QUICK_ROW
           {"Reset Position", {}, VIDEO_RESETS},
 #endif
          }},
@@ -154,6 +157,6 @@ inline bool of_markers([[maybe_unused]] uint32_t page)
 inline uint32_t row_height(uint32_t page)
 {
     const size_t rows = menu_pages()[page].rows.size();
-    return of_markers(page) || rows > 7u ? 38u : rows > 5u ? 44u : 52u;
+    return of_markers(page) || rows > 7u ? 38u : rows > 5u || page == VIDEO_PAGE_EXTENDED ? 44u : 52u; /* that one has a list of seven values */
 }
 #endif

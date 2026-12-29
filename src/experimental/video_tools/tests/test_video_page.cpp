@@ -456,7 +456,7 @@ TEST_F(VideoPage, ThePagesShowWhatWasChosenBefore)
     const std::map<uint32_t, uint32_t> before = {{VIDEO_SET_SCOPE_REAR, 1u}, {VIDEO_SET_SCOPE_FINDER, 0u}, {VIDEO_SET_SCOPE_KIND, 1u},
                                                  {VIDEO_SET_SCOPE_OPACITY, 5u}, {VIDEO_SET_WAVEFORM_TYPE, 4u}, {VIDEO_SET_WAVEFORM_GAIN, 2u},
                                                  {VIDEO_SET_WAVEFORM_LEVEL, 6u}, {VIDEO_SET_VECTOR_GAIN, 2u}, {VIDEO_SET_MARKERS, 1u},
-                                                 {VIDEO_SET_TRACE_ATTACK, 1u}, {VIDEO_SET_TRACE_PERSISTENCE, 2u}};
+                                                 {VIDEO_SET_TRACE_ATTACK, 1u}, {VIDEO_SET_TRACE_PERSISTENCE, 2u}, {VIDEO_SET_MENU_COLOUR, 3u}};
     for (const auto &[setting, value] : before)
         video_settings_state.stored[setting] = static_cast<uint8_t>(value + 1u); /* from the file */
     shown();
@@ -464,7 +464,9 @@ TEST_F(VideoPage, ThePagesShowWhatWasChosenBefore)
     EXPECT_EQ(go(FIRST).values, (Values{{2u, 1u}, {3u, 0u}, {4u, 5u}, {5u, 1u}}));
     EXPECT_EQ(go(WAVEFORM).values, (Values{{2u, 0u}, {3u, 0u}, {4u, 4u}, {5u, 2u}, {6u, 0u}, {7u, 6u}, {9u, 0u}}));
     EXPECT_EQ(go(VECTOR).values, (Values{{2u, 0u}, {3u, 0u}, {4u, 0u}, {5u, 2u}, {6u, 0u}}));
-    EXPECT_EQ(go(EXTENDED).values, (Values{{2u, 0u}, {4u, 0u}}));
+    const auto &extended = menu_pages()[EXTENDED].rows;
+    const uint32_t colour = std::find_if(extended.begin(), extended.end(), [](const MenuRow &a) { return a.setting == VIDEO_SET_MENU_COLOUR; }) - extended.begin();
+    EXPECT_EQ(go(EXTENDED).values, (Values{{2u, 0u}, {4u, 0u}, {VIDEO_FIRST_ITEM + colour, 3u}}));
     EXPECT_EQ(go(VIDEO_PAGE_MARKERS).values.at(2u), 1u);
     EXPECT_EQ(go(TRACE).values, (Values{{2u, 1u}, {3u, 2u}}));
 }
@@ -653,7 +655,7 @@ TEST_F(VideoPageTabs, TheOtherTabIsOrangeWhenCanonsMenuTakesTheColoursBetweenThe
     }
     ON_CALL(*canon, remove).WillByDefault([this](uint32_t page) { canon->leave(canon->at(page).kind); });
     canon->leave(FIRST);
-    EXPECT_EQ(colours(), CANONS);
+    EXPECT_EQ(colours(), 1u); /* what Canon has written last */
 }
 
 /* Its menu can also write them later. The next key, list or press makes them orange before Canon colours the row in focus */
@@ -674,9 +676,46 @@ TEST_F(VideoPageTabs, EachKeyMakesThePageOrangeAgain)
     after("a row opens a page", [this] { press(FIRST, 4u); });
     canon->leave(WAVEFORM);
     canon->leave(FIRST);
-    colours() = 1u;
+    EXPECT_EQ(colours(), 1u);
     EXPECT_EQ(event(FIRST, ON_TOP), NOT_OURS); /* a late call: no page of ours is open */
     EXPECT_EQ(colours(), 1u);
+}
+
+/* The row "Menu Color": each of Canon's seven groups. The page on which it is chosen stays as it is, or its parts would have two colours */
+TEST_F(VideoPageTabs, TheMenuTakesTheChosenColourWithTheNextTab)
+{
+    const struct { uint32_t function, dark; } groups[] = {{0xAEu, 0x400000A9u}, {0x01u, 0x40000061u}, {0x23u, 0x400000F9u}, {0x4Cu, 0x40000079u},
+                                                          {0x56u, 0x400001D2u}, {0x71u, 0x40000091u}, {0x86u, 0x400000C1u}};
+    ASSERT_EQ(std::size(groups), VIDEO_MENU_COLOURS);
+    const auto &rows = menu_pages()[EXTENDED].rows;
+    const uint32_t row = std::find_if(rows.begin(), rows.end(), [](const MenuRow &a) { return a.setting == VIDEO_SET_MENU_COLOUR; }) - rows.begin();
+    ASSERT_LT(row, rows.size());
+    const auto ground = [this](uint32_t page, uint32_t tab) { return canon->page(page).word(FIRST_TAB + tab, 0x090C1D00u); };
+    shown();
+    enter();
+    event(FIRST, NEXT_TAB);
+    uint32_t before = OURS;
+    for (uint32_t value = VIDEO_MENU_COLOURS; value-- > 0u;) {
+        SCOPED_TRACE(value);
+        pick(EXTENDED, row, value);
+        event(EXTENDED, ON_TOP);
+        EXPECT_EQ(colours(), before);
+        EXPECT_EQ(event(EXTENDED, TAB_BEFORE), USED);
+        EXPECT_EQ(colours(), groups[value].function);
+        EXPECT_EQ(ground(FIRST, 0u), groups[value].dark);
+        EXPECT_EQ(event(FIRST, NEXT_TAB), USED);
+        EXPECT_EQ(ground(EXTENDED, 1u), groups[value].dark);
+        EXPECT_EQ(ground(EXTENDED, 0u), 0x4000019Au);
+        before = groups[value].function;
+    }
+    pick(EXTENDED, row, 3u);
+    canon->leave(EXTENDED);
+    EXPECT_EQ(colours(), CANONS); /* put back, though another colour has been chosen in between */
+    enter();
+    EXPECT_EQ(colours(), 0x4Cu); /* and from the entry on */
+    EXPECT_EQ(ground(FIRST, 0u), 0x40000079u);
+    canon->leave(FIRST);
+    EXPECT_EQ(colours(), CANONS);
 }
 
 TEST_F(VideoPageTabs, AtTheLastTabTheDialDoesNothing)

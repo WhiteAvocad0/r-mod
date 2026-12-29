@@ -89,7 +89,7 @@ class Linked(unittest.TestCase):
         struct.pack_into("<3I", data, 0x10C0, *(canon_names.NAMES[n].number for n in vp.FRAME_CALLS))
         struct.pack_into("<8I", data, 0x1140, s + 0x15, s + 0x17, *(canon_names.NAMES[n].number for n in vp.NUMBER_CALLS))
         data[0x700:0x700 + 32] = b"".join(vp.FILE_PATHS)
-        return data, symbols, {"live_table": 4 * (629 + colors + 8 * markers), **vp.OBJECTS, "video_page_state": 528 + 96 * (5 + colors + 8 * markers) + 16 * markers,
+        return data, symbols, {"live_table": 4 * (629 + colors + 8 * markers), **vp.OBJECTS, "video_page_state": 532 + 96 * (5 + colors + 8 * markers) + 16 * markers,
                                "video_marker_state": 180 if markers else 60}
 
     def verify(self, data, symbols, sizes, left=600_000, **parts):

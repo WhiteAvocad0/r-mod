@@ -40,6 +40,8 @@ static const char persistences[][VIDEO_WORDS_BYTES] DATA = {"Off", "Short", "Lon
 static const char taps[][VIDEO_WORDS_BYTES] DATA = {"Off", "2x", "2x and Fullscreen"};
 static const char buttons[][VIDEO_WORDS_BYTES] DATA = {"DOF button", "SET button", "Magnify button"};
 #endif
+/* The colours of Canon's tabs, in the order of menu_colours in video_page.c */
+static const char menu_colours[][VIDEO_WORDS_BYTES] DATA = {"Cine Orange", "Red", "Magenta", "Blue", "Purple", "Yellow", "Green"};
 static const char levels[][VIDEO_WORDS_BYTES] DATA = {"0%", "15%", "30%", "45%", "50%", "60%", "75%"};
 
 #if defined(R5_FALSE_COLOR) || VIDEO_HAS_MARKERS
@@ -100,6 +102,9 @@ static const struct video_row extended[] DATA = {
 #endif
 #ifdef R5_QUICK_ROW
     {VIDEO_OPENS + VIDEO_PAGE_TOUCH, "Button and Touch", 0},
+#endif
+    {VIDEO_SET_MENU_COLOUR, "Menu Color", menu_colours},
+#ifdef R5_QUICK_ROW
     {VIDEO_RESETS, "Reset Position", 0},
 #endif
 };

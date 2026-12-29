@@ -644,7 +644,7 @@ Für ein einzelnes Format lässt sich der Ausschnitt mit `Aspect Marker` auf `Ma
 3. Ist das nicht gewünscht, machen Sie das Licht weniger gesättigt oder mischen Sie Weiß dazu. Drücken Sie `Measure again` und vergleichen Sie.
 4. Prüfen Sie das Clipping getrennt mit der [RGB-Parade](#137-clipping-in-einem-kanal): Das CIE-Diagramm sagt nichts über die Helligkeit.
 
-<!-- en: 233d7ee3 -->
+<!-- en: d92c495f -->
 
 ## 14. Menüseiten
 
@@ -716,6 +716,7 @@ Auf das Histogramm wirken nur Größe, Position und Skala dieser Seite.
 | `False Color` | | Öffnet 14.7 (Falschfarben) |
 | `Markers` | | Öffnet 14.8 (Markierungen) |
 | `Button and Touch` | | Öffnet 14.6 (Taste und Touch-Bedienung) |
+| `Menu Color` | Cine Orange, Red, Magenta, Blue, Purple, Yellow, Green | Farbe dieser Menüseiten. Sichtbar, sobald Sie die Registerkarte wechseln oder das Menü neu öffnen |
 | `Reset Position` | | Position zurücksetzen. Nur vorhanden, wenn ein Diagramm mit dem Finger verschoben wurde: setzt alle Diagramme auf die eingestellte Seite zurück |
 
 ### 14.5 Trace and Lines
