@@ -31,7 +31,7 @@ IMPORTS = {  # what each object may take from the rest of the image
     "video_page_form": {"live_dialog_api", "video_pages"},
     "video_number_form": {"live_dialog_api"},
     "video_number_page": {"video_line", "video_line_choose", "video_line_number", "video_line_part", "video_number_digit", "video_number_step",
-                          "video_page_api", "video_page_dialog", "video_page_make", "video_page_number", "video_page_over",
+                          "video_page_api", "video_page_colours", "video_page_dialog", "video_page_make", "video_page_number", "video_page_over",
                           "video_page_state", "video_page_text", "video_page_title", "video_number_words"},
     "video_line": set(),
     "video_rows": {"scopes_state", "video_setting_chosen"},

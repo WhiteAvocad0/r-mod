@@ -636,6 +636,49 @@ TEST_F(VideoPageTabs, BothDialsAtTheTopGoFromOneToTheOtherInOnePicture)
     EXPECT_EQ(video_page_open(), 0u);
 }
 
+/* Canon's menu behind our pages is the uppermost one between the two tabs, and writes its own group of colours */
+TEST_F(VideoPageTabs, TheOtherTabIsOrangeWhenCanonsMenuTakesTheColoursBetweenThem)
+{
+    shown();
+    enter();
+    ON_CALL(*canon, remove).WillByDefault([this](uint32_t page) {
+        canon->leave(canon->at(page).kind);
+        colours() = 1u;
+    });
+    for (const auto &[from, to, number] : {std::tuple<uint32_t, uint32_t, uint32_t>{FIRST, EXTENDED, NEXT_TAB}, {EXTENDED, FIRST, TAB_BEFORE}}) {
+        expect_opening(to); /* it looks at the colours when the page is made */
+        EXPECT_EQ(event(from, number), USED);
+        EXPECT_EQ(colours(), OURS);
+        expect_anything();
+    }
+    ON_CALL(*canon, remove).WillByDefault([this](uint32_t page) { canon->leave(canon->at(page).kind); });
+    canon->leave(FIRST);
+    EXPECT_EQ(colours(), CANONS);
+}
+
+/* Its menu can also write them later. The next key, list or press makes them orange before Canon colours the row in focus */
+TEST_F(VideoPageTabs, EachKeyMakesThePageOrangeAgain)
+{
+    shown();
+    enter();
+    const auto after = [this](const char *what, const auto &does) {
+        colours() = 1u;
+        does();
+        EXPECT_EQ(colours(), OURS) << what;
+    };
+    after("the page is on top again", [this] { event(FIRST, ON_TOP); });
+    after("a key that is Canon's", [this] { EXPECT_EQ(event(FIRST, 0x815u), NOT_OURS); });
+    after("SET on a row", [this] { event(FIRST, VIDEO_FIRST_ITEM); });
+    after("a list opens", [this] { canon->list_opened[FIRST](); });
+    after("a list closes", [this] { canon->list_closed[FIRST](0u); });
+    after("a row opens a page", [this] { press(FIRST, 4u); });
+    canon->leave(WAVEFORM);
+    canon->leave(FIRST);
+    colours() = 1u;
+    EXPECT_EQ(event(FIRST, ON_TOP), NOT_OURS); /* a late call: no page of ours is open */
+    EXPECT_EQ(colours(), 1u);
+}
+
 TEST_F(VideoPageTabs, AtTheLastTabTheDialDoesNothing)
 {
     shown();

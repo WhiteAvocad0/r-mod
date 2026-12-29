@@ -283,6 +283,7 @@ CODE static uint32_t number_event(uint32_t event, uint32_t a, uint32_t b)
     const uint32_t dialog = video_page_dialog(VIDEO_PAGE_NUMBER), page = video_page_state.page[VIDEO_PAGE_NUMBER];
     if (!dialog)
         return NOT_OURS;
+    video_page_colours();
     if (is_item(event)) {
         if (b)
             return finger(page, dialog, event, a);

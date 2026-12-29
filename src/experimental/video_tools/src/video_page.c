@@ -142,6 +142,15 @@ const struct video_page_api video_page_api DATA = {
 };
 #endif
 
+/* When one of our pages goes, Canon's menu behind it is the uppermost one for a moment and writes its own group, the red one: also between our two tabs. A
+ * new page would then be red, and so would the row in focus, which takes its colour at each step. So ours is written again before each page is made and
+ * before Canon does anything with a key or a finger. */
+CODE void video_page_colours(void)
+{
+    if (S.colour_ours && A.read(CANON_MENU_COLOURS) != COLOURS_OURS)
+        A.write(CANON_MENU_COLOURS, COLOURS_OURS);
+}
+
 /* 1: this dialog was made from the description of this page */
 CODE static uint32_t says_ours(uint32_t n, uint32_t dialog)
 {
@@ -413,6 +422,7 @@ CODE static uint32_t page_event(uint32_t n, uint32_t event, uint32_t a, uint32_t
     const uint32_t dialog = video_page_dialog(n);
     if (!dialog)
         return NOT_OURS;
+    video_page_colours();
     if (row_of(n, event)) { /* SET or a finger on a row: Canon opens its list, or calls page_press() */
         const uint32_t answer = A.row_event(S.page[n], event, a, b);
 #if VIDEO_HAS_MARKERS
@@ -503,6 +513,7 @@ CODE static void page_press(uint32_t n, uint32_t item)
     const uint32_t dialog = video_page_dialog(n);
     if (!row || !dialog)
         return;
+    video_page_colours();
 #ifdef R5_QUICK_ROW
     if (row->setting == VIDEO_RESETS) {
         reset_places(dialog, item);
@@ -526,6 +537,7 @@ CODE static void page_press(uint32_t n, uint32_t item)
 CODE static uint32_t list_opens(uint32_t n)
 {
     if (video_page_dialog(n)) {
+        video_page_colours();
         S.list_open = n + 1u;
         A.list_opens(S.page[n]); /* hides the field "MENU": all keys are the list's now */
     }
@@ -544,6 +556,7 @@ CODE static uint32_t list_closes(uint32_t n, uint32_t reason)
     const uint32_t dialog = video_page_dialog(n);
     list_over(n);
     if (dialog) {
+        video_page_colours();
         if (reason == TAKEN)
             take_value(dialog, n); /* before the values are written, or the old one would go over the new one */
         write_values(dialog, n);
@@ -723,6 +736,7 @@ CODE uint32_t video_page_make(uint32_t n, video_page_event event, void (*end)(vo
 {
     if (!ready()) /* right before the call: with an unknown number Canon makes an empty page and says nothing */
         return 0u;
+    video_page_colours();
     const uint32_t page = A.make(live_table_number(LIVE_VIDEO_PAGE + n), event, end);
     *dialog = page && !(page & 1u) ? A.dialog(page) : 0u;
     if (!*dialog)
