@@ -640,7 +640,7 @@ Pour un seul format, `Aspect Marker` avec `Mask 50%` ou `Mask 75%` se juge plus 
 3. Si ce n'est pas voulu, rendez la lumière moins saturée ou ajoutez-y du blanc. Appuyez sur `Measure again` et comparez.
 4. Vérifiez l'écrêtage à part avec la [parade RVB](#137-écrêtage-dun-canal) : le diagramme CIE ne dit rien de la luminosité.
 
-<!-- en: 233d7ee3 -->
+<!-- en: d92c495f -->
 
 ## 14. Pages de menu
 
@@ -712,6 +712,7 @@ Seules la taille, la position et l'échelle de cette page agissent sur l'histogr
 | `False Color` | | Ouvre 14.7 (fausses couleurs) |
 | `Markers` | | Ouvre 14.8 (repères) |
 | `Button and Touch` | | Ouvre 14.6 (touche et commande tactile) |
+| `Menu Color` | Cine Orange, Red, Magenta, Blue, Purple, Yellow, Green | Couleur de ces pages de menu. Visible dès que vous changez d'onglet ou rouvrez le menu |
 | `Reset Position` | | Réinitialiser la position. Présente seulement après le déplacement d'un diagramme au doigt : remet chaque diagramme du côté choisi dans le menu |
 
 ### 14.5 Trace and Lines

@@ -41,8 +41,9 @@ const std::pair<uint32_t, uint32_t> kLater[] = {
     {VIDEO_SET_SCOPE_TAP, 49},
     {VIDEO_SET_QUICK_BUTTON, 50},
     {VIDEO_SET_QUICK_HINT, 51},
+    {VIDEO_SET_MENU_COLOUR, 52},
 };
-constexpr uint32_t kSettings = 52; // 39 to 48: the same five of user markers 2 and 3
+constexpr uint32_t kSettings = 53; // 39 to 48: the same five of user markers 2 and 3
 
 uint32_t word_of(uint32_t setting) { return setting < kFirstPiece ? 1 + setting / 4 : kSecondPiece + (setting - kFirstPiece) / 4; }
 

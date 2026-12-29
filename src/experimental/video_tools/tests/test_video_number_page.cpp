@@ -87,6 +87,14 @@ TEST_F(NumberPage, tells_canon_where_a_finger_can_be)
                                             ElementsAre(NUMBER_CANCEL, 0, 2), ElementsAre(NUMBER_OK, 0, 2)));
 }
 
+TEST_F(NumberPage, has_the_colours_of_the_other_pages_at_each_key)
+{
+    open();
+    const uint32_t before = screen.colours;
+    screen.event(0x815u); /* Canon's */
+    EXPECT_EQ(screen.colours, before + 1u);
+}
+
 TEST_F(NumberPage, without_touch_shows_nothing_for_a_finger)
 {
     screen.touch = false;

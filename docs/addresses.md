@@ -339,7 +339,7 @@ The pages `video_menu_code_fingerprints` in `config/xpan_target_contract.json` a
 | `TOUCH_IS_ON`, `TOUCH_ONLY`, `TOUCH_LOOK`, `DIALOG_MOVE` | `0xE07BDECD`, `0xE07C1CB3`, `0xE07C1F69`, `0xE07CA133` | ROM Thumb entries (odd) | The page for a number: 1 while touch is switched on in the camera; which items are seen only then `(dialog, {item, 1}, count)`; how the patch behind an arrow looks `(dialog, item, 0 pressed, 1 free)`; moves an item `(dialog, x, y, item)`. `TOUCH_STATE` gives a function for each kind: 16 a digit, 9 an arrow `(action, state)`, which answers 1 pressed, 6 held on, 4 let go; 0 a button. |
 | `SETTING_ZEBRA` | `0x216C` | Place behind `GUI_SETTINGS`, 4 words, read | Canon's zebra: on (1); the patterns (0 Zebra 1, 1 Zebra 2, 2 both); the number of level 1 (0 to 18: 5 to 95 %); the number of level 2 (10 to 20: 50 to 100 %). Only for the lines of `Waveform Lines`; another number gives no line. The levels were right on a camera (EOS R5 2.2.1). |
 | `GUI_SETTINGS` `+SETTING_MOVIE_SIZE` (`0xF60`) | byte | RAM, read through the slot | The size of a movie: 0 Full HD, 1 HD, 3 and 5 4K, 8 to 10 8K. Another number counts as Full HD. |
-| `MENU_COLOURS` | `0x000173DC` | Fixed RAM slot, written | The function of the menu whose colours a page takes. R Mod writes `0xAE` while its pages are open, and the old number afterwards if `0xAE` is still there. |
+| `MENU_COLOURS` | `0x000173DC` | Fixed RAM slot, written | The function of the menu whose colours a page takes. While its pages are open R Mod writes the number of one of seven menu functions, for orange `0xAE`, and Canon's own number afterwards if that one is still there. |
 
 ## 16. Quick Row for the Diagrams (opt-in `--quick-row`)
 

@@ -88,10 +88,10 @@ extern const struct video_page_rows video_pages[VIDEO_ROW_PAGES];
 #define VIDEO_TOUCH_ROWS 0u
 #endif
 #ifdef R5_FALSE_COLOR
-#define VIDEO_LIST_ROWS (20u + VIDEO_TOUCH_LISTS + 2u + VIDEO_KEY_ROWS + 11u * VIDEO_HAS_MARKERS)
+#define VIDEO_LIST_ROWS (21u + VIDEO_TOUCH_LISTS + 2u + VIDEO_KEY_ROWS + 11u * VIDEO_HAS_MARKERS)
 #define VIDEO_PLAIN_ROWS (4u + VIDEO_TOUCH_ROWS + 1u + 30u * VIDEO_HAS_MARKERS)
 #else
-#define VIDEO_LIST_ROWS (20u + VIDEO_TOUCH_LISTS + 11u * VIDEO_HAS_MARKERS)
+#define VIDEO_LIST_ROWS (21u + VIDEO_TOUCH_LISTS + 11u * VIDEO_HAS_MARKERS)
 #define VIDEO_PLAIN_ROWS (4u + VIDEO_TOUCH_ROWS + 30u * VIDEO_HAS_MARKERS)
 #endif
 /* The rows of user marker 1 stand for 2 and 3 too. This gives what a row means for "user", 0 to 2, and it is what the next two take */
@@ -126,6 +126,7 @@ struct video_page_state {
     uint32_t list_open;       /* 1 + the page with an open list, whose rows must not be written; 0: none */
     uint32_t colour;          /* what CANON_MENU_COLOURS held before ours */
     uint32_t colour_ours;     /* 1: ours is in, and "colour" is to be put back */
+    uint32_t shade;           /* the colours of all our pages now, as in menu_colours of video_page.c. Another choice counts from the next tab on */
     uint32_t changing;        /* 1: one of the two pages with tabs goes and the other one comes, so the colours stay */
     /* What Canon reads for as long as a page is open */
     uint32_t touch[VIDEO_ROW_PAGES][6];
@@ -148,7 +149,7 @@ extern struct video_page_state video_page_state;
 /* For the page with a number, on Canon's GUI task */
 uint32_t video_page_make(uint32_t n, video_page_event event, void (*end)(void), uint32_t *dialog); /* Canon's number of the new page, 0: none was made */
 uint32_t video_page_dialog(uint32_t n); /* 0: the page is gone */
-void video_page_colours(void);          /* orange again, when Canon has written its own group while a page of ours is open */
+void video_page_colours(void);          /* our colours again, when Canon has written its own group while a page of ours is open */
 void video_page_over(uint32_t n);       /* Canon has closed it */
 void video_page_title(uint32_t page, const char *words);
 void video_page_text(uint32_t dialog, uint32_t item, uint32_t property, const char *text);

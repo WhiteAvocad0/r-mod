@@ -48,7 +48,7 @@ static const struct { uint8_t values, start; } settings[VIDEO_SETTINGS] DATA = {
     [VIDEO_SET_MARKER_SAFE_BASIS] = {2u, 0u},                             [VIDEO_SET_MARKER_SAFE_PERCENT] = {MARKERS_PERCENTS, MARKERS_SIDE_95},
     USER_SETTINGS(1), USER_SETTINGS(2), USER_SETTINGS(3),
     [VIDEO_SET_SCOPE_TAP] = {3u, VIDEO_TAP_OFF},  [VIDEO_SET_QUICK_BUTTON] = {3u, VIDEO_BUTTON_DOF},
-    [VIDEO_SET_QUICK_HINT] = {2u, VIDEO_ON},
+    [VIDEO_SET_QUICK_HINT] = {2u, VIDEO_ON},      [VIDEO_SET_MENU_COLOUR] = {VIDEO_MENU_COLOURS, 0u},
 };
 _Static_assert(MARKERS_PANEL == 1 && MARKERS_FINDER == 2, "VIDEO_SET_MARKERS has a bit for each display");
 

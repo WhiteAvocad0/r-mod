@@ -66,6 +66,7 @@ enum video_setting {
                                 * and back, also Fullscreen (quick_tap.c) */
     VIDEO_SET_QUICK_BUTTON,    /* which button opens the quick row when it is held: depth of field, SET, Magnify (quick_hold.c) */
     VIDEO_SET_QUICK_HINT,      /* the hint in the viewfinder which button that is: on until it has been used there, off (quick_hint.c) */
+    VIDEO_SET_MENU_COLOUR,     /* the colours of our pages in the menu: orange as in a Cinema EOS, or those of one of Canon's tabs (video_page.c). No diagram begins anew */
     VIDEO_SETTINGS
 };
 #define VIDEO_ON 0u /* in each list with "On" and "Off" */
@@ -99,6 +100,7 @@ enum video_setting {
 #define VIDEO_KIND_LIKE_VECTOR(kind) ((kind) == VIDEO_KIND_VECTOR)
 #endif
 #define VIDEO_HISTOGRAM_HIDE 0u
+#define VIDEO_MENU_COLOURS 7u /* as many groups as Canon has */
 #define VIDEO_SHOW_BOTH 3u /* of VIDEO_SET_MARKERS: rear screen 1, viewfinder 2 */
 enum { VIDEO_TYPE_LINE, VIDEO_TYPE_SPOT, VIDEO_TYPE_ONE_LINE, VIDEO_TYPE_RGB, VIDEO_TYPE_YPBPR };
 #define VIDEO_VECTOR_SPOT 1u

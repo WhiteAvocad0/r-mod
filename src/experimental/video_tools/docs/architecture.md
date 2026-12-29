@@ -867,7 +867,7 @@ Processor time per second as a whole was not measured. Known from the code: the 
 
 A file that is there but cannot be read is not written over at once: R Mod asks for it again, once a second, four times when the other file has settings, else for half a minute. After that a change of the user is written over it too. Only when both files are there and neither can be read, nothing is written. What can get lost by that stands in [4.8](#48-a-tap-in-the-quick-row).
 
-Of the 512 bytes the settings use the beginning; the enumeration in `video_settings.h` says which byte is which. The last ones are `VIDEO_SET_SCOPE_TAP` (49, a tap changes the size), `VIDEO_SET_QUICK_BUTTON` (50, the button of the row) and `VIDEO_SET_QUICK_HINT` (51). There is room for 64, and behind them stand the typed numbers of the framing lines. New settings go to the end, and a number is never used again. Bytes that an image does not know are kept. Other files of R Mod: `RMOD.CFG` (`--crop-ratio`) and the folder `DCIM/R5SHOTS` (`--screenshot`).
+Of the 512 bytes the settings use the beginning; the enumeration in `video_settings.h` says which byte is which. The last ones are `VIDEO_SET_SCOPE_TAP` (49, a tap changes the size), `VIDEO_SET_QUICK_BUTTON` (50, the button of the row), `VIDEO_SET_QUICK_HINT` (51) and `VIDEO_SET_MENU_COLOUR` (52, the color of the pages). There is room for 64, and behind them stand the typed numbers of the framing lines. New settings go to the end, and a number is never used again. Bytes that an image does not know are kept. Other files of R Mod: `RMOD.CFG` (`--crop-ratio`) and the folder `DCIM/R5SHOTS` (`--screenshot`).
 
 ### 8.9 Canon's words that are written
 
@@ -880,7 +880,7 @@ These words of Canon's own memory are changed directly. Everything else goes thr
 | `GUI_COLOURS`, six places | `--false-color-key` | Our colors, see 8.3 | No |
 | `DRAW_FRAME_CANVAS`, behind it the palettes | framing lines with `--video-menu` | Two entries, see 8.3 | No |
 | `DRAW_FRAME_REQUEST` | framing lines, `--video-menu` | 1: Canon draws its AF frames again | Canon sets it to 0 |
-| `MENU_COLOURS` | `--video-menu` | `0xAE` while our pages are open | Yes, if `0xAE` still stands there |
+| `MENU_COLOURS` | `--video-menu` | The number of a menu function of the group that the row `Menu Color` names, `0xAE` for orange, while our pages are open. Written again before each page is made and at each key, because Canon's menu behind the pages writes its own (1, red) when a page goes | Yes, if our number still stands there |
 
 ### 8.10 Where two features can meet
 

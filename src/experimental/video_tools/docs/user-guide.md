@@ -682,6 +682,7 @@ For the histogram only size, position and scale of this page act.
 | `False Color` | | Opens 14.7 |
 | `Markers` | | Opens 14.8 |
 | `Button and Touch` | | Opens 14.6 |
+| `Menu Color` | Cine Orange, Red, Magenta, Blue, Purple, Yellow, Green | Color of these menu pages. Visible as soon as you change the tab or open the menu again |
 | `Reset Position` | | Only after a diagram was moved by finger: puts all diagrams back to their side |
 
 ### 14.5 Trace and Lines

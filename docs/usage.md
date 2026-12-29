@@ -578,6 +578,7 @@ Two pages stand side by side, **Assistance Functions** and **Extended Settings**
 | `Canon Histogram` | Hide with Scope, Show | Canon's own histogram, which would stand beside the diagram: away for as long as a diagram is over the picture, with the vectorscope too, or always there as Canon has it. |
 | `False Color` | | Opens the page below, in a build with [false color](#false-color---false-color). |
 | `Markers` | | Opens the page [Markers](#markers), in a build with [framing lines](#framing-lines-over-the-live-picture---marker-lines---marker-frame). |
+| `Menu Color` | Cine Orange, Red, Magenta, Blue, Purple, Yellow, Green | The color of these pages: orange as on a Cinema EOS, or that of one of Canon's own tabs. The page on the screen keeps its color; the next tab you turn to has the new one, and so has the menu when you open it again. |
 | `Reset Position` | | Only with [`--quick-row`](#quick-row---quick-row), and only when a finger has moved a diagram: SET puts both back to their side. |
 
 #### Trace and Lines

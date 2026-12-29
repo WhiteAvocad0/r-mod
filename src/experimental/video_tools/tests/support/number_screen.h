@@ -40,7 +40,7 @@ public:
     std::map<std::pair<uint32_t, uint32_t>, uint32_t> numbers; /* item, property */
     std::map<uint32_t, std::string> texts;
     std::string title;
-    uint32_t focus = 0, draws = 0;
+    uint32_t focus = 0, draws = 0, colours = 0;
     std::vector<std::string> steps; /* the calls whose order counts */
 
     NumberScreen() { now = this; }
@@ -195,7 +195,7 @@ uint32_t video_page_make(uint32_t n, video_page_event event, void (*end)(void), 
 {
     return SCREEN.make(n, event, end, dialog);
 }
-void video_page_colours(void) {} /* test_video_page.cpp tries it */
+void video_page_colours(void) { ++SCREEN.colours; } /* test_video_page.cpp tries it */
 uint32_t video_page_dialog(uint32_t n)
 {
     return video_page_state.page[n] ? NumberScreen::kDialog : 0u;

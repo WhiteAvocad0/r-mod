@@ -22,6 +22,7 @@ inline constexpr SettingValues setting_values[VIDEO_SETTINGS] = {
     {8u, 0u}, {3u, 0u}, {2u, 0u}, {16u, 10u}, {3u, 0u},                                                   /* 2, which can stand on 1 */
     {8u, 0u}, {3u, 0u}, {3u, 0u}, {16u, 10u}, {4u, 0u},                                                   /* 3, which can stand on 1 and 2 */
     {3u, 0u}, {3u, 0u}, {2u, 0u},                                                                         /* tap on the diagram, button and hint of the quick row */
+    {7u, 0u},                                                                                             /* colour of the menu pages */
 };
 
 /* The byte for a value: value + 1, 0 is "never chosen". The types of the waveform and the displays of the framing lines have numbers of their own there,

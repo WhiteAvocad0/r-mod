@@ -28,7 +28,7 @@ _Static_assert(LIVE_VIDEO_PAGES == VIDEO_PAGES, "a place in the table for each p
                       (VIDEO_PLAIN_ROWS + 2u * VIDEO_TABS) * VIDEO_FORM_PLAIN_BYTES) / 4u)
 static uint32_t forms[FORMS_WORDS];
 #ifdef OBSERVER_FIRMWARE
-_Static_assert(sizeof(struct video_page_state) == 528u + 96u * VIDEO_ROW_PAGES + 16u * VIDEO_HAS_MARKERS, "tools/video_page.py page_bytes()");
+_Static_assert(sizeof(struct video_page_state) == 532u + 96u * VIDEO_ROW_PAGES + 16u * VIDEO_HAS_MARKERS, "tools/video_page.py page_bytes()");
 #ifdef R5_QUICK_ROW
 _Static_assert(sizeof(struct video_settings_state) == 232u, "tools/quick_row.py MENU_OBJECTS");
 #else
@@ -43,8 +43,19 @@ _Static_assert(sizeof(struct video_settings_state) == 224u, "tools/video_page.py
 #define TITLE "Assistance Functions"
 #define ENTRY_NUMBER 0x7FFFFFFFu /* Canon leaves out the first bit too */
 #define PAGE_IS_OPEN 0u          /* what an entry answers when it has opened a page */
-/* Canon's group of colours for title, rows and the field "MENU": the orange one of the Custom Functions */
-#define COLOURS_OURS 0xAEu
+/* Canon's groups of colours for title, rows and the field "MENU", in the order of the row "Menu Color": a menu function of the group, which stands in
+ * CANON_MENU_COLOURS, and the number of its dark colour, on which the open tab stands. A Cinema EOS is orange; here that is the group of the Custom Functions. */
+static const struct { uint32_t function, dark; } menu_colours[] DATA = {
+    {0xAEu, 0x400000A9u}, /* orange: Clear all Custom Func. */
+    {0x01u, 0x40000061u}, /* red: what Canon has when no function was started */
+    {0x23u, 0x400000F9u}, /* magenta: AF method */
+    {0x4Cu, 0x40000079u}, /* blue: Protect images */
+    {0x56u, 0x400001D2u}, /* purple: Image transfer */
+    {0x71u, 0x40000091u}, /* yellow: Battery info. */
+    {0x86u, 0x400000C1u}, /* green: Menu display */
+};
+_Static_assert(sizeof menu_colours / sizeof *menu_colours == VIDEO_MENU_COLOURS, "one for each value of the setting");
+#define COLOURS_OURS menu_colours[S.shade].function
 /* Canon's events and the answers to them */
 #define EVENT_ON_TOP 0x800u /* the page is the uppermost one again */
 #define NOT_OURS 100u       /* the page goes on with its own work */
@@ -83,8 +94,7 @@ _Static_assert(sizeof(struct video_settings_state) == 224u, "tools/video_page.py
 #define PLAIN_ROW_FOCUS 0x030C0200u /* 0: the focus never comes here */
 #define PLAIN_ROW_GROUND 0x090C1D00u /* the colour behind the name, and that of its letters */
 #define PLAIN_ROW_LETTERS 0x090C1F00u
-/* Canon's numbers of the colours of a tab. Open: white on the dark orange of COLOURS_OURS, as the rows. Closed: grey on black */
-#define DARK_ORANGE 0x400000A9u
+/* Canon's numbers of the colours of a tab. Open: white on the dark colour of the group. Closed: grey on black */
 #define WHITE 0x40000118u
 #define GREY 0x40000119u
 #define BLACK 0x4000019Au
@@ -143,12 +153,15 @@ const struct video_page_api video_page_api DATA = {
 #endif
 
 /* When one of our pages goes, Canon's menu behind it is the uppermost one for a moment and writes its own group, the red one: also between our two tabs. A
- * new page would then be red, and so would the row in focus, which takes its colour at each step. So ours is written again before each page is made and
- * before Canon does anything with a key or a finger. */
+ * new page would then be red, and so would the row in focus, which takes its colour at each step. So our group is written again before each page is made and
+ * before Canon does anything with a key or a finger. What Canon has written is what it gets back at the end. */
 CODE void video_page_colours(void)
 {
-    if (S.colour_ours && A.read(CANON_MENU_COLOURS) != COLOURS_OURS)
-        A.write(CANON_MENU_COLOURS, COLOURS_OURS);
+    const uint32_t now = A.read(CANON_MENU_COLOURS);
+    if (!S.colour_ours || now == COLOURS_OURS)
+        return;
+    S.colour = now;
+    A.write(CANON_MENU_COLOURS, COLOURS_OURS);
 }
 
 /* 1: this dialog was made from the description of this page */
@@ -565,7 +578,8 @@ CODE static uint32_t list_closes(uint32_t n, uint32_t reason)
     return LIST_ANSWER;
 }
 
-/* The colours are Canon's again, but only if ours are still there: Canon can have written its own number since */
+/* The colours are Canon's again, but only if ours are still there: Canon can have written its own number since. With "Red" both have the number 1. Then
+ * the older one of Canon's comes back, until Canon's menu writes 1 again, as it does each time it is the uppermost one. */
 CODE static void colours_back(void)
 {
     if (S.colour_ours && A.read(CANON_MENU_COLOURS) == COLOURS_OURS)
@@ -659,6 +673,7 @@ CODE static void colours_ours(void)
 {
     S.colour = A.read(CANON_MENU_COLOURS);
     S.colour_ours = 1u;
+    S.shade = video_setting_chosen(VIDEO_SET_MENU_COLOUR);
     A.write(CANON_MENU_COLOURS, COLOURS_OURS);
 }
 
@@ -716,7 +731,7 @@ CODE static void write_tabs(uint32_t n, uint32_t dialog)
         video_page_number(dialog, item, PLAIN_ROW_LEFT, VIDEO_TAB_SPACE);
         video_page_number(dialog, item, PLAIN_ROW_RIGHT, 0u);
         video_page_number(dialog, item, PLAIN_ROW_FOCUS, 0u);
-        video_page_number(dialog, item, PLAIN_ROW_GROUND, page == n ? DARK_ORANGE : BLACK);
+        video_page_number(dialog, item, PLAIN_ROW_GROUND, page == n ? menu_colours[S.shade].dark : BLACK);
         video_page_number(dialog, item, PLAIN_ROW_LETTERS, page == n ? WHITE : GREY);
     }
     for (uint32_t i = 0u; i < sizeof S.tab_touch / sizeof *S.tab_touch; ++i)
@@ -794,6 +809,10 @@ CODE static void change_tab(uint32_t from, uint32_t to)
     A.hold();
     A.remove(S.page[from]); /* calls video_page_over() */
     video_page_over(from);
+    video_page_colours(); /* first with the old group, or it would count as one that Canon has written */
+    S.shade = video_setting_chosen(VIDEO_SET_MENU_COLOUR); /* the row for it stands on one of these two pages */
+    if (S.colour_ours)
+        A.write(CANON_MENU_COLOURS, COLOURS_OURS);
     const uint32_t opened = open_page(to) || open_page(from);
     S.changing = 0u;
     if (!opened)

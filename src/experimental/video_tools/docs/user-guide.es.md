@@ -640,7 +640,7 @@ Para un solo formato, `Aspect Marker` con `Mask 50%` o `Mask 75%` se valora más
 3. Si no es lo que quiere, haga la luz menos saturada o mézclela con blanco. Pulse `Measure again` y compare.
 4. Compruebe el recorte por separado con el [parade RGB](#137-recorte-en-un-canal): el diagrama CIE no dice nada de la luminosidad.
 
-<!-- en: 233d7ee3 -->
+<!-- en: d92c495f -->
 
 ## 14. Páginas del menú
 
@@ -712,6 +712,7 @@ Sobre el histograma solo actúan el tamaño, la posición y la escala de esta p�
 | `False Color` | | Abre 14.7 (falso color) |
 | `Markers` | | Abre 14.8 (marcas) |
 | `Button and Touch` | | Abre 14.6 (botón y control táctil) |
+| `Menu Color` | Cine Orange, Red, Magenta, Blue, Purple, Yellow, Green | Color de estas páginas de menú. Se ve al cambiar de pestaña o al volver a abrir el menú |
 | `Reset Position` | | Restablecer la posición. Solo después de mover un diagrama con el dedo: devuelve todos los diagramas a su lado |
 
 ### 14.5 Trace and Lines

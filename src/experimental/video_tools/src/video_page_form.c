@@ -57,7 +57,8 @@ CODE uint32_t video_row_height(uint32_t page)
     if (page >= VIDEO_PAGE_MARKERS) /* their lists of colours have eight values, and an open list needs the room of eight rows */
         return ROW_HEIGHT_LEAST;
 #endif
-    return rows <= 5u ? ROW_HEIGHT : rows <= 7u ? 44u : ROW_HEIGHT_LEAST;
+    /* The page with "Menu Color" has the room for its list of seven values, also in an image where it has few rows */
+    return rows <= 5u && page != VIDEO_PAGE_EXTENDED ? ROW_HEIGHT : rows <= 7u ? 44u : ROW_HEIGHT_LEAST;
 }
 
 CODE struct video_page_columns video_page_columns(uint32_t page)

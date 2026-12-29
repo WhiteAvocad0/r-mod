@@ -124,6 +124,16 @@ TEST_F(VideoPageForm, AllRowsStayAboveTheFieldMenu)
     }
 }
 
+/* In each image, also in one with few rows: a list opens over the rows of its page, and one with more values than rows goes on below them */
+TEST_F(VideoPageForm, AllOpenListsStayAboveTheFieldMenu)
+{
+    for (uint32_t page = 0u; page < VIDEO_ROW_PAGES; ++page)
+        for (const MenuRow &row : menu_pages()[page].rows) {
+            const size_t values = has_list(row) ? row.values.size() : 0u; /* one with more than eight has a page of its own */
+            EXPECT_LE(92u + values * video_row_height(page), 401u) << page << " " << row.name;
+        }
+}
+
 TEST_F(VideoPageForm, AnotherFormOfCanonsPageGivesNone)
 {
     struct Change { const char *part; size_t index; uint32_t value; };
