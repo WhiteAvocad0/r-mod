@@ -195,6 +195,7 @@ uint32_t video_page_make(uint32_t n, video_page_event event, void (*end)(void), 
 {
     return SCREEN.make(n, event, end, dialog);
 }
+void video_page_colours(void) {} /* test_video_page.cpp tries it */
 uint32_t video_page_dialog(uint32_t n)
 {
     return video_page_state.page[n] ? NumberScreen::kDialog : 0u;

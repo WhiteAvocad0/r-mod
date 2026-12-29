@@ -148,6 +148,7 @@ extern struct video_page_state video_page_state;
 /* For the page with a number, on Canon's GUI task */
 uint32_t video_page_make(uint32_t n, video_page_event event, void (*end)(void), uint32_t *dialog); /* Canon's number of the new page, 0: none was made */
 uint32_t video_page_dialog(uint32_t n); /* 0: the page is gone */
+void video_page_colours(void);          /* orange again, when Canon has written its own group while a page of ours is open */
 void video_page_over(uint32_t n);       /* Canon has closed it */
 void video_page_title(uint32_t page, const char *words);
 void video_page_text(uint32_t dialog, uint32_t item, uint32_t property, const char *text);
