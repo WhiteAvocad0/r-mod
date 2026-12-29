@@ -1,4 +1,4 @@
-<!-- en: a4e7e8c8 -->
+<!-- en: 445ed321 -->
 
 # Videowerkzeuge: Benutzerhandbuch
 
@@ -90,7 +90,7 @@ Waveform, RGB-Parade, Vektorskop, Histogramm, CIE-Diagramm, Falschfarben und Mar
 
 Die Abbildungen der Menüs in diesem Handbuch sind schematisch. Die Namen auf dem Kamerabildschirm sind englisch; ihre Bedeutung steht beim ersten Mal in Klammern.
 
-Die Werkzeuge benötigen die Firmware `1.8.1` oder neuer. An einer Kamera wurde bisher nur `2.2.1` verwendet. Ein automatischer Test an einer Kamera hat außerdem das Histogramm, das CIE-Diagramm, die Diagramme bei der Wiedergabe über dem Startbild eines Clips sowie die in 8K MP4 und in 4K mit 120p gezeigt. Nur am PC und noch nicht an einer Kamera getestet sind die Diagramme über Fotos und angehaltenen Clips, die Skala in Nits, die Zebrapegel in der Waveform, die Menüseiten für Falschfarben und Markierungen, das Tippen auf ein Diagramm, die Wahl der Taste mit ihrem Hinweis, das Bedienfeld während der Aufnahme sowie die Diagramme in 4K mit 100p. Ein Image enthält die Werkzeuge, die [beim Erstellen gewählt](#23-optionen-beim-erstellen-des-images) wurden. Wie es erstellt wird und welche Werkzeuge an einer Kamera getestet wurden, steht in der [ausführlichen Anleitung (Englisch)](../../../../docs/usage.md#extras-without-xpan---profile-extras).
+Die Werkzeuge benötigen die Firmware `1.8.1` oder neuer. An einer Kamera wurde bisher nur `2.2.1` verwendet. Ein automatischer Test an einer Kamera hat außerdem das Histogramm, das CIE-Diagramm, die Diagramme bei der Wiedergabe über Fotos und angehaltenen Clips sowie die in 8K MP4 und in 4K mit 120p gezeigt. Nur am PC und noch nicht an einer Kamera getestet sind die Skala in Nits, die Zebrapegel in der Waveform, die Menüseiten für Falschfarben und Markierungen, das Tippen auf ein Diagramm, der Hinweis auf die Taste der Schnellleiste sowie die Diagramme in 4K mit 100p. Ein Image enthält die Werkzeuge, die [beim Erstellen gewählt](#23-optionen-beim-erstellen-des-images) wurden. Wie es erstellt wird und welche Werkzeuge an einer Kamera getestet wurden, steht in der [ausführlichen Anleitung (Englisch)](../../../../docs/usage.md#extras-without-xpan---profile-extras).
 
 <!-- en: 3a0d3280 -->
 
@@ -328,7 +328,7 @@ Das Histogramm zeigt, wie viele Punkte des Bildes jeden Pegel haben, links dunke
 
 Für den Pegel einer Graukarte oder eines Gesichts verwenden Sie die [Waveform](#3-waveform) oder den [Spot](#9-spot).
 
-<!-- en: ecfd91f2 -->
+<!-- en: 6c405439 -->
 
 ## 7. CIE-Diagramm
 
@@ -349,7 +349,7 @@ Es hilft bei gesättigtem Licht und gesättigten Stoffen: LED-Wände, Neon, Büh
 - Die Kurve von Canon Log, Canon Log 3 oder HDR PQ wird zuerst herausgerechnet; das Diagramm zeigt die Farben so, wie sie für die Aufnahme codiert sind. Bei HLG gibt es kein Diagramm, und auf der Taste steht weiter `CIE`.
 - Fast schwarze Punkte bleiben weg, denn ihre Farbe ist Rauschen.
 - `Scale` auf der Seite `Vectorscope Settings` schaltet das Hufeisen und die Dreiecke.
-- Eine Messung dauerte an einer Kamera in Full HD und in 8K MP4 etwa 0,6 Sekunden in Bereitschaft und 1 Sekunde während der Aufnahme. In 4K mit 120p wurde im Test keine fertig.
+- Eine Messung dauerte an einer Kamera in Full HD und in 8K MP4 etwa 0,6 Sekunden in Bereitschaft und 1 Sekunde während der Aufnahme. In 4K mit 120p dauerte sie 1,6 Sekunden in Bereitschaft und 4,4 während der Aufnahme.
 
 <!-- en: 7126fbd0 -->
 
@@ -1016,7 +1016,7 @@ Während eines Clips öffnet Canon kein Menü. Die Taste `Menu` zeigt dann die S
 - Das Bedienfeld schließt sich nach 8 Sekunden ohne Eingabe von selbst.
 - Auf dem Bildschirm behalten die Kameratasten und Berührungen neben dem Bedienfeld Canons Funktion, außer auf einem Diagramm, das [auf Tippen reagiert](#154-auf-ein-diagramm-tippen).
 
-<!-- en: 6517807b -->
+<!-- en: 94f16c2e -->
 
 ## 16. Grenzen
 
@@ -1025,7 +1025,7 @@ Während eines Clips öffnet Canon kein Menü. Die Taste `Menu` zeigt dann die S
 | Situation | Verhalten |
 | --- | --- |
 | Fotomodus | Kein Diagramm und keine Falschfarben über dem Livebild. Markierungen und die [Diagramme bei der Wiedergabe](#12-diagramme-bei-der-wiedergabe) funktionieren. |
-| 8K MP4, 4K mit 100p und 120p | Waveform, Parade und Vektorskop nur mit der [Option für diese Modi](#165-8k-mp4-und-4k-mit-100p-und-120p). Alle anderen Movie-Modi haben sie ohne diese Option, auch 8K RAW. Histogramm und CIE-Diagramm funktionierten im Test an einer Kamera in 8K MP4. In 4K mit 120p funktionierte das Histogramm in Bereitschaft, das CIE-Diagramm erschien nicht. 4K mit 100p wurde nicht getestet. |
+| 8K MP4, 4K mit 100p und 120p | Waveform, Parade und Vektorskop nur mit der [Option für diese Modi](#165-8k-mp4-und-4k-mit-100p-und-120p). Alle anderen Movie-Modi haben sie ohne diese Option, auch 8K RAW. Histogramm und CIE-Diagramm funktionierten in Tests an einer Kamera in 8K MP4 und in 4K mit 120p, in Bereitschaft und während der Aufnahme. 4K mit 100p wurde nicht getestet. |
 | HLG | Kein CIE-Diagramm, keine Skala in Nits. |
 | Externer Monitor an HDMI | Kein Diagramm. Keine Falschfarben auf dem externen Monitor. |
 | Kamera warnt vor Überhitzung | Das Diagramm setzt aus, bis die Kamera abgekühlt ist. |

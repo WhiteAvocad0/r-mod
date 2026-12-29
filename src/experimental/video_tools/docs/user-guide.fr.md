@@ -1,4 +1,4 @@
-<!-- en: a4e7e8c8 -->
+<!-- en: 445ed321 -->
 
 # Outils vidéo : guide de l'utilisateur
 
@@ -90,7 +90,7 @@ Forme d'onde, parade RVB, vecteurscope, histogramme, diagramme CIE, fausses coul
 
 Les illustrations des menus de ce guide sont schématiques. Les noms affichés par l'appareil sont en anglais ; leur sens est donné entre parenthèses la première fois.
 
-Ces outils nécessitent le firmware `1.8.1` ou une version plus récente. Seule la version `2.2.1` a été utilisée jusqu'ici sur un appareil. Un test automatique sur un appareil a aussi montré l'histogramme, le diagramme CIE, les diagrammes en lecture sur l'image de départ d'un clip, ainsi que ceux en 8K MP4 et en 4K à 120p. Testés seulement sur un PC, pas encore sur un appareil : les diagrammes sur les photos et les clips en pause, l'échelle en nits, les niveaux des zébrures sur la forme d'onde, les pages de menu des fausses couleurs et des repères, le toucher d'un diagramme, le choix de la touche avec son rappel, le panneau pendant l'enregistrement, et les diagrammes en 4K à 100p. Vous disposez des outils [choisis à la compilation](#23-options-de-compilation). Le [mode d'emploi détaillé (en anglais)](../../../../docs/usage.md#extras-without-xpan---profile-extras) explique comment compiler une version avec ces outils et lesquels ont été testés sur un appareil.
+Ces outils nécessitent le firmware `1.8.1` ou une version plus récente. Seule la version `2.2.1` a été utilisée jusqu'ici sur un appareil. Un test automatique sur un appareil a aussi montré l'histogramme, le diagramme CIE, les diagrammes en lecture sur les photos et les clips en pause, ainsi que ceux en 8K MP4 et en 4K à 120p. Testés seulement sur un PC, pas encore sur un appareil : l'échelle en nits, les niveaux des zébrures sur la forme d'onde, les pages de menu des fausses couleurs et des repères, le toucher d'un diagramme, le rappel de la touche de la barre rapide, et les diagrammes en 4K à 100p. Vous disposez des outils [choisis à la compilation](#23-options-de-compilation). Le [mode d'emploi détaillé (en anglais)](../../../../docs/usage.md#extras-without-xpan---profile-extras) explique comment compiler une version avec ces outils et lesquels ont été testés sur un appareil.
 
 <!-- en: 3a0d3280 -->
 
@@ -328,7 +328,7 @@ L'histogramme montre combien de points de l'image ont chaque niveau, du sombre �
 
 Pour le niveau d'une charte de gris ou d'un visage, utilisez la [forme d'onde](#3-forme-donde) ou le [spot](#9-spot).
 
-<!-- en: ecfd91f2 -->
+<!-- en: 6c405439 -->
 
 ## 7. Diagramme CIE
 
@@ -349,7 +349,7 @@ Il est utile avec des lumières et des tissus saturés : murs LED, néons, écl
 - La courbe de Canon Log, de Canon Log 3 ou de HDR PQ est d'abord retirée par le calcul ; le diagramme montre donc les couleurs telles qu'elles sont codées pour l'enregistrement. En HLG, il n'y a pas de diagramme et le bouton continue d'afficher `CIE`.
 - Les points presque noirs sont écartés : leur couleur n'est que du bruit.
 - `Scale` dans la page `Vectorscope Settings` active et désactive le fer à cheval et les triangles.
-- Sur un appareil, en Full HD et en 8K MP4, une mesure a pris environ 0,6 seconde en attente et 1 seconde pendant l'enregistrement. En 4K à 120p, aucune ne s'est terminée pendant le test.
+- Sur un appareil, en Full HD et en 8K MP4, une mesure a pris environ 0,6 seconde en attente et 1 seconde pendant l'enregistrement. En 4K à 120p, elle a pris 1,6 seconde en attente et 4,4 secondes pendant l'enregistrement.
 
 <!-- en: 7126fbd0 -->
 
@@ -1016,7 +1016,7 @@ Pendant un clip, Canon n'ouvre pas de menu. Le bouton `Menu` affiche alors les p
 - Le panneau se ferme de lui-même après 8 secondes sans action.
 - Sur l'écran arrière, les touches de l'appareil et les touchers à côté du panneau gardent la fonction de Canon, sauf sur un diagramme qui [réagit au toucher](#154-toucher-un-diagramme).
 
-<!-- en: 6517807b -->
+<!-- en: 94f16c2e -->
 
 ## 16. Limites
 
@@ -1025,7 +1025,7 @@ Pendant un clip, Canon n'ouvre pas de menu. Le bouton `Menu` affiche alors les p
 | Situation | Comportement |
 | --- | --- |
 | Mode photo | Ni diagramme ni fausses couleurs sur l'image en direct. Les repères et les [diagrammes en lecture](#12-diagrammes-en-lecture) fonctionnent. |
-| 8K MP4, 4K à 100p et 120p | Forme d'onde, parade et vecteurscope seulement avec l'[option pour ces modes](#165-8k-mp4-et-4k-à-100p-et-120p). Tous les autres modes vidéo les ont sans cette option, y compris le 8K RAW. Lors d'un test sur un appareil, l'histogramme et le diagramme CIE ont fonctionné en 8K MP4. En 4K à 120p, l'histogramme a fonctionné en attente, mais le diagramme CIE n'est pas apparu. Le 4K à 100p n'a pas été testé. |
+| 8K MP4, 4K à 100p et 120p | Forme d'onde, parade et vecteurscope seulement avec l'[option pour ces modes](#165-8k-mp4-et-4k-à-100p-et-120p). Tous les autres modes vidéo les ont sans cette option, y compris le 8K RAW. Lors de tests sur un appareil, l'histogramme et le diagramme CIE ont fonctionné en 8K MP4 et en 4K à 120p, en attente et pendant l'enregistrement. Le 4K à 100p n'a pas été testé. |
 | HLG | Pas de diagramme CIE, pas d'échelle en nits. |
 | Écran connecté en HDMI | Pas de diagramme. Pas de fausses couleurs sur l'écran externe. |
 | L'appareil signale une surchauffe | Le diagramme s'arrête jusqu'à ce que l'appareil ait refroidi. |
