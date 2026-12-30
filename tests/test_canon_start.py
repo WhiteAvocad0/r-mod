@@ -79,7 +79,7 @@ class Part(ctypes.Structure):
 
 class Known(ctypes.Structure):
     """struct canon_start_known"""
-    _fields_ = [("prepare", Part), ("called", Part), ("status", Part), ("own_word", ctypes.c_uint)]
+    _fields_ = [("prepare", Part), ("called", Part * 2), ("status", Part), ("own_word", ctypes.c_uint)]
 
 
 class Camera(ctypes.Structure):
@@ -138,9 +138,10 @@ class CanonStartTests(unittest.TestCase):
         cls.lib.canon_start_decide.restype = ctypes.c_uint
         cls.real = Known.in_dll(cls.lib, "canon_start_known")
         cls.parts = [cls.real.prepare, cls.real.status]
-        cls.codes, parts = zip(*(made_up(getattr(cls.real, name), seed)
-                                 for seed, name in enumerate(("prepare", "called", "status"), 2)))
-        cls.known = Known(*parts, cls.real.own_word)
+        cls.codes, (prepare, called, status) = zip(*(made_up(part, seed) for seed, part in enumerate(
+            (cls.real.prepare, cls.real.called[0], cls.real.status), 2)))
+        cls.other_called, other = made_up(cls.real.called[1], 5)  # of the other camera
+        cls.known = Known(prepare, (Part * 2)(called, other), status, cls.real.own_word)
 
     @classmethod
     def tearDownClass(cls):
@@ -282,6 +283,24 @@ class CanonStartTests(unittest.TestCase):
                 data[first + bit // 8] ^= 1 << bit % 8
                 self.assertEqual(self.prepare_place(data), 0, (hex(first), bit))
                 data[first + bit // 8] ^= 1 << bit % 8
+        self.assertEqual(self.prepare_place(data), PREPARE)
+
+    def test_the_function_of_the_other_camera_is_known_too_and_no_third_one(self):
+        self.assertNotEqual(self.real.called[0].crc, self.real.called[1].crc)
+        third, _ = made_up(self.real.called[0], 6)
+        for code, place in ((self.codes[1], PREPARE), (self.other_called, PREPARE), (third, 0)):
+            data = self.camif_loader()
+            data[CALLED : CALLED + len(code)] = code
+            self.assertEqual(self.prepare_place(data), place)
+            self.assertEqual(self.decide(data)[0], SLOT if place else 0)
+
+    def test_every_bit_of_the_function_of_the_other_camera_counts(self):
+        data = self.camif_loader()[: CALLED + self.known.own_word + 4]
+        data[CALLED : CALLED + len(self.other_called)] = self.other_called
+        for bit in range(8 * len(self.other_called)):
+            data[CALLED + bit // 8] ^= 1 << bit % 8
+            self.assertEqual(self.prepare_place(data), 0, bit)
+            data[CALLED + bit // 8] ^= 1 << bit % 8
         self.assertEqual(self.prepare_place(data), PREPARE)
 
     def decide(self, data, in_slot=FILE + 1, loaded=1):
