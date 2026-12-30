@@ -14,7 +14,7 @@
       "CAMIF_PREPARE and CAMIF_CHECK_READY do the same work."
     ],
     "other code": [
-      "The function that CAMIF_PREPARE calls has the same steps, but two calls in it reach other distances. Its checksum in R Mod does not fit here, so this boot loader needs one of its own.",
+      "The function that CAMIF_PREPARE calls has the same steps, but its six calls reach other distances. So it has a checksum of its own in src/r5_221/canon_start.c.",
       "The code for the screen: the message at the start has to be adapted, or left out."
     ],
     "open": [

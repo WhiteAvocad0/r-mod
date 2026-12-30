@@ -71,7 +71,7 @@ A version is **one new file**, `config/firmware/r5/VERSION.json`. No other file 
 > [!WARNING]
 > **None of these cameras is supported, and an image for the EOS R5 must never be used on them.** R Mod starts only when the checksums of Canon's code match a known firmware. On another model they do not match, so none of its features start.
 >
-> Returning to Canon's firmware depends on known steps of the boot loader too. Where these differ, R Mod stops, and the screen can stay dark, without a message, until the card or the battery is taken out.
+> Returning to Canon's firmware depends on known steps of the boot loader too. Where these differ, R Mod stops, and the screen can stay dark, without a message, until the card or the battery is taken out. For the EOS R6 with boot loader 0.21 the way back is known since it was compared on a PC: Canon's firmware should start there without a message. This was not tried on an R6.
 >
 > Each model needs a port of its own: its addresses, its boot loader steps, on some models also different start code, and tests on that camera.
 
