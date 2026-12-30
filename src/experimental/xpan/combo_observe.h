@@ -1,5 +1,6 @@
 #ifndef R5_COMBO_OBSERVE_H
 #define R5_COMBO_OBSERVE_H
+#include "../../r5_221/canon_names.h"
 
 /* Issue #15 passive button-combo observer (opt-in --screenshot). Owner of the
  * H2 ring ABI (combo_observe_hook.S is its only writer), the worker drain, the
@@ -16,10 +17,10 @@
 /* GUI context and UiOpe words read by the hook (ROM: literal E04A820C =
  * 0x5474; [0x5474+0] / [0x5474+8] are the queue-clear generation pair the
  * class-0 handler compares at E04A8034; [0x92D0] is the UiOpe route mode). */
-#define COMBO_GUI_CONTEXT 0x00005474
-#define COMBO_UIOPE_MODE 0x000092d0
-#define COMBO_HOOK_VA 0xe04a8028
-#define COMBO_HOOK_RESUME 0xe04a8031
+#define COMBO_GUI_CONTEXT CANON_GUI_QUEUE
+#define COMBO_UIOPE_MODE CANON_UIOPE_MODE
+#define COMBO_HOOK_VA CANON_HOOK_GUI_EVENT
+#define COMBO_HOOK_RESUME (CANON_HOOK_GUI_EVENT + 9)
 
 #define COMBO_RING_ENTRIES 64
 #define COMBO_RING_MASK 63
@@ -100,8 +101,8 @@ void combo_gui_dispatch_entry(void);
 /* GUI mode word, observed only: getter E07C659E (1158 BL callers) is
  * `ldr r0,=0x8ED0; ldr r0,[r0,#0x70]`, and Canon's Extend-script gate
  * (E05A7314) requires 0x2002 there (the playback SET script path). */
-#define COMBO_GUI_MODE_WORD UINT32_C(0x00008f40)
-#define COMBO_GUI_MODE_PLAYBACK_SCRIPT UINT32_C(0x2002)
+#define COMBO_GUI_MODE_WORD CANON_GUI_MODE
+#define COMBO_GUI_MODE_PLAYBACK_SCRIPT CANON_GUI_MODE_IS_PLAYBACK
 #define COMBO_TRIGGER_DEBOUNCE_TICKS 100u /* 2 s */
 /* Secondary (diagnostic) candidate pairs, unordered. Candidate 1
  * (AF-ON + AE lock) is retired: AF-ON and AE lock never reached E04A8028 as
@@ -153,12 +154,12 @@ void combo_gui_dispatch_entry(void);
 #define COMBO_V_MOVIE_QUIET (1u << 9)   /* recording state 0 for >= CAPTURE_MOVIE_QUIET_TICKS */
 #define COMBO_V_ALL 0x3ffu
 
-#define COMBO_REC_STATE_WORD UINT32_C(0x00016dd4)
-#define COMBO_VMIX_STATE UINT32_C(0x000199c8)
-#define COMBO_VMIX_OUTPUTS UINT32_C(0x00150b80)
+#define COMBO_REC_STATE_WORD CANON_RECORDING_STATE
+#define COMBO_VMIX_STATE CANON_VMIX_STATE
+#define COMBO_VMIX_OUTPUTS CANON_VMIX_OUTPUTS
 #define COMBO_VMIX_OUTPUT_BYTES 52u
 #define COMBO_VMIX_OUTPUT_COUNT 4u
-#define COMBO_RENDERER_SLOTS UINT32_C(0x00150aa8)
+#define COMBO_RENDERER_SLOTS CANON_RENDERER_SLOTS
 #define COMBO_RENDERER_SLOT_BYTES 12u
 #define COMBO_RENDERER_SLOT_COUNT 6u
 #define COMBO_MARV_MAGIC UINT32_C(0x5652414d)

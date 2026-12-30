@@ -30,7 +30,8 @@ Three separate things must all be true before the camera runs this mod:
 
 1. You need an **original Canon EOS R5**: not an R5 C, R5 Mark II or R6 family.
 2. In the camera menu, open **Setup → Firmware**. It must say **2.2.1**.
-3. Anything else: **stop**. Don't downgrade or upgrade firmware to make it fit, and never run this on another model.
+3. Another version of the EOS R5's firmware: this guide does not cover it. Some mods can be [built for it](usage.md#firmware-versions), but nobody has tried them on a camera yet, and BootDisk has to be on already.
+4. Anything else: **stop**. Don't downgrade or upgrade firmware to make it fit, and never run this on another model.
 
 **Checkpoint:** "EOS R5" and "Firmware 2.2.1".
 

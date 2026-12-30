@@ -19,6 +19,7 @@ sys.path.insert(0, str(ROOT / "tests"))
 
 import build as build_mod
 import features
+import firmware_tables
 import record_indicator as ri
 from test_contracts import make_synthetic_contract_and_rom
 from test_xpan_contracts import make_synthetic_xpan_contract_and_rom
@@ -27,7 +28,7 @@ RAW = json.loads(features.FEATURES_PATH.read_text())
 
 
 NO_EXTRA = ("--profile extras needs at least one of --record-indicator, --record-stop-indicator, --screenshot, "
-            "--shutter-count set to a value other than off")
+            "--shutter-count, --marker-lines, --marker-frame, --false-color, --scopes set to a value other than off")
 
 
 def legacy_parser():
@@ -47,7 +48,7 @@ def legacy_parser():
             "Build profile: shutter-feedback (default, requires two WAVs), xpan-crop "
             "(no WAVs; silent unless --record-indicator or --record-stop-indicator) or extras "
             "(no WAVs, no XPan crop; needs at least one of --record-indicator, --record-stop-indicator, --screenshot, "
-            "--shutter-count)"
+            "--shutter-count, --marker-lines, --marker-frame, --false-color, --scopes)"
         ),
     )
     ap.add_argument(
@@ -57,6 +58,12 @@ def legacy_parser():
     )
     ap.add_argument("--startup-wav", type=Path, required=False, help="Path to 48 kHz mono 16-bit PCM WAVE startup clip")
     ap.add_argument("--shutter-wav", type=Path, required=False, help="Path to 48 kHz mono 16-bit PCM WAVE shutter clip")
+    ap.add_argument(
+        "--firmware", choices=("all", *firmware_tables.firmwares()), default=None,
+        help="Firmware of the EOS R5 that the image is for; it then works on 2.2.1 too. Never for another camera: its versions can have "
+             "the same number. Without this option: all of them on which "
+             "the chosen options work. The camera finds out by itself which one it has. Only 2.2.1 with --rom",
+    )
     ap.add_argument("--toolchain", type=Path, required=True, help="Directory containing arm-none-eabi GCC 15.2.1 binaries")
     ap.add_argument("--output", type=Path, required=True, help="New output directory for autoexec.bin and build artifacts")
     ap.add_argument(
@@ -104,6 +111,106 @@ def legacy_parser():
             "Cropping/aspect ratio menu (default off: XPan's fixed 2.71:1)"
         ),
     )
+    ap.add_argument(
+        "--marker-lines",
+        choices=("off", "center", "grid", "both"),
+        default=None,
+        help=(
+            "extras only: opt-in yellow framing lines over the live picture, never in the recording "
+            "(default off; 'center' is a cross on the middle, 'grid' the thirds, 'both' the two together)"
+        ),
+    )
+    ap.add_argument(
+        "--marker-frame",
+        choices=("off", "2.39", "1.85", "1:1", "4:5", "9:16"),
+        default=None,
+        help=(
+            "extras only: opt-in yellow lines at the edges of another aspect ratio, never in the recording "
+            "(default off; width:height, 2.39 is 2.39:1)"
+        ),
+    )
+    ap.add_argument(
+        "--false-color",
+        choices=("off", "lcd", "vf", "both"),
+        default=None,
+        help=(
+            "extras only: opt-in exposure colours over the live picture in movie mode, painted by the display's zebra unit and "
+            "switched by Canon's menu item Zebra (default off; 'lcd' is the rear screen, 'vf' the viewfinder)"
+        ),
+    )
+    ap.add_argument(
+        "--false-color-key",
+        choices=("off", "on"),
+        default=None,
+        help=(
+            "extras only: opt-in key to the colours of --false-color, six fields with a word each at the upper left of the live "
+            "picture, on firmware 1.8.1 or newer (default off; needs --false-color)"
+        ),
+    )
+    ap.add_argument(
+        "--scopes",
+        choices=("off", "on"),
+        default=None,
+        help=(
+            "extras only: opt-in waveform, RGB parade and vectorscope over the live picture in movie mode, chosen in the camera's "
+            "Setup menu and counted by the camera's own waveform unit, on firmware 1.8.1 or newer (default off; with "
+            "--shutter-count only when --video-menu is on too)"
+        ),
+    )
+    ap.add_argument(
+        "--video-menu",
+        choices=("off", "on"),
+        default=None,
+        help=(
+            "extras only: opt-in pages in Canon's Setup menu for the settings of the video tools, behind Battery info., on firmware "
+            "1.8.1 or newer (default off; needs --scopes; with it --shutter-count is possible too)"
+        ),
+    )
+    ap.add_argument(
+        "--quick-row",
+        choices=("off", "on"),
+        default=None,
+        help=(
+            "extras only: opt-in row of buttons for the diagrams over the live picture, opened by a tap or by holding the "
+            "depth-of-field button, and a diagram that a finger can move, on firmware 1.8.1 or newer (default off; needs --video-menu)"
+        ),
+    )
+    ap.add_argument(
+        "--scopes-fast-modes",
+        choices=("off", "on"),
+        default=None,
+        help=(
+            "extras only: opt-in diagrams of --scopes in 8K MP4 and in 4K at 100p and 120p too, counted from single small live "
+            "pictures by free hardware of the camera, on firmware 1.8.1 and newer (default off; needs --video-menu)"
+        ),
+    )
+    ap.add_argument(
+        "--histogram",
+        choices=("off", "on"),
+        default=None,
+        help=(
+            "extras only: opt-in histogram as a diagram over the live picture, brightness or RGB as Canon's setting says, on "
+            "firmware 1.8.1 or newer (default off; needs --video-menu)"
+        ),
+    )
+    ap.add_argument(
+        "--cie-diagram",
+        choices=("off", "on"),
+        default=None,
+        help=(
+            "extras only: opt-in CIE 1931 diagram of the colours in the live picture, one measurement at a time, on firmware "
+            "1.8.1 or newer (default off; needs --video-menu)"
+        ),
+    )
+    ap.add_argument(
+        "--playback-scopes",
+        choices=("off", "on"),
+        default=None,
+        help=(
+            "extras only: opt-in diagrams over a photo or a clip that stands in playback, counted by the processor, on "
+            "firmware 1.8.1 or newer (default off; needs --video-menu)"
+        ),
+    )
     return ap
 
 
@@ -126,8 +233,27 @@ def legacy_cli(argv):
                 if args.crop_ratio is not None:
                     ap.error("--crop-ratio requires --profile xpan-crop")
                 if all(v in (None, "off") for v in (args.record_indicator, args.record_stop_indicator, args.screenshot,
-                                                    args.shutter_count)):
+                                                    args.shutter_count, args.marker_lines, args.marker_frame, args.false_color,
+                                                    args.false_color_key, args.scopes, args.video_menu, args.quick_row,
+                                                    args.scopes_fast_modes, args.histogram, args.cie_diagram, args.playback_scopes)):
                     ap.error(NO_EXTRA)
+                if args.scopes == "on" and args.shutter_count in ("total", "both") and args.video_menu != "on":
+                    ap.error("--scopes cannot be combined with --shutter-count: Both need the entry Manual/software URL of Canon's "
+                             "Setup menu. Choose one of them, or add the page for the video tools.")
+                if args.false_color_key == "on" and args.false_color in (None, "off"):
+                    ap.error("--false-color-key needs --false-color: The key explains the colours of false color. Choose false color too.")
+                if args.video_menu == "on" and args.scopes != "on":
+                    ap.error("--video-menu needs --scopes: The pages set the waveform, RGB parade and vectorscope. Choose them too.")
+                if args.quick_row == "on" and args.video_menu != "on":
+                    ap.error("--quick-row needs --video-menu: The row changes the settings of the pages in the menu. Choose them too.")
+                if args.scopes_fast_modes == "on" and args.video_menu != "on":
+                    ap.error("--scopes-fast-modes needs --video-menu: The diagrams take their settings from the pages in the menu. Choose them too.")
+                if args.histogram == "on" and args.video_menu != "on":
+                    ap.error("--histogram needs --video-menu: The histogram is chosen on the pages in the menu. Choose them too.")
+                if args.cie_diagram == "on" and args.video_menu != "on":
+                    ap.error("--cie-diagram needs --video-menu: The CIE diagram is chosen on the pages in the menu. Choose them too.")
+                if args.playback_scopes == "on" and args.video_menu != "on":
+                    ap.error("--playback-scopes needs --video-menu: The diagrams are chosen on the pages in the menu. Choose them too.")
             else:
                 if args.record_indicator is not None:
                     ap.error("--record-indicator requires --profile xpan-crop or extras")
@@ -152,7 +278,11 @@ def legacy_cli(argv):
         rom_path=args.rom, startup_wav=args.startup_wav, shutter_wav=args.shutter_wav,
         toolchain_dir=args.toolchain, output_dir=args.output, profile=args.profile,
         record_indicator=args.record_indicator, record_stop_indicator=args.record_stop_indicator,
-        screenshot=args.screenshot, shutter_count=args.shutter_count, crop_ratio=args.crop_ratio,
+        screenshot=args.screenshot, shutter_count=args.shutter_count, crop_ratio=args.crop_ratio, firmware=None,
+        marker_lines=args.marker_lines, marker_frame=args.marker_frame, false_color=args.false_color,
+        false_color_key=args.false_color_key, scopes=args.scopes, video_menu=args.video_menu, quick_row=args.quick_row,
+        scopes_fast_modes=args.scopes_fast_modes,
+        histogram=args.histogram, cie_diagram=args.cie_diagram, playback_scopes=args.playback_scopes,
     ))
 
 
@@ -263,6 +393,47 @@ class ManifestLoadingTests(unittest.TestCase):
             self.assertIn("total matched", count.choice(value).status_detail)
         self.assertIn("not a photo count", count.choice("both").status_detail)
         self.assertIn("English camera menus only", count.description)
+        for oid, values in (("marker_lines", ("off", "center", "grid", "both")),
+                            ("marker_frame", ("off", "2.39", "1.85", "1:1", "4:5", "9:16"))):
+            markers = m.options[oid]
+            self.assertEqual((markers.values, markers.default, markers.profiles), (values, "off", ("extras",)))
+            self.assertEqual({markers.choice(v).status for v in values[1:]}, {"hardware-untested"})
+            self.assertIn("software only", markers.description)
+        colors = m.options["false_color"]
+        self.assertEqual((colors.values, colors.default, colors.profiles), (("off", "lcd", "vf", "both"), "off", ("extras",)))
+        self.assertEqual({colors.choice(v).status for v in colors.values[1:]}, {"hardware-untested"})
+        self.assertIn("Works with Canon's hardware", colors.description)
+        key = m.options["false_color_key"]
+        self.assertEqual((key.values, key.default, key.profiles, key.needs), (("off", "on"), "off", ("extras",), "false_color"))
+        self.assertEqual(key.choice("on").status, "hardware-untested")
+        scopes = m.options["scopes"]
+        self.assertEqual((scopes.values, scopes.default, scopes.profiles), (("off", "on"), "off", ("extras",)))
+        self.assertEqual({scopes.choice(v).status for v in scopes.values[1:]}, {"hardware-untested"})
+        self.assertIn("Works with Canon's hardware", scopes.description)
+        menu = m.options["video_menu"]
+        self.assertEqual((menu.values, menu.default, menu.profiles, menu.needs), (("off", "on"), "off", ("extras",), "scopes"))
+        self.assertEqual(menu.choice("on").status, "hardware-untested")
+        self.assertIn("Software only", menu.description)
+        row = m.options["quick_row"]
+        self.assertEqual((row.values, row.default, row.profiles, row.needs), (("off", "on"), "off", ("extras",), "video_menu"))
+        self.assertEqual(row.choice("on").status, "hardware-untested")
+        self.assertIn("Software only", row.description)
+        fast = m.options["scopes_fast_modes"]
+        self.assertEqual((fast.values, fast.default, fast.profiles, fast.needs), (("off", "on"), "off", ("extras",), "video_menu"))
+        self.assertEqual(fast.choice("on").status, "hardware-untested")
+        self.assertIn("Works with Canon's hardware", fast.description)
+        histogram = m.options["histogram"]
+        self.assertEqual((histogram.values, histogram.default, histogram.profiles, histogram.needs), (("off", "on"), "off", ("extras",), "video_menu"))
+        self.assertEqual(histogram.choice("on").status, "hardware-untested")
+        self.assertIn("The processor", histogram.description)
+        cie_diagram = m.options["cie_diagram"]
+        self.assertEqual((cie_diagram.values, cie_diagram.default, cie_diagram.profiles, cie_diagram.needs), (("off", "on"), "off", ("extras",), "video_menu"))
+        self.assertEqual(cie_diagram.choice("on").status, "hardware-untested")
+        self.assertIn("The processor", cie_diagram.description)
+        playback_scopes = m.options["playback_scopes"]
+        self.assertEqual((playback_scopes.values, playback_scopes.default, playback_scopes.profiles, playback_scopes.needs), (("off", "on"), "off", ("extras",), "video_menu"))
+        self.assertEqual(playback_scopes.choice("on").status, "hardware-untested")
+        self.assertIn("the processor", playback_scopes.description)
         self.assertIn("earlier versions", m.status_levels["private-lab-verified"].text)
         self.assertIn("still needs a camera test", m.public_build_note)
         self.assertEqual(m.profiles["xpan-crop"].inputs_with("forbidden"), ("startup_wav", "shutter_wav"))
@@ -274,7 +445,9 @@ class ManifestLoadingTests(unittest.TestCase):
         self.assertTrue(extras.requires_option)
         self.assertFalse(m.profiles["xpan-crop"].requires_option)
         self.assertFalse(m.profiles["shutter-feedback"].requires_option)
-        self.assertEqual(m.options_for("extras"), tuple(o for o in m.options_for("xpan-crop") if o.id != "crop_ratio"))
+        self.assertEqual([o.id for o in m.options_for("extras")],
+                         [o.id for o in m.options_for("xpan-crop") if o.id != "crop_ratio"] + ["marker_lines", "marker_frame", "false_color", "false_color_key", "scopes", "video_menu",
+                          "quick_row", "scopes_fast_modes", "histogram", "cie_diagram", "playback_scopes"])
         self.assertEqual(m.options["screenshot"].profiles, ("xpan-crop", "extras"))
         for option in m.options.values():
             self.assertNotIn("XPan profile only", option.unavailable_reason)
@@ -373,7 +546,7 @@ class ConflictRuleTests(unittest.TestCase):
 
     def test_extras_profile_takes_the_same_options_and_needs_one(self):
         needs = [(features.PROFILE_REQUIRES_OPTION, ("record_indicator", "record_stop_indicator", "screenshot",
-                                                     "shutter_count"))]
+                                                     "shutter_count", "marker_lines", "marker_frame", "false_color", "scopes"))]
         self.assertEqual(self.kinds("extras"), needs)
         self.assertEqual(self.kinds("extras", indicator="off", stop="off"), needs)  # a default is not a selection
         self.assertEqual(self.kinds("extras", indicator="ding"), [])
@@ -401,6 +574,41 @@ class ConflictRuleTests(unittest.TestCase):
             option["profiles"] = ["xpan-crop"]
         with self.assertRaisesRegex(features.FeatureManifestError, "requires an option"):
             features.FeatureManifest(raw)
+
+    def test_two_options_that_exclude_each_other(self):
+        def found(**options):
+            return self.m.selection_violations("extras", inputs={}, options=options)
+        (violation,) = found(scopes="on", shutter_count="both")
+        self.assertEqual((violation.kind, violation.subjects), (features.OPTIONS_EXCLUDE, ("scopes", "shutter_count")))
+        self.assertIn("Choose one of them", self.m.describe_violation(violation))
+        self.assertEqual(found(scopes="on", shutter_count="off") + found(scopes="off", shutter_count="both"), [])
+        self.assertTrue(self.m.exclude("scopes", "shutter_count") and self.m.exclude("shutter_count", "scopes"))
+        self.assertFalse(self.m.exclude("scopes", "marker_lines"))
+        # A third one can make room for both
+        self.assertEqual(found(scopes="on", shutter_count="both", video_menu="on"), [])
+        self.assertFalse(self.m.exclude("scopes", "shutter_count", {"video_menu"}) or self.m.exclude("shutter_count", "scopes", {"video_menu"}))
+        self.assertTrue(self.m.exclude("scopes", "shutter_count", {"marker_lines"}))
+        for wrong in ("shutter_count", {"option": "nothing", "reason": "x"}, {"option": "scopes", "reason": "x"},
+                      {"option": "shutter_count"}, {"option": "shutter_count", "reason": "x", "unless": "nothing"},
+                      {"option": "shutter_count", "reason": "x", "unless": 1}):
+            raw = copy.deepcopy(RAW)
+            next(o for o in raw["options"] if o["id"] == "scopes")["not_with"] = wrong
+            with self.assertRaises(features.FeatureManifestError):
+                features.FeatureManifest(raw)
+
+    def test_an_option_that_needs_another_one(self):
+        def found(**options):
+            return self.m.selection_violations("extras", inputs={}, options=options)
+        for without in (None, "off"):
+            (violation,) = found(false_color_key="on", false_color=without)
+            self.assertEqual((violation.kind, violation.subjects), (features.OPTION_NEEDS_OPTION, ("false_color_key", "false_color")))
+            self.assertIn("Choose false color too", self.m.describe_violation(violation))
+        self.assertEqual(found(false_color_key="on", false_color="lcd") + found(false_color_key="off", false_color="vf"), [])
+        for wrong in ("false_color", {"option": "nothing", "reason": "x"}, {"option": "scopes", "reason": "x"}, {"option": "false_color"}):
+            raw = copy.deepcopy(RAW)
+            next(o for o in raw["options"] if o["id"] == "false_color_key")["needs"] = wrong
+            with self.assertRaises(features.FeatureManifestError):
+                features.FeatureManifest(raw)
 
     def test_builder_refuses_a_manifest_whose_extras_profile_drifts(self):
         for edit in (lambda r: r["profiles"][2].pop("requires_option"),

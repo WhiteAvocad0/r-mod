@@ -428,9 +428,11 @@ audio_render:
 audio_log_offsets:
 .include "audio-log-offsets.inc"
 .balign 32
+/* Canon's description of the sound, 16 words as descriptor() in tools/audio_profile.py makes them: among them the address of the
+ * samples, their length in bytes, 48 kHz, 16 bits. The linker puts in the address. */
 .global audio_descriptor
 audio_descriptor:
-.incbin "audio-descriptor.bin"
+.word 1, audio_pcm, AUDIO_PCM_BYTES, 0, 0, 5, 0, 0, 0, 48, 16, 1, 0, 0, 0, 0
 .balign 32
 .global audio_pcm
 audio_pcm:
@@ -439,9 +441,10 @@ audio_pcm:
 audio_pcm_end:
 .if FW_AUDIO_DUAL
 .balign 32
+/* The same for the shutter sound */
 .global shutter_descriptor
 shutter_descriptor:
-.incbin "shutter-descriptor.bin"
+.word 1, shutter_pcm, SHUTTER_PCM_BYTES, 0, 0, 5, 0, 0, 0, 48, 16, 1, 0, 0, 0, 0
 .balign 32
 .global shutter_pcm
 shutter_pcm:

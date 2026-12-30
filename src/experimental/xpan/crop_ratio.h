@@ -2,6 +2,7 @@
 #define R5_CROP_RATIO_H
 #include <stdint.h>
 #include "geometry.h"
+#include "../../r5_221/canon_names.h"
 /* Opt-in --crop-ratio camera: the ratio of the XPan crop, chosen in the camera.
  *
  * WHAT CHANGES. The crop keeps the sensor's full width (8192) and its centre; only the height changes. A height is a
@@ -67,15 +68,15 @@
 #define CROP_RATIO_OPTIONS UINT32_C(0x00192070)     /* 9: the option's value, its icon, the state it was last drawn with */
 #define CROP_RATIO_INFO_STATE UINT32_C(0x00022364)  /* the colour the info screen last drew the aspect item with */
 #define CROP_RATIO_HIDDEN 6u                        /* Canon's state of a button that is not shown */
-#define CROP_RATIO_GUI_OWNER UINT32_C(0x000171dc) /* gui_crop.c */
+#define CROP_RATIO_GUI_OWNER CANON_GUI_SETTINGS /* gui_crop.c */
 #define CROP_RATIO_GUI_ASPECT 0x18c0u             /* xpan_review_gate.h, a byte */
 #define CROP_RATIO_GUI_WIDTH 0x22b4u
 #define CROP_RATIO_GUI_HEIGHT 0x22b8u
 /* Canon's busy words (shutter_count.h): capture job main and sub bits, RecState, GUI develop state. */
-#define CROP_RATIO_JOB_MAIN UINT32_C(0x0000a0d4)
-#define CROP_RATIO_JOB_SUB UINT32_C(0x0000a0d8)
-#define CROP_RATIO_REC_STATE UINT32_C(0x00016dd4)
-#define CROP_RATIO_DEVELOP UINT32_C(0x00017454)
+#define CROP_RATIO_JOB_MAIN CANON_JOB_STATE_MAIN
+#define CROP_RATIO_JOB_SUB CANON_JOB_STATE_SUB
+#define CROP_RATIO_REC_STATE CANON_RECORDING_STATE
+#define CROP_RATIO_DEVELOP CANON_GUI_DEVELOP_STATE
 
 struct crop_geometry {
     uint32_t height;

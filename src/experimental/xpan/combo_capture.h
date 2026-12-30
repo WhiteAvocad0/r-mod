@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include "combo_observe.h"
 #include "tone_gen.h"
+#include "../../r5_221/canon_names.h"
 
 /* Issue #15 (opt-in --screenshot): one YCCA screenshot per RATE press,
  * written by our own writer on GuiMainTask.
@@ -60,15 +61,15 @@
  * E07F068A, Write E07E283E, UnmapCpuBuffer E07F0718, Close E07E2D6E); its RGBA
  * pass (Remove E07E207C before Create); MountCheck E07E4860, Flush E07E40EE
  * and Close E07E2D6E, run on camera. */
-#define CAPTURE_FIO_OPEN UINT32_C(0xe07e1e4b)
-#define CAPTURE_FIO_CREATE UINT32_C(0xe07e1f0b)
-#define CAPTURE_FIO_REMOVE UINT32_C(0xe07e207d)
-#define CAPTURE_FIO_WRITE64 UINT32_C(0xe07e283f)
-#define CAPTURE_FIO_CLOSE UINT32_C(0xe07e2d6f)
-#define CAPTURE_FIO_FLUSH UINT32_C(0xe07e40ef)
-#define CAPTURE_FIO_MOUNT UINT32_C(0xe07e4861)
-#define CAPTURE_MAP_CPU_BUFFER UINT32_C(0xe07f068b)
-#define CAPTURE_UNMAP_CPU_BUFFER UINT32_C(0xe07f0719)
+#define CAPTURE_FIO_OPEN CANON_FIO_OPEN
+#define CAPTURE_FIO_CREATE CANON_FIO_CREATE
+#define CAPTURE_FIO_REMOVE CANON_FIO_REMOVE
+#define CAPTURE_FIO_WRITE64 CANON_FIO_WRITE_LARGE
+#define CAPTURE_FIO_CLOSE CANON_FIO_CLOSE
+#define CAPTURE_FIO_FLUSH CANON_FIO_FLUSH
+#define CAPTURE_FIO_MOUNT CANON_FIO_MOUNT_CHECK
+#define CAPTURE_MAP_CPU_BUFFER CANON_MAP_CPU_BUFFER
+#define CAPTURE_UNMAP_CPU_BUFFER CANON_UNMAP_CPU_BUFFER
 
 /* Canon's log timestamp (COMBO_LOG_TIMER_REGISTER, combo_observe.h owns the
  * evidence). Its width is >= 28 bits (largest value seen 0x8E5400F); the
@@ -86,8 +87,8 @@
  * a playback Resize (INDEV) job leaves it 0. A burst keeps it nonzero
  * until its last file is written; whether movie finalisation sets it is unknown
  * (hence CAPTURE_MOVIE_QUIET_TICKS). Aligned single-word reads, no lock. */
-#define CAPTURE_JOB_STATE_MAIN UINT32_C(0x0000a0d4)
-#define CAPTURE_JOB_STATE_SUB UINT32_C(0x0000a0d8)
+#define CAPTURE_JOB_STATE_MAIN CANON_JOB_STATE_MAIN
+#define CAPTURE_JOB_STATE_SUB CANON_JOB_STATE_SUB
 /* Fallback without a Canon signal: refuse for 5 s after the worker last saw
  * the recording state nonzero (on camera, a capture right after a 5 s
  * movie spent 0.92 s in its data write). */

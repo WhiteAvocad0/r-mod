@@ -1,0 +1,14 @@
+{
+  "about": [
+    "Addresses only, no support. What this file is for: Canon's number of this camera model, which tells a dump of it from others. model_address: where Canon's ROM holds it.",
+    "No image is ever built from this file: the field status stops the builder. Nothing in it has run on a camera. An image for the EOS R5 must never be used on this camera. How to go on from here: src/experimental/video_tools/docs/porting-to-another-camera.md.",
+    "OPEN: nobody has found this number yet, or it could not be proven; why says what is missing. Do not guess it."
+  ],
+  "status": "addresses only, no support",
+  "camera": "EOS R6",
+  "model": "0x80000453",
+  "model_address": "OPEN",
+  "why": {
+    "model_address": "expected at 0xE3FF9014 as on the EOS R5, but no update file has this part of the ROM. Read it in a dump of your own camera"
+  }
+}

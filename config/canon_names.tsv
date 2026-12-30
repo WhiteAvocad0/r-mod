@@ -1,0 +1,359 @@
+# Every address and number of Canon's firmware that R Mod's sources use, by name, with the number of EOS R5 firmware 2.2.1.
+# Run tools/canon_names.py after a change: it writes src/r5_221/canon_names.h. Other firmwares: config/firmware/r5/, one file for each.
+# Kinds: fixed: the same on every firmware, may stand inside an instruction; number: a value or a border, no address of Canon;
+# ram: word or object in Canon's memory; place: address in Canon's ROM, not called; code: Canon's function or a return address, with the
+# Thumb bit; text: text in the ROM; bytes: Canon's instructions as they stand in memory.
+name	kind	2.2.1	what it is
+MENU_ENTRY_BATTERY_INFO	fixed	0x00000071	number of the entry "Battery info." of the Setup menu
+MENU_ENTRY_CERTIFICATION_LOGO	fixed	0x0000007C	number of the entry "Certification Logo Display" of the Setup menu
+MENU_ENTRY_MANUAL_URL	fixed	0x000000B9	number of the entry "Manual/software URL" of the Setup menu
+DIALOG_MENU_PAGE	number	0x00000110	number of Canon's page of the menu for the zebra; the pages of R Mod take its form, two rows with a list and two without
+DIALOG_NUMBER_PAGE	number	0x000001FF	number of Canon's page with a number of three digits
+DIALOG_LINE_PAGE	number	0x00000250	number of Canon's page with a line of text above such digits
+DIALOG_COUNT	number	0x0000026D	how many dialogs the table DIALOGS has
+PICTURE_HISTOGRAM	number	0x00000623	number of Canon's picture of a histogram in its frame
+PICTURE_CLOSE	number	0x00000750	number of Canon's X that closes the magnified view
+TEXT_ID_CERTIFICATION_LOGO	fixed	0x00000899	menu text number of "Certification Logo Display"
+TEXT_ID_BATTERY_INFO	fixed	0x00000947	menu text number of "Battery info."
+SETTING_MOVIE_SIZE	number	0x00000F60	place in the object of GUI_SETTINGS: one byte, the size of a movie
+KERNEL_ROUTE_CPU	fixed	0x00001008	kernel word: the core that DebugMsg writes its line for
+KERNEL_INTERRUPT_DEPTH	fixed	0x0000100C	kernel word: not 0 while an interrupt is handled
+KERNEL_CURRENT_TASK	fixed	0x00001028	kernel word: the running task
+KERNEL_DISPATCH_LOCK	fixed	0x0000102C	kernel word: not 0 while no task may be switched
+SETTING_ALWAYS_BASIC	number	0x00001088	place in the object of GUI_SETTINGS: 1 when the basic displays stand on every page of INFO
+TEXT_ID_MANUAL_URL	fixed	0x0000150A	menu text number of "Manual/software URL"
+PICTURE_ON_DISPLAY	fixed	0x00001C34	where the object of DVCTRL has the picture that the rear screen shows, 36 bytes: curve +0xC, brightest code +0x14; the viewfinder's comes next
+GUI_MODE_IS_PLAYBACK	fixed	0x00002002	value of GUI_MODE in playback
+GUI_MODE_IS_MENU	fixed	0x00002003	value of GUI_MODE in the menu
+SETTING_ZEBRA	number	0x0000216C	place in the object of GUI_SETTINGS: Canon's zebra, 16 bytes: on, patterns, level of Zebra 1, level of Zebra 2
+MEMORY_LISTS_CRC32	number	0x632173EC	CRC-32 of Canon's five lists of memory users, 844 bytes
+MEMORY_WINDOW_2	fixed	0x60000000	memory window 2 as the processor sees it, not cached
+SCOPE_MAPS	fixed	0x60060000	free part of a block that Canon keeps there for a program, which ends at +0x56340 of the window; the block ends at +0x100000
+MICROSECOND_TIMER	fixed	0xC021000C	a timer that Canon keeps running for its log: counts down by one each microsecond; only read
+LIVE_TRIGGER_REGISTER	fixed	0xD2403330	value of LIVE_TRIGGER in the live view: a register that is never read here
+PORT_PULSE	fixed	0xD2466024	register: resets picture port 1
+PORT_REGISTERS	fixed	0xD2466200	registers of picture port 1
+READER_REGISTERS	fixed	0xD246A600	registers of memory reader 0x56
+READER_COLOUR_SIGN	fixed	0xD246A8F4	register of memory reader 0x56: lowest two bits 0 for colours with a sign
+PORT_TRIGGER	fixed	0xD246B174	register: own trigger of picture port 1
+PORT_READERS	fixed	0xD246B22C	registers: which memory reader feeds picture port 0, 1 and 2
+ENGINE_REGISTERS	fixed	0xD2730000	registers that the units of the picture engine have in common: clocks, resets, triggers, sources, controls
+SCALER_REGISTERS	fixed	0xD2731800	registers of the scaler of the waveform unit
+COUNTER_REGISTERS	fixed	0xD2736400	registers of the counter of the waveform unit
+CUTTER_REGISTERS	fixed	0xD2737C00	registers of the cutter of the waveform unit
+WRITER_2_REGISTERS	fixed	0xD2738C00	registers of writer 2 of the picture engine
+DISPLAY_BLOCK	fixed	0xD2823000	bits 0 to 2 of the rear screen: 0 while it is off; the viewfinder is 0x10000 higher
+LEVEL_UNIT	fixed	0xD2826010	register of the rear screen's level unit, which paints the zebra: bit 31 is on; the viewfinder's is 0x10000 higher
+LEVEL_UNIT_RANGES	fixed	0xD2826020	its eight ranges, 16 bytes each, bit 31 of the first word is on
+TRANSLATION_TABLE	fixed	0xDFFC0000	first-level translation table of Canon's boot loader (TTBR1)
+TRANSLATION_TABLE_ROM	fixed	0xDFFC3800	its entries for 0xE0000000 and up, Canon's ROM
+LOADER_PEER_WORD_1	fixed	0xDFFC4804	boot loader word about the second core, compared before the page tables change
+LOADER_PEER_WORD_2	fixed	0xDFFC4808	as LOADER_PEER_WORD_1
+LOADER_PEER_WORD_3	fixed	0xDFFC4884	as LOADER_PEER_WORD_1
+LOADER_PEER_WORD_4	fixed	0xDFFC4888	as LOADER_PEER_WORD_1
+SECOND_CORE_START	fixed	0xDFFC4FA0	boot loader word: where the second core waits for its start address
+CAMIF_PREPARE	fixed	0xE0005B79	boot loader: prepares the CamIF processor, called once at the start
+MAIN_START	fixed	0xE0100000	start of Canon's main program, also its first page
+INIT_TASK	fixed	0xE010021F	Canon's init callback, called by init_wrapper
+LIVE_RING_NEXT	number	0x0000B028	distance behind the start of the object that LIVE_RING points to: bits 16 to 23 are the small live picture that is filled next
+READER_PARTNER_OF_OURS	number	0x0000003A	the only partner that memory reader 0x56 may have in READER_PARTNERS
+MEMORY_AREA_LAST_REGION	number	0x000000E0	the highest number among the parts of Canon's work memory that share the memory of area 0x1C
+FAST_MODES_KNOWN	number	0x384B344B	"8K4K" in letters: the numbers of --scopes-fast-modes are those of this firmware; the builder puts 0 there for a firmware on which one of them is not known
+SHUTTER_CONTEXT_COUNT	number	0x00001A14	distance of the release counter behind the start of the object that SHUTTER_CONTEXT points to
+FREE_MEMORY_BYTES	number	0x00112D70	length of Canon's free memory
+FREE_MEMORY_START	number	0x001994A8	start of Canon's free memory, from which R Mod takes its part
+RESIDENT_BASE	number	0x001994B0	where R Mod's own part lies: in the free memory, not an address of Canon
+OBJECTS_START	number	0x002AC218	start of Canon's object pool, behind the free memory
+FIRMWARE_SUM	number	0x22C94093	sum of the first 256 KiB of Canon's main program, says which firmware runs
+CAMERA_SWITCHES_OFF	ram	0x000045A4	1 from the moment on at which the camera switches itself off
+ERROR_NUMBER	ram	0x000046F4	Canon's error number (Err), 0 for none
+CAMERA_HEAT	ram	0x00004850	not 0 while Canon warns of heat
+MEMORY_CONFIG	ram	0x00004F48	which lists of memory users are loaded, 1 in the live view
+MEMORY_CONFIG_LOCK	ram	0x00004F50	handle of the semaphore that whoever changes MEMORY_CONFIG holds
+PROPERTY_MANAGER	ram	0x0000513C	pointer to the property manager, 0 until it is ready
+GUI_QUEUE	ram	0x00005474	GUI event queue: +0 and +8 count its clearings, +4 its length
+LIVE_PATH	ram	0x00006898	how the live view is open: 0 and 1 with one picture, 2 and 3 with two halves of a picture, 4 closed
+DIALOG_TABLE	ram	0x00006900	address of the table in which Canon finds its dialogs by number
+LIVE_READY_1	ram	0x00007304	1 while the live view runs
+MEMORY_COPY_CHANNELS	ram	0x00007388	one record of 0x20 bytes for each channel of the copy unit; +0x10 is not 0 when the channel is set up
+MEMORY_REGIONS_WAITING	ram	0x00007B10	pointer to one word for each region of the work memory: not 0 while somebody waits for it
+DISPLAY_DEVICE	ram	0x00008EDC	the display in use: 1 is the viewfinder
+GUI_DISPLAY	ram	0x00008EE0	the display of the GUI: 0 rear screen, 1 viewfinder, higher ones on a cable
+GUI_MODE	ram	0x00008F40	what the GUI shows, for example playback
+PLAYBACK_IMAGES	ram	0x00008F78	how many images playback shows, 4 and more in the index
+PLAYBACK_WAITS	ram	0x00009294	1 while playback waits for the file of an image
+UIOPE_MODE	ram	0x000092D0	UiOpe: which part of Canon's GUI gets a key; +4 is its key handler
+MOVIE_RECORDER	ram	0x00009FB4	pointer to the object of the movie recorder; +0x28 leads to the one with the level of its buffer
+JOB_STATE_MAIN	ram	0x0000A0D4	state of the photo job, main bits: 0 when nothing is taken or written
+JOB_STATE_SUB	ram	0x0000A0D8	state of the photo job, further bits
+LIVE_READY_2	ram	0x0000A2F4	1 while the live view runs
+HISTOGRAM_COUNT	ram	0x0000AE44	pointer to Canon's record of its last count of the live picture: +4 points, from +8 on the addresses of four tables of 256 words: brightness, red, green, blue
+LIVE_FRAME_NUMBER	ram	0x0000AF54	number of the live picture, one more with each
+DRIVE_MODE	ram	0x0000B9E8	the kind of movie or photo that the camera is set to; 28 and 38 are HDR movies
+LIVE_VIEW_PATH	ram	0x0000B9F4	pointer to Canon's record of the live view; from +0x18C on: where the picture is on the display
+HISTOGRAM_WAYS	ram	0x0000BA68	pointer to Canon's three ways to its histogram, 0x118 bytes each; from +0x98 on: width in memory, width and height of the picture, width, height, x and y of the part that is counted
+HISTOGRAM_WAY	ram	0x0000BA70	number of the way in use, 0 to 2
+LIVE_VIEW_MAGNIFY_1	ram	0x0000BB6C	not 0 while the live picture is magnified
+LIVE_VIEW_MAGNIFY_2	ram	0x0000BB70	as LIVE_VIEW_MAGNIFY_1
+AUDIO_CONTEXT	ram	0x00010230	pointer to the object that plays Canon's beeps
+AUDIOCTRL	ram	0x00010234	pointer to the AudioCtrl object
+AUDIO_IC	ram	0x00010240	pointer to the object of the audio chip
+LIVE_PARAMETERS	ram	0x000105B4	pointer to the parameters with which Canon opens the live view; +0x5C opens the waveform unit too
+DISPLAY_MASKS	ram	0x00010684	pointer to the object whose word +0x18 says which displays are on
+DVCTRL	ram	0x000106A4	pointer to the display controller object with the pictures of LCD and viewfinder
+DISPLAY_OUTPUT	ram	0x000106D8	the kind of display in use: 0 rear screen, 1 viewfinder, higher ones on a cable
+DISPLAY_MEMORY_USE	ram	0x000106EC	bit 2: 4K over HDMI is asked for
+LIVE_TRIGGER	ram	0x0001193C	address of the register that starts each picture of the live view
+SHUTTER_CONTEXT	ram	0x0001259C	pointer to the object that holds the release counter
+DOF_BUTTON	ram	0x000128C8	pointer to the record with the buttons of the camera; the byte +0xE3 is 1 while the depth-of-field button is down
+MEMORY_LISTS_LOADED	ram	0x00013850	its first byte is 1 while Canon's lists of memory users are loaded
+MEMORY_RIGHTS_COPY_1	ram	0x000138E0	its third byte is 1 while the copy engine may use memory window 1
+WAVEFORM_MEMORY_RIGHT	ram	0x00013A04	its second byte is 1 while the waveform unit may write into memory window 2
+FINDER_MEMORY_RIGHT	ram	0x00013A60	its highest byte is 1 while the layers of the viewfinder may read memory window 2
+REAR_MEMORY_RIGHT	ram	0x00013A64	its second byte is 1 while those of the rear screen may
+MEMORY_RIGHTS_WRITER_2	ram	0x00013B70	its second byte is 1 while writer 2 of the picture engine may use memory window 3
+MEMORY_RIGHTS_COPY	ram	0x00013BC0	its first byte is 1 while the copy engine may use memory window 3
+MEMORY_RIGHTS_LIVE	ram	0x00013C78	its third byte is 1 while the reader of the live view may use memory window 3
+MEMORY_RIGHTS_READER	ram	0x00013C7C	its second byte is 1 while memory reader 0x56 may use memory window 3
+LOGGED_WORD_158D0	ram	0x000158D0	only written to the log at the start; meaning not known
+LIVE_VIEW_DIALOG	ram	0x00016AD4	Canon's dialog of the live view, 0 while there is none
+LIVE_VIEW_OVER	ram	0x00016AE4	what stands over the live picture: 3 Quick Control, 61 a message
+LIVE_DIALOGS_SHOWN	ram	0x00016AE8	1 while the dialogs of the live view are on the screen, 0 under a menu
+RECORDING_STATE	ram	0x00016DD4	movie recording: 0 idle, 1 button pressed, 3 recording
+GUI_SETTINGS	ram	0x000171DC	pointer to the object with the GUI's copy of the settings, +0x18C0 is the aspect ratio
+MENU_COLOURS	ram	0x000173DC	number of the function of the menu whose group of colours the pages take
+GUI_DEVELOP_STATE	ram	0x00017454	state of a development started in the GUI, 0 when idle
+PLAYBACK_VIEW	ram	0x00017674	the kind of view of playback: 1 is one image
+PLAYBACK_DIALOG	ram	0x00017680	the dialog over the image in playback, 0 for none
+PLAYBACK_ENLARGED	ram	0x00017684	0 while the image in playback is not enlarged
+PLAYBACK_PLAYER	ram	0x00017B70	pointer to the player for clips: +0x1C is 0 without a clip, 1 while it stands, higher while it moves
+LIVE_READY_3	ram	0x00017D5C	2 while the live view runs
+LIVE_RING	ram	0x00018144	pointer to the record with the ring of small live pictures: +0xB028 which one comes next, +0x40 four records of 0xA0 bytes
+AUDIO_OUTPUT	ram	0x00019140	pointer to the object of the audio output
+AUDIO_ICU_CACHE	ram	0x00019158	which parameter table the audio output uses (+0) and whether it is set (+4)
+LIVE_ENTRY	ram	0x00019834	pointer to the entry of the live view, whose word +8 is 2 while it runs
+LIVE_FRAME_AT_WORK	ram	0x00019858	not 0 while a picture of the live view is at work
+GUI_TIMERS	ram	0x000198C8	handle of the queue with Canon's free timers for the GUI
+DIALOG_TAG	ram	0x000198F4	the word with which each living dialog begins
+GUI_COLOURS_READY	ram	0x0001996C	1 while the table of GUI_COLOURS is there
+GUI_COLOURS	ram	0x0001997C	pointer to the GUI's 512 colours: opacity, red, green, blue
+VMIX_STATE	ram	0x000199C8	state of the video mixer
+HIGHLIGHT_ALERT	ram	0x00019B6C	1 while playback lets blown highlights blink
+LIVE_UNITS	ram	0x0001E704	units of the live view: +0 place in the ring of pictures, +8 those that are open, +0x58 those that Canon waits for
+LIVE_PICTURE_KIND	ram	0x0001E728	0x76 while the live view runs as a movie needs it
+LIVE_PORT_USE	ram	0x0001E7EC	how the ports from the memory readers to the picture engine are used
+LIVE_VIEW_STATE	ram	0x0002031C	pointer to the state of the live view: word +0x9EC is 3 in standby and 4 in a clip
+DRAW_FRAME_REQUEST	ram	0x00020588	1 asks the task DrawFrame to draw the layer of the AF frames again
+DRAW_FRAME_SHOWN	ram	0x0002058C	1 while that layer is shown
+DRAW_FRAME_LAST	ram	0x000205B4	place in DRAW_FRAME_OBJECTS of the last of Canon's eight objects; 7 until Canon has made them
+DRAW_FRAME_CANVAS	ram	0x000205F0	width and height of the display that the layer is for
+LIVE_VIEW_MAGNIFICATION	ram	0x00022188	1 while the live picture is not magnified
+HISTOGRAM_DIALOG	ram	0x0002223C	Canon's dialog with the histogram of the live view, 0 while there is none
+INFO_PAGE	ram	0x000229F4	which page of displays INFO has chosen in the live view
+REASON_PAGE	ram	0x00023A78	the page of Canon's screen that says why something cannot be used, odd or 0: it did not open
+MENU_PAGE_STARTED	ram	0x00023B28	the page of the menu on which an entry was started last
+PLAYBACK_CLIP_OPEN	ram	0x0002482C	1 while playback has a clip open
+AUDIO_AK_PARAMETERS	ram	0x00028C78	pointer to the parameter table of the AK chip
+AUDIO_VAIF_PARAMETERS	ram	0x00028C84	pointer to the parameter table of the VAIF output
+WRITER_2_RECEIVERS	ram	0x0002FC18	who is told of the seven events of writer 2, one word each: 1 the end, 6 the answer to a stop
+WAVEFORM_RECEIVER	ram	0x0002FCE8	who is told when the waveform unit has written a map, 0 for nobody
+WAVEFORM_INPUT	ram	0x00030630	not 0 while pictures go into the waveform unit
+LOGGED_WORD_30830	ram	0x00030830	only written to the log at the start; meaning not known
+LOGGED_WORD_30840	ram	0x00030840	only written to the log at the start; meaning not known
+LIVE_READER_STATE	ram	0x00039F64	the live view's reader: +0 its owner, +4 bit 0 is 1 while it runs
+LIVE_READER_ENDS	ram	0x0003A148	not 0 while the live view's reader comes to its end
+COUNTER_RECEIVER	ram	0x0003A814	who is told when the counter of the waveform unit is empty
+COLOUR_JOB	ram	0x00041B40	two words, not 0 while Canon's colour job uses writer 2
+INTERRUPT_HANDLERS	ram	0x000FDF58	handler and argument of each interrupt, 8 bytes each; +0x1600 the cores that take it, two bits each
+MEMORY_REGIONS_USED	ram	0x0010C550	a bit for each region of the work memory that is in use
+DISPLAY_MEMORIES	ram	0x0012CDF0	pointers to the managers of picture memory of rear screen and viewfinder: +0x68 the address, low and high word, of the picture that is shown
+PLAYBACK_INFO_PAGE	ram	0x0013F1C0	which page of displays INFO has chosen in playback: 2 is the one with the histogram
+PLAYBACK_IMAGE	ram	0x0013F1D0	handle of the image that playback shows
+PLAYBACK_BLOCK	ram	0x0014062C	width and height of the block of memory into which playback draws an image
+PLAYBACK_DRAWN	ram	0x0014081C	x, y, width and height of the image in that block, without the black sides
+RENDERER_SLOTS	ram	0x00150AA8	pictures of the GUI renderer, 6 records of 12 bytes
+VMIX_OUTPUTS	ram	0x00150B80	outputs of the video mixer, 4 records of 52 bytes
+READER_PARTNERS	ram	0x00153690	the partner of each memory reader, one word each
+READER_HOLD	ram	0x001539C0	not 0 while memory reader 0x56 is being stopped
+READER_END_RECEIVERS	ram	0x00153DF0	who is told of the end of each memory reader: function and argument
+READER_STOP_RECEIVER	ram	0x00154450	who is told that memory reader 0x56 has stopped: function and argument
+LIVE_PICTURE_SIZE	ram	0x00154BE4	size of the live picture in strips: four words for its width, four for its height
+INFO_PAGES	ram	0x00173690	the pages of displays: for each one 1 when it is in use, and a word with its displays
+UNIT_USERS	ram	0x00182D20	how many users each unit of the camera has, one word each
+DRAW_FRAME_OBJECTS	ram	0x001863B0	the ten objects that DrawFrame draws, 12 bytes each: kind, address, visible
+HOOK_ROOT_PEER	place	0xE0100C54	hook root_peer_shim: the second core is checked before Canon goes on
+HOOK_LOG_COPY	place	0xE02A73E6	hook export_refresh_precopy: right before Canon copies its log
+HOOK_DRAW_FRAME	place	0xE0493116	hook markers_draw_entry: DrawFrame, before it clears the layer and draws its objects
+HOOK_GUI_EVENT	place	0xE04A8028	hook combo_gui_dispatch_entry and quick_touch_entry: Canon's function for GUI events of class 0
+HOOK_DEVELOP_END	place	0xE0549258	hook inject_develop_end_entry: INDEV_DevelopEnd
+HOOK_RECORDING_STATE	place	0xE07C6FBC	hook rec_state_entry: GUI_SetRecordingState
+MEMCPY	place	0xE080A04C	copies memory; ARM code, so without the Thumb bit
+HOOK_MEMORY_LISTS	place	0xE08DEE70	one word: the address of Canon's lists of memory users, which scopes_lists replaces
+HOOK_WAVEFORM_OPEN	place	0xE09B6258	hook scopes_open_entry: Canon prepares the live view, right before it leaves the waveform unit closed
+HOOK_MENU_START	place	0xE0A31578	hook video_menu_start_entry: Canon's function that looks up what an entry of the menu starts
+HOOK_MENU_TEXT	place	0xE0B5D22C	hook q_label_entry, shutter_label_entry and video_menu_text_entry: Canon's function that returns a menu text
+HOOK_JPEG_ENCODE	place	0xE0CCB284	hook inject_encode_entry: the hardware JPEG encoder starts
+DIALOGS	place	0xE0E37BCC	Canon's own table of dialogs: how many, then the way from the table to each
+MOVIE_UNITS	place	0xE172EA38	Canon's list of the units of the picture engine that a movie path needs
+MENU_STARTS	place	0xE1CFD018	Canon's table of what the entries of its menu start, 182 records of five words
+CAMIF_CHECK_READY	code	0xE000D077	boot loader: 0 when the CamIF processor is ready, 1 while it is busy
+HOOK_ROOT_PEER_CALL_1	code	0xE0168BC9	first function that Canon calls at HOOK_ROOT_PEER
+LEVEL_UNIT_SET_RANGE	code	0xE01F4A2B	levels of a range (display, range, mode, direction, c, width, from, to)
+LEVEL_UNIT_RANGE_ON	code	0xE01F4AC3	a range on or off (display, range, on)
+LEVEL_UNIT_SET_COLOUR	code	0xE01F4B13	colour of a range (display, range, Y, Cb, Cr)
+INIT_FACTORY	code	0xE027DC79	starts Canon's init task, called by create_wrapper
+LOG_COPY_CALLER	code	0xE02A5915	return address of the one caller for which the log report is renewed
+MEMORY_COPY	code	0xE03BED35	copies in memory by the copy unit and waits for it: place to, place from, both as low and high word, bytes, channel, mode; 0 good. A high word outside 1 to 5 stops the camera
+HOOK_ROOT_PEER_CALL_2	code	0xE03DADEB	second function that Canon calls at HOOK_ROOT_PEER
+MEMORY_COPY_CHANNEL	code	0xE03E2271	which channel of the copy unit is for this use; 5: copies in memory
+TASK_CREATE	code	0xE047E975	RawCreateCore: makes a task
+TASK_DELETE	code	0xE047E9F9	delete_task_core: removes a task that was not started
+TASK_START	code	0xE047EA9F	start_task_core: starts a task that was made
+DRAW_FRAME_CLEAR	code	0xE04A1995	clears the layer of the AF frames
+FRAME_OBJECT_MAKE	code	0xE04A2173	makes an object for the layer of the AF frames (kind); returns its place in DRAW_FRAME_OBJECTS, or 7
+FRAME_OBJECT_SET	code	0xE04A2499	sets one property of such an object (place, property, value)
+FRAME_OBJECT_SHOW	code	0xE04A279B	shows (1) or hides (0) such an object (place, visible)
+GUI_POST_EVENT	code	0xE04A787B	posts a GUI event (class, code, arg2, arg3)
+TO_UNCACHED	code	0xE04E1FE1	the address of the same memory outside the cache
+INDEV_DEVELOP_START	code	0xE0548F8B	INDEV_DevelopStart(handle, block, startCBR, doneCBR, flag)
+PAGE_TITLE_DIALOG	code	0xE06A08D9	the window with the title of a page, 0: the page is gone (page)
+WRITER_RECEIVER_SET	code	0xE06F44FB	names who is told of an event of a writer (writer, bit of the event, function, argument)
+WRITER_RECEIVER_REMOVE	code	0xE06F45DD	nobody is told of these events any more (writer, bits of the events)
+WRITER_INTERRUPT	code	0xE06F5FED	Canon's handler for the events of writer 2
+WAVEFORM_INTERRUPT	code	0xE06F6035	Canon's handler of the interrupt "a map is written"
+GUI_RELEASE_FILE	code	0xE07104F5	gives back the file of a development started in the GUI
+PAGE_FOCUS	code	0xE0748289	puts the focus of a page on an item (page, item)
+PAGE_REMOVE	code	0xE07484F5	removes a page of the menu (page)
+PAGE_MAKE	code	0xE07486F3	makes a page of the menu (number of its description, event function, end function): odd or 0 means error
+PAGE_FRAMES	code	0xE074894F	names the frames that follow the focus of a page (page, records, count)
+PAGE_TOUCH	code	0xE0748965	gives a page its state for touch and the function that hears a pressed row
+PAGE_ROWS	code	0xE07489DB	the rows of a page that the focus goes through (page, items, count, 0)
+PAGE_TOUCH_FIELDS	code	0xE0748A7F	the fields of a page that can be touched (page, fields, count)
+PAGE_TITLE	code	0xE0748AF3	title and colours of a page (page, number of a text)
+PAGE_MENU_FIELD	code	0xE0748E99	gives a page the field "MENU" (page, 0)
+PAGE_SHOW	code	0xE0748FD5	shows a page of the menu (page)
+PAGE_DIALOG	code	0xE0749023	the dialog of a page, 0: the page is gone (page)
+PAGE_LIST_OPENS	code	0xE0749067	a list opens on a page: hides its field "MENU" (page)
+PAGE_LIST_CLOSES	code	0xE074907B	the list has closed: shows the field again (page)
+PAGE_ROW_EVENT	code	0xE0749213	does what an event of a row asks for (page, item, a, b)
+DIALOG_PLACE	code	0xE07923DD	puts a dialog on a display (dialog, display)
+DIALOG_LIST_GREY	code	0xE07B7C19	a row is grey or not, and how many values its list has (dialog, item, values, 1: grey)
+TOUCH_STATE	code	0xE07BDBD9	prepares fields of a dialog for a finger that are no rows (dialog, kind, 24 bytes, 24, fields, count)
+TOUCH_IS_ON	code	0xE07BDECD	1: touch is switched on in the camera
+TOUCH_FIELDS	code	0xE07C1BAD	adds fields of a dialog that can be touched to those that it has (dialog, fields, count)
+TOUCH_ONLY	code	0xE07C1CB3	which items are seen only while touch is on (dialog, items, count)
+TOUCH_LOOK	code	0xE07C1F69	the patch behind an arrow looks pressed (0) or free (1) (dialog, item, look)
+DIALOG_LISTS	code	0xE07C2F8B	names the functions that hear when a list opens and closes
+DIALOG_LIST_VALUE	code	0xE07C338D	the value in use of a row with a list (dialog, item, value)
+DIALOG_ITEM_VISIBLE	code	0xE07C33D7	shows or hides an item (dialog, item, 1 or 0)
+SET_GUI_DEVELOP_BUSY	code	0xE07C5F53	guiSetInnerDevelopBusy(value)
+GET_GUI_DEVELOP_BUSY	code	0xE07C5F79	reads what SET_GUI_DEVELOP_BUSY has set
+SET_INDEV_BUSY	code	0xE07C5F7F	SetINDEVBusyOnDevelop(value)
+GET_INDEV_BUSY	code	0xE07C5F95	reads what SET_INDEV_BUSY has set
+DIALOG_DRAW	code	0xE07C8329	draws what has changed in a dialog
+DIALOG_DELETE	code	0xE07C8BB1	deletes a dialog
+DIALOG_CREATE	code	0xE07C9911	makes a dialog (0, 0, handler, number, context): odd means error
+DIALOG_SHOW	code	0xE07C993D	shows a dialog
+DIALOG_MOVE	code	0xE07CA133	moves an item (dialog, x, y, item)
+DIALOG_SET	code	0xE07CA42D	sets a property of an item (dialog, property, value, bytes, item)
+DIALOG_GET	code	0xE07CA473	reads a property of an item (dialog, property, value, bytes, item)
+DIALOG_FOCUS	code	0xE07CA8B7	the item with the focus (dialog, item)
+DIALOG_PASS_KEYS	code	0xE07CACE1	with 0: a dialog passes on the keys that its handler does not take (dialog, 0)
+DISPLAY_LAYER_ON	code	0xE07DFD47	rear screen: one who hides layers hides them no more (who, layers, 0, 0)
+FINDER_LAYER_ON	code	0xE07DFD99	viewfinder: as DISPLAY_LAYER_ON
+DISPLAY_LAYER_OFF	code	0xE07E0129	rear screen: one more hides these layers (who, layers, 0, 0)
+FINDER_LAYER_OFF	code	0xE07E017F	viewfinder: as DISPLAY_LAYER_OFF
+WAVEFORM_LAYER_COLOUR	code	0xE07E11EF	the colours of the layer with the diagram
+WAVEFORM_LAYER_SHOW	code	0xE07E11F3	the next map for that layer, and its place on the screen
+WAVEFORM_LAYER_OPACITY	code	0xE07E120B	how much that layer hides (display, 0 to 255)
+FIO_OPEN	code	0xE07E1E4B	FIO_OpenFile(path, 0): file, or -1
+FIO_CREATE	code	0xE07E1F0B	FIO_CreateFile(path): file, or -1
+FIO_REMOVE	code	0xE07E207D	FIO_RemoveFile(path)
+FIO_READ	code	0xE07E2111	FIO_ReadFile(file, buffer, bytes)
+FIO_READ_LARGE	code	0xE07E2429	reads into memory given by a 64-bit bus address (file, unused, low, high, bytes)
+FIO_WRITE	code	0xE07E25F9	FIO_WriteFile(file, buffer, bytes), buffer outside the cache
+FIO_WRITE_LARGE	code	0xE07E283F	writes from memory given by a 64-bit bus address (file, unused, low, high, bytes)
+FIO_CLOSE	code	0xE07E2D6F	FIO_CloseFile(file)
+FIO_GET_SIZE	code	0xE07E2F87	size of a file as a 64-bit number (path, size): 0, or -1
+FIO_FLUSH	code	0xE07E40EF	writes everything to the card ("B:/")
+FIO_MOUNT_CHECK	code	0xE07E4861	1 when the card ("B:/") can be used
+QUEUE_COUNT	code	0xE07E6D65	how many messages are in a queue (queue, address of the number): 0 good
+TASK_TO_CORE	code	0xE07E730F	SetCurrentTaskBound: binds the task that calls it to a core (0 or 1); only from a task with the interrupts on
+AREA_ASK	code	0xE07E796B	asks for a part of the work memory (number, function(argument, handle), argument)
+AREA_RETURN	code	0xE07E79C9	gives such a part back (handle, function(argument), argument)
+AREA_ADDRESS	code	0xE07E7A61	64-bit bus address of such a part (handle, 0, bytes)
+AREA_SIZE	code	0xE07E7A69	bytes of such a part (handle, 0)
+DRAWING_HOLD	code	0xE07E8BD5	Canon's window system draws nothing from now on
+DRAWING_RESUME	code	0xE07E8BDD	draws all that has changed since DRAWING_HOLD
+DRAWING_UNLOCK	code	0xE07E8BEF	ends DRAWING_LOCK
+DRAWING_LOCK	code	0xE07E8BF7	nobody changes DRAWING_HOLD until DRAWING_UNLOCK
+RSC_CHUNK_BYTES	code	0xE07EA32F	GetSizeOfMemoryChunk(chunk)
+RSC_CHUNK_ADDRESS	code	0xE07EA36B	GetMemoryAddressOfMemoryChunk(chunk)
+RSC_FIRST_CHUNK	code	0xE07EA5C9	GetFirstChunkFromSuite(suite)
+MAP_CPU_BUFFER	code	0xE07F068B	bus address of a buffer, for FIO_READ_LARGE and FIO_WRITE_LARGE
+UNMAP_CPU_BUFFER	code	0xE07F0719	ends MAP_CPU_BUFFER
+AUDIO_STATE_QUERY	code	0xE07F14DB	state of an audio object: 1 ready, -1 wrong handle
+SLEEP_MS	code	0xE07F1703	sleeps for a number of milliseconds
+PROPERTY_REGISTER	code	0xE07F1FCB	asks for a call at each change of some properties
+PROPERTY_ACKNOWLEDGE	code	0xE07F2575	answers such a call (token, property)
+PROPERTY_GET	code	0xE07F265F	reads a property (number, address of the pointer, address of the length)
+READER_START	code	0xE07F2B9F	starts a memory reader (reader)
+READER_RESET	code	0xE07F2D57	resets a memory reader (reader)
+READER_PREPARE	code	0xE07F3019	takes a memory reader into use (reader)
+READER_NOBODY	code	0xE07F3055	Canon's receiver for a memory reader that nobody uses
+READER_END_RECEIVER_SET	code	0xE07F33AB	names who is told of the end of a memory reader (reader, function, argument)
+READER_RECEIVERS_REMOVE	code	0xE07F358F	nobody is told of the end of a memory reader any more (reader)
+READER_CONTROL_OFF	code	0xE07F379B	switches the control of a memory reader off (reader)
+READER_STOP	code	0xE07F3CEB	stops a memory reader that is at work (reader, function, argument)
+READER_AFTER_END	code	0xE07F4011	what a memory reader needs after its end (reader)
+READER_ADDRESS	code	0xE07F40AB	where a memory reader begins (reader, 0, low half of the address, memory window)
+READER_SIZES	code	0xE07F47F7	what a memory reader reads (reader, format, columns, twelve words)
+READER_MODE	code	0xE07F49FF	how a memory reader reads (reader, 0)
+READER_FORMAT	code	0xE07F4D95	format of a memory reader's picture (reader, format, 0: colours with a sign)
+DCACHE_INVALIDATE	code	0xE0808DD9	gives up a range of the data cache (start, bytes)
+DCACHE_CLEAN	code	0xE0808E41	writes a range of the data cache back
+CACHE_INVALIDATE	code	0xE0808F15	gives up a range of the instruction and data cache
+SEMAPHORE_CREATE	code	0xE0809E39	CreateBinarySemaphore(name, initial)
+SEMAPHORE_TAKE	code	0xE0809F35	TakeSemaphore(semaphore, timeout): 0 taken
+SEMAPHORE_GIVE	code	0xE0809FAF	GiveSemaphore(semaphore)
+DEBUG_MESSAGE	code	0xE080A2D5	DebugMsg: writes a line to Canon's log
+BZERO	code	0xE080B0ED	fills a range with zeros
+UNIT_USERS_ADD	code	0xE08937AB	one user more for each unit in a list, so none of them loses its clock (list)
+UNIT_USERS_REMOVE	code	0xE08937D9	one user less for each unit in a list (list)
+UIOPE_POST_KEY	code	0xE08ABFF5	key handler of UiOpe that posts the key as a GUI event
+AUDIO_BEEP_START	code	0xE08B1971	SE_BeepStart: plays a sound
+RSC_ALLOCATE	code	0xE099D297	AllocateContinuousMemoryResource(bytes, callback, context, type)
+RSC_FREE	code	0xE099D2C5	FreeMemoryResource(suite, callback, context)
+MENU_DIALOG_OF_PAGE	code	0xE09D0A19	the dialog that shows a page of the menu
+WAVEFORM_AREA	code	0xE09ED089	waveform unit: size of the picture and kind of diagram
+WAVEFORM_LEVELS	code	0xE09ED25F	waveform unit: which part of the brightness fills the diagram
+WAVEFORM_SPOT	code	0xE09ED2AD	waveform unit: a part of the picture with a second trace (select, edges)
+WAVEFORM_LINE	code	0xE09ED2B1	waveform unit: one line of the picture instead of all
+FM_RESIZE_INFO	code	0xE0A08BD1	FM_GetFileObjectForResize(handle, info): odd means error
+GUI_TIMER	code	0xE0A0D775	a call on Canon's GUI task after a time (ms, function, function when it is cancelled, argument): odd means error
+COUNTER_EMPTY	code	0xE0A2101B	Canon's own receiver at COUNTER_RECEIVER
+WAVEFORM_START	code	0xE0A21899	waveform unit: into which memory the next pictures are counted; all 0 stops it
+WAVEFORM_ON_DONE	code	0xE0A218FD	waveform unit: whom to call when a map is written (function, argument)
+MENU_NAME_ROW	code	0xE0A3146B	gives a row of the menu its name (dialog, item, entry)
+COUNTER_RECEIVER_SET	code	0xE0A3C3DD	names who is told when the counter of the waveform unit is empty (unit, 1, function, argument)
+COUNTER_MATRIX	code	0xE0A3C75D	the matrix from the colours of the picture to red, green and blue (unit, 13 words)
+COUNTER_INTERRUPT	code	0xE0A3D057	Canon's handler of the interrupt "the counter is empty"
+MENU_ROW	code	0xE0A56383	row 0 to 6 of the page that is shown: number of its entry, number of its item in the dialog
+LIVE_READER_RECEIVER	code	0xE0AAF3A7	Canon's receiver for the end of the live view's reader
+REC_PRESS_CALLER	code	0xE0B0B883	return address behind the call that a press of the REC button makes
+REC_CONFIRMED_CALLER	code	0xE0B0BD2D	return address behind the call that a really started recording makes
+HISTOGRAM_SHOW	code	0xE0B0CDC5	shows or hides that dialog (1 or 0)
+REASON_OPEN	code	0xE0BB4E97	opens Canon's screen that says why something cannot be used (number of a text, 0, state)
+REASON_MAKE	code	0xE0BE7D51	the state for REASON_OPEN (456 bytes of zero, 1, 30, 33)
+TEXT_CERTIFICATION_LOGO	text	0xE35B07BC	the English text "Certification Logo Display", only compared
+TEXT_MANUAL_URL	text	0xE368A9D9	the English text "Manual/software URL", only compared
+BYTES_ROOT_PEER	bytes	67f0b8ffdaf2c7f8	Canon's 8 bytes at HOOK_ROOT_PEER, two calls
+BYTES_LOG_COPY	bytes	3a465946304662f12ee6	Canon's 10 bytes at HOOK_LOG_COPY
+BYTES_DRAW_FRAME	bytes	002211460ef03bfc0024	Canon's 10 bytes at HOOK_DRAW_FRAME
+BYTES_MEMORY_LISTS	bytes	4ce2d4e0	the word at HOOK_MEMORY_LISTS, the address of Canon's lists
+BRANCH_CACHE_CLEAN_1	bytes	08f3f2f6	the branch at +88 of Canon's startup block, which is led to R Mod
+BRANCH_CACHE_INVALIDATE_1	bytes	08f357f7	the branch at +98 of Canon's startup block, which is led to R Mod
+BRANCH_CACHE_CLEAN_2	bytes	08f3d7f6	the branch at +142 of Canon's startup block, which is led to R Mod
+BRANCH_CACHE_INVALIDATE_2	bytes	08f33cf7	the branch at +152 of Canon's startup block, which is led to R Mod
+BRANCH_BZERO	bytes	0af3d8f7	the branch at +312 of Canon's startup block, which is led to R Mod
+BRANCH_CREATE	bytes	7df16dfd	the branch at +410 of Canon's startup block, which is led to R Mod

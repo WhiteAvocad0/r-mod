@@ -1,4 +1,5 @@
 #include "export_refresh.h"
+#include "../../r5_221/canon_names.h"
 #ifdef OBSERVER_FIRMWARE
 #define CODE __attribute__((section(".resident_text")))
 #else
@@ -65,7 +66,7 @@ CODE static unsigned admitted(struct export_refresh_state *s,const struct export
 CODE unsigned export_refresh_wait(struct export_refresh_state *s,uint32_t caller,uint32_t source,
  uint32_t length,const struct export_refresh_io *io)
 {
- if(caller!=0xe02a5915u || source!=0x02140000u || length!=0x40000u) return EXPORT_REFRESH_SCOPE;
+ if(caller!=CANON_LOG_COPY_CALLER || source!=0x02140000u || length!=0x40000u) return EXPORT_REFRESH_SCOPE;
  if(__atomic_load_n(&s->waiter,__ATOMIC_ACQUIRE)) return EXPORT_REFRESH_BUSY;
  if(!io || !io->context || !io->sleep || !admitted(s,io)) return EXPORT_REFRESH_UNSUPPORTED;
  unsigned ticket=0,result=export_refresh_begin(s,&ticket),report=0;

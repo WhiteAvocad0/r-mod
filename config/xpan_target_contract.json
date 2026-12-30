@@ -1706,5 +1706,664 @@
       "bytes": 4096,
       "sha256": "cf0905c9cbd12721c475317cd4c414a62c631b0b681ee0b9c10ff1a2fe38406f"
     }
+  ],
+  "markers_note": "Opt-in --marker-lines and --marker-frame only: the page with the loop that draws Canon's AF frames, the functions that this loop calls for the lines, and the palettes of the layer. Verified only when one of the two is selected.",
+  "markers_code_fingerprints": [
+    {
+      "name": "markers_page_e0493000",
+      "purpose": "the loop of the task DrawFrame, which draws the AF frames; R Mod's hook is in it",
+      "address": 3762892800,
+      "bytes": 4096,
+      "sha256": "e2a98bd8b0d9d35e152c070487f363029b0ad602579285ec60dc834eb59ed500"
+    },
+    {
+      "name": "markers_draw_frame_shapes",
+      "purpose": "what that loop calls to clear the layer and to draw a line or a rectangle",
+      "address": 3762952596,
+      "bytes": 564,
+      "sha256": "1f4efe5d6eebc760ab3e4d72813c7aa53026e5a1455d2a36644ee4bae71bf830"
+    },
+    {
+      "name": "markers_draw_frame_palettes",
+      "purpose": "the four palettes of the layer, from which the lines take their yellow",
+      "address": 3792477648,
+      "bytes": 1024,
+      "sha256": "2487eae45c7e98c262d374a569ee6a6023ee1f9e211d361844f1e325f94a9722"
+    }
+  ],
+  "false_color_note": "Opt-in --false-color only: Canon's functions of the display's level unit, their callers for each picture, and the question whether a display is on. Verified only when the option is selected.",
+  "false_color_code_fingerprints": [
+    {
+      "name": "false_color_page_e0190000",
+      "purpose": "what Canon does for each picture on the rear screen: the zebra, the level unit on or off, and the record of the picture",
+      "address": 3759734784,
+      "bytes": 4096,
+      "sha256": "6b0808d63d38c23cfa42d51da755a19c4c43089f31c868b2366d1375b7ef1c8e"
+    },
+    {
+      "name": "false_color_page_e01bd000",
+      "purpose": "who switches the level unit: once for each picture, by the zebra, and the highlight alert of playback",
+      "address": 3759919104,
+      "bytes": 4096,
+      "sha256": "3e1deb36db853c6e2e3fe97c98187b17e77961ba3f17f0269e527ff2acfcc3d1"
+    },
+    {
+      "name": "false_color_page_e01c5000",
+      "purpose": "the same as on the rear screen for each picture in the viewfinder",
+      "address": 3759951872,
+      "bytes": 4096,
+      "sha256": "7bf0d42a67b6e301c3c6eec94ed30c89ea74cde85164bd21e2208a9373f575e7"
+    },
+    {
+      "name": "false_color_page_e01f4000",
+      "purpose": "Canon's functions for a range of the level unit: levels, colour, on and off",
+      "address": 3760144384,
+      "bytes": 4096,
+      "sha256": "77e4610fda1ac4c9f920ae11ec8a9d53e3c5f35e8d955610d0d49530a3960d3c"
+    },
+    {
+      "name": "false_color_page_e0214000",
+      "purpose": "how these functions write the registers of the unit",
+      "address": 3760275456,
+      "bytes": 4096,
+      "sha256": "530d3274746e29c32e8e8d8ea910ca90dccaf65880f17eed200611a344d63413"
+    },
+    {
+      "name": "false_color_page_e06b2000",
+      "purpose": "the question whether a display is on",
+      "address": 3765116928,
+      "bytes": 4096,
+      "sha256": "53b33bc8956fa932f5d4c229d513b685c536c2ddea55389e2b222e465a641022"
+    }
+  ],
+  "false_color_key_note": "Opt-in --false-color-key only: Canon's functions that make, show and delete a dialog, the look-up of its colours, and the timer that calls R Mod on Canon's task for the GUI. Verified only when the option is selected.",
+  "false_color_key_code_fingerprints": [
+    {
+      "name": "false_color_key_page_e026a000",
+      "purpose": "looks a dialog up by its number",
+      "address": 3760627712,
+      "bytes": 4096,
+      "sha256": "5c9ae6afec0d802060c0cf4c82c3e86db84d86c88ae81e57ddcf68c96f45b58c"
+    },
+    {
+      "name": "false_color_key_page_e0792000",
+      "purpose": "puts a dialog on a display",
+      "address": 3766034432,
+      "bytes": 4096,
+      "sha256": "fff094a3ec8263d71795304dabace505c2bb01b46f5708587e0704980391c246"
+    },
+    {
+      "name": "false_color_key_page_e07b9000",
+      "purpose": "how Canon's windows look up a colour in the table of 512",
+      "address": 3766194176,
+      "bytes": 4096,
+      "sha256": "2759e5bf1d6ecdb9df0538cbb07bceef6a3cbc59285b68b459c8836b8f84fb01"
+    },
+    {
+      "name": "false_color_key_page_e07c5000",
+      "purpose": "which display the GUI is on",
+      "address": 3766243328,
+      "bytes": 4096,
+      "sha256": "d8653f84a4ac862dfd659d07a031ef07f5c44a700045914c8a1052f49ec49ce0"
+    },
+    {
+      "name": "false_color_key_page_e07c8000",
+      "purpose": "draws a dialog, deletes one",
+      "address": 3766255616,
+      "bytes": 4096,
+      "sha256": "fe4667f58112994e9f372b2ad06f87c3b844306ed8993bfa611a3d9ac2aa823c"
+    },
+    {
+      "name": "false_color_key_page_e07c9000",
+      "purpose": "makes a dialog and shows it",
+      "address": 3766259712,
+      "bytes": 4096,
+      "sha256": "f898afca06adbb38d3d1539c46fc676a09cfd90ae2a7a96879b41ef8378e2d5e"
+    },
+    {
+      "name": "false_color_key_page_e07ca000",
+      "purpose": "lets a dialog pass on the keys that it does not take",
+      "address": 3766263808,
+      "bytes": 4096,
+      "sha256": "22c9785e5dfc5c9c06b6e0e5894ccb8bd34cdb03a32c8e557a848273419b1f67"
+    },
+    {
+      "name": "false_color_key_page_e07e6000",
+      "purpose": "how many messages are in a queue; Canon keeps its free timers for the GUI in one",
+      "address": 3766378496,
+      "bytes": 4096,
+      "sha256": "96e21ecda070b9e17090a8bffa781c81c7ddee6910fba95c839980bb3ac1c4e3"
+    },
+    {
+      "name": "false_color_key_page_e0a0d000",
+      "purpose": "a call on Canon's GUI task after a time",
+      "address": 3768635392,
+      "bytes": 4096,
+      "sha256": "5852d5158bc5f3013b4028b2770bf1f68efded554d67d890a8067844a909b3bf"
+    },
+    {
+      "name": "false_color_key_page_e0e37000",
+      "purpose": "Canon's table of dialogs, first part",
+      "address": 3773001728,
+      "bytes": 4096,
+      "sha256": "b6aa3f2a29b5749c4c001ef2ae0d1c8c25ead82ca8a918569e15504468c3015f"
+    },
+    {
+      "name": "false_color_key_page_e0e38000",
+      "purpose": "Canon's table of dialogs, second part",
+      "address": 3773005824,
+      "bytes": 4096,
+      "sha256": "f29a51fb2554dd4b337d841720aec2f44a6a4f31e868cc84af0601fe3ad94b7b"
+    }
+  ],
+  "scopes_note": "Opt-in --scopes only: where Canon opens the waveform unit and loads its lists of memory users, Canon's functions of the unit and of its layer, and the lists. Then what the two entries in Canon's menu need, which choose the diagram and the framing lines: names and rows of the menu, and the file functions for the choice. Verified only when the option is selected.",
+  "scopes_code_fingerprints": [
+    {
+      "name": "scopes_page_e0455000",
+      "purpose": "Canon's menu starts an entry here, and leaves the menu as it is when the entry opens no page",
+      "address": 3762638848,
+      "bytes": 4096,
+      "sha256": "2fa8761f958a669d41c56bb01f1f99fe40fdd942604f403ae17337dc8ac333bd"
+    },
+    {
+      "name": "scopes_page_e07c8000",
+      "purpose": "Canon's function that draws a dialog",
+      "address": 3766255616,
+      "bytes": 4096,
+      "sha256": "fe4667f58112994e9f372b2ad06f87c3b844306ed8993bfa611a3d9ac2aa823c"
+    },
+    {
+      "name": "scopes_page_e07ca000",
+      "purpose": "Canon's functions for the items of a dialog",
+      "address": 3766263808,
+      "bytes": 4096,
+      "sha256": "22c9785e5dfc5c9c06b6e0e5894ccb8bd34cdb03a32c8e557a848273419b1f67"
+    },
+    {
+      "name": "scopes_page_e07df000",
+      "purpose": "Canon shows a layer of the rear screen again",
+      "address": 3766349824,
+      "bytes": 4096,
+      "sha256": "a7a388a65d1f60869adc639ba79396c815a0ebac7b0ee0bf9918163652d1b6c3"
+    },
+    {
+      "name": "scopes_page_e07e0000",
+      "purpose": "Canon hides a layer of the rear screen",
+      "address": 3766353920,
+      "bytes": 4096,
+      "sha256": "219e2ce4ec6afb964e7efd63c092281b913ba3bb8e2d2aefbd2c6c7831bd0d91"
+    },
+    {
+      "name": "scopes_page_e07e1000",
+      "purpose": "Canon's functions of the layer with the diagram: colours, opacity, map and place",
+      "address": 3766358016,
+      "bytes": 4096,
+      "sha256": "863e8585bfba9a603aecaddee39699ce9c72b97c881a5f6d24bfc0aa1a792900"
+    },
+    {
+      "name": "scopes_page_e07e2000",
+      "purpose": "file functions: read, write, close, remove",
+      "address": 3766362112,
+      "bytes": 4096,
+      "sha256": "ce31c4b5de2cf3f6d5852767ca47969c082d33e4d77d8ffdfbbf2e79fca034c6"
+    },
+    {
+      "name": "scopes_page_e07e4000",
+      "purpose": "file functions: write out to the card, is the card ready",
+      "address": 3766370304,
+      "bytes": 4096,
+      "sha256": "bc97544aad1b3f3143bba9bbe0fbe707dd11357ce75c5107eed9dbdeb634688a"
+    },
+    {
+      "name": "scopes_page_e07e7000",
+      "purpose": "Canon's function that binds a task to one of the two cores",
+      "address": 3766382592,
+      "bytes": 4096,
+      "sha256": "08661451e2ff87b35ba00c0bed7135e4efd04495831dbc74b9f1e7591a362462"
+    },
+    {
+      "name": "scopes_page_e07f0000",
+      "purpose": "gives the bus address of a buffer, and gives it back; for the file functions",
+      "address": 3766419456,
+      "bytes": 4096,
+      "sha256": "f548230ac45804a7544dd53cce667c7c0767f193c41c02d3c5169d249bda024c"
+    },
+    {
+      "name": "scopes_page_e08de000",
+      "purpose": "Canon loads its lists of memory users here; the word with their address is replaced",
+      "address": 3767394304,
+      "bytes": 4096,
+      "sha256": "6e1d1bdb60cf159559629b677b967e53cb953be5b6d2b09218127797be21609b"
+    },
+    {
+      "name": "scopes_page_e09b6000",
+      "purpose": "Canon prepares the live view here; the hook opens the waveform unit with it",
+      "address": 3768279040,
+      "bytes": 4096,
+      "sha256": "0e878b4d34eef87c991d222b8d9178c7cec0b6234d575961f44271e41c9b0578"
+    },
+    {
+      "name": "scopes_page_e09d0000",
+      "purpose": "Canon's function that finds the dialog of a page of the menu",
+      "address": 3768385536,
+      "bytes": 4096,
+      "sha256": "b29044de8f480afc1a6b6f7a437bde1eb6d44633faecb58115ea632b06fea7cf"
+    },
+    {
+      "name": "scopes_page_e09ed000",
+      "purpose": "Canon's functions for the size, the levels, the spot and the line of the waveform unit",
+      "address": 3768504320,
+      "bytes": 4096,
+      "sha256": "79f121943ce0f11d127d52499f49b090c620060678cba3525ccb8a7f24c92a25"
+    },
+    {
+      "name": "scopes_page_e0a21000",
+      "purpose": "Canon's functions that start and stop the waveform unit and tell when a map is written",
+      "address": 3768717312,
+      "bytes": 4096,
+      "sha256": "91462cb9e72bea26b615a667702f036d9d08bc097cf47a7a7f93196e5a5bae0f"
+    },
+    {
+      "name": "scopes_page_e0a31000",
+      "purpose": "Canon's functions that name a row of the menu and look up what an entry starts; hook for the two entries",
+      "address": 3768782848,
+      "bytes": 4096,
+      "sha256": "a972bb4b2c7e87491c0195cb3cba603b450bb16464d1fe5e50fce59f3dcd521a"
+    },
+    {
+      "name": "scopes_page_e0a3c000",
+      "purpose": "Canon's function for the matrix of the counter",
+      "address": 3768827904,
+      "bytes": 4096,
+      "sha256": "065c5d3ac24b9dcd78b3a8d8c0f9d83e82c66ea4c9619f9a84cd96d39bee5444"
+    },
+    {
+      "name": "scopes_page_e0a56000",
+      "purpose": "Canon's function that says which entry stands in a row of the menu",
+      "address": 3768934400,
+      "bytes": 4096,
+      "sha256": "b4d7ea7302d8c1f552aa439e2961ef400ee9680e3023008bc4537730e3a0fd2c"
+    },
+    {
+      "name": "scopes_page_e0b2f000",
+      "purpose": "Canon's functions that look an entry of the menu up",
+      "address": 3769823232,
+      "bytes": 4096,
+      "sha256": "e2ec25e557d23108df7fb1ade1a94f9dd51fff7075c8f08ab5d2c0ccfe002f3c"
+    },
+    {
+      "name": "scopes_page_e0b40000",
+      "purpose": "here Canon keeps on which page of the menu an entry was started",
+      "address": 3769892864,
+      "bytes": 4096,
+      "sha256": "93007371b370512c05d997bff7b3a70a7031af641174b0728b067d6713808ae1"
+    },
+    {
+      "name": "scopes_page_e0d4e000",
+      "purpose": "Canon's lists of memory users, which R Mod copies in the camera and to which it adds the waveform unit",
+      "address": 3772047360,
+      "bytes": 4096,
+      "sha256": "ce90c7229359630a246d4cf5b920c27372430c24873b0866547e44f19ba3819d"
+    },
+    {
+      "name": "scopes_page_e1cfd000",
+      "purpose": "Canon's table of what the entries of the menu start",
+      "address": 3788492800,
+      "bytes": 4096,
+      "sha256": "790d5e4116691bd8426848ca6778c97fd6aa70d6c58f05eda663989014f3f579"
+    }
+  ],
+  "video_menu_note": "Opt-in --video-menu only: Canon's functions for a page of its menu, for the rows and lists on it, and the pages of data from which R Mod's page is described. Verified only when the option is selected.",
+  "video_menu_code_fingerprints": [
+    {
+      "name": "video_menu_page_e026a000",
+      "purpose": "looks a dialog up by its number",
+      "address": 3760627712,
+      "bytes": 4096,
+      "sha256": "5c9ae6afec0d802060c0cf4c82c3e86db84d86c88ae81e57ddcf68c96f45b58c"
+    },
+    {
+      "name": "video_menu_page_e04a2000",
+      "purpose": "makes, changes, shows and hides an object on the layer of the AF frames",
+      "address": 3762954240,
+      "bytes": 4096,
+      "sha256": "88e5df494230cd1fd7bbb4ae19296ddbc4ca1fcd999e60171f4ca96501d58ac1"
+    },
+    {
+      "name": "video_menu_page_e05fd000",
+      "purpose": "when Canon hides and shows the dialogs of its live view",
+      "address": 3764375552,
+      "bytes": 4096,
+      "sha256": "6d241c42dc19cb877fc94198f09aeecb2988e6325f8895d9b0243b7954467987"
+    },
+    {
+      "name": "video_menu_page_e05fe000",
+      "purpose": "the end of the same function",
+      "address": 3764379648,
+      "bytes": 4096,
+      "sha256": "9fbe528f212b496222586dcc4efaa5bd375e01e2e240ae53e38b5894ffbe123d"
+    },
+    {
+      "name": "video_menu_page_e06a0000",
+      "purpose": "the window with the title of a page",
+      "address": 3765043200,
+      "bytes": 4096,
+      "sha256": "274f17bc63be8d750a1817e894a1f88dfbcb7a4c5fa502d59b238e192f3ca8ce"
+    },
+    {
+      "name": "video_menu_page_e0748000",
+      "purpose": "a page of the menu: makes one, removes it, its title, rows, touch and the field MENU",
+      "address": 3765731328,
+      "bytes": 4096,
+      "sha256": "d428d8c126fff4ff19f1e3afb0828f35312622598cb785b4484f97c40f7621a5"
+    },
+    {
+      "name": "video_menu_page_e0749000",
+      "purpose": "a page of the menu: its dialog, an event of a row, a list that opens or closes",
+      "address": 3765735424,
+      "bytes": 4096,
+      "sha256": "67569a2c54cf118d418097738345f9393def4624e6593944d6dc4f82d8caf827"
+    },
+    {
+      "name": "video_menu_page_e0792000",
+      "purpose": "puts a dialog on a display",
+      "address": 3766034432,
+      "bytes": 4096,
+      "sha256": "fff094a3ec8263d71795304dabace505c2bb01b46f5708587e0704980391c246"
+    },
+    {
+      "name": "video_menu_page_e07b7000",
+      "purpose": "a row of a page is grey, and how many values its list has",
+      "address": 3766185984,
+      "bytes": 4096,
+      "sha256": "bbe036651b3de21ac8e0976d96d8f139659bbf0f177f6f57d9dc2d131bc0d237"
+    },
+    {
+      "name": "video_menu_page_e07bd000",
+      "purpose": "prepares the fields of a dialog that a finger can press",
+      "address": 3766210560,
+      "bytes": 4096,
+      "sha256": "7d39729e2982220f6c1b9b87627001ac8fd75eb3a47b100350cb225b03f7105f"
+    },
+    {
+      "name": "video_menu_page_e07c1000",
+      "purpose": "adds such fields to a dialog",
+      "address": 3766226944,
+      "bytes": 4096,
+      "sha256": "1580193b6798714a10d50219968283d921ba1e791c24b8ec41722cd8e91a3ee2"
+    },
+    {
+      "name": "video_menu_page_e07c2000",
+      "purpose": "who hears when a list of a dialog opens and closes",
+      "address": 3766231040,
+      "bytes": 4096,
+      "sha256": "61ec8f51c6bec6c4287efaf1357d7153401494996997221505547182de7e9a78"
+    },
+    {
+      "name": "video_menu_page_e07c3000",
+      "purpose": "the value in use of a row with a list; shows and hides an item",
+      "address": 3766235136,
+      "bytes": 4096,
+      "sha256": "b5ef6832e40f600ef59ae0b6e452e8de35228de71cd644bdc3fe85ef8497ac0d"
+    },
+    {
+      "name": "video_menu_page_e07c8000",
+      "purpose": "draws a dialog",
+      "address": 3766255616,
+      "bytes": 4096,
+      "sha256": "fe4667f58112994e9f372b2ad06f87c3b844306ed8993bfa611a3d9ac2aa823c"
+    },
+    {
+      "name": "video_menu_page_e07c9000",
+      "purpose": "makes a dialog and shows it",
+      "address": 3766259712,
+      "bytes": 4096,
+      "sha256": "f898afca06adbb38d3d1539c46fc676a09cfd90ae2a7a96879b41ef8378e2d5e"
+    },
+    {
+      "name": "video_menu_page_e07ca000",
+      "purpose": "sets and reads the properties of an item, and says which one has the focus",
+      "address": 3766263808,
+      "bytes": 4096,
+      "sha256": "22c9785e5dfc5c9c06b6e0e5894ccb8bd34cdb03a32c8e557a848273419b1f67"
+    },
+    {
+      "name": "video_menu_page_e07e6000",
+      "purpose": "how many messages are in a queue; Canon keeps its free timers for the GUI in one",
+      "address": 3766378496,
+      "bytes": 4096,
+      "sha256": "96e21ecda070b9e17090a8bffa781c81c7ddee6910fba95c839980bb3ac1c4e3"
+    },
+    {
+      "name": "video_menu_page_e07e8000",
+      "purpose": "the word of a window that says whether it is on the screen, and Canon's calls to hold the drawing back",
+      "address": 3766386688,
+      "bytes": 4096,
+      "sha256": "656d1159bc787437b14d7bd3d6007d5871d4d1ad9e45670bde9cbd31ff4d9ff3"
+    },
+    {
+      "name": "video_menu_page_e0a0d000",
+      "purpose": "a call on Canon's GUI task after a time",
+      "address": 3768635392,
+      "bytes": 4096,
+      "sha256": "5852d5158bc5f3013b4028b2770bf1f68efded554d67d890a8067844a909b3bf"
+    },
+    {
+      "name": "video_menu_page_e0b0c000",
+      "purpose": "Canon's histogram over the live view: makes, shows and hides its dialog",
+      "address": 3769679872,
+      "bytes": 4096,
+      "sha256": "88e128628be66a8ea89aa82abb5a53e39d082dc69963dc57ffb0f5f4de3b3112"
+    },
+    {
+      "name": "video_menu_page_e0bb4000",
+      "purpose": "opens the screen that says why something cannot be used",
+      "address": 3770368000,
+      "bytes": 4096,
+      "sha256": "7d36ed581d0ea825f262fceb51aa9f8bcc9bbf49a016c44cc4ef66647a41352c"
+    },
+    {
+      "name": "video_menu_page_e0be7000",
+      "purpose": "makes the state for that screen",
+      "address": 3770576896,
+      "bytes": 4096,
+      "sha256": "445f9b6c7679446f58258006181d33713a3a2a72fd51e64b5dcc7fe38fcea1ba"
+    },
+    {
+      "name": "video_menu_page_e0e37000",
+      "purpose": "Canon's table of dialogs, first part",
+      "address": 3773001728,
+      "bytes": 4096,
+      "sha256": "b6aa3f2a29b5749c4c001ef2ae0d1c8c25ead82ca8a918569e15504468c3015f"
+    },
+    {
+      "name": "video_menu_page_e0e38000",
+      "purpose": "Canon's table of dialogs, second part",
+      "address": 3773005824,
+      "bytes": 4096,
+      "sha256": "f29a51fb2554dd4b337d841720aec2f44a6a4f31e868cc84af0601fe3ad94b7b"
+    },
+    {
+      "name": "video_menu_page_e0e55000",
+      "purpose": "Canon's histogram dialog, compared before R Mod's table of dialogs is put in",
+      "address": 3773124608,
+      "bytes": 4096,
+      "sha256": "9bb06c20b29250deb5779a7c3438794c0a937d05571344f5cac9f3dd3f146d6f"
+    },
+    {
+      "name": "video_menu_page_e0e94000",
+      "purpose": "Canon's page of the menu whose head and rows are copied in the camera",
+      "address": 3773382656,
+      "bytes": 4096,
+      "sha256": "80b903e4427f740461891f400ebede4f0492ed02f91a27ad33ff4d22b23ce1c2"
+    },
+    {
+      "name": "video_menu_page_e0f06000",
+      "purpose": "Canon's page for a number of three digits, copied in the camera",
+      "address": 3773849600,
+      "bytes": 4096,
+      "sha256": "7e4c5ffe0f714607abf313b4c970785f0fa3f57caf2ca64bed2eec1d47a2eac7"
+    },
+    {
+      "name": "video_menu_page_e0f1f000",
+      "purpose": "Canon's page with the line of text above such digits, copied in the camera",
+      "address": 3773952000,
+      "bytes": 4096,
+      "sha256": "e19a4d4548cf49e4e8acb26f5c12bc6ce4faefe69c82d0350b2169df76e149c9"
+    },
+    {
+      "name": "video_menu_page_e0f20000",
+      "purpose": "Canon's page with the line of text above such digits, copied in the camera",
+      "address": 3773956096,
+      "bytes": 4096,
+      "sha256": "58887bb25e2a25ce43d976cac882d019cdb37c62e65448e3d562ee01a986fa62"
+    }
+  ],
+  "quick_row_code_fingerprints": [
+    {
+      "name": "quick_row_page_e04a7000",
+      "purpose": "GUI: sends an event, takes the events in turn",
+      "address": 3762974720,
+      "bytes": 4096,
+      "sha256": "8e5a08199fba4191a016d05c19b0479c6740b06eff4dd9bf19d5f45f9a5193eb"
+    },
+    {
+      "name": "quick_row_page_e04a8000",
+      "purpose": "GUI: hands out the events of fingers and keys; the hook of the quick row",
+      "address": 3762978816,
+      "bytes": 4096,
+      "sha256": "58aa0fc82adeb7b54428fc4320f8b847329d8a66552ba97eb705bb365320ea11"
+    }
+  ],
+  "scopes_fast_modes_note": "Opt-in --scopes-fast-modes only: Canon's functions for the memory reader, the copy engine and the writer that count one small live picture, and what is compared before each count. Verified only when the option is selected.",
+  "scopes_fast_modes_code_fingerprints": [
+    {
+      "name": "scopes_fast_modes_page_e03be000",
+      "purpose": "Canon's function that copies memory with the copy engine",
+      "address": 3762020352,
+      "bytes": 4096,
+      "sha256": "318102008270e817477f2418a4d07cd0452545f6a1aa07da1721468c88284074"
+    },
+    {
+      "name": "scopes_fast_modes_page_e03bf000",
+      "purpose": "the helpers of Canon's function that copies memory",
+      "address": 3762024448,
+      "bytes": 4096,
+      "sha256": "62114624a34c6e07c093246447b40583bde61f8b8c1f73e0cb7073a8f0fc1bbe"
+    },
+    {
+      "name": "scopes_fast_modes_page_e06f4000",
+      "purpose": "who is told of the events of a writer of the picture engine: set and removed",
+      "address": 3765387264,
+      "bytes": 4096,
+      "sha256": "8f4c629f59387a2fa704a6f5b2036289551c803df1d9f576fba6de97cfe432e2"
+    },
+    {
+      "name": "scopes_fast_modes_page_e06f5000",
+      "purpose": "Canon's handler for the events of the writer that writes the count into memory",
+      "address": 3765391360,
+      "bytes": 4096,
+      "sha256": "1cd9f25c283e0b87897f8c11d8ff137cc0a765b3a4c0d235c51f5396d3419d50"
+    },
+    {
+      "name": "scopes_fast_modes_page_e06f6000",
+      "purpose": "the rest of that handler",
+      "address": 3765395456,
+      "bytes": 4096,
+      "sha256": "e99af3719e7ac61e5985157419a70873b9d335429e470f0ecdd9ddedb6d2eaea"
+    },
+    {
+      "name": "scopes_fast_modes_page_e07f2000",
+      "purpose": "starts and resets a memory reader",
+      "address": 3766427648,
+      "bytes": 4096,
+      "sha256": "6a9214305d6f5033cbb9b806f75ff51f1e585ac7e0bacb141a360bef7b1b0c7b"
+    },
+    {
+      "name": "scopes_fast_modes_page_e07f3000",
+      "purpose": "takes a memory reader into use, names who is told of its end, and stops it",
+      "address": 3766431744,
+      "bytes": 4096,
+      "sha256": "de64d11cb8f23aa5cc5d4cbe4fb5164f730a56ce5e64d5c42587e78566386191"
+    },
+    {
+      "name": "scopes_fast_modes_page_e07f4000",
+      "purpose": "what a memory reader reads: address, sizes, format",
+      "address": 3766435840,
+      "bytes": 4096,
+      "sha256": "ee71027e9d022cb5b06d92b5f756f089fc846560cbaaeed54678f7b899bdf587"
+    },
+    {
+      "name": "scopes_fast_modes_page_e07f5000",
+      "purpose": "a table that the picture format of a memory reader comes from, and Canon's functions for locks and interrupts",
+      "address": 3766439936,
+      "bytes": 4096,
+      "sha256": "e5414c5a82e66da21e7b886cbc7185e4357469df85eb68624ec3f0b7521a8bfd"
+    },
+    {
+      "name": "scopes_fast_modes_page_e0810000",
+      "purpose": "power and clock of the units of the picture engine: switched here when a user goes in or out",
+      "address": 3766550528,
+      "bytes": 4096,
+      "sha256": "b03b86fde1c9edf2fd8f81a4d1d551522b8962fdaf82c73101219a1a83584cfc"
+    },
+    {
+      "name": "scopes_fast_modes_page_e082b000",
+      "purpose": "the partner of a memory reader, when the reader is stopped: first part",
+      "address": 3766661120,
+      "bytes": 4096,
+      "sha256": "ce1e0f7968933cbaa638f6066bfae0c0d2d2344b6bc39fa3ea363aac5a7aca7d"
+    },
+    {
+      "name": "scopes_fast_modes_page_e082c000",
+      "purpose": "the partner of a memory reader, when the reader is stopped: second part",
+      "address": 3766665216,
+      "bytes": 4096,
+      "sha256": "7c6a80ca7619a7f1de3ad4f054d664406cc59e997da97be8fd411b8251f1a107"
+    },
+    {
+      "name": "scopes_fast_modes_page_e0893000",
+      "purpose": "counts who uses a unit of the picture engine, so that none loses its clock",
+      "address": 3767087104,
+      "bytes": 4096,
+      "sha256": "cfa5618f9be99901900a64699d3f6f38667f5453b7fe5045d2b9523c0a55d838"
+    },
+    {
+      "name": "scopes_fast_modes_page_e0a3d000",
+      "purpose": "Canon's handler for the counter of the waveform unit that is empty",
+      "address": 3768832000,
+      "bytes": 4096,
+      "sha256": "173bd60c747bf9b86a940222c3bc758c1e36e9270ae758870dd46009059f0c4b"
+    },
+    {
+      "name": "scopes_fast_modes_page_e0aaf000",
+      "purpose": "Canon's receiver for the end of the live view's reader; its address is compared before each count",
+      "address": 3769298944,
+      "bytes": 4096,
+      "sha256": "456d04a4d45e90d56928a9b8fda85e454f51d0e701f7aad5afb557416f3ae066"
+    },
+    {
+      "name": "scopes_fast_modes_page_e172e000",
+      "purpose": "Canon's list of the units that a movie path needs",
+      "address": 3782402048,
+      "bytes": 4096,
+      "sha256": "859205032e65b0f0d8daef31fe35151e84416ce412039173d2770a265c08d5de"
+    }
+  ],
+  "cie_diagram_code_fingerprints": [
+    {
+      "name": "cie_diagram_memory_copy",
+      "purpose": "copies in memory by the copy unit, and waits for it",
+      "address": 3762023142,
+      "bytes": 728,
+      "sha256": "f6bab3d139cbbc98c99f390c16ea789eea8b240751410bedce6b3340dd22b6a1"
+    },
+    {
+      "name": "cie_diagram_copy_channel",
+      "purpose": "says which channel of the copy unit is for a use",
+      "address": 3762168432,
+      "bytes": 28,
+      "sha256": "5e53e770c4822832e3b4f68f151266d46ff6d67272548ae0c42364fc94839cc8"
+    }
   ]
 }

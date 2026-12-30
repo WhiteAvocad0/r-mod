@@ -1,5 +1,6 @@
 """The setup wizard's step logic, without a display: gating, resume, the short path, blocked steps."""
 from dataclasses import replace
+import hashlib
 import json
 from pathlib import Path
 import shutil
@@ -11,16 +12,18 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
-from gui import wizard as wz
+import firmware_tables
+from gui import runner, wizard as wz
 from gui.state import AssistantState
 
 
 class FakeSummary:
-    def __init__(self, out: Path, profile="xpan-crop", options=None, sha="ab" * 32, ok=True):
+    def __init__(self, out: Path, profile="xpan-crop", options=None, sha="ab" * 32, ok=True, firmware=None, wanted="all"):
         self.output_dir, self.profile, self.sha256 = out, profile, sha
         self.options = {"record_indicator": "off", "record_stop_indicator": "off", "screenshot": "off",
                         "shutter_count": "off", "crop_ratio": "off"} if options is None else options
         self.sha256_matches_build_json = ok
+        self.firmware = {"wanted": wanted, "starts_on": ["2.2.1"] if firmware is None else firmware}
 
 
 class Base(unittest.TestCase):
@@ -148,6 +151,73 @@ class Gating(Base):
         self.assertFalse(self.w.goto(wz.CARD))
         self.toolchain_ok()
         self.assertTrue(self.w.goto(wz.BUILD))
+
+    def test_no_mod_waits_for_a_firmware_copy(self):
+        self.one_time()
+        self.toolchain_ok()
+        self.walk(wz.CAMERA, wz.BOOTDISK, wz.FEATURES)
+        for profile, option in (("xpan-crop", None), ("extras", "screenshot")):
+            self.a.set_profile(profile)
+            if option:
+                self.a.set_option(option, "rate")
+            self.assertEqual(self.w.status(wz.BUILD).message, "Press Build my mod.", profile)
+
+    def test_a_build_of_the_extras_counts_though_it_cannot_have_every_option(self):
+        self.a.set_profile("extras")
+        self.a.set_option("screenshot", "rate")
+        built = {o: v for o, v in self.a.options.items() if "extras" in self.a.manifest.options[o].profiles}
+        self.assertNotIn("crop_ratio", built)
+        image = b"\x01" * 64
+        for trigger, done in (("rate", True), ("off", False)):
+            (self.tmp / "autoexec.bin").write_bytes(image)
+            (self.tmp / "build.json").write_text(json.dumps({
+                "profile": "extras", "format": {"sha256": hashlib.sha256(image).hexdigest()}, "screenshot": {"trigger": trigger},
+                "firmware": self.a.starts_on()[0], "reservation": {"remaining_user_bytes": 907256},
+                "witness": {"source_manifest_sha256": "ab" * 32}, "caller_input_hashes": {"toolchain": {"gcc_version": "15.2.1"}}}))
+            summary = runner.summarize(self.tmp)  # as the app reads it from a real build
+            self.assertEqual(summary.options, {**built, "screenshot": trigger})
+            self.w.set_build(summary)
+            self.assertEqual(self.w.status(wz.BUILD).status == wz.DONE, done)
+        self.w.set_build(FakeSummary(self.tmp / "out", profile="extras", options=built))
+        self.assertEqual(self.w.status(wz.BUILD).status, wz.DONE)
+        self.w.saved.no_mods = True
+        self.assertNotEqual(self.w.status(wz.BUILD).status, wz.DONE, "every mod was unticked")
+
+    def test_a_build_counts_only_for_the_chosen_firmware(self):
+        self.a.set_profile("extras")
+        self.a.set_option("screenshot", "rate")
+        build = lambda firmware: FakeSummary(self.tmp / "out", profile="extras", options=dict(self.a.options), firmware=firmware)
+        other = firmware_tables.firmwares()[1]
+        self.w.set_build(build(["2.2.1"]))  # the builder may leave out more than the app foresees
+        self.w.features_changed()
+        self.assertIsNotNone(self.w.build_summary)
+        self.w.set_camera("EOS R5", other)
+        self.assertNotEqual(self.w.status(wz.BUILD).status, wz.DONE, "it would not start on this camera")
+        self.w.set_build(build(["2.2.1", other]))
+        self.assertEqual(self.w.status(wz.BUILD).status, wz.DONE)
+        self.a.set_firmware("2.2.1")
+        self.w.features_changed()
+        self.assertIsNone(self.w.build_summary)
+        self.w.save()
+        a = AssistantState()
+        wz.Wizard(a, state_file=self.file).load()
+        self.assertEqual(a.firmware, "2.2.1", "kept for the next start")
+        self.file.write_text(self.file.read_text().replace('"firmware": "2.2.1"', '"firmware": "9.9.9"'))
+        wz.Wizard(a, state_file=self.file).load()
+        self.assertEqual(a.firmware, "all", "a version whose file is gone")
+
+    def test_a_build_from_an_app_without_the_firmware_choice_stays_good(self):
+        self.w.set_build(FakeSummary(self.tmp / "out", wanted="2.2.1"))
+        self.w.save()
+        data = json.loads(self.file.read_text())
+        del data["firmware"]
+        for build_dir, firmware, status in ((data["build_dir"], "2.2.1", wz.DONE), (None, "all", wz.NEEDS_ACTION)):
+            self.file.write_text(json.dumps({**data, "build_dir": build_dir}))
+            a = AssistantState()
+            w = wz.Wizard(a, state_file=self.file)
+            w.load(verify_build=lambda out: (FakeSummary(out, wanted="2.2.1"), None))
+            self.assertEqual(a.firmware, firmware)
+            self.assertEqual(w.status(wz.BUILD).status == wz.DONE, status == wz.DONE)
 
     def test_changing_features_invalidates_build_copy_and_test(self):
         self.one_time()
@@ -588,6 +658,52 @@ class TestMode(Base):
         self.walk(wz.CAMERA)
         self.assertEqual((self.w.can_skip(), self.w.skip(), self.w.current), (False, False, wz.BOOTDISK))
 
+    def test_an_r5_with_another_firmware_that_has_its_file_gets_the_mods(self):
+        """The camera steps stay the ones of an untested camera; choosing, building and the card are open too."""
+        firmware = firmware_tables.firmwares()[1]
+        self.w.set_camera("EOS R5", firmware)
+        self.assertEqual((self.w.test_mode, self.w.has_mods, self.w.total()), (True, True, len(wz.STEPS)))
+        self.assertEqual(self.w.status(wz.CAMERA).status, wz.NEEDS_ACTION, "it still asks for consent")
+        self.assertEqual([s for s in self.w.path() if self.w.can_goto(s)], [wz.CAMERA], "no way round the consent")
+        self.assertFalse(self.w.goto(wz.BOOTDISK))
+        for mode, step in (("full", wz.BOOTDISK), ("update", wz.BUILD)):
+            self.w.saved.mode, self.w.saved.current = mode, step
+            self.w.save()
+            self.w.load()
+            self.assertEqual((self.w.saved.mode, self.w.current), ("full", wz.CAMERA), "nor through saved progress")
+        self.assertIn("2.2.1 only", wz.consent_points(True)[0])
+        self.w.set_consent(True)
+        self.assertIn("nobody has started them", self.w.status(wz.CAMERA).message)
+        self.walk(wz.CAMERA)
+        self.assertFalse(self.w.a.strict_rom)
+        self.w.set_bootdisk("confirmed")
+        self.assertEqual(self.w.status(wz.BOOTDISK).message, "Card startup marked done by you (not verified by the app).")
+        self.walk(wz.BOOTDISK)
+        self.assertIn("XPan works on firmware 2.2.1 only", self.w.next_blockers()[0])
+        self.toolchain_ok()
+        self.a.set_output_dir(self.tmp / "out")
+        self.assertEqual(self.a.blockers(), [], "the builder itself would make an image for 2.2.1")
+        self.assertIn("XPan works on firmware 2.2.1 only", self.w.build_blockers()[0])
+        self.a.set_profile("extras")
+        self.a.set_option("shutter_count", "total")
+        self.a.set_firmware(firmware_tables.firmwares()[2])
+        self.assertIn(f"would not start on your camera’s firmware {firmware}", self.w.next_blockers()[0])
+        self.a.set_firmware("all")
+        self.assertEqual(self.w.build_blockers(), [])
+        self.w.saved.no_mods = True
+        self.assertEqual(self.w.build_blockers(), ["Tick at least one mod."], "the kind of build stays chosen")
+        self.w.saved.no_mods = False
+        self.walk(wz.FEATURES)
+        self.w.set_build(FakeSummary(self.tmp / "out", profile="extras", options={o: v for o, v in self.a.options.items() if o != "crop_ratio"},
+                                     firmware=self.a.starts_on()[0]["starts_on"]))
+        self.walk(wz.BUILD)
+        self.assertEqual(self.w.current, wz.CARD)
+        self.assertEqual(self.w.report_facts().mode, "test")
+        for camera in (("EOS R5", "9.9.9"), ("EOS R6", firmware)):
+            self.w.set_camera(*camera)
+            self.assertFalse(self.w.has_mods)
+            self.assertEqual(self.w.path(), list(wz.TEST_PATH))
+
     def test_opening_a_step_asks_for_consent_again(self):
         self.open_steps(rom=False, bootdisk=False)
         self.w.set_camera("EOS R6", "1.8.2")
@@ -620,7 +736,16 @@ class TestMode(Base):
         texts = set(wz.consent_points())
         self.open_steps(rom=True, bootdisk=True)
         texts |= {
-            *wz.consent_points(),
+            *wz.consent_points(), *wz.consent_points(True),
+            "All supported versions", "Firmware of the camera", "The firmware choice was refused: {reason}",
+            "XPan works on firmware 2.2.1 only. Untick it to build the other mods for your camera.",
+            "XPan works on firmware 2.2.1 only. On any other version the mods do not start.",
+            "This build would not start on your camera’s firmware {firmware}. Choose that version to see why.",
+            "EOS R5 with firmware {firmware}: mods can be built, but nobody has started them on this version yet.",
+            "Mods can be built for this firmware, but nobody has started them on it yet. They have run on firmware 2.2.1 only.",
+            "The camera finds out by itself which version it has. Tested on a camera: {tested}. Compared with Canon’s code on a "
+            "computer only, never started on a camera: {untested}.",
+            "Tested on a camera: {tested}. On any other version the mods do not start.",
             "Skip this step", "You skipped this step.", "I understand, and I want to help.",
             "This step isn’t ready for your camera yet.", "No mods for your camera yet",
             wz.TEST_MODE_GUIDE[wz.ROM].why, wz.TEST_MODE_GUIDE[wz.ROM].details,

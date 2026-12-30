@@ -21,6 +21,16 @@
 .type combo_gui_dispatch_entry,%function
 .thumb_func
 combo_gui_dispatch_entry:
+#ifdef R5_QUICK_ROW
+ /* --quick-row: a finger on its buttons is not Canon's. Then the caller goes on (quick_touch_hook.S). tools/quick_row.py compares all of this
+  * function with the linked one. */
+ push {r0, r1, r2, r3, r12, lr}
+ bl quick_touch_take
+ cmp r0, #0
+ pop {r0, r1, r2, r3, r12, lr}
+ it ne
+ bxne lr
+#endif
  push {r0-r5,r12,lr}
  mrs r12, APSR
  ldr r4, .Lring

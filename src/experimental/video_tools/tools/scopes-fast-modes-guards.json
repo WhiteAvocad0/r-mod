@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "role": "guard pages of the diagrams in 8K MP4 and 4K at 100 and 120 pictures a second (opt-in --scopes-fast-modes)",
+  "hooks": [],
+  "source_guard_pages": [
+    "0xe03be000",
+    "0xe03bf000",
+    "0xe06f4000",
+    "0xe06f5000",
+    "0xe06f6000",
+    "0xe07f2000",
+    "0xe07f3000",
+    "0xe07f4000",
+    "0xe07f5000",
+    "0xe0810000",
+    "0xe082b000",
+    "0xe082c000",
+    "0xe0893000",
+    "0xe0a3d000",
+    "0xe0aaf000",
+    "0xe172e000"
+  ]
+}
