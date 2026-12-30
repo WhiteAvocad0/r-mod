@@ -73,6 +73,11 @@ class Files(unittest.TestCase):
         self.assertEqual(inside, {path for folder in ("src", "inc", "tools") for path in (MODULE / folder).iterdir() if path.is_file()})
         self.assertEqual(inside, set(ce.INPUTS))
 
+    def test_the_readme_names_each_file(self):
+        rows = "".join(re.findall(r"^\| (`.+?) \|", text(MODULE / "README.md"), re.M))
+        for path in ce.INPUTS:
+            self.assertRegex(rows, rf"`(?:\w+/)?{re.escape(path.name)}`")
+
     def test_the_packaged_app_looks_into_its_tools(self):
         self.assertIn('for name in ("xpan", "is_calm_edges")', text(ROOT / "packaging" / "r-mod-assistant.spec"))
 
