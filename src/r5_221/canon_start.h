@@ -20,8 +20,9 @@ struct canon_start_part {
 /* CamIF_Prepare copies the programs of the CamIF processors to RAM; its one call stands between its first two pieces.
  * The function it calls is measured from the empty function 4 bytes before it, whose address it holds in a word of its own
  * (own_word: bytes from the start of the part). status tells whether the copy is done. */
+#define CANON_START_CALLED 2u /* the EOS R5 and the EOS R6 have the same function there, but its calls go to other distances */
 struct canon_start_known {
-    struct canon_start_part prepare, called, status;
+    struct canon_start_part prepare, called[CANON_START_CALLED], status;
     unsigned own_word;
 };
 
