@@ -29,7 +29,7 @@
       "cli_help": "Path to 48 kHz mono 16-bit PCM WAVE shutter clip"
     }
   },
-  "profile_cli_help": "Build profile: shutter-feedback (default, requires two WAVs), xpan-crop (no WAVs; silent unless --record-indicator or --record-stop-indicator) or extras (no WAVs, no XPan crop; needs at least one of --record-indicator, --record-stop-indicator, --screenshot, --shutter-count)",
+  "profile_cli_help": "Build profile: shutter-feedback (default, requires two WAVs), xpan-crop (no WAVs; silent unless --record-indicator or --record-stop-indicator) or extras (no WAVs, no XPan crop; needs at least one of --record-indicator, --record-stop-indicator, --screenshot, --shutter-count, --calm-edges)",
   "profile_exclusivity": "Choose either XPan or custom startup and shutter sounds.",
   "profiles": [
     {
@@ -176,6 +176,21 @@
       "choices": [
         {"value": "off", "label": "Off (always 2.71:1)", "status": null},
         {"value": "camera", "label": "Set in the camera", "status": "private-lab-verified", "status_detail": "On the developer's R5 the presets, their names and the typed ratios worked and came back after power-off, and the photos had the right size, also at 16:9. Narrower ratios are refused."}
+      ]
+    },
+    {
+      "id": "calm_edges",
+      "flag": "--calm-edges",
+      "label": "Calmer edges in movies: a fourth choice of Digital IS",
+      "description": "For movies in the hand with a wide lens. When the camera turns, the edges and corners of the picture can wobble, because Canon's Digital IS lets go of a turn too soon. With this option R Mod works out the bending of each picture by itself. Calm Edges is a choice of its own: a fourth line in Canon's menu row Digital IS, a fourth button in the quick control (Q), and one more value on the black overview page. Off, On and Enhanced stay Canon's. The choice is kept in a small file on the SD card (CALMEDGE.CFG). A line over the live picture says when Calm Edges is on, or why it is not; it is not in the clip. The strength was measured with the RF35mm F1.8 only and is calculated for 14 to 50 mm. Canon's own setting stands on Enhanced while Calm Edges is chosen, and nothing is sent to the lens or the sensor. With the test log, the clips made while Calm Edges is chosen take turns between Canon's picture and Calm Edges, the first one after the start is Canon's, and after each clip a small text file for comparing goes to the SD card (CEDGE001.CSV). It holds the movement and bending of each picture, no serial number, name, date or position.",
+      "profiles": ["extras"],
+      "unavailable_reason": "Calmer edges need a build without XPan and without custom sounds (use extras).",
+      "default": "off",
+      "cli_help": "extras only: opt-in calmer edges in movies, a fourth choice of Canon's Digital IS beside Off, On and Enhanced, on firmware 2.2.1 (default off; 'log' is for tests: clips take turns with Canon's picture, and each one gives a text file on the SD card)",
+      "choices": [
+        {"value": "off", "label": "Off", "status": null},
+        {"value": "on", "label": "On", "status": "hardware-untested", "status_detail": "Earlier versions ran on one R5 with the RF35mm F1.8."},
+        {"value": "log", "label": "On, with a test log", "status": "hardware-untested", "status_detail": "For comparing with Canon's picture. Earlier versions ran on one R5 with the RF35mm F1.8."}
       ]
     }
   ]

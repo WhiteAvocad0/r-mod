@@ -41,7 +41,7 @@ SOURCES = tuple(ROOT / "src" / "r5_221" / n for n in ("startup_copy.h", "startup
 INPUTS = (*SOURCES, CHECKSUMS_PATH, Path(__file__).resolve())
 IDENTITY = "0" * 64  # stands in the log for the SHA-256 of the dump
 DEFINE = ".equ FW_STARTUP_FROM_CAMERA, 1\n"
-EXTRAS = ("record_indicator", "screenshot", "shutter_count", "crop_ratio")  # crop_ratio comes with the XPan crop only
+EXTRAS = ("record_indicator", "screenshot", "shutter_count", "calm_edges", "crop_ratio")  # the last one comes with the XPan crop only, calm_edges without it
 CROP_RESOURCES = ("framing_table", "menu_vector_resource")  # single regions of the XPan contract, compared with the crop
 # The lists of the contracts: which build compares one, and why. The texts go into config/region_checksums.json.
 GROUPS = {
@@ -60,6 +60,9 @@ GROUPS = {
     "shutter_count_code_fingerprints": (
         "shutter count", "What --shutter-count needs. It asks Canon's firmware for the counters and shows them in place of two menu "
         "texts."),
+    "calm_edges_code_fingerprints": (
+        "calm edges", "What --calm-edges needs. It works out by itself how far each movie picture is bent, shows a line over the live "
+        "picture, and adds a choice to Canon's menu and quick control: hooks, what they call, and Canon's tables of lists and pictures."),
     "crop_resources": (
         "XPan crop: table and symbol", "Two pieces of Canon's data that the XPan crop works with. The image has empty places for "
         "what it needs of them, and the camera copies that from its own ROM after all regions were equal."),

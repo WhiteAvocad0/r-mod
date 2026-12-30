@@ -140,10 +140,12 @@ OPTION_TEXT = {
                       "Works when the camera’s menus are in English."),
     "crop_ratio": ("Change the ratio in the camera", "Five crop shapes with your own names. Press INFO at XPan to "
                    "switch, or the trash button in the menu to change one. Needs XPan."),
+    "calm_edges": ("Calmer edges in movies", "Less wobble at the edges when you film in the hand with a wide lens. A fourth choice of "
+                   "Digital IS, beside Canon’s Off, On and Enhanced. Firmware 2.2.1 only, without XPan."),
 }
-OPTION_ORDER = ("crop_ratio", "screenshot", "record_indicator", "record_stop_indicator", "shutter_count")
+OPTION_ORDER = ("crop_ratio", "screenshot", "record_indicator", "record_stop_indicator", "shutter_count", "calm_edges")
 CHOICE_TEXT = {"ding": "Ding", "chirp2": "Chirp", "2k150loud": "Beep", "dong": "Dong", "rate": "On",
-               "total": "Total", "both": "Total + mechanical"}
+               "total": "Total", "both": "Total + mechanical", "on": "On", "log": "On, with a test log"}
 STATUS_SHORT = {"private-lab-verified": "Tested", "hardware-untested": "Not tested yet",
                 "experimental": "Not tested yet"}
 

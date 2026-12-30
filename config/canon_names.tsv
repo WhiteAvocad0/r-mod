@@ -11,6 +11,9 @@ KERNEL_CURRENT_TASK	fixed	0x00001028	kernel word: the running task
 KERNEL_DISPATCH_LOCK	fixed	0x0000102C	kernel word: not 0 while no task may be switched
 TEXT_ID_MANUAL_URL	fixed	0x0000150A	menu text number of "Manual/software URL"
 GUI_MODE_IS_PLAYBACK	fixed	0x00002002	value of GUI_MODE in playback
+KERNEL_STACK_FILL	fixed	0x19980218	with this number Canon fills the stack of a task before the task begins
+MICROSECOND_TIMER	fixed	0xC021000C	a timer that Canon keeps running for its log: counts down by one each microsecond; only read
+MOTION_BLOCK	fixed	0xD9005000	memory of the motion sensors and their controller; may be read only while MOTION_CLOCK is 1
 TRANSLATION_TABLE	fixed	0xDFFC0000	first-level translation table of Canon's boot loader (TTBR1)
 TRANSLATION_TABLE_ROM	fixed	0xDFFC3800	its entries for 0xE0000000 and up, Canon's ROM
 LOADER_PEER_WORD_1	fixed	0xDFFC4804	boot loader word about the second core, compared before the page tables change
@@ -21,7 +24,9 @@ SECOND_CORE_START	fixed	0xDFFC4FA0	boot loader word: where the second core waits
 CAMIF_PREPARE	fixed	0xE0005B79	boot loader: prepares the CamIF processor, called once at the start
 MAIN_START	fixed	0xE0100000	start of Canon's main program, also its first page
 INIT_TASK	fixed	0xE010021F	Canon's init callback, called by init_wrapper
+DIALOG_COUNT	number	0x0000026D	how many dialogs the table DIALOGS has
 SHUTTER_CONTEXT_COUNT	number	0x00001A14	distance of the release counter behind the start of the object that SHUTTER_CONTEXT points to
+TEXT_COUNT	number	0x00002827	how many texts the table TEXTS has
 FREE_MEMORY_BYTES	number	0x00112D70	length of Canon's free memory
 FREE_MEMORY_START	number	0x001994A8	start of Canon's free memory, from which R Mod takes its part
 RESIDENT_BASE	number	0x001994B0	where R Mod's own part lies: in the free memory, not an address of Canon
@@ -29,40 +34,112 @@ OBJECTS_START	number	0x002AC218	start of Canon's object pool, behind the free me
 FIRMWARE_SUM	number	0x22C94093	sum of the first 256 KiB of Canon's main program, says which firmware runs
 PROPERTY_MANAGER	ram	0x0000513C	pointer to the property manager, 0 until it is ready
 GUI_QUEUE	ram	0x00005474	GUI event queue: +0 and +8 count its clearings, +4 its length
+STABILIZER_ANGLES	ram	0x00005590	loaded by Canon's function at HOOK_STABILIZER_ANGLE
+DIGITAL_IS_PERIOD	ram	0x00005610	microseconds from picture to picture, as Canon's Digital IS has it
+DIGITAL_IS_WORDS_LOG	ram	0x00005690	loaded by Canon's function at HOOK_DIGITAL_IS_WORDS
+LENS_THERE	ram	0x000056EC	second byte: 1 while a lens is on the camera
+MOVIE_CROPPING	ram	0x000056F0	highest byte: 1 with movie cropping
+LENS_READY	ram	0x000056F4	lowest byte: 1 when lens and body share the work
+LENS_FOCAL	ram	0x00005758	focal length in mm
+MOTION_ASLEEP	ram	0x00005818	not 0 while the motion sensors sleep
+DIGITAL_IS	ram	0x000058D8	Digital IS as Canon has it now: 4 is Enhanced
+LENS_SWITCH	ram	0x000058E0	the stabilizer switch of the lens as Canon has read it
+DIGITAL_IS_WORDS_STATE	ram	0x00005964	loaded by Canon's function at HOOK_DIGITAL_IS_WORDS
+MOTION_CLOCK	ram	0x00006654	1 while the block of the motion sensors is switched on
+TEXTS	ram	0x000068D0	address of the table of texts in the language in use, one word for each number
+TEXTS_COUNT	ram	0x000068D8	how many texts that table has
+IMAGES_GETTER	ram	0x000068EC	address of the function that says where Canon's table of pictures is
+DIALOG_TABLE	ram	0x00006900	address of the table in which Canon finds its dialogs by number
+GUI_DISPLAY	ram	0x00008EE0	the display of the GUI: 0 rear screen, 1 viewfinder, higher ones on a cable
 GUI_MODE	ram	0x00008F40	what the GUI shows, for example playback
 UIOPE_MODE	ram	0x000092D0	UiOpe: which part of Canon's GUI gets a key; +4 is its key handler
 JOB_STATE_MAIN	ram	0x0000A0D4	state of the photo job, main bits: 0 when nothing is taken or written
 JOB_STATE_SUB	ram	0x0000A0D8	state of the photo job, further bits
+DRIVE_MODE	ram	0x0000B9E8	the kind of movie or photo that the camera is set to; 28 and 38 are HDR movies
+LENS_MOVES	ram	0x0000BC90	not 0: the lens says where its stabilizer stands
+LENS_TARGET	ram	0x0000BC94	not 0: the lens says where its stabilizer wants to go
+LENS_TOLD	ram	0x0000BCB0	what the body has told the lens; bit 2 of +4: to correct the edges of a movie by itself
 AUDIO_CONTEXT	ram	0x00010230	pointer to the object that plays Canon's beeps
 AUDIOCTRL	ram	0x00010234	pointer to the AudioCtrl object
 AUDIO_IC	ram	0x00010240	pointer to the object of the audio chip
 DISPLAY_MASKS	ram	0x00010684	pointer to the object whose word +0x18 says which displays are on
 DVCTRL	ram	0x000106A4	pointer to the display controller object with the pictures of LCD and viewfinder
+DISPLAY_OUTPUT	ram	0x000106D8	the kind of display in use: 0 rear screen, 1 viewfinder, higher ones on a cable
+DISPLAY_MEMORY_USE	ram	0x000106EC	bit 2: 4K over HDMI is asked for
 SHUTTER_CONTEXT	ram	0x0001259C	pointer to the object that holds the release counter
 LOGGED_WORD_158D0	ram	0x000158D0	only written to the log at the start; meaning not known
+LIVE_VIEW_DIALOG	ram	0x00016AD4	Canon's dialog of the live view, 0 while there is none
+LIVE_VIEW_OVER	ram	0x00016AE4	what stands over the live picture: 3 Quick Control, 61 a message
 RECORDING_STATE	ram	0x00016DD4	movie recording: 0 idle, 1 button pressed, 3 recording
 GUI_SETTINGS	ram	0x000171DC	pointer to the object with the GUI's copy of the settings, +0x18C0 is the aspect ratio
 GUI_DEVELOP_STATE	ram	0x00017454	state of a development started in the GUI, 0 when idle
 AUDIO_OUTPUT	ram	0x00019140	pointer to the object of the audio output
 AUDIO_ICU_CACHE	ram	0x00019158	which parameter table the audio output uses (+0) and whether it is set (+4)
+GUI_TIMERS	ram	0x000198C8	handle of the queue with Canon's free timers for the GUI
+DIALOG_TAG	ram	0x000198F4	the word with which each living dialog begins
 VMIX_STATE	ram	0x000199C8	state of the video mixer
+DIAL_FUNCTIONS	ram	0x00021F10	dialog of the dial functions behind the M-Fn button, 0 while there is none
+SIGN_23_SHOWN	ram	0x00022444	Digital IS as the live picture has drawn it last, item 23
+SIGN_56_SHOWN	ram	0x00022594	the same, item 56
+SIGN_57_SHOWN	ram	0x000225A4	the same, item 57
 AUDIO_AK_PARAMETERS	ram	0x00028C78	pointer to the parameter table of the AK chip
 AUDIO_VAIF_PARAMETERS	ram	0x00028C84	pointer to the parameter table of the VAIF output
 LOGGED_WORD_30830	ram	0x00030830	only written to the log at the start; meaning not known
 LOGGED_WORD_30840	ram	0x00030840	only written to the log at the start; meaning not known
+MOVIE_ROWS	ram	0x00030894	pointers to Canon's rows about each movie mode: size on the sensor and the part that is shown
+OVERVIEW_ENTRY_SHOWN	ram	0x00035C44	picture that the entry Digital IS of the overview page has drawn last
+SUBMENU	ram	0x00036490	the page behind that entry: its dialog; +8 not 0 while it closes, +12 second tap, +20 the marked button
+IS_PAGE	ram	0x000379AC	dialog of the menu page with the row [Digital IS]; +4: not 0 while its rows are not written
+QUICK_NAME_SHOWN	ram	0x0003C260	number of the text that Quick Control has drawn last as the name above its buttons
+SIGN_DIALOG_SHOWN	ram	0x0003C520	the same, in a dialog of its own
+LIST_PLACE	ram	0x0003E6A0	the open list of the menu: +4 its place in the table LISTS, +8 in the table of lines
+LIST_STATE	ram	0x00041400	the window of a list in the menu; +0xC: how many lines it has
+DIGITAL_IS_LIMITS	ram	0x00107A2C	how far Canon's Digital IS may bend the picture, in counts: left/right, up/down
+STABILIZER_ANGLES_KEPT	ram	0x00107AE8	loaded by Canon's function at HOOK_STABILIZER_ANGLE
+LENS_POSITION	ram	0x00107B3C	where the stabilizer of the lens stands: left/right in the low half, up/down in the high one, 1/65536 rad
+DIGITAL_IS_UP	ram	0x00108168	Canon's record of the bending up/down; +0xC: 1 while it runs
+DIGITAL_IS_SIDE	ram	0x00108188	Canon's record of the bending left/right; +0xC: 1 while it runs
+LENS_SHARES	ram	0x001082A0	not 0: lens and body share the work of the stabilizer
+LENS_NUMBERS	ram	0x001082C0	two words with numbers of the kind of lens
+LENS_DATA	ram	0x00130DE8	what the lens says about itself: mount, name, kind
+LENS_LIVE	ram	0x00130FB8	what the lens says again and again; low half of +0x40: its focal length
 PLAYBACK_IMAGE	ram	0x0013F1D0	handle of the image that playback shows
 RENDERER_SLOTS	ram	0x00150AA8	pictures of the GUI renderer, 6 records of 12 bytes
 VMIX_OUTPUTS	ram	0x00150B80	outputs of the video mixer, 4 records of 52 bytes
+SUBMENU_LIST	ram	0x0018C780	where its values stand, and how many there are
+QUICK_BUTTONS	ram	0x00191EC8	the buttons of the open entry of Quick Control: value and page of each, +408 their count, +412 the layout
+QUICK_ENTRY_SHOWN	ram	0x001923B4	value of Digital IS for which Quick Control has drawn its entry last
+LIST_LINES	ram	0x001980CC	the lines of the open list, 20 bytes each: text, symbol, value, may it be chosen, help
 HOOK_ROOT_PEER	place	0xE0100C54	hook root_peer_shim: the second core is checked before Canon goes on
 HOOK_LOG_COPY	place	0xE02A73E6	hook export_refresh_precopy: right before Canon copies its log
+HOOK_DIGITAL_IS_WORDS	place	0xE04809AE	hook calm_edges_words_entry: Canon stores the 12 words that move and bend a movie picture
+HOOK_STABILIZER_ANGLE	place	0xE0483130	hook calm_edges_angle_entry: Canon has read the angle of the stabilizer for a movie picture
 HOOK_GUI_EVENT	place	0xE04A8028	hook combo_gui_dispatch_entry: Canon's function for GUI events of class 0
 HOOK_DEVELOP_END	place	0xE0549258	hook inject_develop_end_entry: INDEV_DevelopEnd
+HOOK_QUICK_PICK	place	0xE061622C	hook ce_quick_pick_entry: a button of Quick Control was chosen (entry, value)
+HOOK_QUICK_SYMBOL	place	0xE061A89E	hook ce_quick_symbol_entry: the picture on a button of Quick Control
+HOOK_QUICK_BUTTONS	place	0xE061AEF0	hook ce_quick_buttons_entry: the buttons of an entry of Quick Control
+HOOK_VALUE	place	0xE07A3514	hook ce_value_entry: a setting of the shooting screens is read, the case of Digital IS
+HOOK_VALUE_SET	place	0xE07A3A9A	hook ce_value_set_entry: one is set, the case of Digital IS
 HOOK_RECORDING_STATE	place	0xE07C6FBC	hook rec_state_entry: GUI_SetRecordingState
 MEMCPY	place	0xE080A04C	copies memory; ARM code, so without the Thumb bit
+HOOK_CHOICES	place	0xE0B0F7A0	hook ce_choices_entry: which values Digital IS has
 HOOK_MENU_TEXT	place	0xE0B5D22C	hook q_label_entry and shutter_label_entry: Canon's function that returns a menu text
+HOOK_SUBMENU_MARK	place	0xE0B77FB0	hook ce_submenu_mark_entry: the page of Digital IS marks a button (index)
+HOOK_SUBMENU_TAP	place	0xE0B7827A	hook ce_submenu_tap_entry: a finger on a button of that page (item, event)
+HOOK_VALUE_NAME	place	0xE0B9B13A	hook ce_name_entry: number of the text for a value of Digital IS
+HOOK_IS_ROW	place	0xE0BD010C	hook ce_list_row_entry: the text in the menu row [Digital IS]
+HOOK_LIST_LINES	place	0xE0C67B48	hook ce_list_lines_entry: a list of the menu opens and copies its lines
 HOOK_JPEG_ENCODE	place	0xE0CCB284	hook inject_encode_entry: the hardware JPEG encoder starts
+DIALOGS	place	0xE0E37BCC	Canon's own table of dialogs: how many, then the way from the table to each
+FOUR_PLACES	place	0xE1FD1464	four rectangles for the buttons of such a page, 16 bytes each
+LISTS	place	0xE2038B1C	Canon's table of the lists in the menu, 48 bytes each; list 8 is Digital IS
+IMAGES	place	0xE3896C10	Canon's table of pictures: how many, then the way from the table to each
+DIGITAL_IS_LEAKS	place	0xE3E90E60	Canon's table of 200 words: what is left of the angle of the stabilizer after 1/4000 s, in the low half
 CAMIF_CHECK_READY	code	0xE000D077	boot loader: 0 when the CamIF processor is ready, 1 while it is busy
 HOOK_ROOT_PEER_CALL_1	code	0xE0168BC9	first function that Canon calls at HOOK_ROOT_PEER
+FIO_ERROR	code	0xE01B12A1	the error of the last file call of this task: 0x8011 the name is taken, 0x1001 the card is full
+IMAGES_FIND	code	0xE026AF47	Canon's function at IMAGES_GETTER
 INIT_FACTORY	code	0xE027DC79	starts Canon's init task, called by create_wrapper
 LOG_COPY_CALLER	code	0xE02A5915	return address of the one caller for which the log report is renewed
 HOOK_ROOT_PEER_CALL_2	code	0xE03DADEB	second function that Canon calls at HOOK_ROOT_PEER
@@ -73,10 +150,32 @@ GUI_POST_EVENT	code	0xE04A787B	posts a GUI event (class, code, arg2, arg3)
 TO_UNCACHED	code	0xE04E1FE1	the address of the same memory outside the cache
 INDEV_DEVELOP_START	code	0xE0548F8B	INDEV_DevelopStart(handle, block, startCBR, doneCBR, flag)
 GUI_RELEASE_FILE	code	0xE07104F5	gives back the file of a development started in the GUI
+PICTURE_PLACE	code	0xE074F2B5	puts a picture in the middle of an item (dialog, picture, 0, width, height, item)
+COLOR_OF	code	0xE0751169	color of a button (0, what the finger does)
+ITEM_COLOR	code	0xE07516E9	gives an item a color (dialog, color, item)
+ITEM_WIDTH	code	0xE075173D	width of an item (dialog, item)
+BUTTONS_FRAMED	code	0xE076A693	1: the buttons of these pages have a back and can be touched
+DIALOG_PLACE	code	0xE07923DD	puts a dialog on a display (dialog, display)
+VALUE_READ	code	0xE07A343F	behind the cases of HOOK_VALUE: gives the word that was read
+SETTING_SET	code	0xE07A3757	sets a setting of the shooting screens (entry, value); 54 is Digital IS
+TOUCH_SOUND	code	0xE07A532D	the sound of a touch
+DIALOG_SET_TEXT	code	0xE07C3275	writes a text of the table TEXTS into a dialog (dialog, property, number, item)
+ITEM_SHOW	code	0xE07C33D7	shows or hides an item (dialog, item, on)
 SET_GUI_DEVELOP_BUSY	code	0xE07C5F53	guiSetInnerDevelopBusy(value)
 GET_GUI_DEVELOP_BUSY	code	0xE07C5F79	reads what SET_GUI_DEVELOP_BUSY has set
 SET_INDEV_BUSY	code	0xE07C5F7F	SetINDEVBusyOnDevelop(value)
 GET_INDEV_BUSY	code	0xE07C5F95	reads what SET_INDEV_BUSY has set
+DIALOG_DRAW	code	0xE07C8329	draws what has changed in a dialog
+DIALOG_DELETE	code	0xE07C8BB1	deletes a dialog
+DIALOG_CREATE	code	0xE07C9911	makes a dialog (0, 0, handler, number, context): odd means error
+DIALOG_SHOW	code	0xE07C993D	shows a dialog
+ITEM_DATA	code	0xE07CA42D	gives an item a property (dialog, property, value, bytes, item)
+ITEM_FOCUS	code	0xE07CA79B	gives an item the focus (dialog, item)
+DIALOG_FOCUS	code	0xE07CA8B7	which item has the focus (dialog, where to write it, 2 bytes)
+DIALOG_PASS_KEYS	code	0xE07CACE1	with 0: a dialog passes on the keys that its handler does not take (dialog, 0)
+DIALOG_TOUCHED	code	0xE07CB077	the item under the finger (dialog)
+DIGITAL_IS_READ	code	0xE07D72B9	reads Digital IS (where to write it)
+PHOTO_MODE	code	0xE07D84B3	1: photo mode, 0: movie mode
 FIO_OPEN	code	0xE07E1E4B	FIO_OpenFile(path, 0): file, or -1
 FIO_CREATE	code	0xE07E1F0B	FIO_CreateFile(path): file, or -1
 FIO_REMOVE	code	0xE07E207D	FIO_RemoveFile(path)
@@ -88,6 +187,7 @@ FIO_CLOSE	code	0xE07E2D6F	FIO_CloseFile(file)
 FIO_GET_SIZE	code	0xE07E2F87	size of a file as a 64-bit number (path, size): 0, or -1
 FIO_FLUSH	code	0xE07E40EF	writes everything to the card ("B:/")
 FIO_MOUNT_CHECK	code	0xE07E4861	1 when the card ("B:/") can be used
+QUEUE_COUNT	code	0xE07E6D65	how many messages are in a queue (queue, address of the number): 0 good
 RSC_CHUNK_BYTES	code	0xE07EA32F	GetSizeOfMemoryChunk(chunk)
 RSC_CHUNK_ADDRESS	code	0xE07EA36B	GetMemoryAddressOfMemoryChunk(chunk)
 RSC_FIRST_CHUNK	code	0xE07EA5C9	GetFirstChunkFromSuite(suite)
@@ -111,8 +211,19 @@ AUDIO_BEEP_START	code	0xE08B1971	SE_BeepStart: plays a sound
 RSC_ALLOCATE	code	0xE099D297	AllocateContinuousMemoryResource(bytes, callback, context, type)
 RSC_FREE	code	0xE099D2C5	FreeMemoryResource(suite, callback, context)
 FM_RESIZE_INFO	code	0xE0A08BD1	FM_GetFileObjectForResize(handle, info): odd means error
+GUI_TIMER	code	0xE0A0D775	a call on Canon's GUI task after a time (ms, function, function when it is cancelled, argument): odd means error
+OVERVIEW_ENTRY_ASKS	code	0xE0ACB3D9	return address of the entry Digital IS of the overview page, when it asks for the value to find its picture
 REC_PRESS_CALLER	code	0xE0B0B883	return address behind the call that a press of the REC button makes
 REC_CONFIRMED_CALLER	code	0xE0B0BD2D	return address behind the call that a really started recording makes
+TEXT_FIND	code	0xE0B5D22D	where a text begins, in the language in use (number); begins at HOOK_MENU_TEXT
+SUBMENU_CLOSE	code	0xE0B78175	closes the page of Digital IS (item)
+SUBMENU_PLACE	code	0xE0B78AC3	puts a button of that page and its four items in a rectangle (rectangle, items)
+HELP_HIDE	code	0xE0BB3EA5	takes the help of such a page away (dialog)
+LIST_CHOSEN	code	0xE0C21BC5	return address behind the call that sets the value of a list after SET or a tap
+DIGITAL_IS_GET	code	0xE0D34FD1	reads the setting [Digital IS]: 0 Off, 1 On, 2 Enhanced
+DIGITAL_IS_SET	code	0xE0D34FE3	sets it (value)
+DIGITAL_IS_HELP	code	0xE0D351E9	the help below the list [Digital IS] (numbers, texts, count)
+TEXT_DELETED	text	0xE350A1E5	the text of all numbers that Canon has deleted; only the address is compared
 TEXT_CERTIFICATION_LOGO	text	0xE35B07BC	the English text "Certification Logo Display", only compared
 TEXT_MANUAL_URL	text	0xE368A9D9	the English text "Manual/software URL", only compared
 BYTES_ROOT_PEER	bytes	67f0b8ffdaf2c7f8	Canon's 8 bytes at HOOK_ROOT_PEER, two calls

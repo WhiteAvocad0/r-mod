@@ -13,6 +13,9 @@
 #if defined(R5_CROP_RATIO) && R5_CROP_RATIO
 #include "crop_store.h"
 #endif
+#ifdef R5_CALM_EDGES
+#include "../../is_calm_edges/inc/calm_edges_entry.h"
+#endif
 
 _Static_assert(sizeof(unsigned) == 4, "stock scalar ABI is u32");
 _Static_assert(sizeof(int) == 4, "stock signed scalar ABI is i32");
@@ -253,6 +256,10 @@ CODE void sound_worker_entry(void *arg)
 #if defined(R5_CROP_RATIO) && R5_CROP_RATIO
         /* --crop-ratio: load the stored ratio once, save a changed one while Canon is idle. */
         crop_store_step();
+#endif
+#ifdef R5_CALM_EDGES
+        /* --calm-edges: look at lens, movie mode and Digital IS, show the line, write the log of a clip. */
+        calm_edges_step();
 #endif
         boot_mmu_tick();
         if (sound_worker_api.sleep_ms) {

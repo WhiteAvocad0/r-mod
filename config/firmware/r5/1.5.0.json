@@ -11,7 +11,8 @@
   "started_on_camera": false,
   "not_yet": {
     "record_indicator": "Canon's function starts two bytes off a word there, so the jump needs 10 bytes where the hook has 8",
-    "record_stop_indicator": "Canon's function starts two bytes off a word there, so the jump needs 10 bytes where the hook has 8"
+    "record_stop_indicator": "Canon's function starts two bytes off a word there, so the jump needs 10 bytes where the hook has 8",
+    "calm_edges": "Canon's Digital IS and the memory of the motion sensors have only been compared on 2.2.1 (calm_edges_camera.h)"
   },
   "numbers": {
     "SHUTTER_CONTEXT_COUNT": {"number": "0x00001A08", "what": "distance of the release counter behind the start of the object that SHUTTER_CONTEXT points to"},
@@ -368,5 +369,5 @@
       "shutter_count_mechanical_english": {"address": "0xE35B055C", "checksum": "0x12E5CAE1", "purpose": "the menu text \"Certification Logo Display\", in place of which the shutter's movements are shown"}
     }
   },
-  "crc32": "0x66ADE52E"
+  "crc32": "0x69815E2A"
 }

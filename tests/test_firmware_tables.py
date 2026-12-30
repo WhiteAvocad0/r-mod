@@ -34,6 +34,7 @@ import record_indicator  # noqa: E402
 import screenshot  # noqa: E402
 import shutter_count  # noqa: E402
 import xpan_build  # noqa: E402
+import calm_edges  # noqa: E402  isort: skip (xpan_build says where it is)
 from contracts import MANIFEST  # noqa: E402
 from host_cc import find_host_cc  # noqa: E402
 from test_canon_start import code_of  # noqa: E402
@@ -491,12 +492,12 @@ class Files(unittest.TestCase):
         for f in found:
             with self.subTest(firmware=f.title):
                 number = lambda name: int(f.numbers[name], 16)
-                # Every region of every non-crop build, including the pages shared with the crop ratio.
-                extras = tuple(name for name in no_dump.EXTRAS if name != "crop_ratio")
+                # Every region of every non-crop build that starts there, including the pages shared with the crop ratio.
+                extras = tuple(name for name in no_dump.EXTRAS if name not in ("calm_edges", "crop_ratio"))
                 regions = no_dump.regions(no_dump.TARGET_CONTRACT, no_dump.XPAN_TARGET_CONTRACT, extras)
                 self.assertEqual(set(f.code), {no_dump.key(e) for e in regions})
                 self.assertEqual(set(no_dump.load_checksums()) - set(f.code), {
-                    key for name in ("crop_resources", "crop_ratio_code_fingerprints")
+                    key for name in ("crop_resources", "crop_ratio_code_fingerprints", "calm_edges_code_fingerprints")
                     for key in no_dump.described()[no_dump.GROUPS[name][0]]
                 })
                 self.assertEqual(number("OBJECTS_START"), number("FREE_MEMORY_START") + number("FREE_MEMORY_BYTES"))
@@ -817,6 +818,7 @@ class CalledNames(unittest.TestCase):
     """What R Mod calls has to be compared first, on each firmware: every function of Canon's in the sources lies in a region of an
     image with the option that calls it. A page of 2.2.1 is no proof for an older version, where a function can lie outside it."""
     XPAN = SRC.parent / "experimental" / "xpan"
+    CALM_EDGES = SRC.parent / "experimental" / "is_calm_edges"
     ONLY_COMPARED = {  # addresses that R Mod compares with a value and never calls
         "LOG_COPY_CALLER": "return address, tells who writes to the log",
         "REC_CONFIRMED_CALLER": "return address, tells why the state of the recording changes",
@@ -831,7 +833,8 @@ class CalledNames(unittest.TestCase):
 
     def names_in(self, paths):
         """The functions and places of Canon that these sources name, also through the macros of any header."""
-        headers = [p for folder in (SRC, self.XPAN, self.XPAN / "resident") for p in folder.glob("*.h") if p != canon_names.HEADER]
+        headers = [p for folder in (SRC, self.XPAN, self.XPAN / "resident", self.CALM_EDGES / "src", self.CALM_EDGES / "inc")
+                   for p in folder.glob("*.h") if p != canon_names.HEADER]
         macros = {}
         for path in (*headers, *paths):
             for name, body in self.DEFINE.findall(self.text(path)):
@@ -861,13 +864,18 @@ class CalledNames(unittest.TestCase):
         runtime = every + self.modules(sum(xpan_build._modules(False)[:2], ()), xpan_build._modules(False)[2])
         crop = every + self.modules(sum(xpan_build._modules(True)[:2], ()), xpan_build._modules(True)[2])
         optional = {m.__name__: self.modules(m.C_MODULES, m.ASM_MODULES) for m in (record_indicator, screenshot, shutter_count, crop_ratio)}
+        calm = [path for path, _ in (*calm_edges.c_sources(calm_edges.LOG), *calm_edges.ASM_MODULES)]
         found, contracts, seen, missing = ft.known(), (no_dump.TARGET_CONTRACT, no_dump.XPAN_TARGET_CONTRACT), set(), set()
         for paths, regions, firmwares in (
                 (runtime, no_dump.regions(*contracts), found),
                 *((optional[o], no_dump.regions(*contracts, (o,)), found) for o in optional if o != "crop_ratio"),
-                (crop + optional["crop_ratio"], no_dump.regions(*contracts, ("crop_ratio",), crop=True), ())):  # the crop: 2.2.1 only
+                (calm, no_dump.regions(*contracts, ("calm_edges",)), ()),  # this one and the crop: 2.2.1 only
+                (crop + optional["crop_ratio"], no_dump.regions(*contracts, ("crop_ratio",), crop=True), ())):
             names = self.names_in(paths)
             self.assertTrue(names)
+            if paths is calm:  # a hook with no way back into Canon's function is named only in the list of the hooks
+                places = {hook[0] for hook in (*calm_edges.HOOKS, *calm_edges.CHOICE_HOOKS)}
+                names |= {n for n, name in canon_names.NAMES.items() if name.kind == "place" and name.number in places}
             seen |= names
             missing |= self.outside(names, regions, firmwares)
         # What no source names comes from config/firmware.json, and every image uses it.

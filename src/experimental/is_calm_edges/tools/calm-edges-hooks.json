@@ -1,0 +1,166 @@
+{
+  "schema": 1,
+  "role": "Calm Edges: calmer edges in movies, a choice of its own beside Canon's Digital IS (opt-in --calm-edges)",
+  "hooks": [
+    {
+      "role": "stabilizer_angle",
+      "va": 3762827568,
+      "length": 8,
+      "original_bytes": "f8b51d46264cb14e",
+      "destination_symbol": "calm_edges_angle_entry",
+      "resume_thumb": 3762827577
+    },
+    {
+      "role": "digital_is_words",
+      "va": 3762817454,
+      "length": 10,
+      "original_bytes": "f8b50646ad480c46a04d",
+      "destination_symbol": "calm_edges_words_entry",
+      "resume_thumb": 3762817465
+    },
+    {
+      "role": "list_lines",
+      "va": 3771104072,
+      "length": 8,
+      "original_bytes": "70b50d46fb490446",
+      "destination_symbol": "ce_list_lines_entry",
+      "resume_thumb": 3771104081
+    },
+    {
+      "role": "digital_is_row",
+      "va": 3770482956,
+      "length": 8,
+      "original_bytes": "70b50024c64d6968",
+      "destination_symbol": "ce_list_row_entry",
+      "resume_thumb": 3770482965
+    },
+    {
+      "role": "quick_buttons",
+      "va": 3764498160,
+      "length": 8,
+      "original_bytes": "2de9f14f182088b0",
+      "destination_symbol": "ce_quick_buttons_entry",
+      "resume_thumb": 3764498169
+    },
+    {
+      "role": "quick_symbol",
+      "va": 3764496542,
+      "length": 10,
+      "original_bytes": "f0b50d4604461c2195b0",
+      "destination_symbol": "ce_quick_symbol_entry",
+      "resume_thumb": 3764496553
+    },
+    {
+      "role": "quick_pick",
+      "va": 3764478508,
+      "length": 8,
+      "original_bytes": "70b50c4609b20025",
+      "destination_symbol": "ce_quick_pick_entry",
+      "resume_thumb": 3764478517
+    },
+    {
+      "role": "choices",
+      "va": 3769694112,
+      "length": 8,
+      "original_bytes": "10b50446c8f485fe",
+      "destination_symbol": "ce_choices_entry",
+      "resume_thumb": 3769694121
+    },
+    {
+      "role": "value",
+      "va": 3766105364,
+      "length": 8,
+      "original_bytes": "684633f0cffe90e7",
+      "destination_symbol": "ce_value_entry",
+      "resume_thumb": 3766105373
+    },
+    {
+      "role": "value_set",
+      "va": 3766106778,
+      "length": 10,
+      "original_bytes": "684633f00cfc68460094",
+      "destination_symbol": "ce_value_set_entry",
+      "resume_thumb": 3766106789
+    },
+    {
+      "role": "value_name",
+      "va": 3770265914,
+      "length": 10,
+      "original_bytes": "28b1012805d0022805d0",
+      "destination_symbol": "ce_name_entry",
+      "resume_thumb": 3770265925
+    },
+    {
+      "role": "submenu_mark",
+      "va": 3770122160,
+      "length": 8,
+      "original_bytes": "2de9f0410446f94d",
+      "destination_symbol": "ce_submenu_mark_entry",
+      "resume_thumb": 3770122169
+    },
+    {
+      "role": "submenu_tap",
+      "va": 3770122874,
+      "length": 10,
+      "original_bytes": "2de9f8438146464c8846",
+      "destination_symbol": "ce_submenu_tap_entry",
+      "resume_thumb": 3770122885
+    }
+  ],
+  "source_guard_pages": [
+    "0xe026a000",
+    "0xe0480000",
+    "0xe0481000",
+    "0xe0482000",
+    "0xe0483000",
+    "0xe0616000",
+    "0xe061a000",
+    "0xe061b000",
+    "0xe074f000",
+    "0xe0751000",
+    "0xe076a000",
+    "0xe0792000",
+    "0xe07a2000",
+    "0xe07a3000",
+    "0xe07a5000",
+    "0xe07c3000",
+    "0xe07c8000",
+    "0xe07c9000",
+    "0xe07ca000",
+    "0xe07cb000",
+    "0xe07d7000",
+    "0xe07d8000",
+    "0xe07e6000",
+    "0xe0a0d000",
+    "0xe0acb000",
+    "0xe0b0f000",
+    "0xe0b43000",
+    "0xe0b5d000",
+    "0xe0b77000",
+    "0xe0b78000",
+    "0xe0b9b000",
+    "0xe0bb3000",
+    "0xe0bd0000",
+    "0xe0c21000",
+    "0xe0c5f000",
+    "0xe0c67000",
+    "0xe0d34000",
+    "0xe0d35000",
+    "0xe0e37000",
+    "0xe0e38000",
+    "0xe1fd1000",
+    "0xe1fd4000",
+    "0xe2027000",
+    "0xe2038000",
+    "0xe2039000",
+    "0xe350a000",
+    "0xe3896000",
+    "0xe3897000",
+    "0xe3898000",
+    "0xe3899000",
+    "0xe397b000",
+    "0xe397c000",
+    "0xe3e90000",
+    "0xe3e91000"
+  ]
+}

@@ -141,7 +141,7 @@ def summarize(output_dir: Path) -> BuildSummary:
     sha = hashlib.sha256(data).hexdigest()
     profile = record.get("build_profile", record["profile"])
     # Builds without either cue record no indicator; builds from before the stop cue record no stop_cue;
-    # builds without --screenshot or --shutter-count (or from before them) record neither.
+    # builds without --screenshot, --shutter-count or --calm-edges (or from before them) record neither.
     indicator = record.get("record_indicator") or {}
     options = {
         "record_indicator": indicator.get("cue", "off"),
@@ -149,6 +149,8 @@ def summarize(output_dir: Path) -> BuildSummary:
         "screenshot": (record.get("screenshot") or {}).get("trigger", "off"),
         "shutter_count": (record.get("shutter_count") or {}).get("choice", "off"),
     } if profile in ("xpan-crop", "extras") else {}  # the builds that take the extras
+    if profile == "extras":
+        options["calm_edges"] = (record.get("calm_edges") or {}).get("choice", "off")
     if profile == "xpan-crop":
         options["crop_ratio"] = (record.get("crop_ratio") or {}).get("choice", "off")
     caller_hashes = record.get("caller_input_hashes") or {}

@@ -21,9 +21,10 @@ TOOLS_DIR = Path(__file__).resolve().parent
 ROOT = TOOLS_DIR.parent
 SRC_DIR = ROOT / "src" / "r5_221"
 XPAN_TOOLS_DIR = ROOT / "src" / "experimental" / "xpan" / "tools"
+CALM_EDGES_TOOLS_DIR = ROOT / "src" / "experimental" / "is_calm_edges" / "tools"
 CONFIG_DIR = ROOT / "config"
 
-for _path in (TOOLS_DIR, XPAN_TOOLS_DIR):
+for _path in (TOOLS_DIR, XPAN_TOOLS_DIR, CALM_EDGES_TOOLS_DIR):
     if str(_path) not in sys.path:
         sys.path.insert(0, str(_path))
 
@@ -56,6 +57,7 @@ import record_indicator as ri
 import screenshot as sc
 import shutter_count as shc
 import crop_ratio as cr
+import calm_edges as ce
 from toolchain import POLICY_PATH, admit_toolchain, controlled_environment
 
 PROVENANCE_FILENAMES = ("conversion.json", "pcm-facts.json")
@@ -66,6 +68,7 @@ RECORD_STOP_INDICATOR = FEATURES.options["record_stop_indicator"]
 SCREENSHOT = FEATURES.options["screenshot"]
 SHUTTER_COUNT = FEATURES.options["shutter_count"]
 CROP_RATIO = FEATURES.options["crop_ratio"]
+CALM_EDGES = FEATURES.options["calm_edges"]
 # Option id (also the build_image parameter it fills) -> its owner module and choice catalog.
 OPTION_CATALOGS = {
     "record_indicator": (ri, "CHOICES"),
@@ -73,6 +76,7 @@ OPTION_CATALOGS = {
     "screenshot": (sc, "CHOICES"),
     "shutter_count": (shc, "CHOICES"),
     "crop_ratio": (cr, "CHOICES"),
+    "calm_edges": (ce, "CHOICES"),
 }
 
 
@@ -351,6 +355,7 @@ def check_rom(
     screenshot: str | None = None,
     shutter_count: str | None = None,
     crop_ratio: str | None = None,
+    calm_edges: str | None = None,
     manifest: dict = M,
     target_contract: dict = TARGET_CONTRACT,
     xpan_contract: dict = XPAN_TARGET_CONTRACT,
@@ -364,6 +369,7 @@ def check_rom(
     options = {
         "record_indicator": record_indicator, "record_stop_indicator": record_stop_indicator, "screenshot": screenshot,
         "shutter_count": shutter_count, "crop_ratio": crop_ratio,
+        "calm_edges": calm_edges,
     }
     violations = [
         v
@@ -382,6 +388,7 @@ def check_rom(
             screenshot=screenshot,
             shutter_count=shutter_count,
             crop_ratio=crop_ratio,
+            calm_edges=calm_edges,
             manifest=manifest,
             target_contract=target_contract,
             xpan_contract=xpan_contract,
@@ -401,6 +408,7 @@ def check_rom(
         "screenshot": sc.admit_choice(screenshot) if profile in XPAN_BUILD_PROFILES else None,
         "shutter_count": shc.admit_choice(shutter_count) if profile in XPAN_BUILD_PROFILES else None,
         "crop_ratio": cr.admit_choice(crop_ratio) if profile in CROP_RATIO.profiles else None,
+        "calm_edges": ce.admit_choice(calm_edges) if profile in CALM_EDGES.profiles else None,
         "target": provenance["target"],
         "resolved_path": str(rom_resolved),
         "bytes": provenance["bytes"],
@@ -433,6 +441,7 @@ def build_image(
     screenshot: str | None = None,
     shutter_count: str | None = None,
     crop_ratio: str | None = None,
+    calm_edges: str | None = None,
     firmware: str | None = None,
 ) -> dict:
     """Execute an offline build for shutter-feedback (default), xpan-crop or extras (xpan-crop's extras, no crop).
@@ -445,6 +454,7 @@ def build_image(
         options={
             "record_indicator": record_indicator, "record_stop_indicator": record_stop_indicator,
             "screenshot": screenshot, "shutter_count": shutter_count, "crop_ratio": crop_ratio,
+            "calm_edges": calm_edges,
         },
     )
     if error:
@@ -454,6 +464,7 @@ def build_image(
     choice = firmware_tables.Choice(firmware_tables.HOME if rom_path is not None else firmware, {
         "record_indicator": record_indicator, "record_stop_indicator": record_stop_indicator, "screenshot": screenshot,
         "shutter_count": shutter_count, "crop_ratio": crop_ratio,
+        "calm_edges": calm_edges,
     }, crop=profile == "xpan-crop")
     canon_names.check_header()
     if profile in XPAN_BUILD_PROFILES:
@@ -477,6 +488,7 @@ def build_image(
             screenshot=screenshot,
             shutter_count=shutter_count,
             crop_ratio=crop_ratio,
+            calm_edges=calm_edges,
             choice=choice,
             **({} if XPAN_BUILD_PROFILES[profile] else {"crop": False}),
         )
@@ -1102,6 +1114,7 @@ def main(argv: list[str] | None = None) -> int:
         screenshot=args.screenshot,
         shutter_count=args.shutter_count,
         crop_ratio=args.crop_ratio,
+        calm_edges=args.calm_edges,
         firmware=args.firmware,
     )
     print(firmware_tables.message(record["firmware"]), file=sys.stderr)
@@ -1129,6 +1142,8 @@ def main(argv: list[str] | None = None) -> int:
                    if args.profile in SHUTTER_COUNT.profiles else {}),
                 **({"crop_ratio": (record.get("crop_ratio") or {}).get("choice", "off")}
                    if args.profile in CROP_RATIO.profiles else {}),
+                **({"calm_edges": (record.get("calm_edges") or {}).get("choice", "off")}
+                   if args.profile in CALM_EDGES.profiles else {}),
             }
         )
     )

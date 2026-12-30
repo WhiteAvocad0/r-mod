@@ -9,7 +9,9 @@
   "program_crc32": "0x1E26A5A9",
   "boot_loader": "0.31",
   "started_on_camera": false,
-  "not_yet": {},
+  "not_yet": {
+    "calm_edges": "Canon's Digital IS and the memory of the motion sensors have only been compared on 2.2.1 (calm_edges_camera.h)"
+  },
   "numbers": {
     "SHUTTER_CONTEXT_COUNT": {"number": "0x00001A14", "what": "distance of the release counter behind the start of the object that SHUTTER_CONTEXT points to"},
     "FREE_MEMORY_BYTES": {"number": "0x00112D70", "what": "length of Canon's free memory"},
@@ -365,5 +367,5 @@
       "shutter_count_mechanical_english": {"address": "0xE35B0610", "checksum": "0x12E5CAE1", "purpose": "the menu text \"Certification Logo Display\", in place of which the shutter's movements are shown"}
     }
   },
-  "crc32": "0x496F57D0"
+  "crc32": "0xC7A6E1B4"
 }

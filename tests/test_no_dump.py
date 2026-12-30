@@ -538,7 +538,9 @@ class MockBuilds(unittest.TestCase):
         record = self.xpan(record_indicator="ding", record_stop_indicator="dong", screenshot="rate", shutter_count="both",
                            crop_ratio="camera")
         self.check_xpan(record, 3)
-        self.assertEqual(record["rom_admission"]["camera_checked_regions"], len(no_dump.load_checksums()))
+        extras = tuple(name for name in no_dump.EXTRAS if name != "calm_edges")  # that one is for the build without the crop
+        self.assertEqual(record["rom_admission"]["camera_checked_regions"],
+                         len(no_dump.regions(TARGET_CONTRACT, XPAN_TARGET_CONTRACT, extras, True)))
 
     def test_an_object_that_took_a_zero_for_one_of_canons_numbers_stops_the_build(self):
         write_xpan_mock_toolchain(self.root / "tc", MANIFEST)

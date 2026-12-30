@@ -28,7 +28,7 @@ RAW = json.loads(features.FEATURES_PATH.read_text())
 
 
 NO_EXTRA = ("--profile extras needs at least one of --record-indicator, --record-stop-indicator, --screenshot, "
-            "--shutter-count set to a value other than off")
+            "--shutter-count, --calm-edges set to a value other than off")
 
 
 def legacy_parser():
@@ -48,7 +48,7 @@ def legacy_parser():
             "Build profile: shutter-feedback (default, requires two WAVs), xpan-crop "
             "(no WAVs; silent unless --record-indicator or --record-stop-indicator) or extras "
             "(no WAVs, no XPan crop; needs at least one of --record-indicator, --record-stop-indicator, --screenshot, "
-            "--shutter-count)"
+            "--shutter-count, --calm-edges)"
         ),
     )
     ap.add_argument(
@@ -110,6 +110,15 @@ def legacy_parser():
             "Cropping/aspect ratio menu (default off: XPan's fixed 2.71:1)"
         ),
     )
+    ap.add_argument(
+        "--calm-edges",
+        choices=("off", "on", "log"),
+        default=None,
+        help=(
+            "extras only: opt-in calmer edges in movies, a fourth choice of Canon's Digital IS beside Off, On and Enhanced, on firmware "
+            "2.2.1 (default off; 'log' is for tests: clips take turns with Canon's picture, and each one gives a text file on the SD card)"
+        ),
+    )
     return ap
 
 
@@ -126,13 +135,15 @@ def legacy_cli(argv):
             if args.profile == "xpan-crop":
                 if args.startup_wav is not None or args.shutter_wav is not None:
                     ap.error("--profile xpan-crop is silent and forbids --startup-wav / --shutter-wav")
+                if args.calm_edges is not None:
+                    ap.error("--calm-edges requires --profile extras")
             elif args.profile == "extras":
                 if args.startup_wav is not None or args.shutter_wav is not None:
                     ap.error("--profile extras forbids --startup-wav / --shutter-wav")
                 if args.crop_ratio is not None:
                     ap.error("--crop-ratio requires --profile xpan-crop")
                 if all(v in (None, "off") for v in (args.record_indicator, args.record_stop_indicator, args.screenshot,
-                                                    args.shutter_count)):
+                                                    args.shutter_count, args.calm_edges)):
                     ap.error(NO_EXTRA)
             else:
                 if args.record_indicator is not None:
@@ -145,6 +156,8 @@ def legacy_cli(argv):
                     ap.error("--shutter-count requires --profile xpan-crop or extras")
                 if args.crop_ratio is not None:
                     ap.error("--crop-ratio requires --profile xpan-crop")
+                if args.calm_edges is not None:
+                    ap.error("--calm-edges requires --profile extras")
                 missing = [
                     flag
                     for flag, val in (("--startup-wav", args.startup_wav), ("--shutter-wav", args.shutter_wav))
@@ -158,7 +171,8 @@ def legacy_cli(argv):
         rom_path=args.rom, startup_wav=args.startup_wav, shutter_wav=args.shutter_wav,
         toolchain_dir=args.toolchain, output_dir=args.output, profile=args.profile,
         record_indicator=args.record_indicator, record_stop_indicator=args.record_stop_indicator,
-        screenshot=args.screenshot, shutter_count=args.shutter_count, crop_ratio=args.crop_ratio, firmware=None,
+        screenshot=args.screenshot, shutter_count=args.shutter_count, crop_ratio=args.crop_ratio, calm_edges=args.calm_edges,
+        firmware=None,
     ))
 
 
@@ -272,7 +286,7 @@ class ManifestLoadingTests(unittest.TestCase):
         self.assertIn("earlier versions", m.status_levels["private-lab-verified"].text)
         self.assertIn("still needs a camera test", m.public_build_note)
         self.assertEqual(m.profiles["xpan-crop"].inputs_with("forbidden"), ("startup_wav", "shutter_wav"))
-        # The extras profile: xpan-crop's options without the crop, never empty.
+        # The extras profile: xpan-crop's options without the crop and with the calm edges, never empty.
         extras = m.profiles["extras"]
         self.assertEqual(extras.inputs_with("forbidden"), ("startup_wav", "shutter_wav"))
         self.assertEqual(extras.status, "private-lab-verified")
@@ -280,7 +294,13 @@ class ManifestLoadingTests(unittest.TestCase):
         self.assertTrue(extras.requires_option)
         self.assertFalse(m.profiles["xpan-crop"].requires_option)
         self.assertFalse(m.profiles["shutter-feedback"].requires_option)
-        self.assertEqual(m.options_for("extras"), tuple(o for o in m.options_for("xpan-crop") if o.id != "crop_ratio"))
+        self.assertEqual(m.options_for("extras"),
+                         (*(o for o in m.options_for("xpan-crop") if o.id != "crop_ratio"), m.options["calm_edges"]))
+        calm = m.options["calm_edges"]
+        self.assertEqual((calm.values, calm.default, calm.profiles), (("off", "on", "log"), "off", ("extras",)))
+        self.assertIn("Off, On and Enhanced stay Canon's", calm.description)
+        for value in ("on", "log"):  # until the camera has run it
+            self.assertEqual(calm.choice(value).status, "hardware-untested")
         self.assertEqual(m.options["screenshot"].profiles, ("xpan-crop", "extras"))
         for option in m.options.values():
             self.assertNotIn("XPan profile only", option.unavailable_reason)
@@ -379,7 +399,7 @@ class ConflictRuleTests(unittest.TestCase):
 
     def test_extras_profile_takes_the_same_options_and_needs_one(self):
         needs = [(features.PROFILE_REQUIRES_OPTION, ("record_indicator", "record_stop_indicator", "screenshot",
-                                                     "shutter_count"))]
+                                                     "shutter_count", "calm_edges"))]
         self.assertEqual(self.kinds("extras"), needs)
         self.assertEqual(self.kinds("extras", indicator="off", stop="off"), needs)  # a default is not a selection
         self.assertEqual(self.kinds("extras", indicator="ding"), [])
@@ -387,6 +407,7 @@ class ConflictRuleTests(unittest.TestCase):
         shots = self.m.selection_violations("extras", inputs={}, options={"screenshot": "rate"})
         self.assertEqual(shots, [])
         self.assertEqual(self.m.selection_violations("extras", inputs={}, options={"shutter_count": "total"}), [])
+        self.assertEqual(self.m.selection_violations("extras", inputs={}, options={"calm_edges": "on"}), [])
         self.assertEqual(self.kinds("extras", True, False, "ding"), [(features.FORBIDDEN_INPUT, ("startup_wav",))])
         self.assertEqual(self.kinds("extras", True), [(features.FORBIDDEN_INPUT, ("startup_wav",)), *needs])
         for oid in self.m.options:
