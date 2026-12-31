@@ -679,10 +679,55 @@ class Files(unittest.TestCase):
             name = next(iter(data["numbers"]))
             data["numbers"][name]["number"] = "0x0000A000"
             path.write_text(json.dumps(data))
-            for call in (ft.known, lambda: ft.Choice("2.2.1", {})):
+            for call in (ft.known, lambda: ft.Choice(ft.ALL, {}), lambda: ft.Choice(self.some.stem, {})):
                 with self.subTest(path=path.name), self.assertRaisesRegex(ValueError, re.escape(str(path)) + ".*does not fit its checksum"):
                     call()
             path.write_text(before)
+
+    def damaged(self, path):
+        """The file with one number changed, as damage would leave it."""
+        data = json.loads(path.read_text(encoding="utf-8"))
+        data["numbers"][next(iter(data["numbers"]))]["number"] = "0x0000A000"
+        path.write_text(json.dumps(data))
+
+    def test_a_damaged_file_stops_only_the_builds_that_need_it(self):
+        """The file of one firmware: the image for all and the one for this firmware stop and name it, no other build does."""
+        good = sorted(self.firmware.glob("*.json"))[1].stem
+        self.damaged(self.some)
+        refused = re.escape(str(self.some)) + ".*does not fit its checksum"
+        for wanted in (None, ft.ALL, self.some.stem):
+            with self.subTest(wanted=wanted), self.assertRaisesRegex(ValueError, refused):
+                ft.Choice(wanted, {})
+        for wanted, crop, starts in ((ft.HOME, False, [ft.HOME]), (good, False, [ft.HOME, good]), (ft.HOME, True, [ft.HOME]),
+                                     (None, True, [ft.HOME]), (ft.ALL, True, [ft.HOME])):
+            with self.subTest(wanted=wanted, crop=crop):
+                self.assertEqual(ft.Choice(wanted, {}, crop=crop).record()["starts_on"], starts)
+        with self.assertRaisesRegex(ValueError, "no numbers for 9.9.9; there are numbers for 2.2.1, "):
+            ft.Choice("9.9.9", {})
+
+    def test_a_damaged_boot_loader_file_stops_every_firmware_but_not_the_home_one(self):
+        loader = min(self.loader.glob("*.json"))
+        self.damaged(loader)
+        for wanted in (None, *ft.firmwares()[1:]):
+            with self.subTest(wanted=wanted), self.assertRaisesRegex(ValueError, re.escape(str(loader)) + ".*does not fit its checksum"):
+                ft.Choice(wanted, {})
+        for wanted, crop in ((ft.HOME, False), (ft.HOME, True), (None, True)):
+            self.assertEqual(ft.Choice(wanted, {}, crop=crop).record()["starts_on"], [ft.HOME])
+
+    def test_no_file_is_read_that_the_build_does_not_need(self):
+        some, loaders = self.some.stem, {p.name for p in self.loader.glob("*.json")}
+        every = {p.name for p in self.firmware.glob("*.json")} | loaders
+        for wanted, crop, needed in ((ft.HOME, False, set()), (None, True, set()), (some, False, {f"{some}.json"} | loaders), (None, False, every)):
+            with self.subTest(wanted=wanted, crop=crop), mock.patch.object(ft, "_load", side_effect=ft._load) as load:
+                ft.Choice(wanted, {}, crop=crop)
+                self.assertEqual({call.args[0].name for call in load.call_args_list}, needed)
+
+    def test_a_build_with_a_dump_reads_no_file_of_another_firmware(self):
+        """It goes on to the compiler, which is missing here."""
+        self.damaged(self.some)
+        with tempfile.TemporaryDirectory() as tmp, self.assertRaisesRegex(ValueError, "Required toolchain executable missing"):
+            build_mod.build_image(rom_path=Path(tmp) / "rom.bin", profile="extras", record_indicator="ding",
+                                  toolchain_dir=Path(tmp), output_dir=Path(tmp) / "out")
 
     def test_every_part_of_a_file_is_under_the_checksum(self):
         data = json.loads(self.some.read_text())
