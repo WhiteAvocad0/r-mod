@@ -1,4 +1,5 @@
 /* Immutable-root splice at E02A73E6; original 48-byte saver frame remains. */
+#include "../../r5_221/canon_names.h"
 .syntax unified
 .cpu cortex-a9
 .thumb
@@ -31,7 +32,7 @@ export_refresh_precopy:
  ldr.w lr,export_refresh_copy_return
  ldr.w pc,export_refresh_copy_target
 .balign 4
-export_refresh_copy_return: .word 0xe02a73f1
-export_refresh_copy_target: .word 0xe080a04c
+export_refresh_copy_return: .word (CANON_HOOK_LOG_COPY + 11)
+export_refresh_copy_target: .word CANON_MEMCPY
 .size export_refresh_precopy,.-export_refresh_precopy
 .section .note.GNU-stack,"",%progbits

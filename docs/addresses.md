@@ -2,6 +2,8 @@
 
 All addresses on this page apply **exclusively to the original Canon EOS R5 on firmware `2.2.1`**. Do not reuse these addresses on other R5 firmware versions, R5 C, R5 Mark II, or any R6-family body.
 
+The names that the sources use are in [`config/canon_names.tsv`](../config/canon_names.tsv), the addresses of other versions in [`config/firmware/r5`](../config/firmware/r5).
+
 > [!IMPORTANT]
 > **Keep Address Types Separate**
 > - **ROM Thumb entry (odd address, bit 0 = 1)**: Executable Thumb target address in `0xE0000000..0xE3FFFFFF` (for example `0xE08B1971`).
@@ -211,3 +213,45 @@ The pages and strings below are admitted through `shutter_count_code_fingerprint
 | Mechanical line | string id `0x0899`, English `0xE35B07BC` | ROM string | `Certification Logo Display`. |
 | Guard pages | `0xE0387000`, `0xE05BC000`, `0xE0719000`, `0xE07E6000`, `0xE07EF000`, `0xE07F0000`, `0xE07F2000`, `0xE07F7000`, `0xE0804000`, `0xE0805000`, `0xE0809000`, `0xE0A98000`, `0xE0E28000` | ROM pages | The getter's successful path and the code that owns the busy words; checksummed again at boot. If one differs, the mod stays off and the getter is not called. |
 | Refused entries | `0xE0C695EC`, `0xE0C695F2`, `0xE0C695C8`, `0xE054CB66`, `0xE0C96F84`, `0xE02833E0`, `0xE077295E`, `0xE07F2098` | ROM code | Counter and property writers. The builder refuses an image holding any of these words. |
+
+---
+
+## 12. Calm Edges (opt-in `--calm-edges`)
+
+What it is for: [calm-edges.md](../src/experimental/is_calm_edges/docs/calm-edges.md), how it works inside: [report.md](../src/experimental/is_calm_edges/docs/report.md#10-inside-the-camera). The pages are admitted through `calm_edges_code_fingerprints` in `config/xpan_target_contract.json`, only when the option is selected. RAM words are only read, except `DIALOG_TABLE` and the ones that the table names as written.
+
+| Name | Address / Value | Type | Role |
+| --- | --- | --- | --- |
+| `calm_edges_angle_entry` | `0xE0483130` (8 bytes `f8b51d46264cb14e`, resume `0xE0483139`) | ROM hook site | Canon's Digital IS has read the angle of the stabilizer for a movie picture (task EIS). |
+| `calm_edges_words_entry` | `0xE04809AE` (10 bytes `f8b50646ad480c46a04d`, resume `0xE04809B9`) | ROM hook site | Canon stores the 12 words that move and bend a movie picture. R Mod changes words 9 and 10 in Canon's array before that. |
+| `ce_list_lines_entry` | `0xE0C67B48` (8 bytes `70b50d46fb490446`, resume `0xE0C67B51`) | ROM hook site | A list of the menu opens and copies its lines (task CtrlSrv, as the next eleven). Adds the fourth line of Digital IS. |
+| `ce_list_row_entry` | `0xE0BD010C` (8 bytes `70b50024c64d6968`, resume `0xE0BD0115`) | ROM hook site | The text in the menu row Digital IS. |
+| `ce_quick_buttons_entry` | `0xE061AEF0` (8 bytes `2de9f14f182088b0`, resume `0xE061AEF9`) | ROM hook site | The buttons of an entry of the quick control. Adds the fourth one of Digital IS. |
+| `ce_quick_symbol_entry` | `0xE061A89E` (10 bytes `f0b50d4604461c2195b0`, resume `0xE061A8A9`) | ROM hook site | The picture on a button of the quick control. |
+| `ce_quick_pick_entry` | `0xE061622C` (8 bytes `70b50c4609b20025`, resume `0xE0616235`) | ROM hook site | A button of the quick control was chosen. |
+| `ce_choices_entry` | `0xE0B0F7A0` (8 bytes `10b50446c8f485fe`, resume `0xE0B0F7A9`) | ROM hook site | Which values Digital IS has: Canon's three, and on the overview page and behind the M-Fn button ours too. |
+| `ce_value_entry` | `0xE07A3514` (8 bytes `684633f0cffe90e7`, goes on at `0xE07A343F`) | ROM hook site | A screen reads Digital IS. In the middle of Canon's function, at the case of this setting. |
+| `ce_value_set_entry` | `0xE07A3A9A` (10 bytes `684633f00cfc68460094`, goes on at `0xE07A3AA5`) | ROM hook site | A screen sets it. Canon gets 0, 1 or 2; any of them switches Calm Edges off. |
+| `ce_name_entry` | `0xE0B9B13A` (10 bytes `28b1012805d0022805d0`, no way back) | ROM hook site | The number of the text for a value. The whole of a small function of Canon's. |
+| `ce_submenu_mark_entry` | `0xE0B77FB0` (8 bytes `2de9f0410446f94d`, resume `0xE0B77FB9`) | ROM hook site | The page behind the entry marks a button. Adds the fourth when the page opens. |
+| `ce_submenu_tap_entry` | `0xE0B7827A` (10 bytes `2de9f8438146464c8846`, resume `0xE0B78285`) | ROM hook site | A finger on a button of that page. |
+| `ce_dials_picture_entry` | `0xE0C531BE` (10 bytes `002220b1012805d00228`, no way back) | ROM hook site | The picture for a value on the screen behind the M-Fn button. The whole of a small function of Canon's. |
+| Menu list | place `0x0003E6A0` (`+4` written), window `0x00041400` (`+0xC` count, written), lines `0x001980CC` (written), table `0xE2038B1C` (48 bytes a list) | Fixed RAM slots, ROM data | The place leads to our copy of the record of list 8, with four rows and our functions for its value. Canon sets all of them anew when a list opens. |
+| Functions of the row | `0xE0D34FD1`, `0xE0D34FE3`, `0xE0D351E9`, `0xE07C3275`, `0xE0B5D22D`; return address `0xE0C21BC5` | ROM Thumb entries (odd) | Read and set Digital IS, its help, write a text into a dialog, find a text; SET or a tap in the list. |
+| Quick control | buttons `0x00191EC8` (written), last drawn `0x0003C260` and `0x001923B4` (written) | Fixed RAM slots | Value and page of each button, count and layout; Canon draws name and entry again when the last drawn number is another one. |
+| Overview page | last drawn `0x00035C44` (written), dial functions `0x00021F10`, return address `0xE0ACB3D9`; page behind the entry `0x00036490` (`+0xC` and `+0x14` written), its values `0x0018C780` (written), places `0xE1FD1464` | Fixed RAM slots, ROM data | The page behind the entry has its dialog, the second tap and the marked button there. Canon has rectangles for four buttons. |
+| Functions of these pages | `0xE0B78175`, `0xE0B78AC3`, `0xE0BB3EA5`, `0xE074F2B5`, `0xE0751169`, `0xE07516E9`, `0xE075173D`, `0xE076A693`, `0xE07A3757`, `0xE07A532D`, `0xE07C33D7`, `0xE07CA42D`, `0xE07CA79B`, `0xE07CA8B7`, `0xE07CB077`, `0xE07D72B9`, `0xE07D84B3` | ROM Thumb entries (odd) | Close the page, place a button, hide the help, color, size and focus of an item, set and read a value, photo or movie mode. |
+| Screen behind the M-Fn button | dialog `0x00191C78`, rows `0x001961CC` (5 of 28 bytes; `+4` of the row of Digital IS written) | Fixed RAM slots | Is it open, and which settings it has: number (`9` is Digital IS), place of the values, their count. |
+| Signs on the live picture | `0x00022444`, `0x00022594`, `0x000225A4`, `0x0003C520` | Fixed RAM slots (written) | What Canon has drawn last; another number makes it draw again. |
+| Texts | `0x000068D0` (table), `0x000068D8` (count `0x2827`), deleted text `0xE350A1E5` | Fixed RAM slots, ROM data | Text `0x1B94`, which Canon has deleted, becomes "Calm Edges"; text `0x1578` (Enhanced in the quick control and on the overview page) leads there while Calm Edges is chosen. |
+| Pictures | `0x000068EC` (address of `0xE026AF47`, written), table `0xE3896C10` (`0xAA8` pictures) | Fixed RAM slot, ROM data | Our function gives a copy of the table with one picture more, in the deleted place `0x154`. `0x4A5` is the symbol of Enhanced. While Calm Edges is on, the two change places; in playback `0x4A5` is always Canon's. Two more deleted places never change, for the screen behind the M-Fn button: `0x4F6` Canon's Enhanced, `0x4F7` ours. |
+| Words that the replaced instructions load | `0x00005590`, `0x00107AE8`; `0x00005690`, `0x00005964`; `0x00041400`; `0x000379AC`; `0x00036490` | Fixed RAM slots | The entries load the same numbers by name. |
+| Motion sensors | `0xD9005000`, clock word `0x00006654`, sleep word `0x00005818` | Device memory (read only) | Turning rate, zero point, angle and share of the stabilizer. Read only while the clock word is `1` and the sleep word is `0`. |
+| Leak table | `0xE3E90E60` (200 words) | ROM data | What is left of the angle after 1/4000 s at each step. Copied once. |
+| Digital IS | setting `0x000058D8` (`4` = Enhanced), period `0x00005610`, limits `0x00107A2C`, records `0x00108168` and `0x00108188` | Fixed RAM slots | When own words may stand in the picture, and how far. |
+| Lens | `0x000056EC`, `0x000056F4`, `0x00005758`, `0x000058E0`, `0x0000BC90`, `0x0000BC94`, `0x0000BCB0`, `0x00107B3C`, `0x001082A0`, `0x001082C0`, `0x00130DE8`, `0x00130FB8` | Fixed RAM slots | There or not, ready, focal length, switch, position of its stabilizer, kind. |
+| Movie | `0x0000B9E8`, `0x000056F0` | Fixed RAM slots | Movie mode and movie cropping. |
+| Table of dialogs | `0x00006900`, table `0xE0E37BCC` (`0x26D` dialogs) | Fixed RAM slot, ROM data | For the line over the live picture: from the first line on until power off the slot points to a copy with one more dialog. |
+| Task EIS | `0x00001028` (the running task); in its record `+0x1C` start of the stack, `+0x20` its bytes, `+0x24` name; `0x19980218` fills a stack that was not used yet | Kernel word, numbers | How much stack is free at the hooks, and how much nobody has ever used. |
+| Window system | `0xE07C9911`, `0xE07C993D`, `0xE07C8329`, `0xE07C8BB1`, `0xE07CACE1`, `0xE07923DD` | ROM Thumb entries (odd) | Make, show, draw and delete a dialog, pass on keys, choose the display. |
+| Refused entries | `0xE04881F4`, `0xE04DD9F6`, `0xE04DDA0E` | ROM code | Functions that write to the controller of the motion sensors. The builder refuses an image holding any of these words. |

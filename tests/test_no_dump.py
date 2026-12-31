@@ -221,6 +221,12 @@ class CommittedChecksums(unittest.TestCase):
         self.assertEqual(len({r["name"] for r in rows}), len(rows))
         self.assertEqual(len({(r["address"], r["bytes"]) for r in rows}), len(rows))
 
+    def test_the_names_of_the_sources_stand_at_their_region(self):
+        holds = {r["name"]: r["holds"] for g in no_dump.described().values() for r in g.values() if "holds" in r}
+        self.assertEqual(holds["witness_sleep"], ["SLEEP_MS"])
+        self.assertIn("SLEEP_MS", holds["xpan_page_e07f1000"])
+        self.assertEqual(holds["shutter_count_total_english"], ["TEXT_MANUAL_URL"])
+
     def test_a_region_without_a_purpose_or_with_a_name_twice_stops_the_tool(self):
         for change, message in (({"purpose": " "}, "witness_sleep in code_fingerprints: no purpose"),
                                 ({"name": "bzero"}, "bzero: two regions with this name")):
@@ -252,6 +258,21 @@ class CommittedChecksums(unittest.TestCase):
                 path.write_text(text, encoding="utf-8")
                 with mock.patch.object(no_dump, "CHECKSUMS_PATH", path), self.assertRaisesRegex(ValueError, message):
                     no_dump.main([])
+
+    def test_linked_facts_name_the_compared_page_and_copy_from_it(self):
+        entries = no_dump.regions()
+        piece = no_dump.Piece(MANIFEST["main_start"], 0x208000, 4096)
+        for pieces in ([], [piece]):
+            text = no_dump.facts(entries, no_dump.load_checksums(), no_dump.stand_in(), pieces=pieces,
+                                 startup_address=0x200000, linked=True)
+            rows = [line.removeprefix(".word ").split(", ") for line in text.splitlines()]
+            self.assertEqual([int(v, 16) for v in rows[0]], [len(entries), len(MANIFEST["patches"]), STARTUP, len(pieces)])
+            self.assertEqual(len(rows), 1 + len(entries) + len(MANIFEST["patches"]) + len(pieces))
+            self.assertTrue(all(len(row) == 3 for row in rows[1:]))
+            self.assertIn(["canon_code_e0100000 - 0xe0000000", "0x400", "canon_sum_e0100000"], rows)
+            self.assertTrue(any(row[1].startswith("canon_branch_") for row in rows))
+            if pieces:
+                self.assertEqual(rows[-1], ["canon_code_e0100000 - 0xe0000000 + 0x0", "0x8000", "0x400"])
 
     def test_a_region_without_a_checksum_is_refused(self):
         sums = no_dump.load_checksums()
@@ -424,7 +445,8 @@ class MockBuilds(unittest.TestCase):
     def build(self, **kwargs):
         """A build with these options."""
         with mock.patch.dict(os.environ, {}, clear=True):
-            return build_mod.build_image(rom_path=None, toolchain_dir=self.root / "tc", output_dir=self.out, **kwargs)
+            return build_mod.build_image(rom_path=None, toolchain_dir=self.root / "tc", output_dir=self.out,
+                                         firmware=None if kwargs.get("profile") == "xpan-crop" else "2.2.1", **kwargs)
 
     def check_output(self, record):
         """What every build without a dump has to have."""
@@ -481,6 +503,8 @@ class MockBuilds(unittest.TestCase):
     def check_xpan(self, record, tables):
         self.check_output(record)
         admission = record["rom_admission"]
+        self.assertEqual(record["firmware"]["starts_on"], ["2.2.1"])
+        self.assertNotIn("FW_FIRMWARE_TABLES", (self.out / "firmware.inc").read_text())
         self.assertEqual((admission["camera_copied_pieces"], admission["camera_copied_bytes"]),
                          (1 + 4 + 48 * tables, 4096 + 168 + 12 * 84 * tables))
         self.assertNotIn("xpan_crop", admission)
@@ -514,7 +538,9 @@ class MockBuilds(unittest.TestCase):
         record = self.xpan(record_indicator="ding", record_stop_indicator="dong", screenshot="rate", shutter_count="both",
                            crop_ratio="camera")
         self.check_xpan(record, 3)
-        self.assertEqual(record["rom_admission"]["camera_checked_regions"], len(no_dump.load_checksums()))
+        extras = tuple(name for name in no_dump.EXTRAS if name != "calm_edges")  # that one is for the build without the crop
+        self.assertEqual(record["rom_admission"]["camera_checked_regions"],
+                         len(no_dump.regions(TARGET_CONTRACT, XPAN_TARGET_CONTRACT, extras, True)))
 
     def test_an_object_that_took_a_zero_for_one_of_canons_numbers_stops_the_build(self):
         write_xpan_mock_toolchain(self.root / "tc", MANIFEST)
@@ -564,10 +590,12 @@ class HandoffSource(unittest.TestCase):
         for path in (SRC / "handoff.S", XPAN / "resident" / "handoff.S"):
             text = code_of(path)
             before, rest = text.split(".ifdef FW_STARTUP_FROM_CAMERA\n", 1)
-            block, after = rest.split(".endif\n", 1)
+            block, after = rest.split(" beq canon_start\n.endif\n", 1)
+            block += " beq canon_start\n"
             self.assertTrue(before.endswith(" bne secondary_wait\n"))
             self.assertTrue(after.startswith(" ldr r0, =_resident_load_offset\n"))
-            self.assertTrue(block.endswith(" blx startup_from_camera\n mov sp, r9\n cmp r0, #0\n beq canon_start\n"))
+            self.assertTrue(block.endswith(" blx startup_from_camera\n mov sp, r9\n.ifdef FW_FIRMWARE_TABLES\n mov r10, #FW_CHECK_FAILED\n.endif\n"
+                                           " cmp r0, #0\n beq canon_start\n"))
             self.assertIn('startup_facts:\n.include "startup-facts.inc"\n', after)
             blocks.append(block)
         self.assertEqual(*blocks)

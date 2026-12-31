@@ -1140,6 +1140,27 @@
       "address": 3813761024,
       "bytes": 4096,
       "sha256": "198444bb2aae902f1d78bd9194f437ba419f9bbc7eb3d055d61543ea9414a552"
+    },
+    {
+      "name": "root_peer_call_1",
+      "purpose": "the first of two functions that Canon calls where R Mod's hook checks the second core (root_peer_shim); the hook calls it in place of Canon",
+      "address": 3759573960,
+      "bytes": 16,
+      "sha256": "bc06f8101e0e99794896f603cacd7a1e34b3490cfd7d2c81372159cb15de783d"
+    },
+    {
+      "name": "root_peer_call_2",
+      "purpose": "the second of these two functions, called by the same hook after its check",
+      "address": 3762138602,
+      "bytes": 22,
+      "sha256": "2d629fccb76d5daed3e098769c273c5d0908183d68c450a82a0f2d5cdb571431"
+    },
+    {
+      "name": "memcpy",
+      "purpose": "copies memory; the hook at the export of photos (export_refresh_hook.S) calls it in place of Canon",
+      "address": 3766526028,
+      "bytes": 64,
+      "sha256": "3f73cb5ba937fbf856e289dfd4b2fd0ea7ff2bf27e163fce1f03c3afc8bdf1bf"
     }
   ],
   "record_indicator_note": "Opt-in --record-indicator and/or --record-stop-indicator only: the GUI_SetRecordingState hook page and its two source guard pages (RecState accessor leaf, handleMovieButton/record-start callers). Verified only when the record indicator is selected, so default xpan-crop admission is unchanged.",
@@ -1342,6 +1363,90 @@
       "address": 3772100608,
       "bytes": 4096,
       "sha256": "add0fe7f3b4c6a2f90dc663376b750652cab06bd9739189b5d1d82f6c139ff52"
+    },
+    {
+      "name": "screenshot_release_file",
+      "purpose": "gives back the file of a development in the camera; called at the end of a screenshot",
+      "address": 3765503220,
+      "bytes": 62,
+      "sha256": "8e5433c91fb9a9c5351b0eb2e95630ba269889f60364a54edcf435fec9ebbd02"
+    },
+    {
+      "name": "screenshot_set_develop_busy",
+      "purpose": "tells Canon's GUI that a photo is being developed, or not any more",
+      "address": 3766247250,
+      "bytes": 38,
+      "sha256": "8672aaf82263d955bd2d9e91918519304ba4c2319682b1c4f320ac9a3e985558"
+    },
+    {
+      "name": "screenshot_get_develop_busy",
+      "purpose": "says whether Canon's GUI has a photo in development; asked before a screenshot",
+      "address": 3766247288,
+      "bytes": 6,
+      "sha256": "8fcb7a87a0226739ebd37baae98523dd1183332670326bb3ba8d33e7a19ce0d1"
+    },
+    {
+      "name": "screenshot_set_indev_busy",
+      "purpose": "tells Canon's GUI that the development in the camera is busy, or not any more",
+      "address": 3766247294,
+      "bytes": 22,
+      "sha256": "d14bdb9316ee6394999d26969e175d998c52ff9c606b17e3269b941b166b2557"
+    },
+    {
+      "name": "screenshot_get_indev_busy",
+      "purpose": "says whether the development in the camera is busy; asked before a screenshot",
+      "address": 3766247316,
+      "bytes": 6,
+      "sha256": "ec3a2f7a7167b70c4a2e12ea2ce5ef86b1cce766a4bc66799d56d9c73693bb87"
+    },
+    {
+      "name": "screenshot_chunk_bytes",
+      "purpose": "gives the size of a piece of Canon's picture memory",
+      "address": 3766395694,
+      "bytes": 30,
+      "sha256": "d071a7b9d33e31151d90ceba099fa3d845821b27a82a3703db985937a319cce5"
+    },
+    {
+      "name": "screenshot_semaphore_create",
+      "purpose": "creates a semaphore, by which one task waits for another",
+      "address": 3766525496,
+      "bytes": 64,
+      "sha256": "556b829ec490d8d65fc53f0c014ec2d1a8f6cedd02ab84f2aa6c663ce8a36a0a"
+    },
+    {
+      "name": "screenshot_semaphore_take",
+      "purpose": "waits for a semaphore",
+      "address": 3766525748,
+      "bytes": 64,
+      "sha256": "58d090be40e4c8b87f260f507c758ee63ccabe114009a8702d6b4c5d9b972492"
+    },
+    {
+      "name": "screenshot_semaphore_give",
+      "purpose": "gives a semaphore, so that the waiting task goes on",
+      "address": 3766525870,
+      "bytes": 50,
+      "sha256": "a9cf600e61b5fb1c78bb54605f7f073fc0caf7000c52c3db79d9539bdd8e6161"
+    },
+    {
+      "name": "screenshot_memory_allocate",
+      "purpose": "gets a piece of Canon's picture memory",
+      "address": 3768177302,
+      "bytes": 46,
+      "sha256": "20bcdb0bde598574cdabc38cab2924b42b5b8fa649627eb87945e2d43b261d69"
+    },
+    {
+      "name": "screenshot_memory_free",
+      "purpose": "gives a piece of Canon's picture memory back",
+      "address": 3768177348,
+      "bytes": 40,
+      "sha256": "008b17a680921360973f989990b38ae1af5c96e7fb0f028e1b7ed62910573870"
+    },
+    {
+      "name": "screenshot_resize_info",
+      "purpose": "asks Canon's file task for what its Resize needs to know of a photo",
+      "address": 3768617936,
+      "bytes": 46,
+      "sha256": "2aaa4a4746d877c0bdb745fdc81f24a61bd9068c09fb72c7cfe36484a0ea8064"
     }
   ],
   "shutter_count_note": "Opt-in --shutter-count only: the pages of Canon's read-only property getter E07F265E and of what it runs when it succeeds (request allocation and post, PropertyMgr event table and lookup handler, property lookup, semaphore calls), the pages that define the busy words it waits on (RecState, capture job, develop state), and the two property ids, the string table header, the two offsets and the two English strings the menu lines replace. The string getter's own page is in extra_code_fingerprints. Verified only when --shutter-count is selected.",
@@ -1705,6 +1810,443 @@
       "address": 3791532032,
       "bytes": 4096,
       "sha256": "cf0905c9cbd12721c475317cd4c414a62c631b0b681ee0b9c10ff1a2fe38406f"
+    }
+  ],
+  "calm_edges_note": "Opt-in --calm-edges only. For the picture: the four pages of Canon's Digital IS with two hooks (PreRead E0483130, SetHom E04809AE) and the calculation whose result R Mod replaces, and the table by which the angle of the stabilizer leaks away. For the line on the screen: Canon's functions that make, show and delete a dialog and call R Mod on the task of the GUI. For the choice Calm Edges beside Off, On and Enhanced: the pages of the menu, of Quick Control, of the overview page and of the dial functions behind the M-Fn button with twelve hooks, what they call, Canon's table of pictures and its symbol of Enhanced. And the file functions. Verified only when the option is selected.",
+  "calm_edges_code_fingerprints": [
+    {
+      "name": "calm_edges_page_e01b1000",
+      "purpose": "the error of the last file call (E01B12A0), for the log",
+      "address": 3759869952,
+      "bytes": 4096,
+      "sha256": "798a752b981486458c0d6d1214a40bd20bf802eb992e37de24ce609714378003"
+    },
+    {
+      "name": "calm_edges_page_e026a000",
+      "purpose": "finds a picture by its number, and says where the table of pictures is (E026AD98, E026AF46)",
+      "address": 3760627712,
+      "bytes": 4096,
+      "sha256": "5c9ae6afec0d802060c0cf4c82c3e86db84d86c88ae81e57ddcf68c96f45b58c"
+    },
+    {
+      "name": "calm_edges_page_e0480000",
+      "purpose": "Digital IS: makes the 12 words that move and bend a movie picture (EIS_CalcHom); hook where they are stored (SetHom E04809AE)",
+      "address": 3762814976,
+      "bytes": 4096,
+      "sha256": "1f3c87c0c2ff64943c2b4e54900137d37e9c532b6d9f0acae38f11a99a3aeb3e"
+    },
+    {
+      "name": "calm_edges_page_e0481000",
+      "purpose": "Digital IS: the rest of that calculation",
+      "address": 3762819072,
+      "bytes": 4096,
+      "sha256": "22504c7bfe6191c617dca6223c579e165de5e125195b8f43ec4fef07a9d9658a"
+    },
+    {
+      "name": "calm_edges_page_e0482000",
+      "purpose": "Digital IS: prepares its records, and takes what the lens says about its stabilizer",
+      "address": 3762823168,
+      "bytes": 4096,
+      "sha256": "32a85500e66687c018df8a4320282d480776b53d8a84ed1ca4ca93d0c63d4125"
+    },
+    {
+      "name": "calm_edges_page_e0483000",
+      "purpose": "Digital IS: hook where Canon has read the angle of the stabilizer (PreRead E0483130)",
+      "address": 3762827264,
+      "bytes": 4096,
+      "sha256": "6d46f865e44d917f9da65f11e07fc130c5cffc44d55338106f14ac03c0575c33"
+    },
+    {
+      "name": "calm_edges_page_e0616000",
+      "purpose": "Quick Control: hook where a button was chosen (E061622C)",
+      "address": 3764477952,
+      "bytes": 4096,
+      "sha256": "5a4f8088a3acee9ea7c9c1e7cd710d951393cc63debbbc4855bd3a3470201e3d"
+    },
+    {
+      "name": "calm_edges_page_e061a000",
+      "purpose": "Quick Control: hooks where it asks for the buttons of an entry (E061AEF0) and for the picture on one (E061A89E)",
+      "address": 3764494336,
+      "bytes": 4096,
+      "sha256": "943b667195535fef0c1dabe3f694dfaa58ba5df539ca673fa3f1128af599d814"
+    },
+    {
+      "name": "calm_edges_page_e061b000",
+      "purpose": "Quick Control: draws the buttons, and their places for each layout",
+      "address": 3764498432,
+      "bytes": 4096,
+      "sha256": "b81bbb663293328b52c25eea306d262f4a799aac76bf47fdd3648fae6306717d"
+    },
+    {
+      "name": "calm_edges_page_e074f000",
+      "purpose": "places a picture in an item (E074F216, E074F2B4)",
+      "address": 3765760000,
+      "bytes": 4096,
+      "sha256": "fa875226692d313b0d305f0315e7cd89d18f6b7ed5ee552f886edc5d429cdae2"
+    },
+    {
+      "name": "calm_edges_page_e0751000",
+      "purpose": "colors and widths of buttons (E0751168, E07516E8, E075173C)",
+      "address": 3765768192,
+      "bytes": 4096,
+      "sha256": "e165aa2d7006dec0d25bc993f3148fea30209ec95bf89780fe5b1e296740eeec"
+    },
+    {
+      "name": "calm_edges_page_e076a000",
+      "purpose": "have the buttons of a page a back (E076A692)",
+      "address": 3765870592,
+      "bytes": 4096,
+      "sha256": "09572b0171bdf5d1bef2ac9b9ea8983eaccfc2b7bc2388865df2e1b43f21487d"
+    },
+    {
+      "name": "calm_edges_page_e0792000",
+      "purpose": "puts a dialog on a display",
+      "address": 3766034432,
+      "bytes": 4096,
+      "sha256": "fff094a3ec8263d71795304dabace505c2bb01b46f5708587e0704980391c246"
+    },
+    {
+      "name": "calm_edges_page_e07a2000",
+      "purpose": "shooting screens: asks for the values of a setting (E07A2D76), and may one be chosen (E07A2F82)",
+      "address": 3766099968,
+      "bytes": 4096,
+      "sha256": "229901bc25752dfaedf043f9c178ede516ec44d9642da6d2095ff12bf0c096e8"
+    },
+    {
+      "name": "calm_edges_page_e07a3000",
+      "purpose": "shooting screens: hooks where Digital IS is read (E07A3514) and set (E07A3A9A), and the dial through the values (E07A359C)",
+      "address": 3766104064,
+      "bytes": 4096,
+      "sha256": "97f3276f87da3fb15d51c028ab850d7c3b5c0bf5d8428f7edb39c09595d00934"
+    },
+    {
+      "name": "calm_edges_page_e07a5000",
+      "purpose": "the sound of a touch (E07A532C)",
+      "address": 3766112256,
+      "bytes": 4096,
+      "sha256": "91d1cbf6128c5d400db46db0f215733e5aa472bec953f9d47e9f29839b9e7afc"
+    },
+    {
+      "name": "calm_edges_page_e07c3000",
+      "purpose": "writes a text into a dialog (E07C3274)",
+      "address": 3766235136,
+      "bytes": 4096,
+      "sha256": "b5ef6832e40f600ef59ae0b6e452e8de35228de71cd644bdc3fe85ef8497ac0d"
+    },
+    {
+      "name": "calm_edges_page_e07c8000",
+      "purpose": "draws a dialog, deletes one",
+      "address": 3766255616,
+      "bytes": 4096,
+      "sha256": "fe4667f58112994e9f372b2ad06f87c3b844306ed8993bfa611a3d9ac2aa823c"
+    },
+    {
+      "name": "calm_edges_page_e07c9000",
+      "purpose": "makes a dialog and shows it",
+      "address": 3766259712,
+      "bytes": 4096,
+      "sha256": "f898afca06adbb38d3d1539c46fc676a09cfd90ae2a7a96879b41ef8378e2d5e"
+    },
+    {
+      "name": "calm_edges_page_e07ca000",
+      "purpose": "lets a dialog pass on the keys that it does not take",
+      "address": 3766263808,
+      "bytes": 4096,
+      "sha256": "22c9785e5dfc5c9c06b6e0e5894ccb8bd34cdb03a32c8e557a848273419b1f67"
+    },
+    {
+      "name": "calm_edges_page_e07cb000",
+      "purpose": "the item under the finger (E07CB076)",
+      "address": 3766267904,
+      "bytes": 4096,
+      "sha256": "032e6305bbcf30d319dec16fa8bfeeac5dc5963e35439688d6942e769db39cea"
+    },
+    {
+      "name": "calm_edges_page_e07d7000",
+      "purpose": "reads and sets Digital IS (E07D72B8, E07D7292)",
+      "address": 3766317056,
+      "bytes": 4096,
+      "sha256": "697d37388b318da9753228d521bd1773052e76929e38a46313fa771fd4472c87"
+    },
+    {
+      "name": "calm_edges_page_e07d8000",
+      "purpose": "photo or movie mode (E07D84B2)",
+      "address": 3766321152,
+      "bytes": 4096,
+      "sha256": "7dba8c7d79a544f655eceb7462675b202e19fa0882aec3dc3f1e0d4942d71335"
+    },
+    {
+      "name": "calm_edges_page_e07e1000",
+      "purpose": "opens a file, for the log",
+      "address": 3766358016,
+      "bytes": 4096,
+      "sha256": "863e8585bfba9a603aecaddee39699ce9c72b97c881a5f6d24bfc0aa1a792900"
+    },
+    {
+      "name": "calm_edges_page_e07e2000",
+      "purpose": "writes and closes a file, for the log",
+      "address": 3766362112,
+      "bytes": 4096,
+      "sha256": "ce31c4b5de2cf3f6d5852767ca47969c082d33e4d77d8ffdfbbf2e79fca034c6"
+    },
+    {
+      "name": "calm_edges_page_e07e4000",
+      "purpose": "ends the writing to a card, and says whether there is one",
+      "address": 3766370304,
+      "bytes": 4096,
+      "sha256": "bc97544aad1b3f3143bba9bbe0fbe707dd11357ce75c5107eed9dbdeb634688a"
+    },
+    {
+      "name": "calm_edges_page_e07e6000",
+      "purpose": "how many messages are in a queue; Canon keeps its free timers for the GUI in one",
+      "address": 3766378496,
+      "bytes": 4096,
+      "sha256": "96e21ecda070b9e17090a8bffa781c81c7ddee6910fba95c839980bb3ac1c4e3"
+    },
+    {
+      "name": "calm_edges_page_e07f0000",
+      "purpose": "gives the file functions the address of a buffer, for the log",
+      "address": 3766419456,
+      "bytes": 4096,
+      "sha256": "f548230ac45804a7544dd53cce667c7c0767f193c41c02d3c5169d249bda024c"
+    },
+    {
+      "name": "calm_edges_page_e0a0d000",
+      "purpose": "a call on Canon's GUI task after a time",
+      "address": 3768635392,
+      "bytes": 4096,
+      "sha256": "5852d5158bc5f3013b4028b2770bf1f68efded554d67d890a8067844a909b3bf"
+    },
+    {
+      "name": "calm_edges_page_e0acb000",
+      "purpose": "overview page: draws the entry Digital IS (E0ACB3B0)",
+      "address": 3769413632,
+      "bytes": 4096,
+      "sha256": "6de1bf105b88805ee93ba4b6666802e45bd86b3579dab439dae8c33955ada01b"
+    },
+    {
+      "name": "calm_edges_page_e0b0f000",
+      "purpose": "shooting screens: hook where the values of Digital IS are asked for (E0B0F7A0)",
+      "address": 3769692160,
+      "bytes": 4096,
+      "sha256": "f0c7bfc13d956deabc81c4562838c3cba4d33dcc2d4dd748979174a7d848c9ce"
+    },
+    {
+      "name": "calm_edges_page_e0b43000",
+      "purpose": "Quick Control: the dial goes from button to button (E0B4378E)",
+      "address": 3769905152,
+      "bytes": 4096,
+      "sha256": "9b2e71af9a6ef551725f3e9f8c1394df0d49d00083b70a9e59b27006a8dd04b8"
+    },
+    {
+      "name": "calm_edges_page_e0b5d000",
+      "purpose": "gives a menu text (E0B5D22C)",
+      "address": 3770011648,
+      "bytes": 4096,
+      "sha256": "67dc55e1d477ee3fb0963fe5a731e102a0ef334227d3bb79fa0010ab68f30d67"
+    },
+    {
+      "name": "calm_edges_page_e0b77000",
+      "purpose": "page of Digital IS: hook where a button is marked (E0B77FB0)",
+      "address": 3770118144,
+      "bytes": 4096,
+      "sha256": "907e41410ed9cdd5550d708592c4e08656574e4f186c43ea34e2778fe36ce081"
+    },
+    {
+      "name": "calm_edges_page_e0b78000",
+      "purpose": "page of Digital IS: opens, dial, closes, hook for a finger (E0B7827A)",
+      "address": 3770122240,
+      "bytes": 4096,
+      "sha256": "2bc111c1f798ec85f98051c9d970a012c07ff9d6f2eadbc65836fe4a0486f07a"
+    },
+    {
+      "name": "calm_edges_page_e0b9b000",
+      "purpose": "shooting screens: hook for the name of a value of Digital IS (E0B9B13A)",
+      "address": 3770265600,
+      "bytes": 4096,
+      "sha256": "1abffa6ae56e16f7fb7d4f2901d71f62734bd7479c6dca75b166948b5dc6efda"
+    },
+    {
+      "name": "calm_edges_page_e0bb3000",
+      "purpose": "takes the help of a page away (E0BB3EA4)",
+      "address": 3770363904,
+      "bytes": 4096,
+      "sha256": "5571c9f18fb0b94b066e1de78899e613aa2cf94e5fd8efc994a6d3c4476c9609"
+    },
+    {
+      "name": "calm_edges_page_e0bd0000",
+      "purpose": "menu: hook where the row Digital IS is written (E0BD010C)",
+      "address": 3770482688,
+      "bytes": 4096,
+      "sha256": "39ef01b02307c45bdaf394748e05a46239eb92671c24fbbb6d2cf2cabb0bd811"
+    },
+    {
+      "name": "calm_edges_page_e0c21000",
+      "purpose": "menu: a line of a list is chosen (E0C21B82) or only reached (E0C21ACC)",
+      "address": 3770814464,
+      "bytes": 4096,
+      "sha256": "15f550ecf9cd09ad3fb848d23481a9179e6fadfe55b2749e823c81e1d63f9958"
+    },
+    {
+      "name": "calm_edges_page_e0c26000",
+      "purpose": "dial functions behind the M-Fn button: the rows of the settings, and what a step of the dial does with them (E0C26BFE, E0C26D86)",
+      "address": 3770834944,
+      "bytes": 4096,
+      "sha256": "a8555c42b4f2ca341c0738aa7f5b1899d719d4d7b1f46332cafd77385a76c25b"
+    },
+    {
+      "name": "calm_edges_page_e0c53000",
+      "purpose": "dial functions: hook where the picture for a value of Digital IS is asked for (E0C531BE)",
+      "address": 3771019264,
+      "bytes": 4096,
+      "sha256": "7df24e773a1395a7268e341643e08cbe573389e0af4b091546e2c44881e1b9a5"
+    },
+    {
+      "name": "calm_edges_page_e0c5f000",
+      "purpose": "menu: finds the record of the open list by its place, and writes the help below the list",
+      "address": 3771068416,
+      "bytes": 4096,
+      "sha256": "d4fcf22fcd2827e455dcaebfef7d1a87f6d246b245abe36e6650beec73063af8"
+    },
+    {
+      "name": "calm_edges_page_e0c67000",
+      "purpose": "menu: hook where a list copies its lines (E0C67B48), and the window that shows them",
+      "address": 3771101184,
+      "bytes": 4096,
+      "sha256": "7acb210c31c53c42c72efe7cccf41f583d89534fc89c16defa35e369183a9721"
+    },
+    {
+      "name": "calm_edges_page_e0c68000",
+      "purpose": "dial functions: asks for the values of a setting and goes to the next one (E0C6839E, E0C683E6)",
+      "address": 3771105280,
+      "bytes": 4096,
+      "sha256": "f16c6f52320216e22aafa09cb3b1e5537bb06414b54c4558828fbd7e8044045d"
+    },
+    {
+      "name": "calm_edges_page_e0d34000",
+      "purpose": "menu: reads and sets Digital IS (E0D34FD0, E0D34FE2)",
+      "address": 3771940864,
+      "bytes": 4096,
+      "sha256": "c9003c2d0d7c18159096bdfb3a0a08b717521dc542d5052724742e03f4e43928"
+    },
+    {
+      "name": "calm_edges_page_e0d35000",
+      "purpose": "menu: the help below the list Digital IS (E0D351E8)",
+      "address": 3771944960,
+      "bytes": 4096,
+      "sha256": "8ce96d44e869dcbe95d06f80bdf155ed91de8854866b9072227efc45a01eaed6"
+    },
+    {
+      "name": "calm_edges_page_e0e37000",
+      "purpose": "Canon's table of dialogs, first part",
+      "address": 3773001728,
+      "bytes": 4096,
+      "sha256": "b6aa3f2a29b5749c4c001ef2ae0d1c8c25ead82ca8a918569e15504468c3015f"
+    },
+    {
+      "name": "calm_edges_page_e0e38000",
+      "purpose": "Canon's table of dialogs, second part",
+      "address": 3773005824,
+      "bytes": 4096,
+      "sha256": "f29a51fb2554dd4b337d841720aec2f44a6a4f31e868cc84af0601fe3ad94b7b"
+    },
+    {
+      "name": "calm_edges_page_e1fd1000",
+      "purpose": "places of the buttons of such pages, four of them included",
+      "address": 3791458304,
+      "bytes": 4096,
+      "sha256": "1ab36ef613aafe07cc3baedf20e560cb2991e0d04497f7d8cf2d970ba572d8bc"
+    },
+    {
+      "name": "calm_edges_page_e1fd4000",
+      "purpose": "the items of the page of Digital IS",
+      "address": 3791470592,
+      "bytes": 4096,
+      "sha256": "e1a58633c8e8fb0cca953d52e38875e8b529f23377a5304d2b3b9d5e8f1dc2b6"
+    },
+    {
+      "name": "calm_edges_page_e2027000",
+      "purpose": "Quick Control: the places of the buttons, four of them included",
+      "address": 3791810560,
+      "bytes": 4096,
+      "sha256": "f14e3a87c0f00f24fce99832db61b30920c751770ca7d1cf68efe3aed2501079"
+    },
+    {
+      "name": "calm_edges_page_e2038000",
+      "purpose": "menu: Canon's table of lists",
+      "address": 3791880192,
+      "bytes": 4096,
+      "sha256": "b8abbeef3a016825a13ede8354cd76f8098e138666a76c6e8c74dd893d677d49"
+    },
+    {
+      "name": "calm_edges_page_e2039000",
+      "purpose": "menu: the lines of the lists, Digital IS included",
+      "address": 3791884288,
+      "bytes": 4096,
+      "sha256": "aee2887ff1e07d5e0a5777a2e001a9a711aa3007bfbfc9b9d7c564d95bdad204"
+    },
+    {
+      "name": "calm_edges_page_e350a000",
+      "purpose": "menu texts: the one of all deleted numbers",
+      "address": 3813711872,
+      "bytes": 4096,
+      "sha256": "d37eae0dfcac076303ecf48d1de9c4ce5d3fffb77fad0876f4b8c72b09666b4e"
+    },
+    {
+      "name": "calm_edges_page_e3896000",
+      "purpose": "Canon's table of pictures, first part",
+      "address": 3817431040,
+      "bytes": 4096,
+      "sha256": "f97d4a718816a8f0982b96ca4df9a3866ee7d7f9de720f8e241a51cac50ef191"
+    },
+    {
+      "name": "calm_edges_page_e3897000",
+      "purpose": "Canon's table of pictures, second part",
+      "address": 3817435136,
+      "bytes": 4096,
+      "sha256": "6fcd43003c285d996eb61815c286394a145be6813a427edf19d9617756193e36"
+    },
+    {
+      "name": "calm_edges_page_e3898000",
+      "purpose": "Canon's table of pictures, third part",
+      "address": 3817439232,
+      "bytes": 4096,
+      "sha256": "d441236e38f5b3d26e88ccb926ba4a10902c8900b5e96ec92245c3d7a5743611"
+    },
+    {
+      "name": "calm_edges_page_e3899000",
+      "purpose": "Canon's table of pictures, last part",
+      "address": 3817443328,
+      "bytes": 4096,
+      "sha256": "650a1d424e5c9a0a037aa7c3b6c0c83bbf02d42cea505abd4c54484f44b2771f"
+    },
+    {
+      "name": "calm_edges_page_e397b000",
+      "purpose": "Canon's symbol of Digital IS Enhanced, out of which the camera makes the one of Calm Edges, first part",
+      "address": 3818369024,
+      "bytes": 4096,
+      "sha256": "eb4379a04bbaaca5dee6fe51448516c6c17037d80ff878c8872a5f6e53d013eb"
+    },
+    {
+      "name": "calm_edges_page_e397c000",
+      "purpose": "Canon's symbol of Digital IS Enhanced, second part",
+      "address": 3818373120,
+      "bytes": 4096,
+      "sha256": "06bd5461bb45af6d6dab2e7f2c3edfb516ad88e4352a8c26c7e068399d36fdbb"
+    },
+    {
+      "name": "calm_edges_page_e3e90000",
+      "purpose": "program of the stabilizer: how fast its angle leaks away at each of 200 steps, first part",
+      "address": 3823697920,
+      "bytes": 4096,
+      "sha256": "770af9369114dafce7e64f4f8bd2d8a2bea1bedcf6a8b8128251a64174a61622"
+    },
+    {
+      "name": "calm_edges_page_e3e91000",
+      "purpose": "program of the stabilizer: that table, second part",
+      "address": 3823702016,
+      "bytes": 4096,
+      "sha256": "ac76edf34a5c36ebb367729e32824c4101b36a5198974fdee3cf5797ac62fde6"
     }
   ]
 }

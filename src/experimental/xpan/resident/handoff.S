@@ -6,6 +6,9 @@
 .cpu cortex-a9
 #include "boot_mmu_capture.inc"
 .include "firmware.inc"
+/* From enum firmware_start_cause in firmware_table.h */
+.equ FW_CHECK_FAILED, 5
+.equ FW_START_PART_DAMAGED, 15
 .section .entry,"ax",%progbits
 .global _start
 .thumb
@@ -23,6 +26,30 @@ thumb_entry:
 check_image:
  cpsid if
  adr r8, _start
+.ifdef FW_FIRMWARE_TABLES
+ /* An image for several firmwares: C code checks the image and puts in the numbers of the firmware in this camera
+  * (firmware_table.c). Until then nothing is written. The instructions here stay the same on every firmware, only words
+  * that they load are changed (tools/firmware_tables.py makes sure). r10: why R Mod does not start, 0: it does.
+  * Core 0 does this alone, because it changes the file. The low four bits of MPIDR are the number of the core. */
+ mrc p15, 0, r0, c0, c0, 5
+ ands r0, r0, #15
+ bne secondary_wait
+ /* C code needs the stack at a multiple of 8. r9 keeps the place where the boot loader had it. */
+ mov r9, sp
+ bic r0, r9, #7
+ mov sp, r0
+ /* firmware_start(this file, its facts, Canon's ROM) */
+ mov r0, r8
+ ldr r1, =image_facts
+ ldr r2, =FW_ROM_BASE
+ blx firmware_start
+ mov sp, r9
+ mov r10, r0
+ cmp r10, #FW_START_PART_DAMAGED
+ /* The start part itself is damaged. The way back to Canon is a piece of it and could do anything, so stop here. */
+ beq stage0_fail
+ cmp r10, #0
+.else
  ldr r1, =_image_bytes
  add r1, r8, r1
  sub r2, r1, #8
@@ -47,6 +74,7 @@ check_image:
  bne 2b
  ldr r3, =FW_SIGNATURE
  cmp r2, r3
+.endif
  /* R Mod cannot start on this camera: go back to Canon instead of waiting for ever. */
  bne canon_start
  mrc p15, 0, r0, c0, c0, 5
@@ -70,6 +98,9 @@ check_image:
  adrl r2, startup_facts
  blx startup_from_camera
  mov sp, r9
+.ifdef FW_FIRMWARE_TABLES
+ mov r10, #FW_CHECK_FAILED
+.endif
  /* 0: Canon's code is not the expected one. The resident part is not installed and nothing is hooked yet, so Canon can still
   * start. startup_from_camera has written at most into the startup block of the loaded file, and nobody runs that now. */
  cmp r0, #0
@@ -153,6 +184,21 @@ canon_start:
  mov r3, r8
  blx canon_start_prepare
  mov sp, r9
+.ifdef FW_FIRMWARE_TABLES
+ /* Say on the screen why R Mod does not start, for some seconds: start_message(cause, way, this file, its facts). Whether Canon
+  * starts is decided already. r11 keeps the slot over the call. Its bit 0 is CANON_START_LATE, a note for the message only, and
+  * is cleared behind it: with the bit, the address would be written to the wrong place. */
+ mov r11, r0
+ bic r0, r9, #7
+ mov sp, r0
+ mov r0, r10
+ mov r1, r11
+ mov r2, r8
+ ldr r3, =image_facts
+ blx start_message
+ mov sp, r9
+ bic r0, r11, #1
+.endif
  /* 0: the boot loader is not known well enough. Canon's program would then lack its start address for the second core or the
   * CamIF programs, and could leave lens and sensor hardware half started. */
  cmp r0, #0
@@ -171,6 +217,15 @@ canon_start:
 /* The table for startup_from_camera, written by tools/no_dump.py in each build: which regions to compare, and the branches */
 startup_facts:
 .include "startup-facts.inc"
+.endif
+.ifdef FW_FIRMWARE_TABLES
+/* struct firmware_image: the last words of the start part, handoff.ld places them */
+.section .start_part_end,"a",%progbits
+.balign 16
+/* The two 0 at the end: the builder puts the checksums there after linking (firmware_table.h). */
+image_facts:
+.word FW_HOME_FIRMWARE, FW_HOME_SUM, FW_CAMERA_MODEL, FW_CAMERA_MODEL_PLACE
+.word FW_MAIN_START-FW_ROM_BASE, _image_bytes, 0, 0
 .endif
 
 .section .resident,"ax",%progbits

@@ -1,5 +1,6 @@
 #ifndef R5_HW_JPEG_INJECT_H
 #define R5_HW_JPEG_INJECT_H
+#include "../../r5_221/canon_names.h"
 /* Screenshot JPEG injection (opt-in --screenshot). Owner of the inject ring
  * ABI shared by hw_jpeg_inject_hook.S (entries) and hw_jpeg_inject.c (H8 arm,
  * H3 injection, report; row formats in combo_observe.h). The two windows
@@ -25,10 +26,10 @@
  * from INJECT_PATH only when the arm is fresh, the geometry is exactly 3:2 S2
  * and the file is exactly INJECT_BYTES. Every refusal falls through unchanged
  * to Canon's encode. The file is never written or removed. */
-#define INJECT_H3_VA 0xe0ccb284
-#define INJECT_H3_RESUME 0xe0ccb28d
-#define INJECT_H8_VA 0xe0549258
-#define INJECT_H8_RESUME 0xe0549263
+#define INJECT_H3_VA CANON_HOOK_JPEG_ENCODE
+#define INJECT_H3_RESUME (CANON_HOOK_JPEG_ENCODE + 9)
+#define INJECT_H8_VA CANON_HOOK_DEVELOP_END
+#define INJECT_H8_RESUME (CANON_HOOK_DEVELOP_END + 11)
 #define INJECT_HOOK_ENCODE 3      /* H3 */
 #define INJECT_HOOK_DEVELOP_END 8 /* H8 */
 
@@ -36,17 +37,17 @@
  * Close are combo_capture.h's CAPTURE_FIO_OPEN / CAPTURE_FIO_CLOSE (hardware-run
  * there). Canon's own Open(path, 0) -> GetFileSize64 -> ReadFile_IBUS(fd, -,
  * lo, hi, size) -> Close sequence: E0161812..E016185A. */
-#define INJECT_FIO_GET_SIZE64 0xe07e2f87u /* (path, uint64 *out): 0 ok, -1 error */
-#define INJECT_FIO_OPEN 0xe07e1e4bu       /* (path, 0): fd >= 0, -1 error */
-#define INJECT_FIO_READ_IBUS 0xe07e2429u  /* (fd, unused, lo, hi, bytes): bytes read or < 0 */
-#define INJECT_FIO_CLOSE 0xe07e2d6fu      /* (fd) */
-#define INJECT_FIO_READ 0xe07e2111u      /* FIO_ReadFile (fd, buffer, bytes) */
-#define INJECT_FIO_CREATE 0xe07e1f0bu    /* = CAPTURE_FIO_CREATE */
-#define INJECT_FIO_REMOVE 0xe07e207du    /* = CAPTURE_FIO_REMOVE */
-#define INJECT_FIO_WRITE64 0xe07e283fu   /* = CAPTURE_FIO_WRITE64 */
-#define INJECT_FIO_FLUSH 0xe07e40efu     /* = CAPTURE_FIO_FLUSH */
-#define INJECT_MAP_CPU_BUFFER 0xe07f068bu
-#define INJECT_UNMAP_CPU_BUFFER 0xe07f0719u
+#define INJECT_FIO_GET_SIZE64 CANON_FIO_GET_SIZE /* (path, uint64 *out): 0 ok, -1 error */
+#define INJECT_FIO_OPEN CANON_FIO_OPEN /* (path, 0): fd >= 0, -1 error */
+#define INJECT_FIO_READ_IBUS CANON_FIO_READ_LARGE /* (fd, unused, lo, hi, bytes): bytes read or < 0 */
+#define INJECT_FIO_CLOSE CANON_FIO_CLOSE /* (fd) */
+#define INJECT_FIO_READ CANON_FIO_READ /* FIO_ReadFile (fd, buffer, bytes) */
+#define INJECT_FIO_CREATE CANON_FIO_CREATE /* = CAPTURE_FIO_CREATE */
+#define INJECT_FIO_REMOVE CANON_FIO_REMOVE /* = CAPTURE_FIO_REMOVE */
+#define INJECT_FIO_WRITE64 CANON_FIO_WRITE_LARGE /* = CAPTURE_FIO_WRITE64 */
+#define INJECT_FIO_FLUSH CANON_FIO_FLUSH /* = CAPTURE_FIO_FLUSH */
+#define INJECT_MAP_CPU_BUFFER CANON_MAP_CPU_BUFFER
+#define INJECT_UNMAP_CPU_BUFFER CANON_UNMAP_CPU_BUFFER
 #define INJECT_OPEN_READ 0u
 #define INJECT_FD_MIN 3
 
@@ -168,14 +169,14 @@ struct inject_band_api {
     uint32_t (*chunk_size)(uint32_t chunk);
 };
 extern const struct inject_band_api inject_band_api;
-#define INJECT_SEM_CREATE 0xe0809e39u  /* CreateBinarySemaphore(name, initial) */
-#define INJECT_SEM_TAKE 0xe0809f35u    /* (sem, timeout): 0 taken */
-#define INJECT_SEM_GIVE 0xe0809fafu
-#define INJECT_RSC_ALLOC 0xe099d297u   /* AllocateContinuousMemoryResource(bytes, cbr, ctx, type) */
-#define INJECT_RSC_FREE 0xe099d2c5u    /* FreeMemoryResource(suite, cbr, ctx) */
-#define INJECT_RSC_FIRST 0xe07ea5c9u   /* GetFirstChunkFromSuite */
-#define INJECT_RSC_ADDR 0xe07ea36bu    /* GetMemoryAddressOfMemoryChunk */
-#define INJECT_RSC_SIZE 0xe07ea32fu    /* GetSizeOfMemoryChunk */
+#define INJECT_SEM_CREATE CANON_SEMAPHORE_CREATE /* CreateBinarySemaphore(name, initial) */
+#define INJECT_SEM_TAKE CANON_SEMAPHORE_TAKE /* (sem, timeout): 0 taken */
+#define INJECT_SEM_GIVE CANON_SEMAPHORE_GIVE
+#define INJECT_RSC_ALLOC CANON_RSC_ALLOCATE /* AllocateContinuousMemoryResource(bytes, cbr, ctx, type) */
+#define INJECT_RSC_FREE CANON_RSC_FREE /* FreeMemoryResource(suite, cbr, ctx) */
+#define INJECT_RSC_FIRST CANON_RSC_FIRST_CHUNK /* GetFirstChunkFromSuite */
+#define INJECT_RSC_ADDR CANON_RSC_CHUNK_ADDRESS /* GetMemoryAddressOfMemoryChunk */
+#define INJECT_RSC_SIZE CANON_RSC_CHUNK_BYTES /* GetSizeOfMemoryChunk */
 #define INJECT_BAND_TYPE 4u
 #define INJECT_BAND_TIMEOUT_MS 200u
 #define INJECT_BAND_REQUEST 1179648u /* 1.125 MiB */
@@ -195,7 +196,7 @@ extern const struct inject_band_api inject_band_api;
 
 /* Canon's GUI develop state (RequestPlayDevelopStart E071950C, literal 0x17438
  * at E0719914, state at +0x1C: 0 idle, 1 started, 2 dry run done, 3 saving). */
-#define INJECT_GUI_DEVELOP_STATE 0x00017454u
+#define INJECT_GUI_DEVELOP_STATE CANON_GUI_DEVELOP_STATE
 #define INJECT_PENDING_TICKS 30000u /* 10 min at 20 ms (below) */
 #define INJECT_DEVELOP_TICKS 250u   /* RATE refused for 5 s after an H8 save */
 #define INJECT_YCA_PATH "B:/DCIM/R5SHOTS/HWJPG.YCA" /* unused here */
@@ -216,7 +217,7 @@ extern const struct inject_band_api inject_band_api;
  * (E04E1FE0). inject_api.uncached does the same two steps on our own 32-aligned
  * static buffers; every FIO_ReadFile buffer is such an alias, and the CPU then
  * reads it only through that alias. */
-#define INJECT_DCACHE_INVALIDATE 0xe0808dd9u /* (start, bytes): DCIMVAC by 32-byte line, DSB */
+#define INJECT_DCACHE_INVALIDATE CANON_DCACHE_INVALIDATE /* (start, bytes): DCIMVAC by 32-byte line, DSB */
 #define INJECT_UNCACHED_ALIAS 0x40000000u
 /* Conversion stage reached (row V=): the call that failed, or DONE. */
 #define INJECT_CONV_SOURCE_SIZE 1

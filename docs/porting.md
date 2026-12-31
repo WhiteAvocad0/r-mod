@@ -1,6 +1,6 @@
 # Porting & Contribution Guide
 
-This project currently supports **original Canon EOS R5 firmware `2.2.1` only**. Other EOS R5 firmware versions and other camera models (EOS R5 C, EOS R5 Mark II, EOS R6, EOS R6 Mark II, EOS R6 Mark III) are **unsupported** and require independent, target-specific ports.
+This project supports the **original Canon EOS R5**, tested on firmware `2.2.1` only. Other versions of its firmware can be [added with one file](#2-another-firmware-version-of-the-eos-r5). All other camera models are **unsupported** and require independent, target-specific ports; [section 2](#newer-firmware-and-other-cameras) names the candidates.
 
 > [!IMPORTANT]
 > **Read-Only Recon First — Never Cross-Flash**
@@ -37,7 +37,42 @@ A valid port to a new firmware version or model (such as an R6-family camera) mu
 
 ---
 
-## 2. Contribution Boundaries
+## 2. Another Firmware Version of the EOS R5
+
+A version is **one new file**, `config/firmware/r5/VERSION.json`. No other file changes: the builder, the app and the tests look into the folder. A boot loader that no camera had before is one file in `config/boot_loader/r5`. Another camera would get folders of its own beside `r5` and a file in `config/camera` with Canon's number of the model, but needs its own port first ([below](#newer-firmware-and-other-cameras) and section 1).
+
+| Key | Content |
+| --- | --- |
+| `firmware` | the version, as in the file name |
+| `program_crc32` | CRC-32 of the first 256 KiB of Canon's program |
+| `boot_loader` | the boot loader that this version brings, or `any` if it brings none, so that the camera keeps the one it has. `any` means each boot loader that has a file, not every one there is: with another one R Mod does not start (message S3), and the builder and the app say so. Which one a camera had from the factory is not known to us |
+| `started_on_camera` | `true` only after R Mod has run on a camera with this version |
+| `not_yet` | options of the builder that do not work there, each with the reason |
+| `numbers` | Canon's addresses and sizes by name, each with `number` and `what` it is; the names come from [`config/canon_names.tsv`](../config/canon_names.tsv). A name that is missing is left out only where no chosen option needs it |
+| `code` | the regions of Canon's code that are compared at the start, by the names of [`config/region_checksums.json`](../config/region_checksums.json), which says for each what it is and why it is compared, its length and how the checksum is made (it is not a CRC-32). Every function that R Mod calls has to lie in one of them on every version; where a page of `2.2.1` does not hold it on another one, it is a small region of its own, such as `screenshot_semaphore_take`. A test looks for a called function without a region. A name such as `screenshot_page_e07e4000` gives the option that needs the region and its address in `2.2.1`; the address in this version stands in `address`. `checksum`: over that place |
+| `crc32` | checksum over all the others |
+| `about`, `what`, `purpose` | texts for the reader, written by the tool; leave them out in a new file. A name that changes in `config/canon_names.tsv` or in a target contract has to be changed in these files by hand |
+
+1. Find each function and variable in a dump of that version by its code, never by an offset from another version. Compare what it does and how it is called.
+2. Write the file and run `python3 tools/firmware_tables.py config/firmware/r5/VERSION.json`, which writes the texts and the checksum and checks all files. Without a file name it renews the texts of all files, after a change of a name or purpose. `--check` only compares.
+3. Build with `--firmware VERSION`. The build stops when a number is missing, when a hook does not fit there, or when the image with the table is not the same as one linked for that version.
+
+**A new address in the sources** needs a name: add a line to `config/canon_names.tsv`, run `python3 tools/canon_names.py`, use `CANON_NAME`, and add the number to the version files. If R Mod calls it, it also has to lie in a compared region of the option that calls it ([target contracts](../config/xpan_target_contract.json), then `python3 tools/no_dump.py --rom YOUR_DUMP`). A build for several versions stops at a number that can be an address and has no name.
+
+**If you have an open branch** from before the names: rebase, then replace each address you added by a name as above. Addresses that were already there have their names in the table; `python3 tools/canon_names.py --check` and a build without `--rom` find what is left.
+
+### Newer firmware and other cameras
+
+**A newer firmware of the EOS R5:** until it has a file, R Mod does not run on it. An image for several versions says so on the screen and then starts Canon's firmware; an image for one version (`--rom`, `--firmware 2.2.1`, `xpan-crop`) starts it without a message. Both can do so only with the known hand-over steps of the boot loader: if these are not there exactly, the camera stops. Both known boot loaders have them; a camera that still has an older one from the factory may not. To support the version, its file is added, and one more file if it brings a new boot loader. The builder and the start code stay as they are, unless Canon has changed the functions, data or boot loader steps that R Mod uses.
+
+**Other EOS R cameras:** the structure is prepared, the support is not. Numbers of other firmware versions and boot loaders stand apart from the code, in a folder for each camera model; so far there is only `r5`, and the builder uses only that one. The numbers of 2.2.1 are still in [`config/canon_names.tsv`](../config/canon_names.tsv) and in the target contracts. Candidates for ports are the cameras of the same processor generation (DIGIC X): EOS R3, R5 C, R6, R6 Mark II, R6 Mark III, R7, R8, R10, R50 and R50 V.
+
+> [!WARNING]
+> **None of these cameras is supported, and an image for the EOS R5 must never be used on them.** Each needs a port and camera tests of its own: other addresses and, on the R3, R6 Mark II, R7, R8, R10, R50 and R50 V, also other start code, because their boot loaders hand over to Canon's firmware in another way. The way back to Canon's firmware is not found there either, so the screen could stay dark until the battery is taken out. The EOS R6 is an exception for the way back only: its boot loader 0.21 (from the update 1.9.0) is known, so Canon's firmware should start, but without a message, because the display steps are other code. The same start code has run in Magic Lantern on one EOS R6 with 1.9.0, in a build that expects another firmware on purpose, and Canon's firmware [started normally](https://github.com/simoneluconi/magiclantern-eosr/pull/24). R Mod itself has not run on an R6 and stays unsupported there. The boot loaders of the R5 C and R6 Mark III have not been compared, and the EOS R1 and R5 Mark II have not been examined at all.
+
+---
+
+## 3. Contribution Boundaries
 
 - **Do not upload** Canon ROM dumps, `.FIR` updates, private/copyrighted audio clips (such as Windows XP or Mambo), personal photos (`.CR3` / `.JPG`), or raw SD card images.
 - **Allowed in issues and PRs**: Source changes, host unit tests (running without private lab paths or copyrighted assets), sanitized memory bounds, and text SHA-256 digests (`build.json` / `source_manifest_sha256` / ROM digest text).
@@ -46,11 +81,11 @@ A valid port to a new firmware version or model (such as an R6-family camera) mu
 
 ---
 
-## 3. Opening the App's Camera Steps to Other Cameras
+## 4. Opening the App's Camera Steps to Other Cameras
 
 R Mod Assistant's *Copy camera firmware* (`ROM`) and *Enable card startup* (`BOOTDISK`) steps each have a switch in `OTHER_CAMERA_READY` (`tools/gui/wizard.py`). Both switches are currently open in test mode behind the honest consent warning and a **Skip this step** button, with the following safeguards and limits:
 
 1. **Separate R5 `2.2.1` guarded scripts vs. address-free test-mode scripts (`tools/cardprep/cbasic.py`):** On EOS R5 `2.2.1` (`SCRIPTS`), the BootDisk enable and disable scripts check the 256 KiB firmware signature at `0xE0100000` (`0x10000` words summing to `0x22C94093`, matching `config/target_contract.json`) before changing anything, write `B:/BOOTFLAG.TXT` with the found/expected values and result, and read back BootInfo (`0xE3FF8000` `+0x00`, `+0x04`, `+0x0C`, `+0x24`) so confirmation requires no 64 MiB ROM dump (pattern adapted from `simoneluconi/magiclantern-eosr` and `lclevy/cbasic_examples`; both new scripts and `DisableBootDisk()` remain **hardware-untested** until run on an R5). In test mode (`UNTESTED_SCRIPTS`), all scripts remain address-free and never dereference `*0xE0100000` or hardcode `B:/`, because non-R5 ROM base addresses and card-slot letters (`A:/` vs `B:/` on single-slot bodies) are unverified and reading an unmapped address could fault. They call only Canon's named event procedures (`SaveAllRomImageToFile()`, `EnableBootDisk()`, `DisableBootDisk()`). `DUMP_SCRIPT` makes no flash/NVRAM write calls. On an untested camera, exact camera-side behavior remains **hardware-untested** until observed on that model/firmware.
-2. **Unchecked firmware copies in test mode:** In test mode, returned `gang1NN.bin` dumps and picked files between `1 MiB` and `256 MiB` are accepted and saved privately with SHA-256 readback, marked **not checked** (`verified: False`), and `extend.m` / `script.req` are removed from the card. `tools/build.py` and `AssistantState.blockers()` remain strictly EOS R5 `2.2.1`-only and always refuse unchecked copies.
-3. **No R5 fixed BootInfo or signature reads on other cameras:** Neither `cbasic.inspect_bootinfo()` (file offset `0x3FF8004`) nor the R5 `2.2.1` `BOOTFLAG.TXT` script (`*0xE0100000`, `*0xE3FF8000`) is ever used in test mode. Instead, `cbasic.inspect_untested_dump()` saves the returned copy, removes the script files, optionally byte-compares against Step 2's copy, and records state `unverified` (reported as `unknown` in the report).
+2. **Unchecked firmware copies in test mode:** In test mode, returned `gang1NN.bin` dumps and picked files between `1 MiB` and `256 MiB` are accepted and saved privately with SHA-256 readback, marked **not checked** (`verified: False`), and `extend.m` / `script.req` are removed from the card. The app builds without a dump. Only the command line accepts `--rom`, and only for a checked EOS R5 `2.2.1` copy.
+3. **No R5 fixed BootInfo or signature reads on other cameras:** Neither `cbasic.inspect_bootinfo()` (file offset `0x3FF8004`) nor the R5 `2.2.1` `BOOTFLAG.TXT` script (`*0xE0100000`, `*0xE3FF8000`) is ever used in test mode. Instead, `cbasic.inspect_untested_dump()` saves the returned copy, removes the script files, optionally byte-compares against the optional firmware copy, and records state `unverified` (reported as `unknown` in the report).
 4. **No cross-model builds:** Turning BootDisk on adds no mods until an independent port exists for that camera model and firmware version. Never build or run an R5 `2.2.1` `autoexec.bin` on another camera.

@@ -8,7 +8,8 @@
 #undef CODE_PATCH_MAX
 #define CODE_PATCH_MAX CODE_PATCH_MAX_SCREENSHOT
 #endif
-struct code_patch {uint32_t va,destination,length;uint8_t before[16];};
+struct code_patch {uint32_t va,destination,length;
+ union {uint8_t before[16];uint32_t before_word[4];};}; /* the same 16 bytes */
 enum code_patch_error {CODE_PATCH_OK,CODE_PATCH_ARGUMENT,CODE_PATCH_LAYOUT,
  CODE_PATCH_SOURCE,CODE_PATCH_OVERLAP};
 /* The caller owns the full4KiB output page and has already copied/admitted its

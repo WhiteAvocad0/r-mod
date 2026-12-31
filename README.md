@@ -2,7 +2,7 @@
 
 **Unofficial mods for Canon EOS R cameras.** They add features Canon doesn't offer, such as an XPan panorama crop, screenshots and a shutter count in the menu.
 
-R Mod is made for the whole EOS R system, but each camera needs its own version. **Only the original EOS R5 on firmware `2.2.1` works today.** [Help bring it to your camera](#which-cameras-work).
+R Mod is made for the whole EOS R system, but each camera needs its own version. **Only the original EOS R5 is supported, and only firmware `2.2.1` is tested.** [Help bring it to your camera](#which-cameras-work).
 
 ## What it can do
 
@@ -13,6 +13,7 @@ R Mod is made for the whole EOS R system, but each camera needs its own version.
 | **Screenshots** | Press RATE to save a picture of the camera's screen. |
 | **Recording sounds** | A short sound when a movie starts and when it ends. |
 | **Shutter count** | The camera's total number of shots, in the Setup menu (English menus only). |
+| **Calmer edges in movies** | Less wobble at the edges when you film in the hand with a wide lens. A prototype, tried on one camera with one lens: [what it does](src/experimental/is_calm_edges/docs/calm-edges.md). |
 | **Your own sounds** | Your own clips at startup and when you take a photo. This version hasn't been tested on a camera yet; an earlier private one worked. |
 
 You choose which ones to include. Your own sounds are a separate build and can't be combined with the others.
@@ -30,11 +31,11 @@ We are now building **Magic Lantern for the EOS R5**, with R Mod's features in i
 | Camera | Status |
 | --- | --- |
 | EOS R5, firmware `2.2.1` | Works. Tested on one camera. |
-| EOS R5 on other firmware | Not yet |
+| EOS R5 on [other firmware](docs/usage.md#firmware-versions) | Can be built without XPan. Nobody has tried it on a camera yet. |
 | Every other EOS R camera, including the R5 C, R5 Mark II and R6 series | Not yet |
 
 > [!CAUTION]
-> Never use an R5 build on another camera or another firmware. Don't change your firmware to make it fit.
+> Never use an R5 build on another camera, or on a firmware that it was not built for. Don't change your firmware to make it fit.
 
 **Have another EOS R camera?** You can help:
 
@@ -89,6 +90,7 @@ python3 -m unittest discover -s tests
 - [How it works](docs/how-it-works.md)
 - [XPan in detail](docs/xpan.md)
 - [Screenshots in detail](docs/screenshot.md)
+- [Calmer edges in movies](src/experimental/is_calm_edges/docs/calm-edges.md), and [its files](src/experimental/is_calm_edges/README.md)
 - [Address list](docs/addresses.md)
 - [Large cards (SDXC)](docs/sdxc.md)
 - [Porting guide](docs/porting.md)

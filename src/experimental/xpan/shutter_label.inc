@@ -1,8 +1,9 @@
 /* Issue #42, opt-in --shutter-count: the two menu string ids inside a hook on Canon's string getter
  * E0B5D22C. Shared by q_label_hooks.S (with the XPan crop) and shutter_label_hook.S (without it).
  * The including file provides q_label_original_getter or its equivalent as the macro's argument. */
-#define SC_ASM_ID_TOTAL 0x150a /* = shutter_count.h SC_ID_TOTAL, SC_ID_MECH; tests compare them */
-#define SC_ASM_ID_MECH 0x0899
+#include "../../r5_221/canon_names.h"
+#define SC_ASM_ID_TOTAL CANON_TEXT_ID_MANUAL_URL /* = shutter_count.h SC_ID_TOTAL, SC_ID_MECH; tests compare them */
+#define SC_ASM_ID_MECH CANON_TEXT_ID_CERTIFICATION_LOGO
 /* Entered with {r1,lr} pushed. Leaves flags and every register but r1 unchanged when neither id matches. */
 .macro shutter_label_test target
 #if R5_SHUTTER_COUNT == 2
