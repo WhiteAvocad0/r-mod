@@ -101,6 +101,9 @@ class Firmware:
         return f"{self.firmware} with boot loader {self.boot_loader}"
 
 
+VERSION = re.compile(r"\d+(?:\.\d+)+")  # the name of a firmware's or boot loader's file, without .json
+
+
 def order(firmware: str) -> tuple[int, ...]:
     """The version as numbers, so that 1.10.0 comes behind 1.9.0."""
     return tuple(map(int, firmware.split(".")))
@@ -258,7 +261,7 @@ def _read(path: Path, name: str, names: dict[str, canon_names.Name], new: dict[P
     """A firmware's or boot loader's file with everything checked that a wrong number could break later. Its names and regions
     have to be among those of 2.2.1, and each region must lie in the ROM. new: as in _whole"""
     data = _whole(path, name, new)
-    if not re.fullmatch(r"\d+(?:\.\d+)+", path.stem) or data[name] != path.stem:
+    if not VERSION.fullmatch(path.stem) or data[name] != path.stem:
         raise ValueError(f"{path.name}: the file is named after what it is for")
     if max(order(path.stem)) > 99:  # the message on the screen has two digits for each part, the table one byte
         raise ValueError(f"{path.name}: a part of a version is 99 at most")
@@ -290,7 +293,11 @@ def known(camera: str = CAMERA, new: dict[Path, dict] | None = None, *, only: st
     loaders = {p.stem: _read(p, "boot_loader", names, new) for p in loader_dir.glob("*.json")}
     found = []
     seen: dict[tuple[int, int], str] = {}
-    for path in sorted(firmware_dir.glob(f"{only or '*'}.json"), key=lambda p: order(p.stem), reverse=True):
+    paths = list(firmware_dir.glob(f"{only or '*'}.json"))
+    if other := sorted(p.name for p in paths if not VERSION.fullmatch(p.stem)):
+        raise ValueError(f"{firmware_dir}: {', '.join(other)}: a file here is named after its firmware, such as 2.2.0.json. "
+                         "Rename it, or take it out of the folder")
+    for path in sorted(paths, key=lambda p: order(p.stem), reverse=True):
         data = _read(path, "firmware", names, new)
         if type(data["started_on_camera"]) is not bool or data["boot_loader"] not in (*loaders, "any"):
             raise ValueError(f"{path.name}: started_on_camera is no true or false, or the boot loader has no file")
@@ -321,8 +328,9 @@ def known(camera: str = CAMERA, new: dict[Path, dict] | None = None, *, only: st
 
 
 def firmwares() -> list[str]:
-    """What the user can choose: the newest first."""
-    return sorted({HOME, *(p.stem for p in (FIRMWARE_DIR / CAMERA).glob("*.json"))}, key=order, reverse=True)
+    """What the user can choose: the newest first. A file with another name than a version is none of them; known() refuses it."""
+    names = (p.stem for p in (FIRMWARE_DIR / CAMERA).glob("*.json"))
+    return sorted({HOME, *filter(VERSION.fullmatch, names)}, key=order, reverse=True)
 
 
 class Choice:
