@@ -1093,6 +1093,7 @@
   "This build would not start on your camera’s firmware {firmware}. Choose that version to see why.": "此构建无法在你的相机固件 {firmware} 上启动。请选择该版本以查看原因。",
   "So far the mods have run on firmware 2.2.1 only. For yours, their addresses were compared with Canon’s code on a computer, and the camera checks them again before anything of R Mod runs.": "到目前为止，模组只在固件 2.2.1 上运行过。对于你的版本，其地址只在电脑上与佳能代码比对过；在运行 R Mod 的任何内容之前，相机会再次检查。",
   "EOS R5 with firmware {firmware}: mods can be built, but nobody has started them on this version yet.": "固件版本为 {firmware} 的 EOS R5：可以构建模组，但还没有人在此版本上启动过。",
+  "Canon’s update to {versions} brings no boot loader, the program that starts the camera. If yours has another one than {loaders}, the mods do not start and the camera shows S3 if it can.": "佳能的 {versions} 更新不包含引导程序（启动相机的程序）。如果你的相机使用的引导程序不是 {loaders}，模组不会启动，相机会在可能的情况下显示 S3。",
   "The firmware choice was refused: {reason}": "固件选择被拒绝：{reason}",
   "XPan works on firmware 2.2.1 only. On any other version the mods do not start.": "XPan 仅适用于固件 2.2.1。在任何其他版本上，Mod 不会启动。"
 }

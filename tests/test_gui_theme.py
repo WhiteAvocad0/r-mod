@@ -498,9 +498,11 @@ class WindowSmokeTests(WindowFixture):
         self.assertEqual(app.firmware_combo.cget("values"), ("All supported versions", *firmwares))
         self.assertEqual(app.firmware_combo.get(), "All supported versions")
         self.assertIn("never started on a camera", app.firmware_note.cget("text"))
+        self.assertIn("brings no boot loader", app.firmware_note.cget("text"))
         app.firmware_combo.current(1)
         app._choose_firmware()
         self.assertEqual((app.state.firmware, app.firmware_note.cget("text")[:26]), ("2.2.1", "Tested on a camera: 2.2.1."))
+        self.assertNotIn("boot loader", app.firmware_note.cget("text"))
         app.wizard.set_camera("EOS R6", "1.8.2")
         app.refresh()
         self.assertIn("There are no mods for your camera yet, so the camera steps add nothing to it.",

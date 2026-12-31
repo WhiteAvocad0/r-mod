@@ -746,6 +746,8 @@ class TestMode(Base):
             "The camera finds out by itself which version it has. Tested on a camera: {tested}. Compared with Canon’s code on a "
             "computer only, never started on a camera: {untested}.",
             "Tested on a camera: {tested}. On any other version the mods do not start.",
+            "Canon’s update to {versions} brings no boot loader, the program that starts the camera. If yours has another one "
+            "than {loaders}, the mods do not start and the camera shows S3 if it can.",
             "Skip this step", "You skipped this step.", "I understand, and I want to help.",
             "This step isn’t ready for your camera yet.", "No mods for your camera yet",
             wz.TEST_MODE_GUIDE[wz.ROM].why, wz.TEST_MODE_GUIDE[wz.ROM].details,
