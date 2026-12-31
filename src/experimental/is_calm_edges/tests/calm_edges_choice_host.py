@@ -13,6 +13,7 @@ import canon_names
 
 OFF, ON, ENHANCED, OURS = range(4)
 OWN, PLAIN, TEXT = 0x102, 0x101, 0x1B94
+OPEN, READ, CLOSE, REMOVE, CREATE, MAP, WRITE, FLUSH, MOUNT = range(9)  # calls to the card: menu.host("keep_at", 1 + call), a clip begins during it
 SETTINGS, TEXTS, TCB, STACK, NAME = 0x10000, 0x45200000, 0x7000, 0x300000, 0xE0F00100
 CHOICE_HOST = r"""
 #include "calm_edges_choice.h"
@@ -210,17 +211,25 @@ void host_pictures(void)
 }
 
 /* The card with the file of the choice */
-uint32_t host_file[128], host_file_there, host_keep_card = 1u, host_keep_calls, host_keep_writes, host_keep_fails, host_keep_reads, host_keep_busy;
+uint32_t host_file[128], host_file_there, host_keep_card = 1u, host_keep_calls, host_keep_writes, host_keep_fails, host_keep_reads, host_keep_busy,
+    host_keep_at, host_keep_open, host_keep_maps;
+/* A clip begins during this call, once */
+static void clip_begins(uint32_t kind)
+{
+    if (host_keep_at == kind + 1u)
+        host_keep_at = 0u, host_put(CANON_RECORDING_STATE, 3u);
+}
 static uint32_t on_card(uint32_t kind) /* bit: this call fails */
 {
     ++host_keep_calls;
     host_wrong += host_keep_busy || !host_keep_card || ce_host_read(CANON_RECORDING_STATE) != 0u;
+    clip_begins(kind);
     return host_keep_fails >> kind & 1u;
 }
 static uint32_t quiet(void) { return !host_keep_busy && !ce_host_read(CANON_RECORDING_STATE); }
-static int32_t there(const char *drive) { host_wrong += strcmp(drive, "B:/") != 0; return host_keep_card ? 1 : 0; }
+static int32_t there(const char *drive) { host_wrong += strcmp(drive, "B:/") != 0; clip_begins(8u); return host_keep_card ? 1 : 0; }
 static uint32_t name_ok(const char *path) { return !strcmp(path, "B:/CALMEDGE.CFG"); }
-static int32_t opened(const char *path, uint32_t mode) { host_wrong += mode || !name_ok(path); return on_card(0u) || !host_file_there ? -1 : 5; }
+static int32_t opened(const char *path, uint32_t mode) { host_wrong += mode || !name_ok(path); host_wrong += host_keep_open; host_keep_open = !on_card(0u) && host_file_there; return host_keep_open ? 5 : -1; }
 static uint32_t *uncached(uint32_t *buffer, uint32_t bytes) { host_wrong += bytes != 512u; return buffer; }
 static int32_t taken(int32_t file, uint32_t *buffer, uint32_t bytes)
 {
@@ -230,14 +239,17 @@ static int32_t taken(int32_t file, uint32_t *buffer, uint32_t bytes)
     memcpy(buffer, host_file, bytes);
     return (int32_t)bytes;
 }
-static int32_t shut(int32_t file) { host_wrong += file != 5; return on_card(2u) ? -1 : 0; }
-static int32_t removed(const char *path) { host_wrong += !name_ok(path); (void)on_card(3u); host_file_there = 0u; return 0; }
-static int32_t begun(const char *path) { host_wrong += !name_ok(path); if (on_card(4u)) return -1; host_file_there = 1u; memset(host_file, 0, 512u); return 5; }
+static int32_t shut(int32_t file) { host_wrong += file != 5 || !host_keep_open; host_keep_open = 0u; return on_card(2u) ? -1 : 0; }
+static int32_t removed(const char *path) { host_wrong += !name_ok(path) || host_keep_open; (void)on_card(3u); host_file_there = 0u; return 0; }
+static int32_t begun(const char *path) { host_wrong += !name_ok(path) || host_keep_open; if (on_card(4u)) return -1; host_file_there = host_keep_open = 1u; memset(host_file, 0, 512u); return 5; }
 static int32_t mapped(uint32_t *bus, uint32_t address, uint32_t bytes, uint32_t zero, uint32_t one_)
 {
     host_wrong += zero || one_ != 1u || bytes != 512u;
     bus[0] = address, bus[1] = 0u;
-    return on_card(5u) ? -1 : 0;
+    clip_begins(5u); /* no call to the card: only the memory */
+    if (host_keep_fails >> 5 & 1u) return -1;
+    ++host_keep_maps;
+    return 0;
 }
 static int32_t given(int32_t file, uint32_t unused, uint32_t low, uint32_t high, uint32_t bytes)
 {
@@ -247,7 +259,7 @@ static int32_t given(int32_t file, uint32_t unused, uint32_t low, uint32_t high,
     memcpy(host_file, whole(low), bytes);
     return (int32_t)bytes;
 }
-static int32_t unmapped(uint32_t address, uint32_t bytes, uint32_t zero, uint32_t one_) { (void)address; host_wrong += bytes != 512u || zero || one_ != 1u; return 0; }
+static int32_t unmapped(uint32_t address, uint32_t bytes, uint32_t zero, uint32_t one_) { (void)address; --host_keep_maps; host_wrong += bytes != 512u || zero || one_ != 1u; return 0; }
 static int32_t out(const char *drive) { (void)drive; return on_card(7u) ? -1 : 0; }
 const struct ce_keep_api ce_keep_api = {quiet, there, opened, uncached, taken, shut, removed, begun, mapped, given, unmapped, out};
 """

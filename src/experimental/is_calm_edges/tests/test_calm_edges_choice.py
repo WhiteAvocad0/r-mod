@@ -672,6 +672,67 @@ class KeepTests(ChoiceTest):
         self.ticks(10)
         self.assertEqual(self.words[2], 1)
 
+    def test_a_clip_that_begins_during_any_call_waits_with_the_rest(self):
+        """No later call while it runs (the camera counts that as wrong), and after it the choice is on the card."""
+        for call in (host.MOUNT, host.REMOVE, host.CREATE, host.MAP, host.WRITE, host.CLOSE, host.FLUSH):
+            menu = self.boot()
+            menu.lib.ce_choice_set(1)
+            menu.host("keep_at", 1 + call)
+            self.ticks(100)
+            self.assertEqual((menu.host("keep_at"), menu.get(number("RECORDING_STATE")), menu.host("keep_maps")), (0, 3, 0), call)
+            calls = menu.host("keep_calls")
+            self.ticks(5000)
+            self.assertEqual(menu.host("keep_calls"), calls, call)
+            menu.put(number("RECORDING_STATE"), 0)
+            self.ticks(20)
+            self.assertEqual((menu.host("file_there"), self.words[2], menu.host("keep_open")), (1, 1, 0), call)
+            self.ticks(1000)
+            self.assertLessEqual(menu.host("keep_writes"), 2)
+            self.tearDown()
+
+    def test_a_clip_that_begins_while_the_file_is_read(self):
+        file = self.file_of(1)
+        for call in (host.MOUNT, host.OPEN, host.READ, host.CLOSE):
+            menu = self.boot(file)
+            menu.host("keep_at", 1 + call)
+            self.ticks(1000)
+            self.assertEqual((menu.host("keep_at"), menu.get(number("RECORDING_STATE"))), (0, 3), call)
+            menu.put(number("RECORDING_STATE"), 0)
+            self.ticks(20)
+            self.assertEqual((menu.chosen(), menu.host("keep_open"), menu.host("keep_writes")), (1, 0, 0), call)
+            self.tearDown()
+
+    def test_clips_in_the_way_are_no_failed_tries(self):
+        menu = self.boot()
+        menu.lib.ce_choice_set(1)
+        for _ in range(10):
+            menu.host("keep_at", 1 + host.CREATE)
+            self.ticks(100)
+            menu.put(number("RECORDING_STATE"), 0)
+        self.ticks(100)
+        self.assertEqual((self.words[2], menu.host("keep_open")), (1, 0))
+
+    def test_a_file_that_the_card_does_not_take_is_closed(self):
+        for kind in (host.MAP, host.WRITE):
+            menu = self.boot()
+            menu.host("keep_fails", 1 << kind)
+            menu.lib.ce_choice_set(1)
+            self.ticks(1000)
+            self.assertEqual((menu.host("keep_open"), menu.host("keep_maps")), (0, 0))
+            self.tearDown()
+
+    def test_a_card_that_is_taken_out_with_the_file_open(self):
+        """The next card gets the choice, and the number of the file is given back."""
+        menu = self.boot()
+        menu.lib.ce_choice_set(1)
+        menu.host("keep_at", 1 + host.CREATE)
+        self.ticks(100)
+        menu.host("keep_card", 0), menu.host("file_there", 0)
+        self.ticks(1000)
+        menu.put(number("RECORDING_STATE"), 0), menu.host("keep_card", 1)
+        self.ticks(20)
+        self.assertEqual((menu.host("file_there"), self.words[2], menu.host("keep_open")), (1, 1, 0))
+
     def test_a_quick_turn_of_the_dial_is_written_once(self):
         menu = self.boot()
         for _ in range(20):
