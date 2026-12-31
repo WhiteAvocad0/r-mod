@@ -722,6 +722,18 @@ class Files(unittest.TestCase):
                 ft.Choice(wanted, {}, crop=crop)
                 self.assertEqual({call.args[0].name for call in load.call_args_list}, needed)
 
+    def test_a_file_with_another_name_than_a_version_stops_only_the_image_for_all_firmwares(self):
+        """Such as a copy that somebody has left in the folder. The name was made into numbers before, also for a build that needs none."""
+        for name in ("backup.json", "2.2.0 copy.json"):
+            (self.firmware / name).write_text(self.some.read_text(encoding="utf-8"), encoding="utf-8")
+            with self.subTest(name=name):
+                self.assertNotIn(Path(name).stem, ft.firmwares())
+                for wanted, starts in ((ft.HOME, [ft.HOME]), (self.some.stem, [ft.HOME, self.some.stem])):
+                    self.assertEqual(ft.Choice(wanted, {}).record()["starts_on"], starts)
+                with self.assertRaisesRegex(ValueError, re.escape(name) + ": a file here is named after its firmware"):
+                    ft.Choice(ft.ALL, {})
+            (self.firmware / name).unlink()
+
     def test_a_build_with_a_dump_reads_no_file_of_another_firmware(self):
         """It goes on to the compiler, which is missing here."""
         self.damaged(self.some)
