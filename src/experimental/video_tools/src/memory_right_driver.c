@@ -5,7 +5,13 @@
  * of their priority: two numbers in each word. On the EOS R5 the writer of the waveform unit is in none of them. In the copy it
  * stands in window 2. The entries behind it move one place, up to the first free one, so nobody drops out.
  *
- * The copy is made in the camera from the lists of the firmware that runs; the image holds none of Canon's. */
+ * The copy is made in the camera from the lists of the firmware that runs; the image holds none of Canon's.
+ *
+ * Canon gets the list with the writer only while a diagram is chosen, else its own one. Neither is ever changed: Canon asks here which one, right
+ * before it loads its lists. It loads them only when its memory configuration becomes another one (CANON_MEMORY_CONFIG): when the movie live view
+ * gives way to the menu, playback or photo mode, and when it comes back. So a choice made in the menu counts when the menu closes. A live view that
+ * only opens anew, as for another movie size, keeps the lists that are loaded. While they are without the writer the driver of the unit gives it no
+ * address (may_write() in waveform_driver.c), so there is no diagram, and nothing goes wrong. */
 #include "scopes.h"
 #ifdef OBSERVER_FIRMWARE
 #define CODE __attribute__((section(".resident_text")))
@@ -30,6 +36,9 @@ CODE static uint32_t word(uint32_t address)
 
 /* In the initialized part: the hook of one word may only lead there */
 IN_IMAGE uint32_t scopes_lists[SCOPES_LISTS_WORDS] = {0u};
+
+/* Canon's own list of window 2. In the initialized part too: it is written before the program of R Mod has begun */
+IN_IMAGE uint32_t scopes_canons_list = 0u;
 
 CODE static uint32_t entry_read(uint32_t n)
 {
@@ -85,6 +94,16 @@ CODE uint32_t scopes_lists_prepare(void)
         return 0u;
     for (uint32_t i = 0u; i < SCOPES_LISTS_WORDS; ++i)
         scopes_lists[i] = word(canon + 4u * i);
+    scopes_canons_list = canon + 2u * WINDOW_2_FIRST;
     /* The sum before the change is that of Canon's own lists */
     return lists_crc32() == CANON_MEMORY_LISTS_CRC32 && writer_add();
+}
+
+/* From memory_right_hook.S, on Canon's task that opens or closes the live view. Configurations 1 and 2 have the lists that were copied, 0 and 3 have
+ * others, without a place for the writer. */
+CODE uint32_t scopes_list_of_window_2(uint32_t configuration, uint32_t list)
+{
+    if (configuration != 1u && configuration != 2u)
+        return list;
+    return scopes_chosen() ? list : scopes_canons_list;
 }

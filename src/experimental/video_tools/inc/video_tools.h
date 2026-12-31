@@ -15,6 +15,7 @@ void scopes_step(void);          /* R5_SCOPES: gives the waveform unit its next 
 
 /* ---- hooks, which xpan/feature_pages.c puts into Canon's code; only a jump leads there ---- */
 void markers_draw_entry(void);     /* markers_hook.S, R5_MARKERS: Canon's task that draws the AF frames */
+void scopes_lists_load_entry(void); /* memory_right_hook.S, R5_SCOPES: Canon loads its lists of memory users */
 void scopes_open_entry(void);      /* waveform_open_hook.S, R5_SCOPES: Canon prepares the live view */
 void video_menu_text_entry(void);  /* video_menu_hook.S, R5_SCOPES: Canon asks for a text of its menu */
 void video_menu_start_entry(void); /* video_menu_hook.S, R5_SCOPES: Canon asks what an entry of its menu starts */
@@ -25,5 +26,6 @@ extern uint32_t scopes_lists[SCOPES_LISTS_WORDS]; /* Canon finds its lists here 
 /* Fills scopes_lists from Canon's own and adds the unit: once, at the start, before Canon's code can see them. Afterwards nobody
  * writes them. 0: these are not the known lists; then R Mod changes no page of Canon's and does not start. */
 uint32_t scopes_lists_prepare(void);
+extern uint32_t scopes_canons_list; /* where Canon's own list for memory window 2 lies: Canon gets it while no diagram is chosen */
 
 #endif

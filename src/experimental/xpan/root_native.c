@@ -137,6 +137,7 @@ CODE void root_primary_prepare(void)
    for(unsigned i=0;i<FEATURE_PAGE_COUNT;i++)clean((const volatile void *)(uintptr_t)feature_targets[i].pa,4096u);
 #ifdef R5_SCOPES
    clean(scopes_lists,sizeof scopes_lists); /* a page of Canon's leads there now */
+   clean(&scopes_canons_list,sizeof scopes_canons_list);
 #endif
    take(0,&s,id);
   }

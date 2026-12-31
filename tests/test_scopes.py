@@ -70,12 +70,12 @@ class Builder(unittest.TestCase):
             build_mod.build_image(rom_path=None, toolchain_dir=Path("t"), output_dir=Path("o"), profile="extras", scopes="on",
                                   shutter_count="total")
 
-    def test_it_can_be_the_only_extra_and_brings_four_hooks(self):
+    def test_it_can_be_the_only_extra_and_brings_five_hooks(self):
         def admitted(indicator=None, **options):
             got = xpan_build.admit_xpan_rom(None, indicator=indicator, stop_indicator=None, crop=False, **options)
             return [h["destination"] for h in got.hooks], got.rom_provenance["camera_checked_regions"]
         hooks, _ = admitted(scopes="on")
-        ours = {"scopes_lists", "scopes_open_entry", "video_menu_start_entry", "video_menu_text_entry"}
+        ours = {"scopes_lists", "scopes_lists_load_entry", "scopes_open_entry", "video_menu_start_entry", "video_menu_text_entry"}
         self.assertEqual(set(hooks), {"export_refresh_precopy", "root_peer_shim", *ours})
         without, regions = admitted(indicator="ding")
         with_, more = admitted(indicator="ding", scopes="on")
@@ -124,7 +124,8 @@ class LinkedImage(unittest.TestCase):
                    "_bss_objects_end": 0x1A1000, "scopes_state": 0x1A0100, "scopes_opening": 0x1A0400, "scopes_api": s + 0x100,
                    "root_mod_active": s + 0x410, "scopes_open_entry": s + 0x200, "scopes_lists": s + 0x800, "scopes_may_open": s + 0x500,
                    "scopes_lists_prepare": s + 0x600, "scopes_step": s + 0x700, "scopes_view": s + 0x720, "scopes_plan_make": s + 0x740,
-                   "scopes_matrix": s + 0x760, "scopes_lines_draw": s + 0x780,
+                   "scopes_matrix": s + 0x760, "scopes_lines_draw": s + 0x780, "scopes_list_of_window_2": s + 0x7A0, "scopes_canons_list": s + 0x7C0,
+                   "scopes_lists_load_entry": s + 0xD00,
                    "video_menu_text_entry": s + 0x900, "video_menu_start_entry": s + 0x980, "video_menu_text": s + 0xA00,
                    "video_menu_record": s + 0xA20, "video_menu_next_scope": s + 0xA40, "video_choice": s + 0xA60,
                    "video_choice_step": s + 0xA80, "video_menu_api": s + 0xB00, "video_file_api": s + 0xB20, "video_choice_state": 0x1A0500}
@@ -145,11 +146,11 @@ class LinkedImage(unittest.TestCase):
         self.ends = {"text": 0x940 + len(text) - 4, "start": 0x9C0 + len(start) - 8}
         for at, code in ((0x900, text), (0x980, start), (0x9C0, struct.pack("<3I", 0xE0B5D235, 0xE1CFD018, 0xE0A31581))):
             data[0x40 + at:0x40 + at + len(code)] = code
-        code = sco.hook_code(s + 0x200, s + 0x500)
-        data[0x240:0x240 + len(code)] = code
+        for at, code in ((0x240, sco.hook_code(s + 0x200, s + 0x500)), (0xD40, sco.load_hook_code(s + 0xD00, s + 0x7A0))):
+            data[at:at + len(code)] = code
         at = 0x1800
         for (va, length, before), destination in ((sco.OPENING, s + 0x201), (sco.LISTS_WORD, s + 0x800),
-                                                   (vm.HOOKS[0][:3], s + 0x901), (vm.HOOKS[1][:3], s + 0x981)):
+                                                   (vm.HOOKS[0][:3], s + 0x901), (vm.HOOKS[1][:3], s + 0x981), (sco.LISTS_LOAD, s + 0xD01)):
             patch = struct.pack("<3I", va, destination, length) + bytes.fromhex(before)
             data[at:at + len(patch)] = patch
             at += 28
@@ -158,7 +159,7 @@ class LinkedImage(unittest.TestCase):
 
     def verify(self, data, symbols, sizes, left=600_000):
         hooks = [{"va": hex(va), "length": n, "original_hex": old, "destination": d}
-                 for (va, n, old), d in ((sco.OPENING, sco.HOOK_ENTRY), (sco.LISTS_WORD, sco.LISTS), *((row[:3], row[3]) for row in vm.HOOKS))]
+                 for (va, n, old), d in ((sco.OPENING, sco.HOOK_ENTRY), (sco.LISTS_WORD, sco.LISTS), (sco.LISTS_LOAD, sco.LOAD_ENTRY), *((row[:3], row[3]) for row in vm.HOOKS))]
         return sco.verify_linked(bytes(data), symbols, sizes, sco.facts("on"), hooks, minimum_user_left=524_304,
                                  remaining_user_bytes=left)
 
@@ -175,6 +176,12 @@ class LinkedImage(unittest.TestCase):
         self.assertIn(old[:6], code)
         self.assertEqual((len(code) % 4, code[-4:]), (0, struct.pack("<I", 0xE09B6261)))
 
+    def test_the_second_hook_keeps_canon_s_four_instructions(self):
+        code, old = sco.load_hook_code(0x199D00, 0x1997A0), bytes.fromhex(sco.LISTS_LOAD[2])
+        self.assertIn(old[:2], code)  # the first one, then two together, and for the last one the address that it makes: aligned pc + 0x164
+        self.assertIn(old[2:6], code)
+        self.assertEqual((old[6:], code[-8:]), (bytes.fromhex("59a2"), struct.pack("<2I", (0xE08DED36 + 4 & ~3) + 0x59 * 4, 0xE08DED39)))
+
     def test_refuses_drift(self):
         data, symbols, sizes = self.image()
         for at, message in [(0x140 + 4 * i, "API table") for i in range(8 + len(sco.CALLS))] + [
@@ -183,7 +190,8 @@ class LinkedImage(unittest.TestCase):
                 *((self.ends["text"] + i, "end of the linked hook") for i in range(4)), *((self.ends["start"] + i, "end of the linked hook") for i in range(8)),
                 *((0xA00 + 4 * i, "end of the linked hook") for i in range(3)), (0x1800 + 2 * 28 + 4, "patch record"),
                 (0x1800 + 3 * 28 + 12, "patch record"),
-                (0x240, "linked hook"), (0x25C, "linked hook"), (0x1804, "patch record"), (0x180C, "patch record"), (0x1820, "patch record")]:
+                (0x240, "linked hook"), (0xD40, "linked hook"), (0xD5C, "linked hook"), (0x1800 + 4 * 28, "patch record"),
+                (0x25C, "linked hook"), (0x1804, "patch record"), (0x180C, "patch record"), (0x1820, "patch record")]:
             bad = bytearray(data)
             bad[at] ^= 1
             with self.subTest(at=hex(at)), self.assertRaisesRegex(ValueError, message):

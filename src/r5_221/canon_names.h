@@ -97,6 +97,7 @@ extern unsigned char canon_hook_develop_end[];
 extern unsigned char canon_hook_recording_state[];
 extern unsigned char canon_memcpy[];
 extern unsigned char canon_hook_memory_lists[];
+extern unsigned char canon_hook_lists_load[];
 extern unsigned char canon_hook_waveform_open[];
 extern unsigned char canon_hook_menu_start[];
 extern unsigned char canon_hook_menu_text[];
@@ -301,6 +302,7 @@ extern unsigned char canon_text_manual_url[];
 #define CANON_HOOK_RECORDING_STATE CANON_NUMBER(canon_hook_recording_state, 0xE07C6FBC) /* hook rec_state_entry: GUI_SetRecordingState */
 #define CANON_MEMCPY CANON_NUMBER(canon_memcpy, 0xE080A04C) /* copies memory; ARM code, so without the Thumb bit */
 #define CANON_HOOK_MEMORY_LISTS CANON_NUMBER(canon_hook_memory_lists, 0xE08DEE70) /* one word: the address of Canon's lists of memory users, which scopes_lists replaces */
+#define CANON_HOOK_LISTS_LOAD CANON_NUMBER(canon_hook_lists_load, 0xE08DED30) /* hook scopes_lists_load_entry: Canon has chosen its lists of memory users, and gives them to the hardware next */
 #define CANON_HOOK_WAVEFORM_OPEN CANON_NUMBER(canon_hook_waveform_open, 0xE09B6258) /* hook scopes_open_entry: Canon prepares the live view, right before it leaves the waveform unit closed */
 #define CANON_HOOK_MENU_START CANON_NUMBER(canon_hook_menu_start, 0xE0A31578) /* hook video_menu_start_entry: Canon's function that looks up what an entry of the menu starts */
 #define CANON_HOOK_MENU_TEXT CANON_NUMBER(canon_hook_menu_text, 0xE0B5D22C) /* hook q_label_entry, shutter_label_entry and video_menu_text_entry: Canon's function that returns a menu text */

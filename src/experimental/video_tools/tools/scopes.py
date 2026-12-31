@@ -28,16 +28,20 @@ HOOK_EXTENSION = "scopes-hooks.json"
 DRIVERS = ("memory_right_driver", "waveform_driver", "waveform_layer_driver", "waveform_open_driver")  # what works on the hardware
 UNIT_MODULES = (*DRIVERS, "scopes", "scopes_lines", "scopes_plan", "scopes_view")
 C_MODULES = (*UNIT_MODULES, *video_menu.C_MODULES)
-ASM_MODULES = (("waveform_open_hook.S", "waveform-open-hook.o"), *video_menu.ASM_MODULES)
-SOURCE_NAMES = ("scopes.h", "scopes_canon.h", "waveform_driver.h", "this_core.h", *(f"{name}.c" for name in UNIT_MODULES), "waveform_open_hook.S", *video_menu.SOURCE_NAMES)
+ASM_MODULES = (("waveform_open_hook.S", "waveform-open-hook.o"), ("memory_right_hook.S", "memory-right-hook.o"), *video_menu.ASM_MODULES)
+SOURCE_NAMES = ("scopes.h", "scopes_canon.h", "waveform_driver.h", "this_core.h", *(f"{name}.c" for name in UNIT_MODULES), "waveform_open_hook.S", "memory_right_hook.S",
+                *video_menu.SOURCE_NAMES)
 TOOL_NAMES = ("scopes.py", "video_menu.py", HOOK_EXTENSION)
 
 HOOK_ENTRY = "scopes_open_entry"
 LISTS = "scopes_lists"
-# Address, length and old bytes of the two windows: Canon's four stores, and the address of Canon's memory lists
+LOAD_ENTRY = "scopes_lists_load_entry"
+# Address, length and old bytes of the three windows: Canon's four stores, the address of Canon's memory lists, and the place where Canon loads them
 OPENING = (0xE09B6258, 8, "4464c4648465c465")
 LISTS_WORD = (0xE08DEE70, 4, "4ce2d4e0")
-SYMBOLS = (HOOK_ENTRY, LISTS, "scopes_may_open", "scopes_lists_prepare", "scopes_step", "scopes_view", "scopes_plan_make", "scopes_matrix",
+LISTS_LOAD = (0xE08DED30, 8, "8a460521862059a2")
+LISTS_TEXT = LISTS_LOAD[0] + 0x16C  # what the last of these instructions puts into r2
+SYMBOLS = (HOOK_ENTRY, LISTS, LOAD_ENTRY, "scopes_list_of_window_2", "scopes_canons_list", "scopes_may_open", "scopes_lists_prepare", "scopes_step", "scopes_view", "scopes_plan_make", "scopes_matrix",
            "scopes_lines_draw",
            "scopes_api", "scopes_state", "scopes_opening", *video_menu.SYMBOLS)
 STATE_BYTES = 376   # struct scopes_state
@@ -54,7 +58,7 @@ IMPORTS = {
     "scopes_lines": set(),
     "scopes_plan": set(),
     "scopes_view": {"scopes_api", "scopes_state"},
-    "memory_right_driver": {"scopes_api"},
+    "memory_right_driver": {"scopes_api", "scopes_chosen"},
     "waveform_driver": {"observer_api", "root_mod_active", "scopes_matrix", "scopes_opening", "scopes_pointer_ok", "scopes_state"},
     "waveform_layer_driver": {"scopes_api", "scopes_state", "waveform_same_picture"},
     "waveform_open_driver": {"scopes_api", "scopes_pointer_ok", "video_choice_state"},
@@ -94,10 +98,10 @@ def facts(choice: str) -> dict:
 
 
 def check_hooks(hooks: list[dict], *, selected: bool) -> None:
-    """The four windows are in the list exactly when the option is selected, and they are those that the two files know."""
-    known = ((*OPENING, HOOK_ENTRY), (*LISTS_WORD, LISTS), *video_menu.HOOKS)
+    """The five windows are in the list exactly when the option is selected, and they are those that the two files know."""
+    known = ((*OPENING, HOOK_ENTRY), (*LISTS_WORD, LISTS), (*LISTS_LOAD, LOAD_ENTRY), *video_menu.HOOKS)
     # The window of the menu's texts has another owner without this option: --shutter-count, or the crop
-    places, names = {OPENING[0], LISTS_WORD[0], video_menu.HOOKS[1][0]}, {row[3] for row in known}
+    places, names = {OPENING[0], LISTS_WORD[0], LISTS_LOAD[0], video_menu.HOOKS[1][0]}, {row[3] for row in known}
     found = sorted((int(h["va"], 16), h["length"], h["original_hex"].lower(), h["destination"]) for h in hooks
                    if h["destination"] in names or int(h["va"], 16) in places)
     if found != (sorted(known) if selected else []):
@@ -150,14 +154,25 @@ def hook_code(at: int, question: int) -> bytes:
     return code + struct.pack("<I", OPENING[0] + OPENING[1] | 1)
 
 
+def load_hook_code(at: int, question: int) -> bytes:
+    """The machine code of memory_right_hook.S linked at `at`, with its two loaded words."""
+    code = bytes.fromhex("08b5" "8a46" "2046" "3146")  # push {r3,lr}; mov r10,r1; mov r0,r4; mov r1,r6
+    code += thumb_branch(at + len(code), question | 1, link=True)
+    code += bytes.fromhex("0646" "bde80840" "0521" "8620")  # mov r6,r0; pop.w {r3,lr}; movs r1,#5; movs r0,#0x86
+    end = len(code) + 8 + 3 & ~3  # the words behind the two loads
+    for register, word in ((2, end), (15, end + 4)):
+        code += struct.pack("<2H", 0xF8DF, register << 12 | word - (len(code) + 4 & ~3))  # ldr.w
+    return code + bytes(end - len(code)) + struct.pack("<2I", LISTS_TEXT, LISTS_LOAD[0] + LISTS_LOAD[1] | 1)
+
+
 def check_hook_code(data: bytes, symbols: dict) -> None:
-    """The linked hook with Canon's instructions in it, and the two patch records, byte for byte."""
-    entry = symbols[HOOK_ENTRY]
-    at = symbols["_resident_load_offset"] + entry - symbols["_resident_start"]
-    code = hook_code(entry, symbols["scopes_may_open"])
-    if entry % 4 or data[at:at + len(code)] != code:
-        raise ValueError("scopes: the linked hook differs from its source")
-    for (va, length, before), destination in ((OPENING, entry | 1), (LISTS_WORD, symbols[LISTS])):
+    """The two linked hooks with Canon's instructions in them, and the three patch records, byte for byte."""
+    entry, load = symbols[HOOK_ENTRY], symbols[LOAD_ENTRY]
+    for place, code in ((entry, hook_code(entry, symbols["scopes_may_open"])), (load, load_hook_code(load, symbols["scopes_list_of_window_2"]))):
+        at = symbols["_resident_load_offset"] + place - symbols["_resident_start"]
+        if place % 4 or data[at:at + len(code)] != code:
+            raise ValueError("scopes: the linked hook differs from its source")
+    for (va, length, before), destination in ((OPENING, entry | 1), (LISTS_WORD, symbols[LISTS]), (LISTS_LOAD, load | 1)):
         patch = struct.pack("<3I", va, destination, length) + bytes.fromhex(before)
         if data.count(patch) != 1:
             raise ValueError(f"scopes: the patch record of {va:#x} differs")
@@ -197,5 +212,5 @@ def verify_linked(data: bytes, symbols: dict, sizes: dict, t: dict, hooks: list[
         raise ValueError("linked scope API table mismatch")
     check_hook_code(data, symbols)
     video_menu.verify_linked(data, symbols, sizes)
-    return {**t, "hooks": [hex(OPENING[0]), hex(LISTS_WORD[0]), *(hex(row[0]) for row in video_menu.HOOKS)], "state_address": symbols["scopes_state"],
+    return {**t, "hooks": [hex(OPENING[0]), hex(LISTS_WORD[0]), hex(LISTS_LOAD[0]), *(hex(row[0]) for row in video_menu.HOOKS)], "state_address": symbols["scopes_state"],
             "remaining_user_bytes": remaining_user_bytes, "hardware_verified": False}

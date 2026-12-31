@@ -28,7 +28,7 @@
  *
  * Not in 8K MP4, in 4K at 100p and 120p and in photo mode; waveform_driver.h says why.
  *
- * Changed in the camera: two places in Canon's program as the processor sees it (scopes-hooks.json), one word of Canon's
+ * Changed in the camera: three places in Canon's program as the processor sees it (scopes-hooks.json), one word of Canon's
  * parameters of the live view, the unit, its layer. After power off all is as before; only the choice stays, in a file on the card. */
 /* The numbers stand in the file with the choice, so they stay as they are. 0: off */
 #define SCOPES_WAVEFORM 1u
@@ -38,6 +38,11 @@
 /* ---- the right to write (memory_right_driver.c) and the opening (waveform_open_driver.c) ---- */
 /* The question of the hook in Canon's display task: may the unit be opened? r0, r4 and r5 of the replaced code. 1 or 0. */
 uint32_t scopes_may_open(uint32_t parameters, uint32_t zero, uint32_t one);
+/* 1: a diagram is chosen, or not known yet whether */
+uint32_t scopes_chosen(void);
+/* From memory_right_hook.S: the address of the list for memory window 2 that Canon loads now, for this configuration of its lists. "list" is the
+ * one that Canon has chosen. */
+uint32_t scopes_list_of_window_2(uint32_t configuration, uint32_t list);
 
 struct scopes_opening {
     volatile uint32_t wanted;         /* the worker allows it */

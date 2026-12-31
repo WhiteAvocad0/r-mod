@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* The right of the waveform unit to write into memory (memory_right_driver.c). The lists here are made up; a last word gives them the check sum that the
  * driver knows.
- * Real: memory_right_driver.c. Mock: Canon's memory with the lists. Limits: the first and the last place of memory window 2 (entries 100 to 199), a free
+ * Real: memory_right_driver.c. Mock: Canon's memory with the lists, and the choice of the user. Limits: the first and the last place of memory window 2 (entries 100 to 199), a free
  * place directly behind the pair and at the end, the first and the last address at which the lists can lie, one bit of the sum. */
 #include "support/scopes_canon.h"
 
@@ -53,6 +53,9 @@ void give_sum(std::vector<uint32_t> &list, uint32_t sum)
     list.back() = value;
 }
 
+uint32_t chosen;
+extern "C" uint32_t scopes_chosen(void) { return chosen; }
+
 class MemoryRightDriver : public ::testing::Test {
 protected:
     void SetUp() override
@@ -61,6 +64,8 @@ protected:
         canon_memory()[CANON_HOOK_MEMORY_LISTS] = LISTS;
         for (uint32_t &word : scopes_lists)
             word = 0u;
+        scopes_canons_list = 0u;
+        chosen = 1u;
     }
     /* Canon's lists with these entries at the beginning of window 2, the others numbered, so that a wrong place is seen */
     static Entries canon_has(const Entries &window, uint32_t sum = CANONS_SUM)
@@ -189,6 +194,42 @@ TEST_F(MemoryRightDriver, AnotherSumIsAnotherFirmware)
     EXPECT_EQ(ours(), canons);
     canon_has({BEFORE, AFTER});
     EXPECT_EQ(scopes_lists_prepare(), 1u);
+}
+
+/* ---- which list Canon loads ---- */
+
+constexpr uint32_t CHOSEN_BY_CANON = 0x199100u;
+
+TEST_F(MemoryRightDriver, CanonLoadsItsOwnListWhileNoDiagramIsChosen)
+{
+    canon_has({BEFORE, AFTER});
+    ASSERT_EQ(scopes_lists_prepare(), 1u);
+    for (uint32_t configuration : {1u, 2u}) {
+        chosen = 1u;
+        EXPECT_EQ(scopes_list_of_window_2(configuration, CHOSEN_BY_CANON), CHOSEN_BY_CANON);
+        chosen = 0u;
+        EXPECT_EQ(scopes_list_of_window_2(configuration, CHOSEN_BY_CANON), LISTS + 2u * WINDOW_2);
+    }
+}
+
+TEST_F(MemoryRightDriver, TheListsOfOtherConfigurationsStay)
+{
+    canon_has({BEFORE, AFTER});
+    ASSERT_EQ(scopes_lists_prepare(), 1u);
+    for (uint32_t configuration : {0u, 3u, ~0u})
+        for (chosen = 0u; chosen < 2u; ++chosen)
+            EXPECT_EQ(scopes_list_of_window_2(configuration, CHOSEN_BY_CANON), CHOSEN_BY_CANON) << configuration;
+}
+
+TEST_F(MemoryRightDriver, AskingForTheListChangesNone)
+{
+    canon_has({BEFORE, AFTER});
+    ASSERT_EQ(scopes_lists_prepare(), 1u);
+    const Entries before = ours();
+    for (chosen = 0u; chosen < 2u; ++chosen)
+        (void)scopes_list_of_window_2(1u, CHOSEN_BY_CANON);
+    EXPECT_EQ(ours(), before);
+    EXPECT_TRUE(canon_memory().written.empty());
 }
 
 TEST_F(MemoryRightDriver, AnAddressOutsideCanonsProgramIsNotFollowed)

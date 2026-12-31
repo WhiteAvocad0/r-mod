@@ -18,6 +18,14 @@
       "destination_symbol": "scopes_lists"
     },
     {
+      "role": "memory_lists_load",
+      "va": 3767397680,
+      "length": 8,
+      "original_bytes": "8a460521862059a2",
+      "destination_symbol": "scopes_lists_load_entry",
+      "resume_thumb": 3767397689
+    },
+    {
       "role": "menu_text",
       "va": 3770012204,
       "length": 8,

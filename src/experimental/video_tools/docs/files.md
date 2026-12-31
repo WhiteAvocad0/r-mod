@@ -35,7 +35,7 @@ Everything of the video tools stands in `src/experimental/video_tools`:
 | --- | --- | --- |
 | `level_ranges_driver.c` | reads and writes the ranges of the level unit of a display, the unit of Canon's zebra | **Canon's hardware** |
 | `waveform_open_driver.c` | may Canon open the waveform unit with the live view | **Canon's hardware** |
-| `memory_right_driver.c` | lets the waveform unit write into memory | **Canon's hardware** |
+| `memory_right_driver.c` | lets the waveform unit write into memory, while a diagram is chosen | **Canon's hardware** |
 | `waveform_driver.c` | runs the open waveform unit: settings, memory for the next diagram, stop | **Canon's hardware** |
 | `waveform_layer_driver.c` | shows and hides the layer of the display with the diagram | **Canon's hardware** |
 
@@ -78,6 +78,7 @@ They are of two kinds, and the first sentence of each file says which:
 | `scopes_view.c` | may the unit be open, and is the plain live picture on a display | Canon's functions and memory |
 | `scopes_plan.c` | the words for the waveform unit and the layer, for each diagram | only calculation |
 | `scopes_lines.c` | the lines, boxes and letters in a finished diagram | only calculation |
+| `memory_right_hook.S` | hook in Canon's code that loads the lists of memory users: Canon gets the list that the driver names | Canon's functions and memory |
 | `waveform_open_hook.S` | hook in Canon's display task that asks this and gives Canon the answer | Canon's functions and memory |
 
 ### Entries, pages and settings in Canon's menu

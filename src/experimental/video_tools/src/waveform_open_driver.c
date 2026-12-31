@@ -89,13 +89,19 @@ CODE static uint32_t no(uint32_t why, uint32_t value)
     return answer(0u);
 }
 
-/* The worker allows it, and a diagram is chosen. The choice is read here and not by the worker, because SET can have changed it since
- * the worker's last tick. 0 is not known yet: Canon opens the live view half a second after the start, but the file on the card is read
- * later. Then the unit may be opened, or there would be no diagram before the next live view. Nothing is shown until then. */
-CODE static uint32_t wanted(void)
+/* The choice is read here and not by the worker, because SET can have changed it since the worker's last tick. 0 is not known yet: Canon
+ * opens the live view half a second after the start, but the file on the card is read later. Then the unit may be opened, or there would
+ * be no diagram before the next live view. Nothing is shown until then. */
+CODE uint32_t scopes_chosen(void)
 {
     const uint32_t choice = video_choice_state.choice;
-    return O.wanted && (!choice || (choice & VIDEO_SCOPE));
+    return !choice || (choice & VIDEO_SCOPE);
+}
+
+/* The worker allows it, and a diagram is chosen */
+CODE static uint32_t wanted(void)
+{
+    return O.wanted && scopes_chosen();
 }
 
 /* One word of the table. Of the word with the cores only the two bits of our interrupt, which both end in 5. */
