@@ -1,11 +1,15 @@
 #ifndef ROOT_IFD_HOST
 #include "root_native.h"
+#include "../../r5_221/canon_names.h"
 #include "root_plan.h"
 #include "feature_pages.h"
 #include "multi_plan.h"
 #include "boot_policy.h"
 #include "observer.h"
 #include "observer-source.h"
+#ifdef R5_SCOPES
+#include "video_tools.h"
+#endif
 #define CODE __attribute__((section(".resident_text")))
 #define DATA __attribute__((section(".resident_rodata")))
 _Static_assert(sizeof(uintptr_t)==4,"native pointers");
@@ -71,8 +75,8 @@ CODE static void publish_decision(unsigned value)
 }
 CODE static unsigned current_ram_supported(void)
 {
- const uint32_t words[4]={read_word(0xdffc4804),read_word(0xdffc4808),
-  read_word(0xdffc4884),read_word(0xdffc4888)};
+ const uint32_t words[4]={read_word(CANON_LOADER_PEER_WORD_1),read_word(CANON_LOADER_PEER_WORD_2),
+  read_word(CANON_LOADER_PEER_WORD_3),read_word(CANON_LOADER_PEER_WORD_4)};
  return root_ram_supported(words);
 }
 CODE static void take(unsigned core,const volatile struct boot_mmu_snapshot *s,uint32_t id)
@@ -119,7 +123,8 @@ CODE void root_primary_prepare(void)
   prepare_result=ROOT_BAD_CPU;cores[0].result=ROOT_BAD_CPU;
   __atomic_store_n(&cores[0].complete,1u,__ATOMIC_RELEASE);
  } else {
-  const uint32_t ram[4]={read_word(0xdffc4804),read_word(0xdffc4808),read_word(0xdffc4884),read_word(0xdffc4888)};
+  const uint32_t ram[4]={read_word(CANON_LOADER_PEER_WORD_1),read_word(CANON_LOADER_PEER_WORD_2),
+   read_word(CANON_LOADER_PEER_WORD_3),read_word(CANON_LOADER_PEER_WORD_4)};
   const struct root_input in={&s,id,(const volatile uint32_t *)ROOT_ORIGINAL,
    (const volatile uint32_t *)FEATURE_BOOT_VA,boot_shadow_page,ram,private_root,children,&shape,layout()};
   prepare_result=root_prepare(&in);
@@ -130,6 +135,10 @@ CODE void root_primary_prepare(void)
    reference_checksum=feature_reference_checksums[0];
    clean(private_root,sizeof private_root);clean(children,sizeof children);
    for(unsigned i=0;i<FEATURE_PAGE_COUNT;i++)clean((const volatile void *)(uintptr_t)feature_targets[i].pa,4096u);
+#ifdef R5_SCOPES
+   clean(scopes_lists,sizeof scopes_lists); /* a page of Canon's leads there now */
+   clean(&scopes_canons_list,sizeof scopes_canons_list);
+#endif
    take(0,&s,id);
   }
  }
@@ -197,7 +206,8 @@ CODE void root_late_facts(const volatile struct boot_mmu_snapshot *current,struc
 static const char u_fmt[] DATA="R5G1 U=%u R=%u A=%u B=%u";
 static const char t_fmt[] DATA="R5G1 T=%08X U=%08X R=%08X C=%08X";
 static const char l_fmt[] DATA="R5G1 L=%u P=%u D=%u C=%08X";
-#if (defined(R5_SHUTTER_COUNT) && R5_SHUTTER_COUNT) || (defined(R5_CROP_RATIO) && R5_CROP_RATIO)
+#if (defined(R5_SHUTTER_COUNT) && R5_SHUTTER_COUNT) || (defined(R5_CROP_RATIO) && R5_CROP_RATIO) || \
+    (defined(R5_MARKERS) && R5_MARKERS) || defined(R5_FALSE_COLOR) || defined(R5_SCOPES)
 /* 1 once the primary core published the mod decision; 0 on stock mapping (a page checksum or the plan failed). */
 CODE unsigned root_mod_active(void)
 {

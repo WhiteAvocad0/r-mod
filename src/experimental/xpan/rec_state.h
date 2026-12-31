@@ -2,6 +2,7 @@
 #define R5_REC_STATE_H
 #include <stdint.h>
 #include <stdatomic.h>
+#include "../../r5_221/canon_names.h"
 /* Issue #14 record indicator (opt-in --record-indicator and/or
  * --record-stop-indicator). Owner of the GUI_SetRecordingState E07C6FBC entry
  * hook (r0 = new state) and of the REC-press and ended-take facts. Counters
@@ -12,14 +13,14 @@
  * E0B0B883; ROM E0B0B87C movs r0,#1, E0B0B87E bl GUI_SetRecordingState),
  * inside handleMovieButton (E0B0B758). Other writers of 1 (E0B0B730 restate,
  * E0B0C5D6 timelapse) and every other transition are ignored. */
-#define REC_STATE_WORD UINT32_C(0x00016dd4)
+#define REC_STATE_WORD CANON_RECORDING_STATE
 #define REC_STATE_PRESSED UINT32_C(1)
-#define REC_PRESS_CALLER UINT32_C(0xe0b0b883)
+#define REC_PRESS_CALLER CANON_REC_PRESS_CALLER
 /* Confirmed normal-movie start: old 2 -> new 3 from the BL at E0B0BD28 (LR
  * E0B0BD2D). Timelapse (E06011EB) and streaming (E0B0C2B5) reach 3 from other
  * callers and never confirm a take. */
 #define REC_STATE_RECORDING UINT32_C(3)
-#define REC_CONFIRMED_CALLER UINT32_C(0xe0b0bd2d)
+#define REC_CONFIRMED_CALLER CANON_REC_CONFIRMED_CALLER
 /* Take ended: any GUI_SetRecordingState(0) (RecState back to idle) after a
  * confirmed start in the same take, from any caller. Every literal-addressed
  * write of [0x16DD4] goes through the hooked setter (single store E0A98D2C,

@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "role": "which finger is on the quick row (opt-in --quick-row, without --screenshot)",
+  "hooks": [
+    {
+      "role": "gui_event",
+      "va": 3762978856,
+      "length": 8,
+      "original_bytes": "0146784808b58368",
+      "destination_symbol": "quick_touch_entry",
+      "resume_thumb": 3762978865
+    }
+  ],
+  "source_guard_pages": [
+    "0xe04a7000",
+    "0xe04a8000"
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "role": "guard pages of the quick row (opt-in --quick-row) with --screenshot, whose hook stands in its window",
+  "hooks": [],
+  "source_guard_pages": [
+    "0xe04a7000",
+    "0xe04a8000"
+  ]
+}

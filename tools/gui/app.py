@@ -37,6 +37,7 @@ if str(TOOLS_DIR) not in sys.path:
 from gui.i18n import LANGUAGES, Translator, lines_of
 from messages import error_text, joined, message, phrase
 
+from firmware_tables import ALL as ALL_FIRMWARES, HOME as ONLY_FIRMWARE
 from cardprep import cbasic, devices as card_devices, layout, workflow as card_flow
 from gui import bundle, card, checks, report as report_mod, runner, shots, theme
 import gui.wizard as wizard_mod
@@ -137,12 +138,50 @@ OPTION_TEXT = {
     "record_stop_indicator": ("Sound when recording stops", "A short sound when a video ends."),
     "shutter_count": ("Shutter count in the menu", "See how many photos your camera has taken, in the Setup menu. "
                       "Works when the camera’s menus are in English."),
+    "marker_lines": ("Framing lines", "A cross in the middle or a grid over the live picture, for photos and video. "
+                     "Never in your recording. Software only."),
+    "marker_frame": ("Frame of another shape", "Lines that show what fits into 2.39:1, 9:16 and others. "
+                     "Never in your recording. Software only."),
+    "false_color": ("False color", "Colours over the live picture show the exposure of a video. Switched by Canon’s menu item Zebra. "
+                    "Made by the camera’s own zebra hardware. Never in your recording."),
+    "false_color_key": ("Key to the false colors", "Six small fields over the live picture say what each colour means. "
+                        "Comes and goes with the false color. Never in your recording."),
+    "scopes": ("Waveform, RGB parade, vectorscope", "A diagram over the live picture shows how bright a video is, or its colours. "
+               "You choose it in the Setup menu, where the shutter count would be: only one of the two fits, unless you add the page below. "
+               "Made by the camera’s own waveform hardware. Never in your recording."),
+    "video_menu": ("Page for the video tools", "Set the diagram, the key to the colours and the framing lines on pages of their own in the "
+                   "Setup menu, behind Battery info. Leaves room for the shutter count. Software only."),
+    "quick_row": ("Quick row for the diagrams", "Buttons over the live picture for the diagrams, by a tap or by holding a button: depth of field, "
+                  "SET or Magnify. Moves a diagram with a finger, and opens the page above while you record. Needs that page. Software only."),
+    "scopes_fast_modes": ("Diagrams in 8K and fast 4K", "The diagrams in 8K MP4 and in 4K at 100p and 120p too, about twelve times a second. "
+                          "Counted by the camera’s own hardware from small copies of the live picture. Needs the page above."),
+    "histogram": ("Histogram as a diagram", "Canon’s histogram, larger and where the waveform stands, brightness or RGB. Drawn by the processor. "
+                  "Needs the page above. Never in your recording."),
+    "cie_diagram": ("CIE diagram", "Which colours the picture has, in the CIE 1931 chart. Counted by the processor, one measurement at a time. "
+                  "Needs the page above. Never in your recording."),
+    "playback_scopes": ("Diagrams in playback", "The chosen diagram over photos and paused clips too, counted by the processor once for each image. "
+                  "Needs the page above. Changes nothing in your files."),
     "crop_ratio": ("Change the ratio in the camera", "Five crop shapes with your own names. Press INFO at XPan to "
                    "switch, or the trash button in the menu to change one. Needs XPan."),
 }
-OPTION_ORDER = ("crop_ratio", "screenshot", "record_indicator", "record_stop_indicator", "shutter_count")
+OPTION_ORDER = ("crop_ratio", "screenshot", "record_indicator", "record_stop_indicator", "shutter_count",
+                "marker_lines", "marker_frame", "false_color", "false_color_key", "scopes", "video_menu", "quick_row",
+                "scopes_fast_modes", "histogram", "cie_diagram",
+                "playback_scopes")
 CHOICE_TEXT = {"ding": "Ding", "chirp2": "Chirp", "2k150loud": "Beep", "dong": "Dong", "rate": "On",
                "total": "Total", "both": "Total + mechanical"}
+# The same for a choice whose value means something else at another option
+OPTION_CHOICE_TEXT = {("marker_lines", "both"): "Center + grid", ("marker_lines", "center"): "Center", ("marker_lines", "grid"): "Grid",
+                      ("false_color", "lcd"): "Screen", ("false_color", "vf"): "Viewfinder",
+                      ("false_color", "both"): "Screen + viewfinder", ("false_color_key", "on"): "On", ("scopes", "on"): "On",
+                      ("video_menu", "on"): "On", ("quick_row", "on"): "On", ("scopes_fast_modes", "on"): "On", ("histogram", "on"): "On", ("cie_diagram", "on"): "On", ("playback_scopes", "on"): "On"}
+
+
+def choice_text(option_id, choice):
+    """What the menu of an option says for one of its choices."""
+    return OPTION_CHOICE_TEXT.get((option_id, choice.value)) or CHOICE_TEXT.get(choice.value, choice.label)
+
+
 STATUS_SHORT = {"private-lab-verified": "Tested", "hardware-untested": "Not tested yet",
                 "experimental": "Not tested yet"}
 
@@ -791,10 +830,10 @@ class App:
             label = f"{wiz.number(step_id)}. {self.words.render(info.title)}"
             menu.add_command(label=label, command=lambda key=step_id: self._sidebar_clicked(key))
         menu.add_separator()
-        if wiz.saved.mode == "update" or not wiz.one_time_done():
+        if wiz.saved.mode == "update" or (wiz.has_mods and not wiz.one_time_done()):
             label = "Show all steps" if wiz.saved.mode == "update" else "Update my card instead"
             menu.add_command(label=self.words.render(label), command=self._switch_mode)
-        if wiz.test_mode and wizard_mod.OTHER_CAMERA_READY.get(ROM, False):
+        if wiz.test_mode and wiz.consented and wizard_mod.OTHER_CAMERA_READY.get(ROM, False):
             menu.add_command(label=self.words.render("Copy camera firmware (optional)"),
                              command=lambda: self._open_utility(ROM))
         menu.add_command(label=self.words.render("Get your screenshots"),
@@ -919,8 +958,8 @@ class App:
                              "About 20 minutes, with two short visits to your camera.")
         self.words.configure(button, text="Continue" if started else "Start setup")
         heading, note, button = self.welcome_rows["update"]
-        missing = w.one_time_done() or w.test_mode
-        self.words.configure(note, text="No mods are built for your camera yet." if w.test_mode else
+        missing = w.one_time_done() or not w.has_mods
+        self.words.configure(note, text="No mods are built for your camera yet." if not w.has_mods else
                              "Change your mods and put a new build on your card." if not missing else
                              "For later: once steps 1 and 2 are done, change your mods here.")
         button.configure(state="disabled" if missing else "normal")
@@ -1142,7 +1181,12 @@ class App:
         consent = self.consent_box = ttk.Frame(self.consent_slot.frame)
         setup_open = bool(wizard_mod.open_setup_steps())
         self._section(consent, "Untested on your camera" if setup_open else "No mods for your camera yet", strong=True)
-        self._list(consent, wizard_mod.consent_points())
+        self.consent_lists = {}  # mods can be built for the camera: which note it gets
+        for mods in (False, True):
+            slot = Slot(ttk, consent)
+            points = self._list(slot.frame, wizard_mod.consent_points(mods))
+            points.pack_forget()
+            self.consent_lists[mods] = (slot, points)
         self.consent_var = tk.BooleanVar(value=False)
         self.words.widget(ttk.Checkbutton, consent, variable=self.consent_var, command=lambda: (
             self.wizard.set_consent(self.consent_var.get()), self.refresh()),
@@ -1168,6 +1212,7 @@ class App:
         if (self.wizard.saved.camera_model, self.wizard.saved.camera_firmware) != before:
             self.rom_guide_status.clear()
             self.bootdisk_guide_status.clear()
+            self.bootdisk_ack.set(False)  # it was given for the other camera
             self.refresh()
 
     def _refresh_camera(self):
@@ -1185,6 +1230,9 @@ class App:
             self._syncing_camera = False
         if not s.camera_model:
             text, style = "Choose your camera to see whether the mods are tested on it.", "Row.Caption.TLabel"
+        elif w.test_mode and w.has_mods:
+            text, style = ("Mods can be built for this firmware, but nobody has started them on it yet. They have run on "
+                           "firmware 2.2.1 only.", "Row.Warning.Caption.TLabel")
         elif w.test_mode:
             text, style = ("Untested on this camera. The mods are tested on the EOS R5 with firmware 2.2.1 only.",
                            "Row.Warning.Caption.TLabel")
@@ -1192,6 +1240,8 @@ class App:
             text, style = "Tested: the mods are built for this camera.", "Row.Caption.TLabel"
         self.words.configure(self.camera_fit, text=text, style=style)
         (self.consent_slot.show if w.test_mode else self.consent_slot.hide)(self.consent_box)
+        for mods, (slot, points) in self.consent_lists.items():
+            (slot.show if mods == w.has_mods else slot.hide)(points)
         self.consent_var.set(w.consented)
 
     def _cbasic_card_selector(self, parent):
@@ -1441,7 +1491,8 @@ class App:
             info = STEP_BY_ID[step_id]
             self._hint = message(
                 "Step {number} is locked. {reason}",
-                number=self.wizard.number(step_id), reason=phrase(self.wizard.status(step_id).message))
+                number=self.wizard.number(step_id),
+                reason=phrase(self.wizard.status(CAMERA if self.wizard.needs_consent else step_id).message))
         self.refresh()
         return "break"
 
@@ -1543,7 +1594,7 @@ class App:
             text = ("Your card has the new mod, and the app checked it.\n\n"
                     "Eject the card, put it in the camera and turn the camera on. If the camera freezes or "
                     "shows an error, take out the battery, then the card, and turn the camera on without the card.")
-        elif self.wizard.test_mode:
+        elif not self.wizard.has_mods:
             text = ("Thank you for testing on your camera.\n\n"
                     "If you sent a report, we’ll use it to decide which cameras get the mods next. You can come "
                     "back and send another one any time.")
@@ -1597,7 +1648,7 @@ class App:
             if step_id in self._details_labels:
                 details_label, extra = self._details_labels[step_id]
                 self.words.configure(details_label, text=joined("\n\n", (t for t in (guide.details, extra) if t)))
-        show_optional_rom = w.test_mode and wizard_mod.OTHER_CAMERA_READY.get(ROM, False)
+        show_optional_rom = w.test_mode and w.consented and wizard_mod.OTHER_CAMERA_READY.get(ROM, False)
         if self.utility == ROM and not show_optional_rom:
             self.utility = None
         rom_row = self.tool_rows[ROM]["parts"][0]
@@ -1611,7 +1662,7 @@ class App:
         else:
             self.report_optional_rom_slot.hide(self.report_optional_rom_link)
         self._paint_progress()
-        missing = w.one_time_done()
+        missing = w.one_time_done() or not w.has_mods
         if w.saved.mode == "update":
             self.words.configure(self.mode_label, text="Updating your card. The one-time steps are done.")
             self.words.configure(self.mode_link, text="Show all steps")
@@ -1895,7 +1946,7 @@ class App:
             choices = [c for c in option.choices if c.value != option.default]
             combo = None
             if len(choices) > 1:
-                width = max(8, max(len(self.words.render(CHOICE_TEXT.get(c.value, c.label))) for c in choices))
+                width = max(8, max(len(self.words.render(choice_text(option_id, c))) for c in choices))
                 combo = ttk.Combobox(head, state="readonly", width=width)
                 combo.pack(side="left", padx=(S, 0))
                 combo.bind("<<ComboboxSelected>>", lambda _e, oid=option_id: self._choose_option(oid))
@@ -1918,6 +1969,16 @@ class App:
             self.input_widgets[input_id] = (i_var, button, status, i_row)
         self._text(tab, "Custom sounds can’t be combined with the other mods. Ticking it unticks them, and the "
                    "other way round.", "Caption.TLabel", pady=(S, 0))
+        firmware = self._list_row(self._list_box(tab, pady=(M, 0)), padding=(M, 14))
+        head = ttk.Frame(firmware, style="Row.TFrame")
+        head.pack(fill="x")
+        self.words.widget(ttk.Label, head, text="Firmware of the camera", style="Row.Strong.TLabel").pack(side="left")
+        self.firmware_combo = ttk.Combobox(head, state="readonly", width=24)
+        self.firmware_combo.pack(side="right")
+        self.firmware_combo.bind("<<ComboboxSelected>>", lambda _e: self._choose_firmware())
+        self.firmware_note = self.words.widget(ttk.Label, firmware, text="", style="Row.Caption.TLabel", justify="left")
+        self.firmware_note.pack(anchor="w", fill="x", pady=(XS, 0))
+        self.wrap(self.firmware_note, CARD_INSET)
         self.wav_note = self._text(tab, "Sound files must be WAV, 48 kHz, mono, 16-bit PCM. They are used "
                                    "exactly as they are.", "Caption.TLabel", pady=(XS, 0))
 
@@ -1943,10 +2004,11 @@ class App:
 
     def _apply_ticks(self, xpan, custom, extras):
         """Turn the ticked rows into a build: custom sounds alone; XPan with any extras; the extras alone;
-        or nothing yet. ``extras`` maps each ticked extra to its choice. An extra of the crop goes with it."""
+        or nothing yet. ``extras`` maps each ticked extra to its choice. An extra that the
+        build can't have goes with it: those of the crop without XPan, the framing lines with XPan."""
         s, manifest = self.state, self.state.manifest
-        if not xpan:
-            extras = {oid: v for oid, v in extras.items() if EXTRAS in manifest.options[oid].profiles}
+        build = XPAN if xpan else EXTRAS
+        extras = {oid: v for oid, v in extras.items() if build in manifest.options[oid].profiles}
         self.wizard.saved.no_mods = not (custom or xpan or extras)
         if custom:
             s.set_profile(CUSTOM_SOUNDS)
@@ -1981,10 +2043,24 @@ class App:
         on = self.option_widgets[option_id][1].get()
         xpan, _custom, extras = self._current_ticks()
         if on:
+            # What one build can't have beside this extra goes, like XPan below
+            extras = {oid: v for oid, v in extras.items() if not self.state.manifest.exclude(oid, option_id, {*extras, option_id})}
             extras[option_id] = self._preferred_choice(option_id)
-            xpan = xpan or EXTRAS not in self.state.manifest.options[option_id].profiles
+            needed = self.state.manifest.options[option_id].needs
+            while needed:  # without it this extra would do nothing, and it can need another one itself
+                extras.setdefault(needed, self._preferred_choice(needed))
+                needed = self.state.manifest.options[needed].needs
+            builds = self.state.manifest.options[option_id].profiles
+            xpan = XPAN in builds and (xpan or EXTRAS not in builds)
         else:
-            extras.pop(option_id, None)
+            gone = [option_id]
+            for out in gone:  # with each one go those that need it
+                extras.pop(out, None)
+                gone += [oid for oid in extras if self.state.manifest.options[oid].needs == out]
+            # Two others can have been possible only beside this extra: the one that the rule names goes
+            other = {self.state.manifest.options[oid].not_with for oid in extras
+                     if self.state.manifest.options[oid].not_with_unless in gone}
+            extras = {oid: v for oid, v in extras.items() if oid not in other}
         self._apply_ticks(xpan, False, extras)
 
     def _choose_option(self, option_id):
@@ -1995,6 +2071,40 @@ class App:
             self._set_option(option_id, value)
         else:
             self.refresh()
+
+    def _choose_firmware(self):
+        """The user chose a firmware: what was built before does not count any more."""
+        self.state.set_firmware(self.state.firmware_values()[self.firmware_combo.current()])
+        self._features_edited()
+
+    def _refresh_firmware(self):
+        """Which firmware the build is for."""
+        s = self.state
+        record, refused = s.starts_on()
+        values = list(s.firmware_values())
+        self.firmware_combo.configure(
+            values=[self.words.render("All supported versions") if v == ALL_FIRMWARES else v for v in values],
+            state="readonly")
+        self.firmware_combo.current(values.index(s.firmware))
+        never = [v for v in record["starts_on"] if v not in record["has_run_on_a_camera"]]
+        if refused:
+            text = refused
+        elif s.profile == XPAN and record["starts_on"] == [ONLY_FIRMWARE]:
+            text = "XPan works on firmware 2.2.1 only. On any other version the mods do not start."
+        elif never:
+            text = message("The camera finds out by itself which version it has. Tested on a camera: {tested}. Compared with Canon’s "
+                           "code on a computer only, never started on a camera: {untested}.",
+                           tested=", ".join(record["has_run_on_a_camera"]), untested=", ".join(never))
+        else:
+            text = message("Tested on a camera: {tested}. On any other version the mods do not start.",
+                           tested=", ".join(record["starts_on"]))
+        if record["keeps_boot_loader"] and not refused:
+            text = joined(" ", [text, message(
+                "Canon’s update to {versions} brings no boot loader, the program that starts the camera. If yours has another one "
+                "than {loaders}, the mods do not start and the camera shows S3 if it can.",
+                versions=", ".join(record["keeps_boot_loader"]), loaders=", ".join(record["known_boot_loaders"]))])
+        self.words.configure(self.firmware_note, text=text,
+                             style="Row.Warning.Caption.TLabel" if refused or never else "Row.Caption.TLabel")
 
     def _set_option(self, option_id, value, edited=True):
         try:
@@ -2023,7 +2133,7 @@ class App:
             shown = s.options[option_id] if on else self._preferred_choice(option_id)
             choice = next(c for c in choices if c.value == shown)
             if combo is not None:
-                combo.configure(values=[self.words.render(CHOICE_TEXT.get(c.value, c.label)) for c in choices],
+                combo.configure(values=[self.words.render(choice_text(option_id, c)) for c in choices],
                                 state="readonly")
                 combo.current(choices.index(choice))
             # Without XPan the extras are another build: a choice counts as tested only if that build is too.
@@ -2047,8 +2157,9 @@ class App:
             self.wav_note.pack(anchor="w", fill="x", pady=(XS, 0))
         else:
             self.wav_note.pack_forget()
-        # An untested camera sees what the mods are, but none is built for it yet.
-        untested = self.wizard.test_mode
+        self._refresh_firmware()
+        # A camera without mods sees what they are, but none is built for it yet.
+        untested = not self.wizard.has_mods
         rows = [(self.profile_checks[pid], None, status) for pid, (_v, _r, status) in self.profile_rows.items()]
         rows += [(check, combo, status) for check, _v, combo, status, _c in self.option_widgets.values()]
         for check, combo, status in rows:
@@ -2133,7 +2244,8 @@ class App:
                 option = manifest.options[option_id]
                 if s.profile in option.profiles and s.options[option_id] != option.default:
                     choice = next(c for c in option.choices if c.value == s.options[option_id])
-                    rows.append((OPTION_TEXT.get(option_id, (option.label,))[0], CHOICE_TEXT.get(choice.value, choice.label)))
+                    rows.append((OPTION_TEXT.get(option_id, (option.label,))[0], choice_text(option_id, choice)))
+            rows.append(("Firmware of the camera", "All supported versions" if s.firmware == ALL_FIRMWARES else s.firmware))
             for view in s.input_views():
                 if view.enabled:
                     rows.append((view.label, view.path.name if view.path else "Not chosen yet"))
@@ -2291,7 +2403,7 @@ class App:
         self.words.configure(
             self.bootdisk_ack_box,
             text=(
-                "I understand this is permanent, turning it off is untested, there are no mods for my camera "
+                "I understand this is permanent, turning it off is untested, no mod has run on my camera "
                 "yet, and the app cannot verify the result."
                 if test_mode
                 else "I understand this changes a permanent camera setting and there is no official way back."
@@ -3086,7 +3198,7 @@ class App:
             self.tc_status.show_check(s.toolchain_check())
         (self.tc_slot.hide if compiler in (OK, CHECKING) and not self._detecting else self.tc_slot.show)(self.tc_frame)
         self.out_var.set(str(s.output_dir or ""))
-        blockers = s.blockers()
+        blockers = self.wizard.build_blockers()
         if blockers and not s.building:
             self.blockers.set(NEUTRAL, "Before you can build:", bullets(blockers))
         else:
@@ -3107,7 +3219,7 @@ class App:
         self.words.configure(self.copy_hint, text="" if prepared else "First get the card ready above.")
         ready_to_copy = self.summary is not None and self.card_info is not None and not self.card_info.errors \
             and (not self.card_info.warnings or self.card_confirm.get()) and not s.building and not self.copying \
-            and not self.prep.blocks_copy and not self.cbasic_busy and prepared
+            and not self.prep.blocks_copy and not self.cbasic_busy and prepared and self.wizard.status(BUILD).status == DONE
         if self.card_info:
             self.copy_button.pack(side="left")
         else:
@@ -3223,6 +3335,8 @@ class App:
 
     def _build(self):
         s = self.state
+        if self.wizard.build_blockers():
+            return self.refresh()  # another camera or other mods were chosen
         argv = s.build_argv()
         out = s.output_dir
         s.building = True
@@ -3331,6 +3445,8 @@ class App:
 
     def _copy(self):
         summary, info = self.summary, self.card_info
+        if self.wizard.status(BUILD).status != DONE:
+            return self.refresh()  # another camera or other mods were chosen after the build
         backups = summary.output_dir / "card-backup"
         if not self.messagebox.askokcancel(
             self.words.render("Put the mod on the card"),

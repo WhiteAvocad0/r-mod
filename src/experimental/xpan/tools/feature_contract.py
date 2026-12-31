@@ -8,6 +8,7 @@ import struct
 TOOLS_DIR = Path(__file__).resolve().parent
 XPAN_SRC = TOOLS_DIR.parent
 REPO_ROOT = XPAN_SRC.parents[2]
+VIDEO_TOOLS_DIR = XPAN_SRC.parent / "video_tools" / "tools"
 
 
 SCREENSHOT_EXTENSION = "screenshot-hooks.json"  # tools/screenshot.py HOOK_EXTENSION
@@ -22,7 +23,34 @@ RUNTIME_HOOKS = (
     ("root_peer_shim", 0xE0100C54, 8),
     ("export_refresh_precopy", 0xE02A73E6, 10),
 )
+# A window of 4 bytes is one word of data, an address that Canon's code loads. It gets the address of data of R Mod in its
+# place, so its destination is no function (code_patch.h CODE_PATCH_WORD).
+WORD_BYTES = 4
+WORD_DEFINE = "-DR5_WORD_PATCH=1"
 RUNTIME_DESTINATIONS = tuple(name for name, _va, _length in RUNTIME_HOOKS)
+
+
+def defines(hooks: list[dict]) -> list[str]:
+    """For the compiler: without a word of data among the hooks the camera's code for it stays out of the image."""
+    return [WORD_DEFINE] if any(h["length"] == WORD_BYTES for h in hooks) else []
+
+
+def _check_window(address: int, before: bytes) -> None:
+    """The size and the place of a window: a jump needs 8 bytes, or 10 when its address has to move to a multiple of 4."""
+    if len(before) == WORD_BYTES:
+        if address % WORD_BYTES:
+            raise ValueError("unaligned word of data")
+        return
+    if not 8 <= len(before) <= 16 or len(before) % 2:
+        raise ValueError("feature window size")
+    if (address & 2) and len(before) < 10:
+        raise ValueError("unaligned far literal")
+
+
+def extension_path(name: str) -> Path:
+    """The file of a hook extension: here, or with the video tools."""
+    video = VIDEO_TOOLS_DIR / name
+    return video if video.is_file() else TOOLS_DIR / name
 
 
 def runtime_hooks(hooks: list[dict]) -> list[dict]:
@@ -41,7 +69,7 @@ def without_crop(hooks: list[dict], optional_extensions: tuple[str, ...] = ()) -
     owns, in their order. Used for a caller-supplied list (xpan_hooks)."""
     owned = set(RUNTIME_DESTINATIONS)
     for name in optional_extensions:
-        owned.update(h["destination_symbol"] for h in json.loads((TOOLS_DIR / name).read_text())["hooks"])
+        owned.update(h["destination_symbol"] for h in json.loads(extension_path(name).read_text())["hooks"])
     kept = [h for h in hooks if h["destination"] in owned]
     runtime_hooks(kept)
     return kept
@@ -106,7 +134,7 @@ def load_hooks(
     guard_pages = list(contract["source_guard_pages"])
 
     for name in extensions:
-        selected = TOOLS_DIR / name
+        selected = extension_path(name)
         raw = selected.read_bytes()
         extension = json.loads(raw)
         if type(extension.get("schema")) is not int or extension["schema"] != 1:
@@ -152,11 +180,13 @@ def generate(
     optional_extensions: tuple[str, ...] = (),
     crop: bool = True,
     page_checksums: dict[int, int] | None = None,
+    linked: bool = False,
 ) -> dict:
     """Validate hook windows on pre-admitted ROM bytes and generate feature headers.
 
     rom None is a build without a ROM dump: page_checksums has the checksum of each page, and the camera compares
-    the pages, hook windows included, before it uses them (tools/no_dump.py)."""
+    the pages, hook windows included, before it uses them (tools/no_dump.py).
+    linked: what differs on another firmware stands in the headers by name (tools/firmware_tables.py)."""
     contract, loaded_hooks, extension_facts = load_hooks(optional_extensions=optional_extensions, crop=crop)
     hooks = list(hooks_override) if hooks_override is not None else loaded_hooks
     if rom is None:
@@ -168,7 +198,8 @@ def generate(
 
     if not crop:
         runtime_hooks(hooks)
-        if not optional_extensions or len(hooks) == len(RUNTIME_HOOKS):
+        # The false color has guard pages but no hook of its own; every other extra brings one
+        if not optional_extensions or len(hooks) == len(RUNTIME_HOOKS) and "false-color-guards.json" not in optional_extensions:
             raise ValueError("a build without the XPan crop needs an optional hook extension")
     pages = sorted({int(h["va"], 16) & ~4095 for h in hooks})
     witnesses = sorted({int(v, 16) for v in contract["source_guard_pages"]})
@@ -194,10 +225,9 @@ def generate(
         before = bytes.fromhex(hook["original_hex"])
         if not re.fullmatch(r"[a-z][a-z0-9_]*", hook["destination"]):
             raise ValueError("unnamed feature destination")
-        if hook["length"] != len(before) or not 8 <= len(before) <= 16 or len(before) % 2:
+        if hook["length"] != len(before):
             raise ValueError("feature window size")
-        if (address & 2) and len(before) < 10:
-            raise ValueError("unaligned far literal")
+        _check_window(address, before)
         if rom is not None and rom[address - rom_base : address - rom_base + len(before)] != before:
             raise ValueError("source hook bytes differ")
 
@@ -213,30 +243,42 @@ def generate(
         f"#define FEATURE_PATCH_COUNT {len(hooks)}u\n"
         f"#define FEATURE_WITNESS_COUNT {len(witnesses)}u\n"
     )
+    external: dict[str, None] = {}
+
+    def by_name(symbol: str) -> str:
+        """The name of a number that the linker puts in; it has to be declared in the header, too."""
+        external[symbol] = None
+        return "(uint32_t)(uintptr_t)" + symbol
+
+    if linked:
+        import canon_names
+        import firmware_tables
+
+        page_text = lambda va: by_name(firmware_tables.code_symbol(va, 4096))
+        checksum_text = lambda va: by_name(firmware_tables.code_symbol(va, 4096, "sum"))
+    else:
+        page_text = lambda va: hex(va) + "u"
+        checksum_text = lambda va: hex(page_checksum(va)) + "u"
     lines = ["const struct code_patch feature_patches[FEATURE_PATCH_COUNT] DATA = {"]
     for h in hooks:
         original = bytes.fromhex(h["original_hex"])
-        lines.append(
-            "{"
-            + h["va"]
-            + "u,(uint32_t)(uintptr_t)"
-            + h["destination"]
-            + ","
-            + str(h["length"])
-            + "u,{"
-            + ",".join(hex(x) for x in original)
-            + "}},"
-        )
+        va, before = h["va"] + "u", "{" + ",".join(hex(x) for x in original) + "}"
+        if linked:
+            va = canon_names.spelled(int(h["va"], 16))
+            if words := firmware_tables.named_bytes(h["original_hex"]):
+                before = ".before_word={" + ",".join(map(by_name, words)) + "}"
+        lines.append("{" + va + ",(uint32_t)(uintptr_t)" + h["destination"] + "," + str(h["length"]) + "u,{" + before + "}},")
     lines += ["};", "const struct multi_target feature_targets[FEATURE_PAGE_COUNT] DATA = {"]
     for i, va in enumerate(pages):
         symbol = "boot_shadow_page" if i == 0 else f"feature_extra_pages[{i - 1}]"
-        lines.append("{" + hex(va) + "u,(uint32_t)(uintptr_t)" + symbol + "},")
+        lines.append("{" + page_text(va) + ",(uint32_t)(uintptr_t)" + symbol + "},")
     lines += ["};", "const uint32_t feature_source_checksums[FEATURE_PAGE_COUNT] DATA = {"]
-    lines.append(",".join(hex(page_checksum(va)) + "u" for va in pages))
+    lines.append(",".join(checksum_text(va) for va in pages))
     lines += ["};", "const struct feature_witness feature_witnesses[FEATURE_WITNESS_COUNT] DATA = {"]
     for va in witnesses:
-        lines.append("{" + hex(va) + "u," + hex(page_checksum(va)) + "u},")
+        lines.append("{" + page_text(va) + "," + checksum_text(va) + "},")
     lines += ["};"]
+    lines[:0] = [f"extern unsigned char {symbol}[];" for symbol in external]
     (out / "feature-targets.h").write_text("\n".join(lines) + "\n")
 
     record = {

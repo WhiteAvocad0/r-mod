@@ -1,6 +1,44 @@
 # How it works
 
-A technical overview for developers. All addresses belong to the original Canon EOS R5 on firmware `2.2.1`. The plain-language version is in [getting-started.md](getting-started.md#how-it-works).
+A technical overview for developers. All addresses belong to the original Canon EOS R5 on firmware `2.2.1`; for other versions see [Boot flow at a glance](#boot-flow-at-a-glance). The plain-language version is in [getting-started.md](getting-started.md#how-it-works).
+
+## Boot flow at a glance
+
+```mermaid
+flowchart TD
+    A["Camera on, card with autoexec.bin"] --> B{"Start part of the program file whole?"}
+    B -->|no| X["Camera stops, screen stays dark"]
+    B -->|yes| C{"Rest of the program file whole?"}
+    C -->|no| S1["S1 Program file is damaged"]
+    C -->|yes| D["Read the checksum of Canon's firmware"]
+    D --> E{"Built for this camera and firmware?"}
+    E -->|"yes, its addresses are in the program"| H{"Camera software as expected?"}
+    E -->|no| F{"List of address tables behind the program whole?"}
+    F -->|no| S179["S7 Address tables are missing<br/>S1 Program file is damaged<br/>S9 Table does not match"]
+    F -->|yes| G{"Address table for this firmware and boot loader?"}
+    G -->|"no, firmware unknown"| Q{"Model number of a supported camera?"}
+    Q -->|"yes, or no number"| S2["S2 Firmware not supported"]
+    Q -->|no| S10["S10 Camera not supported"]
+    G -->|"no, boot loader unknown"| S3["S3 Boot loader not supported"]
+    G -->|"checksums contradict each other"| S5
+    G -->|yes| T{"This table whole?"}
+    T -->|no| S6["S6 Its address table is damaged"]
+    T -->|yes| P["Put its addresses into the loaded program"]
+    P --> H
+    H -->|no| S5["S5 System check failed"]
+    H -->|yes| R["Copy R Mod into place, start Canon's firmware with R Mod"]
+    S1 & S179 & S2 & S10 & S3 & S6 & S5 --> W{"Way back to Canon's firmware known?"}
+    W -->|yes| M["Show the message for some seconds, then start Canon's firmware: nothing of R Mod runs"]
+    W -->|no| N["Show the message, camera stops"]
+```
+
+- **Checksums decide, the model number only explains.** It is read when the checksums have already said no, and only chooses the words of the message. Today only the EOS R5 is supported.
+- **All or nothing.** Everything is checked before the first address is changed, and Canon's code is compared before anything is copied into place.
+- **The tables are in memory only during the start.** They lie in the loaded file, which Canon's firmware overwrites; nothing is looked up while the camera runs.
+- The message needs display steps of the camera's own boot loader. If they are not there exactly as known, nothing is shown and the rest is the same.
+- An image for one firmware (`--rom`, `--firmware 2.2.1`, `xpan-crop`) has no tables and shows no message: on any other firmware it goes straight to Canon's, and a damaged file stops the camera.
+
+What the codes mean and what to do: [usage.md](usage.md#firmware-versions). The same start with addresses and file names, for an image for `2.2.1`:
 
 ## `shutter-feedback` Boot, Handoff, and Audio Flow
 
@@ -34,7 +72,7 @@ For `--profile xpan-crop`, the primary/secondary boot handoff places resident co
 
 Without `--rom` the image holds nothing from Canon's ROM. In the loaded file, before anything is installed, `startup_from_camera` (`src/r5_221/startup_copy.c`) does this on core 0:
 
-1. It compares every region that the builder would verify in a dump with its checksum from `config/region_checksums.json`: the base code regions, the `3` boot table slices, the `156` XPan pages, the pages of the chosen options, the framing table (`0xE20CFC64`, `3,360` bytes) and the menu symbol (`0xE38F614C`, `968` bytes). The three playback route words lie in page `0xE0711000`, which is one of them. The first difference ends it, and `canon_start` starts Canon's firmware.
+1. It compares every region that the builder would verify in a dump with its checksum from `config/region_checksums.json`: the base code regions, the `3` boot table slices, the `156` XPan pages, the `3` single functions that the shared hooks call, the regions of the chosen options, the framing table (`0xE20CFC64`, `3,360` bytes) and the menu symbol (`0xE38F614C`, `968` bytes). The three playback route words lie in page `0xE0711000`, which is one of them. The first difference ends it, and `canon_start` starts Canon's firmware.
 2. It copies Canon's 4 KiB startup block into its empty place and puts R Mod's seven branches in.
 3. It copies the other pieces into their empty places: the page at `0xE0100000` for the private page table, `168` bytes of the menu symbol (everything but the outlines and three length fields), and of each of the 12 framing rows the original row and the nine numbers of the projected row that stay as they are. `xpan_frame_row_cases` is linked two or three times (once in each object that includes the header), and each copy is filled.
 

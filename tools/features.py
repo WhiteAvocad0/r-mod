@@ -15,7 +15,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import json
 from pathlib import Path
-from typing import Mapping
+from typing import Collection, Mapping
 
 ROOT = Path(__file__).resolve().parents[1]
 FEATURES_PATH = ROOT / "config" / "features.json"
@@ -28,6 +28,8 @@ UNKNOWN_PROFILE = "unknown_profile"
 FORBIDDEN_INPUT = "forbidden_input"
 MISSING_INPUT = "missing_input"
 PROFILE_REQUIRES_OPTION = "profile_requires_option"
+OPTIONS_EXCLUDE = "options_exclude"
+OPTION_NEEDS_OPTION = "option_needs_option"
 
 
 class FeatureManifestError(ValueError):
@@ -68,6 +70,11 @@ class Option:
     default: str
     cli_help: str
     choices: tuple[Choice, ...]
+    not_with: str | None = None  # another option that one image cannot have beside this one
+    not_with_reason: str | None = None
+    needs: str | None = None  # another option without which this one does nothing
+    needs_reason: str | None = None
+    not_with_unless: str | None = None  # a third option with which one image can have both after all
 
     @property
     def values(self) -> tuple[str, ...]:
@@ -215,10 +222,24 @@ class FeatureManifest:
             self.options[oid] = Option(
                 oid, flag, _str(o, "label", where), _str(o, "description", where), tuple(allowed),
                 _str(o, "unavailable_reason", where), default, _str(o, "cli_help", where), tuple(choices),
+                *self._other_option(o, "not_with", where), *self._other_option(o, "needs", where),
+                _opt_str(o.get("not_with") or {}, "unless", where + ".not_with"),
             )
         for profile in self.profiles.values():
             if profile.requires_option and not self.options_for(profile.id):
                 raise FeatureManifestError(f"profile {profile.id!r} requires an option but none lists it")
+        for option in self.options.values():
+            if option.not_with_unless and option.not_with_unless not in self.options:
+                raise FeatureManifestError(f"option {option.id!r}: not_with.unless names no option")
+
+    def _other_option(self, option: dict, rule: str, where: str) -> tuple[str | None, str | None]:
+        """The option that this one excludes (not_with) or needs, which has to stand before it in the manifest, and why."""
+        raw = option.get(rule)
+        if raw is None:
+            return None, None
+        if type(raw) is not dict or raw.get("option") not in self.options:
+            raise FeatureManifestError(f"{where}.{rule} must name an option before it")
+        return raw["option"], _str(raw, "reason", f"{where}.{rule}")
 
     def _status_ref(self, status: str, where: str) -> str:
         if status not in self.status_levels:
@@ -240,6 +261,10 @@ class FeatureManifest:
         if profile_id in option.profiles:
             return True, None
         return False, option.unavailable_reason
+
+    def exclude(self, one: str, other: str, beside: Collection[str] = ()) -> bool:
+        """Can one image not have both of these options? beside: the ids of the others that it has."""
+        return any(self.options[a].not_with == b and self.options[a].not_with_unless not in beside for a, b in ((one, other), (other, one)))
 
     def selection_violations(
         self,
@@ -274,16 +299,33 @@ class FeatureManifest:
         missing = tuple(i for i in profile.inputs_with("required") if not inputs.get(i))
         if missing:
             found.append(Violation(MISSING_INPUT, profile_id, missing))
-        if profile.requires_option:
-            available = self.options_for(profile_id)
-            if not any(options.get(o.id) not in (None, o.default) for o in available):
-                found.append(Violation(PROFILE_REQUIRES_OPTION, profile_id, tuple(o.id for o in available)))
-        return found
+        return found + self._empty_profile(profile, options) + self._pairs(profile_id, options)
+
+    def _empty_profile(self, profile: Profile, options: Mapping[str, str | None]) -> list[Violation]:
+        """A profile that needs an option and has none. An option that needs another one is no way out, so it is not named."""
+        available = self.options_for(profile.id)
+        if not profile.requires_option or any(options.get(o.id) not in (None, o.default) for o in available):
+            return []
+        return [Violation(PROFILE_REQUIRES_OPTION, profile.id, tuple(o.id for o in available if not o.needs))]
+
+    def _pairs(self, profile_id: str, options: Mapping[str, str | None]) -> list[Violation]:
+        """Two selected options that one image cannot have together, then those that need another one that is not selected."""
+        chosen = [o for o in self.options_for(profile_id) if options.get(o.id) not in (None, o.default)]
+        names = {o.id for o in chosen}
+        return [
+            *(Violation(OPTIONS_EXCLUDE, profile_id, (o.id, o.not_with)) for o in chosen
+              if o.not_with in names and o.not_with_unless not in names),
+            *(Violation(OPTION_NEEDS_OPTION, profile_id, (o.id, o.needs)) for o in chosen if o.needs and o.needs not in names),
+        ]
 
     def describe_violation(self, v: Violation) -> str:
         """Plain-language description for people (the GUI). The CLI keeps its own wording."""
         if v.kind == OPTION_REQUIRES_PROFILE:
             return self.options[v.subjects[0]].unavailable_reason
+        if v.kind == OPTIONS_EXCLUDE:
+            return self.options[v.subjects[0]].not_with_reason
+        if v.kind == OPTION_NEEDS_OPTION:
+            return self.options[v.subjects[0]].needs_reason
         if v.kind == UNKNOWN_PROFILE:
             return f"Unknown profile {v.profile!r}."
         if v.kind == PROFILE_REQUIRES_OPTION:

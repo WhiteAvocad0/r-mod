@@ -2,6 +2,8 @@
 
 All addresses on this page apply **exclusively to the original Canon EOS R5 on firmware `2.2.1`**. Do not reuse these addresses on other R5 firmware versions, R5 C, R5 Mark II, or any R6-family body.
 
+The names that the sources use are in [`config/canon_names.tsv`](../config/canon_names.tsv), the addresses of other versions in [`config/firmware/r5`](../config/firmware/r5).
+
 > [!IMPORTANT]
 > **Keep Address Types Separate**
 > - **ROM Thumb entry (odd address, bit 0 = 1)**: Executable Thumb target address in `0xE0000000..0xE3FFFFFF` (for example `0xE08B1971`).
@@ -211,3 +213,201 @@ The pages and strings below are admitted through `shutter_count_code_fingerprint
 | Mechanical line | string id `0x0899`, English `0xE35B07BC` | ROM string | `Certification Logo Display`. |
 | Guard pages | `0xE0387000`, `0xE05BC000`, `0xE0719000`, `0xE07E6000`, `0xE07EF000`, `0xE07F0000`, `0xE07F2000`, `0xE07F7000`, `0xE0804000`, `0xE0805000`, `0xE0809000`, `0xE0A98000`, `0xE0E28000` | ROM pages | The getter's successful path and the code that owns the busy words; checksummed again at boot. If one differs, the mod stays off and the getter is not called. |
 | Refused entries | `0xE0C695EC`, `0xE0C695F2`, `0xE0C695C8`, `0xE054CB66`, `0xE0C96F84`, `0xE02833E0`, `0xE077295E`, `0xE07F2098` | ROM code | Counter and property writers. The builder refuses an image holding any of these words. |
+
+---
+
+## 12. Framing Lines over the Live Picture (opt-in `--marker-lines`, `--marker-frame`)
+
+The regions below are admitted through `markers_code_fingerprints` in `config/xpan_target_contract.json`, only when one of the two options is selected. Canon draws the AF frames on a layer of its own; the worker puts up to 28 lines and filled rectangles before its ten objects, so the AF frames stay on top.
+
+| Name | Address / Value | Type | Role |
+| --- | --- | --- | --- |
+| Drawing loop | `0xE0493116` (10 bytes `002211460ef03bfc0024`, resume `0xE0493121`) | ROM hook site | In the task DrawFrame, right before it clears the layer. `r5` is the table of objects and `r6` their number; `markers_draw_entry` may give it a longer table. |
+| `DRAW_FRAME_CLEAR` | `0xE04A1995` | ROM Thumb entry (odd) | Clears the layer; Canon's call in the replaced bytes, made by the hook. |
+| Line, rectangle | `0xE04A1ACC`, `0xE04A1B4A` | ROM code, not hooked | Type 4 uses both ends, colour and thickness. Type 5 uses x, y, width, height and four bytes `{0, fill, 0, 0}` for a mask. Both copy 20 bytes. |
+| `DRAW_FRAME_OBJECTS` | `0x001863B0` | Fixed RAM table | Canon's ten objects of 12 bytes: type, address, visible. Canon makes eight of them. Only read, but for the last two, which Canon leaves free: the ninth is the square of a [spot](usage.md#spot-of-the-picture), the tenth the line of Select Line. Both are made once and changed by Canon's own functions below. |
+| `DRAW_FRAME_LAST` | `0x000205B4` | Fixed RAM slot | Address of the last of Canon's eight objects, or `7` until they are made. The square is made only when they are. Read only. |
+| `FRAME_OBJECT_MAKE`, `FRAME_OBJECT_SET`, `FRAME_OBJECT_SHOW` | `0xE04A2173`, `0xE04A2499`, `0xE04A279B` | ROM Thumb entries (odd) | Make an object in the first free place of the table (type; returns its place or `7`), set one of its properties, show or hide it. `--video-menu` only. For the square (type 5) properties 62 to 69: corner, size, empty, inside, colour (38, orange) and thickness. For the line (type 4) properties 56 to 61: its two ends, colour (the same) and thickness. |
+| `DRAW_FRAME_REQUEST` | `0x00020588` | Fixed RAM slot | `1`: draw the layer again. The lines and the square use this request. |
+| `DRAW_FRAME_SHOWN` | `0x0002058C` | Fixed RAM slot | `1` while the layer is shown. Read only. |
+| `DRAW_FRAME_CANVAS` | `0x000205F0` | Fixed RAM slots | Width and height of the display: 1024 x 682 (rear screen) or 1600 x 1200 (viewfinder). Read only. |
+| `LIVE_VIEW_PATH` | `0x0000B9F4` | Fixed RAM slot | Pointer to Canon's record of the live view. From `+0x18C`: display, then at `+0x10` the whole picture, `+0x18` the recorded part, `+0x20` its place in the picture, `+0x28` its place on the display. Read only. |
+| `LIVE_VIEW_MAGNIFY_1`, `LIVE_VIEW_MAGNIFY_2` | `0x0000BB6C`, `0x0000BB70` | Fixed RAM slots | Not `0` while the picture is magnified. Read only. |
+| `GUI_SETTINGS` | `0x000171DC` | Fixed RAM slot | Pointer to the GUI's copy of the settings; `+0x1F8` is the mode (`0x14`: movie), `+0x214` is `1` when movies are chosen. Read only. |
+| Palettes | `0xE20C9DD0` (1024 bytes) | ROM data | Four palettes of 64 words. Yellow uses entry 37, blue 34, green 33, red 38, black 35, gray 39 and white 32. Black at 50 % uses 36. |
+| Working palettes | `DRAW_FRAME_CANVAS + 8` (`0x000205F8`) | RAM, four tables of 256 bytes | Only with `--video-menu`, where a mask can be chosen: after the boot checks the worker reads entries 40 and 41 in all four. It fills them with `0xC0` and `0x40` (75 % and 25 % black) only when every word is zero or already has its intended value. While either shade is needed the worker checks again and uses 50 % until both entries are ready in every table. |
+
+---
+
+## 13. False Color (opt-in `--false-color`)
+
+There is no hook. The pages `false_color_code_fingerprints` in `config/xpan_target_contract.json` are admitted only when the option is selected. The registers of the viewfinder are `0x10000` higher.
+
+| Name | Address / Value | Type | Role |
+| --- | --- | --- | --- |
+| `LEVEL_UNIT` | `0xD2826010` | Register, read only here | Bit 31: the unit is on. Canon writes it at every picture, by its zebra (`0xE01BDB76`, called by `0xE0190C62` for the rear screen and `0xE01C5174` for the viewfinder). |
+| `LEVEL_UNIT_RANGES` | `0xD2826020` | Registers, 16 bytes for each of the eight ranges | Written only through Canon's three functions. The zebra has ranges 6 and 7, the highlight alert of playback has range 0. |
+| `LEVEL_UNIT_SET_RANGE` | `0xE01F4A2B` | ROM Thumb entry (odd) | `(display, range, mode, direction, c, width, from, to)`, 12-bit levels. Returns 1, and writes nothing, while the display is off or when a number is out of range. |
+| `LEVEL_UNIT_RANGE_ON` | `0xE01F4AC3` | ROM Thumb entry (odd) | `(display, range, on)`. |
+| `LEVEL_UNIT_SET_COLOUR` | `0xE01F4B13` | ROM Thumb entry (odd) | `(display, range, Y, Cb, Cr)`. |
+| `DISPLAY_BLOCK` | `0xD2823000` | Register, read only here | Bits 0 to 2 are 0 while the display is off. Canon's functions ask the same (`0xE06B2512`). Canon clears these bits with the interrupts of core 0 off, then the clocks of the units. So R Mod asks for them, and reads or calls once, with the interrupts of core 0 off too (`level_ranges_driver.c`). |
+| `DVCTRL` | `0x000106A4` | Fixed RAM slot | From `+0x1C34` (`PICTURE_ON_DISPLAY`) the picture on each display, 36 bytes each: number of the curve at `+0xC`, brightest code at `+0x14`. Read only. |
+| `DISPLAY_DEVICE` | `0x00008EDC` | Fixed RAM slot | `1`: the viewfinder is in use. Read only. |
+| `HIGHLIGHT_ALERT` | `0x00019B6C` | Fixed RAM slot | `1` while playback lets blown highlights blink, a second on and a second off. Read only. |
+| `ERROR_NUMBER` | `0x000046F4` | Fixed RAM slot | Not `0`: the camera shows an error. Read only. |
+
+---
+
+**The key to the colours** (opt-in `--false-color-key`, pages `false_color_key_code_fingerprints`). No hook either. R Mod calls the functions of the window system only on Canon's own task for its GUI, from a timer.
+
+| Name | Address / Value | Type | Role |
+| --- | --- | --- | --- |
+| `DIALOG_TABLE` | `0x00006900` | Fixed RAM slot, written | Leads to the table in which Canon finds a dialog by its number. R Mod changes it from `DIALOGS` to `live_table`, a copy with one more dialog, number 622. |
+| `DIALOGS` | `0xE0E37BCC` | ROM data | Canon's table: the count, 621, then for each dialog the way from the start of the table as a 32-bit sum. |
+| `GUI_TIMER` | `0xE0A0D775` | ROM Thumb entry (odd) | `(ms, function, function when cancelled, argument)`: calls the function once on Canon's GUI task. Odd: refused. There are 30 timers for the whole camera, and asking for one more stops it. |
+| `GUI_TIMERS`, `QUEUE_COUNT` | `0x000198C8`, `0xE07E6D65` | Fixed RAM slot, ROM Thumb entry (odd) | The queue with the free timers, and how many are in it. R Mod asks for a timer only when 8 stay free after it. |
+| `DIALOG_CREATE`, `DIALOG_PASS_KEYS`, `DIALOG_PLACE`, `DIALOG_SHOW`, `DIALOG_DRAW`, `DIALOG_DELETE` | `0xE07C9911`, `0xE07CACE1`, `0xE07923DD`, `0xE07C993D`, `0xE07C8329`, `0xE07C8BB1` | ROM Thumb entries (odd) | From making to deleting a dialog. An unknown number gives an empty dialog and no error. Deleting something that is no dialog stops the camera. |
+| `DIALOG_TAG` | `0x000198F4` | Fixed RAM slot | The word with which each living dialog begins. Before R Mod deletes a dialog it compares this word, the number (at 0x08 of the dialog) and the event function (at 0x54), because Canon can use the same address again. Read only. |
+| `GUI_COLOURS`, `GUI_COLOURS_READY` | `0x0001997C`, `0x0001996C` | Fixed RAM slots | The 512 colours of the GUI, opacity, red, green, blue. R Mod writes its six into the places `0x13B` to `0x13F` and `0x147`, and only over the magenta `0xFFFF00FF` of a free place. |
+| `GUI_DISPLAY`, `LIVE_VIEW_DIALOG` | `0x00008EE0`, `0x00016AD4` | Fixed RAM slots | The display of the GUI: 0 rear screen, 1 viewfinder. Canon's dialog of the live view, 0: none. Read only. |
+
+**The row in Canon's log**, written at a change: `R5LD O=owner A=asked D=there W=why N=made`. `O` 0 is the key. `W`: 0 nothing, 1 not wanted any more, 2 not written (Canon's histogram dialog or the colours are not as known), 3 no table, 4 Canon made no dialog, 5 no timer, 6 too few free timers, 7 the timer was never called, 8 the dialog was deleted by somebody else, 9 a new dialog does not say that it is ours, so it was removed at once.
+
+## 14. Waveform and Vectorscope (opt-in `--scopes`)
+
+The pages `scopes_code_fingerprints` in `config/xpan_target_contract.json` are admitted only when the option is selected. All numbers are in `config/canon_names.tsv`; those that carry the design:
+
+| Name | Address / Value | Type | Role |
+| --- | --- | --- | --- |
+| `HOOK_WAVEFORM_OPEN` | `0xE09B6258` (8 bytes) | ROM code, hook | Canon prepares the live view and stores four zeros into its parameters. The last one, at `+0x5C`, keeps the waveform unit closed; with a yes from `scopes_may_open` it becomes 1. |
+| `HOOK_MEMORY_LISTS` | `0xE08DEE70` (4 bytes) | ROM data, one word | The address of Canon's five lists of memory users. It leads to `scopes_lists`, a copy made in the camera with the waveform unit (number `0x46`) added to memory window 2. The lists have to have the known CRC-32 and a free place; without them R Mod changes no page and does not start. |
+| `HOOK_LISTS_LOAD` | `0xE08DED30` (8 bytes) | ROM code, hook | Canon has chosen its lists and loads them into the hardware next. It does so only when the configuration in `MEMORY_CONFIG` becomes another one: from the movie live view to the menu, playback or photo mode, and back. A live view that only opens anew keeps the loaded lists. While no diagram is chosen, `scopes_list_of_window_2` gives Canon its own list for window 2 here, else the one with the waveform unit. With `--quick-row` it is always that one, because the row can switch a diagram on while the live view is open. Neither list is ever written again after the start. |
+| `LIVE_PARAMETERS` | `0x000105B4` | Fixed RAM slot | Pointer to those parameters. R Mod writes one word there: `+0x5C` back to 0 when the unit is open, so that Canon does not wait for it at every picture. |
+| `LIVE_UNITS` | `0x0001E704` | Fixed RAM slot | `+0` place in the ring of pictures, `+8` bit 25: the unit is open, `+0x58` bit 4: Canon waits for it. Read only. |
+| `WAVEFORM_MEMORY_RIGHT`, `MEMORY_CONFIG` | `0x00013A04`, `0x00004F48` | Fixed RAM slots | The unit may write into window 2, asked before each address that it gets. Read only. |
+| `SCOPE_MAPS` | `0x60060000` | Memory window 2 | Four diagrams of 81,920 bytes, with free space before, between and behind them. A cell has 10 bits: the count in the upper 8, below it the quarter of the line. The processor writes 255 into the cells of the lines, after the unit has finished a diagram and before the display gets it (`scopes_lines.c`). The unit itself counts up to 254, and 255 has a colour of its own on the layer; that this colour is used is concluded from the settings and not seen yet. |
+| `DVCTRL`, `PICTURE_ON_DISPLAY` | `0x000106A4`, `+0x1C34` | Fixed RAM slot, offset | Canon's record of the picture on the rear screen; its word at `+0xC` names the curve: 2 Canon Log, 3 HDR PQ, 5 Canon Log 3. The lines follow it. Read only. |
+| `WAVEFORM_AREA`, `WAVEFORM_LEVELS`, `COUNTER_MATRIX`, `WAVEFORM_SPOT`, `WAVEFORM_LINE`, `WAVEFORM_START`, `WAVEFORM_ON_DONE` | `0xE09ED089`, `0xE09ED25F`, `0xE0A3C75D`, `0xE09ED2AD`, `0xE09ED2B1`, `0xE0A21899`, `0xE0A218FD` | ROM Thumb entries (odd) | The unit: size and kind, range of brightness, colours, a second trace, a single line, where to write (all 0 stops it), whom to call at the end of each diagram. |
+| `TASK_TO_CORE` | `0xE07E730F` | ROM Thumb entry (odd) | `SetCurrentTaskBound`: binds the task that calls it to core 0 or 1. Canon closes the unit in a task on core 1, and a call for a closed unit stops the camera. So the worker goes to core 1 for each function that calls the unit, asks and calls there with the interrupts off, and goes back to core 0 (`waveform_driver.c`). Only from a task, with the interrupts on. |
+| `MICROSECOND_TIMER` | `0xC021000C` | Register, read only | A timer that Canon keeps running for its log. It counts down by one each microsecond. R Mod measures with it how long the interrupts of core 1 are off for a call, and in a build with the menu how long Attack and Persistence take. |
+| `WAVEFORM_LAYER_COLOUR`, `WAVEFORM_LAYER_OPACITY`, `WAVEFORM_LAYER_SHOW` | `0xE07E11EF`, `0xE07E120B`, `0xE07E11F3` | ROM Thumb entries (odd) | Its layer on the display. Not 0: refused. |
+| `DISPLAY_LAYER_ON`, `DISPLAY_LAYER_OFF` | `0xE07DFD47`, `0xE07E0129` | ROM Thumb entries (odd) | Show and hide layers of the rear screen for one caller; R Mod uses number 998. |
+| `INFO_PAGE`, `INFO_PAGES` | `0x000229F4`, `0x00173690` | Fixed RAM slots | The page that INFO has chosen, and what each page shows. Read only. |
+| `LIVE_PATH` | `0x00006898` | Fixed RAM slot | How the live view is open: 0 and 1 with one picture; 2 and 3 with two outputs at the same time (8K MP4, 4K at 100p and 120p), a path that never connects the unit ([section 18](#18-diagrams-in-8k-mp4-and-fast-4k-opt-in---scopes-fast-modes)); 4 closed. Read only. |
+
+The choice in Canon's Setup menu:
+
+| Name | Address / Value | Type | Role |
+| --- | --- | --- | --- |
+| `HOOK_MENU_TEXT` | `0xE0B5D22C` (8 bytes) | ROM code, hook | Canon's function that returns a menu text by its number. `video_menu_text_entry` answers for `0x150A` (Manual/software URL) and, in a build with framing lines, `0x0899` (Certification Logo Display). The same place as with `--shutter-count`, so a build has one of the two options. With `--video-menu` it answers for `0x0947` (Battery info.) only, and a build with the shutter count goes on from this hook to `shutter_label_entry`. |
+| `HOOK_MENU_START` | `0xE0A31578` (8 bytes `70b50d46594c0146`, resume `0xE0A31581`) | ROM code, hook | Looks up what an entry of the menu starts: number, three words with conditions, function. `video_menu_start_entry` answers for the entries `0xB9` and `0x7C`, with `--video-menu` for `0x71` instead, with a function of R Mod, all others go on to Canon's table `MENU_STARTS` (`0xE1CFD018`, 182 records). |
+| Answer `0x19` | - | Return value | From a start function: no page was opened. Canon goes on with the menu as it is. |
+| `MENU_PAGE_STARTED`, `MENU_DIALOG_OF_PAGE` | `0x00023B28`, `0xE09D0A19` | Fixed RAM slot, ROM Thumb entry (odd) | The page on which SET was pressed, and its dialog (0: none is open). |
+| `MENU_ROW`, `MENU_NAME_ROW`, `DIALOG_DRAW` | `0xE0A56383`, `0xE0A3146B`, `0xE07C8329` | ROM Thumb entries (odd) | Entry and item of row 0 to 6; `(dialog, item, entry)` gives a row its name again; draws the dialog. |
+
+**The row in Canon's log**, written at a change and once a second at most: `R5SC S=state W=why R=refused V=value A=asked G=given C=core T=time`. A reason that is over before its row could be written is written all the same, and the present state in the row after it.
+
+| Word | Meaning |
+| --- | --- |
+| `S` | 0 the unit is closed, 1 and 2 it is taken over from Canon's live view, 3 ready, 4 counting, 5 stopping, 6 a fault, a new try follows |
+| `W` | 0 nothing, 1 Canon's first setting did not end, 2 Canon used the unit again, 3 no new pictures, 4 no right to write, 5 no diagram was finished, 6 unknown size of the picture, 7 other parameters, 8 the layer refused |
+| `R`, `V` | why the last live view was opened without the unit: the line of the table `conditions` in `waveform_open_driver.c`, counted from 1, and what stood there; one more than the table has lines: another kind of live view, or a value that changed during the question. 0: it was opened with the unit, or the diagram is off |
+| `A`, `G` | numbers of live views since the start: the last one, and the last one that was opened with the unit |
+| `C` | 1: at least once since the start the worker was not on core 1 when it wanted to call the unit. Then it does not call, and asks again |
+| `T` | the longest time for which the interrupts of core 1 were off for one call, in microseconds |
+
+## 15. Page for the Video Tools in Canon's Menu (opt-in `--video-menu`)
+
+The pages `video_menu_code_fingerprints` in `config/xpan_target_contract.json` are admitted only when the option is selected. The hooks are the two of the menu in the section before, and the descriptions of the pages stand in the table `live_table` of the key to the colours, under the numbers from 623 on: six pages, one more with false color and eight more with framing lines, so 623 to 637 in a build with everything. All calls are made on Canon's own task for its GUI.
+
+| Name | Address / Value | Type | Role |
+| --- | --- | --- | --- |
+| Description 272 | through `DIALOGS` | ROM data | A page of Canon's with two rows that open a list. Its head, its window, its first row (a list) and its third one (without a list) are checked and copied in the camera (`video_page_form.c`). |
+| `PAGE_MAKE`, `PAGE_DIALOG`, `PAGE_REMOVE` | `0xE07486F3`, `0xE0749023`, `0xE07484F5` | ROM Thumb entries (odd) | `(description, event function, end function)` gives the number of the page, 0 or odd: refused. The dialog of a page, 0: it is gone. Canon calls the end function whoever closes the page. |
+| `PAGE_TITLE`, `PAGE_MENU_FIELD`, `PAGE_TOUCH`, `PAGE_ROWS`, `PAGE_TOUCH_FIELDS`, `PAGE_SHOW` | `0xE0748AF3`, `0xE0748E99`, `0xE0748965`, `0xE07489DB`, `0xE0748A7F`, `0xE0748FD5` | ROM Thumb entries (odd) | The steps of opening, in this order. Canon keeps the addresses of the lists that it gets here, so they lie in `video_page_state`. |
+| `PAGE_ROW_EVENT`, `PAGE_LIST_OPENS`, `PAGE_LIST_CLOSES`, `DIALOG_LISTS` | `0xE0749213`, `0xE0749067`, `0xE074907B`, `0xE07C2F8B` | ROM Thumb entries (odd) | What an open page asks for: an event of a row, a list that opens or closes. |
+| `DIALOG_SET`, `DIALOG_GET`, `DIALOG_FOCUS`, `DIALOG_LIST_VALUE` | `0xE07CA42D`, `0xE07CA473`, `0xE07CA8B7`, `0xE07C338D` | ROM Thumb entries (odd) | Properties of a row: words, values, the value in use; the row with the focus. |
+| `DIALOG_LIST_GREY` | `0xE07B7C19` | ROM Thumb entry (odd) | A row is grey or not, and how many values its list has: `(dialog, item, values, 1: grey)`. A grey row has none, so SET on it goes to R Mod. |
+| `REASON_MAKE`, `REASON_OPEN`, `REASON_PAGE`, `PAGE_TITLE_DIALOG`, `DIALOG_ITEM_VISIBLE` | `0xE0BE7D51`, `0xE0BB4E97`, `0x00023A78`, `0xE06A08D9`, `0xE07C33D7` | ROM Thumb entries (odd); fixed RAM slot, read | Canon's screen that says why something cannot be used. It gets the name of the row as its title and one sentence of R Mod's (property `0x0B` of items 3 and 4), and its own sentences are hidden. |
+| `TOUCH_STATE`, `TOUCH_FIELDS` | `0xE07BDBD9`, `0xE07C1BAD` | ROM Thumb entries (odd) | The two names at the top as buttons for a finger: 24 bytes of R Mod's, then records `{item, kind 0, group 0}`. They are added to the rows. The last of the 24 bytes' words is Canon's function that says what a finger did, `(item with the focus, touched item, action, state)`: 1 is a tap. 0 while touch is off in the camera. |
+| `DRAWING_LOCK`, `DRAWING_HOLD`, `DRAWING_UNLOCK`, `DRAWING_RESUME` | `0xE07E8BF7`, `0xE07E8BD5`, `0xE07E8BEF`, `0xE07E8BDD` | ROM Thumb entries (odd) | In this order around the change from one of the two pages to the other, so that the screen changes once. |
+| `FINDER_LAYER_ON`, `FINDER_LAYER_OFF` | `0xE07DFD99`, `0xE07E017F` | ROM Thumb entries (odd) | As `DISPLAY_LAYER_ON` and `DISPLAY_LAYER_OFF`, for the layer of the viewfinder. |
+| `HISTOGRAM_SHOW` | `0xE0B0CDC5` | ROM Thumb entry (odd) | Shows (1) or hides (0) Canon's histogram over the live view, and draws at once. Canon calls it itself around its menus. Without the dialog it only writes a row in its log. On Canon's GUI task only (`canon_histogram.c`). |
+| `HISTOGRAM_DIALOG`, `LIVE_DIALOGS_SHOWN` | `0x0002223C`, `0x00016AE8` | Fixed RAM slots, read | The dialog of that histogram, 0 while there is none; the second word of its window is 1 while it is on the screen. The other slot is 1 while the dialogs of the live view are on the screen, 0 under a menu. |
+| Descriptions 511 and 592 | through `DIALOGS` | ROM data | A page of Canon's for a number of three digits, and one with a line of text above its digits. Their forms are checked and copied in the camera (`video_number_form.c`): all items of the first one, its last digit a second time with its field and frame, and the line of text (item 8) of the second one. |
+| `PAGE_FRAMES`, `PAGE_FOCUS` | `0xE074894F`, `0xE0748289` | ROM Thumb entries (odd) | `(page, records, count)` names the frame of each item that can have the focus, before `PAGE_TOUCH_FIELDS`, which is called once with no fields. Canon keeps the address of the records and writes into them. `(page, item)` puts the focus there. |
+| `TOUCH_IS_ON`, `TOUCH_ONLY`, `TOUCH_LOOK`, `DIALOG_MOVE` | `0xE07BDECD`, `0xE07C1CB3`, `0xE07C1F69`, `0xE07CA133` | ROM Thumb entries (odd) | The page for a number: 1 while touch is switched on in the camera; which items are seen only then `(dialog, {item, 1}, count)`; how the patch behind an arrow looks `(dialog, item, 0 pressed, 1 free)`; moves an item `(dialog, x, y, item)`. `TOUCH_STATE` gives a function for each kind: 16 a digit, 9 an arrow `(action, state)`, which answers 1 pressed, 6 held on, 4 let go; 0 a button. |
+| `SETTING_ZEBRA` | `0x216C` | Place behind `GUI_SETTINGS`, 4 words, read | Canon's zebra: on (1); the patterns (0 Zebra 1, 1 Zebra 2, 2 both); the number of level 1 (0 to 18: 5 to 95 %); the number of level 2 (10 to 20: 50 to 100 %). Only for the lines of `Waveform Lines`; another number gives no line. The levels were right on a camera (EOS R5 2.2.1). |
+| `GUI_SETTINGS` `+SETTING_MOVIE_SIZE` (`0xF60`) | byte | RAM, read through the slot | The size of a movie: 0 Full HD, 1 HD, 3 and 5 4K, 8 to 10 8K. Another number counts as Full HD. |
+| `MENU_COLOURS` | `0x000173DC` | Fixed RAM slot, written | The function of the menu whose colours a page takes. While its pages are open R Mod writes the number of one of seven menu functions, for orange `0xAE`, and Canon's own number afterwards if that one is still there. |
+
+## 16. Quick Row for the Diagrams (opt-in `--quick-row`)
+
+The pages `quick_row_code_fingerprints` in `config/xpan_target_contract.json` are admitted only when the option is selected. The row is a dialog in the table `live_table`, with the number behind the last page of the menu, 639 in a build with everything. Nothing of Canon's is changed but the hook.
+
+| Name | Address / Value | Type | Role |
+| --- | --- | --- | --- |
+| `HOOK_GUI_EVENT` | `0xE04A8028` (8 bytes `0146784808b58368`, resume `0xE04A8031`) | ROM code, hook | Canon's function that hands out the events of its GUI: `{class, code, two arguments}`. `quick_touch_entry` asks `quick_touch_take()` whether a touch (class 0, codes `0xBF` to `0xCF`) belongs to R Mod; then Canon's function is left out. With `--screenshot` its hook stands here and asks first. SET (codes 10 pressed, 11 let go) or Magnify (28, 29) belongs to R Mod while it is the button of the quick row; after a short press `quick_hold.c` calls this function itself with the press, right before the release goes on. |
+| `GUI_POST_EVENT` | `0xE04A787B` | ROM Thumb entry (odd) | Posts a key for Canon's GUI: `(class, code, 0, 1)`. The button `Menu` posts Canon's key MENU, pressed and let go. |
+| `GUI_MODE` | `0x2003` in it: `GUI_MODE_IS_MENU` | Fixed RAM slot, read | Canon's menu is on the screen, so the page of the video tools may open. |
+| `DOF_BUTTON` | `0x000128C8` | Fixed RAM slot, read | The address of a record of Canon's; its byte `0xE3` is 1 while the depth-of-field button is down. Read at every tick, never written. An address outside the memory and every other value count as "not known". |
+| Keys of the row, by the hook | codes `10`, `11`; `118` to `127` | Event codes of class 0 | SET pressed and let go; joystick let go (`118`, one for every push), its eight directions (up, up right, up left, right, left, down right, down left, down) and pressed in (`127`). The two lowest bits of the third word say new (0), repeat (1) or long (2); only the directions repeat. Taken only while the row is in the viewfinder (`quick_keys.c`); a press that was taken keeps its release, whatever has opened since. |
+| Dials of the row, the page for a number and the tabs | `0x81C`, `0x81D`; `0x820`, `0x821`; `0x824`, `0x825` | Event numbers of a dialog | Quick control dial 1 on the rear; quick control dial 2 at the top; the main dial. For the first two the even number is a step to the right and the odd one to the left, for the main dial the other way round. No release. `0x81E` and `0x81F` count as the first two; none of the three dials sends them. `live_dial()` in `live_dialog.h` tells the direction. |
+
+## 17. Diagrams That the Processor Makes (opt-in `--histogram`, `--cie-diagram`, `--playback-scopes`)
+
+Canon's words are read, none is written. With `--cie-diagram` and `--playback-scopes` the code of the two functions of Canon's copy unit is compared with the known one; `--histogram` calls no function of its own. The numbers are looked at again at every tick, so a value that is wrong once is right the next time.
+
+| Name | Address / Value | Type | Role |
+| --- | --- | --- | --- |
+| `HISTOGRAM_COUNT` | `0x0000AE44` | Fixed RAM slot, read | The address of Canon's record of its last count of the live picture: at `+4` how many points, from `+8` on the addresses of four tables of 256 words, one after the other: brightness, red, green, blue. Each picture has other tables. |
+| `REAR_MEMORY_RIGHT`, `FINDER_MEMORY_RIGHT` | `0x00013A64` (second byte), `0x00013A60` (highest byte) | Fixed RAM slots, read | 1 while the layers of the rear screen or of the viewfinder may read the memory of the maps. Without it no diagram is made. |
+| `GUI_SETTINGS` | `+0x520` in it | Word in Canon's memory, read | Canon's setting `Histogram disp`: 1 RGB, everything else brightness. |
+| `HISTOGRAM_WAYS`, `HISTOGRAM_WAY` | `0x0000BA68`, `0x0000BA70` | Fixed RAM slots, read | `--cie-diagram`: Canon's three ways to its histogram, `0x118` bytes each, and the number of the one in use. From `+0x98` on: width in memory, width and height of the picture, then width, height, x and y of the part without bars. They count only when they give as many points as Canon has counted. |
+| `LIVE_VIEW_PATH` | `+0x40` in it | Two words, read | `--cie-diagram`: where the copy of the live picture lies that Canon makes for its histogram, low and high word; another place for each picture. |
+| `DVCTRL`, `PICTURE_ON_DISPLAY` | `+0x1C34`, 36 bytes for each display | Words in Canon's memory, read | `--cie-diagram`: how the colors are coded: matrix at `+0`, range at `+4`, curve at `+0xC`. |
+| `MEMORY_COPY` | `0xE03BED35` | ROM Thumb entry (odd) | `--cie-diagram`, `--playback-scopes`: Canon's copies from memory to memory, `(to low, to high, from low, from high, bytes, channel, mode)`. It waits until the unit is ready. A high word outside 1 to 5 stops the camera, so R Mod looks at it before each call. |
+| `MEMORY_COPY_CHANNEL`, `MEMORY_COPY_CHANNELS` | `0xE03E2271`, `0x00007388` | ROM Thumb entry (odd), fixed RAM slot, read | The same two options: which channel is for such copies (use 5 is channel 1), and whether Canon has set it up (`+0x10` of its record of `0x20` bytes). |
+| `MAP_CPU_BUFFER`, `UNMAP_CPU_BUFFER` | `0xE07F068B`, `0xE07F0719` | ROM Thumb entries (odd) | The same two options: lend R Mod's buffer for one line to that unit, and take it back. |
+| `GUI_MODE`, `PLAYBACK_VIEW`, `PLAYBACK_IMAGES`, `PLAYBACK_ENLARGED` | `0x00008F40`, `0x00017674`, `0x00008F78`, `0x00017684` | Fixed RAM slots, read | `--playback-scopes`: playback is open, with one image (1), one on the screen (1), not enlarged (0). |
+| `PLAYBACK_WAITS`, `PLAYBACK_DIALOG`, `PLAYBACK_INFO_PAGE` | `0x00009294`, `0x00017680`, `0x0013F1C0` | Fixed RAM slots, read | `--playback-scopes`: 1 while Canon waits for the file, a dialog over the image, and the page that INFO has chosen (2 is the one with the histogram). |
+| `PLAYBACK_PLAYER`, `PLAYBACK_CLIP_OPEN` | `0x00017B70`, `0x0002482C` | Fixed RAM slots, read | `--playback-scopes`: the player for clips (`+0x1C`: 0 no clip, 1 it stands, higher it moves), and 1 while a clip is open. |
+| `PLAYBACK_IMAGE` | `0x0013F1D0` | Fixed RAM slot, read | `--playback-scopes`: the handle of the image, to see that it is another one. |
+| `DVCTRL` | `+0x1C8`, `+0x390` and `+0xB4` in its object | Words in Canon's memory, read | `--playback-scopes`: the record of the picture that the rear screen or the viewfinder shows: in use, display, address low and high, kind (0: 10 bits), size of its memory, size of the picture (words 11, 12), matrix, range (13, 14), curve (25). `+0xB4` is not 0 while nothing is shown. |
+| `DISPLAY_MEMORIES` | `0x0012CDF0` | Two pointers, read | `--playback-scopes`: at `+0x68` the address that the display really has. It has to be that of the record. |
+| `PLAYBACK_BLOCK`, `PLAYBACK_DRAWN` | `0x0014062C`, `0x0014081C` | Words in Canon's memory, read | `--playback-scopes`: size of the block into which a photo is drawn, and x, y, width and height of the photo in it, without the black sides. |
+
+**The row in Canon's log**, written at each change: `R5CD K=kind W=why V=value`. `K` is 0 for none, 1 for the histogram, 2 for the CIE diagram, 3 for a diagram of the waveform unit in playback. `W` is 0 nothing, 1 the waveform unit still writes, 2 the display may not read the maps, 3 no numbers or not whole ones, 4 no new numbers, 5 the layer refused, 6 no copy of the picture, 7 colors coded in a way that is not known, 8 the copy unit not ready or refused. `V` is what stands in `HISTOGRAM_COUNT`.
+
+## 18. Diagrams in 8K MP4 and Fast 4K (opt-in `--scopes-fast-modes`)
+
+The pages `scopes_fast_modes_code_fingerprints` in `config/xpan_target_contract.json` are admitted only when the option is selected. There is no hook, and nothing of Canon's program is changed. The files `single_pass_*.c` count one small live picture: memory, reader, port, cutter, scaler, counter, writer, memory. What each register gets stands in `single_pass_canon.h`; all numbers are in `config/canon_names.tsv`.
+
+They are known for the same versions as those of the other video tools, `1.8.1` and newer; the file of each version in `config/firmware/r5` has its own. For a version whose file lacks one of them, the builder puts 0 in place of `FAST_MODES_KNOWN` in the table of the image. Then `scopes.c` does nothing of this section, so that none of the numbers is used there; a page that has not been compared on that version is replaced in the list of the start by one that has.
+
+| Name | Address / Value | Type | Role |
+| --- | --- | --- | --- |
+| `LIVE_PATH` | `0x00006898` | Fixed RAM slot, read | 2: this way is used. In every other state only what a count still holds is given back. |
+| `LIVE_RING` | `0x00018144` | Fixed RAM slot, read | The record with four small live pictures; the one two before the next is surely whole. |
+| `AREA_ASK`, `AREA_ADDRESS`, `AREA_SIZE`, `AREA_RETURN` | `0xE07E796B`, `0xE07E7A61`, `0xE07E7A69`, `0xE07E79C9` | ROM Thumb entries (odd) | Borrow part `0x1C` of Canon's work memory and give it back. Canon answers later, on a task of its own. |
+| `MEMORY_COPY`, `MAP_CPU_BUFFER`, `UNMAP_CPU_BUFFER` | `0xE03BED35`, `0xE07F068B`, `0xE07F0719` | ROM Thumb entries (odd) | The copy engine, and a buffer of the processor for it. Directly before each order the words `MEMORY_RIGHTS_...` are asked whether the engine may use the memory: Canon takes that right away when it closes the live view. |
+| `MEMORY_CONFIG`, `MEMORY_CONFIG_LOCK` | `0x00004F48`, `0x00004F50` | Fixed RAM slots | While a count holds the semaphore, Canon does not load other lists of memory users. |
+| `UNIT_USERS`, `UNIT_USERS_ADD`, `UNIT_USERS_REMOVE`, `MOVIE_UNITS` | RAM slot; `0xE08937AB`, `0xE08937D9`; `0xE172EA38` | RAM, read; ROM Thumb entries (odd); ROM data | One user more for each unit, from before the first register that is read or written until after the last one: during a count, and for a moment in each look before one. Without it no register is used, and it goes in only while the live view is open. Both functions wait for a lock, so they are called from a task with the interrupts on. |
+| `READER_PREPARE`, `READER_ADDRESS`, `READER_SIZES`, `READER_MODE`, `READER_FORMAT`, `READER_RESET`, `READER_START`, `READER_AFTER_END`, `READER_STOP`, `READER_CONTROL_OFF` | `0xE07F2B9F` to `0xE07F4D95` | ROM Thumb entries (odd) | Memory reader `0x56`, only through Canon's own functions. |
+| `READER_END_RECEIVER_SET`, `READER_RECEIVERS_REMOVE`, `WRITER_RECEIVER_SET`, `WRITER_RECEIVER_REMOVE`, `COUNTER_RECEIVER_SET` | `0xE07F33AB`, `0xE07F358F`, `0xE06F44FB`, `0xE06F45DD`, `0xE0A3C3DD` | ROM Thumb entries (odd) | Who is told when a part has finished. The receiver at the counter stays between two counts; when Canon opens the waveform unit, Canon's own takes its place. |
+| `PORT_REGISTERS`, `PORT_READERS`, `PORT_TRIGGER`, `PORT_PULSE` | `0xD2466200`, `0xD246B22C`, `0xD246B174`, `0xD2466024` | Registers, written | Picture port 1, and which reader feeds it. |
+| `ENGINE_REGISTERS`, `CUTTER_REGISTERS`, `SCALER_REGISTERS`, `COUNTER_REGISTERS`, `WRITER_2_REGISTERS` | `0xD2730000`, `0xD2737C00`, `0xD2731800`, `0xD2736400`, `0xD2738C00` | Registers, written | The four units between port and memory. |
+
+The names `LIVE_READY_1` to `LIVE_READY_3`, `LIVE_ENTRY`, `LIVE_READER_STATE`, `LIVE_READER_ENDS`, `LIVE_PORT_USE`, `MEMORY_RIGHTS_...`, `READER_HOLD` and the others of this option are only read: a count begins only when each of them says that Canon does not need the part (`single_pass_look.c`).
+
+**What differs between versions beside the addresses:** the last part of Canon's work memory that shares the memory of area `0x1C` is 224 on `2.2.1` and `2.2.0`, and 223 on the older ones (`MEMORY_AREA_LAST_REGION`).
+
+**One number is only likely on the older versions:** `ENGINE_USERS_LIVE_VIEW` in `single_pass_canon.h`, how many users each unit has at least while Canon's live view runs. It was read on `2.2.1`, and Canon's code of the others gives good reasons for the same numbers, but no proof. If a version has fewer users than that, each count is refused there and these modes have no diagram; Canon's histogram, which makes room for the diagram, comes back after three seconds (`CANON_HISTOGRAM_WAIT`). If a version has more, the number is too low, and this one check can let the opening of the units go on although live view does not hold them all; the other checks of the look still apply, and the units with the registers of a count have R Mod's own user.
+
+**In Canon's log** the row `R5SC` ([section 14](#14-waveform-and-vectorscope-opt-in---scopes)) has another meaning for `W`, `R` and `V` while the live view has two outputs, and more in `S`. `T` is also the longest time for which a count had the interrupts off.
+
+| Word | Meaning |
+| --- | --- |
+| `S` | in an image with this option a hexadecimal number, in every movie mode. Lowest byte: the state as in section 14. The byte above it: the result of the last count, `enum pass_result` in `single_pass_machine.h`. From bit 16 on: what is still open, bits `PASS_OPEN_...` in the same file; 0: nothing. `04140302`, for example: a count that got stuck (`3`), because the reader has not answered (`0x10`), and its receiver (`0x400`) and our user of the power (`4`) stay with it |
+| `W` | 0 the last count was good. `0x100` and more: the look before a count said no, the lower bits are `enum pass_why` in `single_pass_look.h`. `0x200` and more: a count was refused, the lower bits are `enum pass_refused` in `single_pass_machine.h`, and from bit 16 on `enum pass_why`. `0x300` and more: a border of the borrowed memory has changed |
+| `R`, `V` | which word of the look said no, and what it held |

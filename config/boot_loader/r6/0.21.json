@@ -1,0 +1,51 @@
+{
+  "about": [
+    "Addresses only, no support. What this file is for: a port has to know how the boot loader of this camera hands over to Canon's firmware, and how to get back to it. 'compared' says what is the same as on the EOS R5 and what is not.",
+    "No image is ever built from this file: the field status stops the builder. Nothing in it has run on a camera. An image for the EOS R5 must never be used on this camera. How to go on from here: src/experimental/video_tools/docs/porting-to-another-camera.md.",
+    "OPEN: nobody has found this number yet, or it could not be proven; why says what is missing. Do not guess it.",
+    "Each checksum and program_crc32 is OPEN because it comes from a dump of your own camera, see docs/porting.md. tools/firmware_tables.py makes the checksums as soon as this file is complete."
+  ],
+  "status": "addresses only, no support",
+  "boot_loader": "0.21",
+  "program_crc32": "OPEN",
+  "compared": {
+    "the same as on the EOS R5": [
+      "The hand-over to Canon's firmware works in the same way; it stands at 0xE000B4E0.",
+      "CAMIF_PREPARE and CAMIF_CHECK_READY do the same work."
+    ],
+    "other code": [
+      "The function that CAMIF_PREPARE calls has the same steps, but its six calls reach other distances. So it has a checksum of its own in src/r5_221/canon_start.c.",
+      "The code for the screen: the message at the start has to be adapted, or left out."
+    ],
+    "open": [
+      "Is 0.21 the boot loader of your camera?",
+      "Does Canon's firmware start by this way? Only a camera can show it."
+    ]
+  },
+  "numbers": {
+    "TRANSLATION_TABLE": {"number": "0xDFFC0000", "what": "first-level translation table of Canon's boot loader (TTBR1)"},
+    "TRANSLATION_TABLE_ROM": {"number": "0xDFFC3800", "what": "its entries for 0xE0000000 and up, Canon's ROM"},
+    "LOADER_PEER_WORD_1": {"number": "0xDFFC4804", "what": "boot loader word about the second core, compared before the page tables change"},
+    "LOADER_PEER_WORD_2": {"number": "0xDFFC4808", "what": "as LOADER_PEER_WORD_1"},
+    "LOADER_PEER_WORD_3": {"number": "0xDFFC4884", "what": "as LOADER_PEER_WORD_1"},
+    "LOADER_PEER_WORD_4": {"number": "0xDFFC4888", "what": "as LOADER_PEER_WORD_1"},
+    "SECOND_CORE_START": {"number": "0xDFFC4FA0", "what": "boot loader word: where the second core waits for its start address"},
+    "CAMIF_PREPARE": {"number": "0xE0005B19", "what": "boot loader: prepares the CamIF processor, called once at the start"},
+    "CAMIF_CHECK_READY": {"number": "0xE000CBA7", "what": "boot loader: 0 when the CamIF processor is ready, 1 while it is busy"}
+  },
+  "code": {
+    "every image": {
+      "camif_fixup": {"address": "0xE0005B18", "checksum": "OPEN", "purpose": "boot loader: prepares the CamIF processor; called at the start as Canon's own startup does"},
+      "camif_status": {"address": "0xE000CBA6", "checksum": "OPEN", "purpose": "boot loader: says whether the CamIF processor is ready; the start waits for it"}
+    },
+    "every extras or XPan image: page tables": {
+      "boot_table_0080": {"address": "OPEN", "checksum": "OPEN", "why": "not looked up in this firmware yet", "purpose": "16 equal entries for 0x02000000 to 0x02FFFFFF"},
+      "boot_table_3800": {"address": "OPEN", "checksum": "OPEN", "why": "not looked up in this firmware yet", "purpose": "entries for 0xE0000000 to 0xE3FFFFFF, Canon's ROM, whose pages R Mod exchanges. 4 entries, each 16 times in a row, which gives 0xFFFFFFFF"},
+      "boot_table_4840": {"address": "OPEN", "checksum": "OPEN", "why": "not looked up in this firmware yet", "purpose": "entries for 0x01000000 to 0x01FFFFFF, in the table for the lower addresses"}
+    },
+    "every extras or XPan image: code": {
+      "xpan_page_e0001000": {"address": "OPEN", "checksum": "OPEN", "why": "not looked up in this firmware yet", "purpose": "page table of the boot loader: the entries for 0x40000000 to 0x7FFFFFFF. 64 entries, each 16 times in a row, which gives 0x00000000: a change of one entry is found, but a page of nothing but zeros would give the same"},
+      "xpan_page_e000b000": {"address": "OPEN", "checksum": "OPEN", "why": "not looked up in this firmware yet", "purpose": "boot loader: the hand-over to Canon's program, and the window through which the thumbnails are written (E000BC34)"}
+    }
+  }
+}

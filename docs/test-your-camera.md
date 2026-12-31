@@ -1,6 +1,6 @@
 # Test R Mod on your EOS R camera
 
-This guide is for owners of **any EOS R camera other than the original EOS R5**, such as an R6, R7, R8 or R5 Mark II. It is also for an R5 on firmware other than `2.2.1`. It takes about 10 minutes if you skip the camera step.
+This guide is for owners of **any EOS R camera other than the original EOS R5**, such as an R6, R7, R8 or R5 Mark II. It is also for an R5 on a firmware that has no mods yet; [some other versions can get them](gui.md#an-eos-r5-on-another-firmware). It takes about 10 minutes if you skip the camera step.
 
 ## What a test is today
 

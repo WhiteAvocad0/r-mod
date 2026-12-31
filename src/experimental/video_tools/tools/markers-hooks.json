@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "role": "framing lines on Canon's AF frame layer (opt-in --marker-lines, --marker-frame)",
+  "hooks": [
+    {
+      "role": "draw_frame_loop",
+      "va": 3762893078,
+      "length": 10,
+      "original_bytes": "002211460ef03bfc0024",
+      "destination_symbol": "markers_draw_entry",
+      "resume_thumb": 3762893089
+    }
+  ],
+  "source_guard_pages": []
+}
