@@ -6,6 +6,7 @@ import itertools
 import json
 import os
 from pathlib import Path
+import shutil
 import struct
 import sys
 import tempfile
@@ -246,6 +247,27 @@ class StateTests(unittest.TestCase):
         with mock.patch.object(firmware_tables, "known", side_effect=ValueError("2.0.0.json does not fit its checksum")):
             self.assertTrue(any("2.0.0.json does not fit" in b for b in s.blockers()))
         self.assertEqual(s.blockers(), [], "checked again once the file is right")
+
+    def test_a_damaged_file_blocks_only_the_builds_that_need_it(self):
+        """The same through the app: the user can still build for 2.2.1, for another version, and XPan."""
+        folder = self.tmp / "firmware" / firmware_tables.CAMERA
+        shutil.copytree(firmware_tables.FIRMWARE_DIR / firmware_tables.CAMERA, folder)
+        damaged, good = sorted(folder.glob("*.json"))[:2]
+        damaged.write_text(damaged.read_text(encoding="utf-8").replace('"0x', '"0xF', 1), encoding="utf-8")
+        s = state.AssistantState()
+        s.set_profile("shutter-feedback")
+        ready(s, self.tmp)
+        with mock.patch.object(firmware_tables, "FIRMWARE_DIR", folder.parent):
+            for firmware in ("all", damaged.stem):
+                s.set_firmware(firmware)
+                self.assertTrue(any(damaged.name in b and "does not fit its checksum" in b for b in s.blockers()), firmware)
+            for firmware in ("2.2.1", good.stem):
+                s.set_firmware(firmware)
+                self.assertEqual((s.blockers(), s.starts_on()[0]["starts_on"][-1]), ([], firmware))
+            s.set_firmware("all")
+            s.set_profile("xpan-crop")
+            ready(s, self.tmp)
+            self.assertEqual((s.blockers(), s.starts_on()[0]["starts_on"]), ([], ["2.2.1"]))
 
     def test_default_output_dir_is_under_ignored_build(self):
         m = features.load()

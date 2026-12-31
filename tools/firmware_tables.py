@@ -281,15 +281,16 @@ def _read(path: Path, name: str, names: dict[str, canon_names.Name], new: dict[P
     return {**data, "numbers": numbers, "code": code, "program_crc32": no_dump.word(data["program_crc32"], path.name)}
 
 
-def known(camera: str = CAMERA, new: dict[Path, dict] | None = None) -> list[Firmware]:
-    """Every firmware in the folder of a camera with every boot loader that it may meet, the newest first. new: as in _whole"""
+def known(camera: str = CAMERA, new: dict[Path, dict] | None = None, *, only: str | None = None) -> list[Firmware]:
+    """Every firmware in the folder of a camera with every boot loader that it may meet, the newest first. new: as in _whole
+    only: just this one. The files of the others are not read then, so damage in one of them does not matter."""
     firmware_dir, loader_dir = FIRMWARE_DIR / camera, LOADER_DIR / camera
     names = canon_names.NAMES
     options = {o["id"] for o in json.loads(FEATURES_PATH.read_text(encoding="utf-8"))["options"]}
     loaders = {p.stem: _read(p, "boot_loader", names, new) for p in loader_dir.glob("*.json")}
     found = []
     seen: dict[tuple[int, int], str] = {}
-    for path in sorted(firmware_dir.glob("*.json"), key=lambda p: order(p.stem), reverse=True):
+    for path in sorted(firmware_dir.glob(f"{only or '*'}.json"), key=lambda p: order(p.stem), reverse=True):
         data = _read(path, "firmware", names, new)
         if type(data["started_on_camera"]) is not bool or data["boot_loader"] not in (*loaders, "any"):
             raise ValueError(f"{path.name}: started_on_camera is no true or false, or the boot loader has no file")
@@ -329,21 +330,25 @@ class Choice:
 
     def __init__(self, wanted: str | None, options: dict[str, str | None], available: list[Firmware] | None = None,
                  *, crop: bool = False):
-        """wanted: a version, or None or ALL for all that work. options: those of the build, to leave out where they do not work yet."""
+        """wanted: a version, or None or ALL for all that work. options: those of the build, to leave out where they do not work yet.
+        available: in place of the files. Only the files that this build needs are read: none for 2.2.1 and for XPan."""
         self.wanted = wanted or ALL
         self.left_out: dict[str, str] = {}
-        available = known() if available is None else available
-        names = [HOME, *dict.fromkeys(f.firmware for f in available)]
-        if self.wanted not in (ALL, *names):
-            raise ValueError(f"{FLAG}: no numbers for {self.wanted}; there are numbers for {', '.join(names)}")
-        self.chosen = [f for f in available if self.wanted in (ALL, f.firmware)]
+        self.chosen: list[Firmware] = []
+        others = [f for f in (firmwares() if available is None else dict.fromkeys(f.firmware for f in available)) if f != HOME]
+        if self.wanted not in (ALL, HOME, *others):
+            raise ValueError(f"{FLAG}: no numbers for {self.wanted}; there are numbers for {', '.join([HOME, *others])}")
+        if self.wanted == HOME:
+            return
         if crop:
-            extras = ("crop_ratio",) if options.get("crop_ratio") not in (None, "off") else ()
-            regions = no_dump.regions(no_dump.TARGET_CONTRACT, no_dump.XPAN_TARGET_CONTRACT, extras, crop=True)
-            for f in self.chosen:
-                if any(no_dump.key(region) not in f.code for region in regions):
-                    self.leave_out(f.firmware, "XPan needs Canon's framing table, menu symbol and crop pages. "
+            for firmware in others:
+                if self.wanted in (ALL, firmware):
+                    self.leave_out(firmware, "XPan needs Canon's framing table, menu symbol and crop pages. "
                                    f"These are only known for {HOME}. Choose {HOME} for XPan or build without the crop.")
+            return
+        if available is None:
+            available = known(only=None if self.wanted == ALL else self.wanted)
+        self.chosen = [f for f in available if self.wanted in (ALL, f.firmware)]
         for f in self.chosen:
             for option, why in f.not_yet.items():
                 if options.get(option) not in (None, "off"):
