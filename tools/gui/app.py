@@ -2045,6 +2045,11 @@ class App:
         else:
             text = message("Tested on a camera: {tested}. On any other version the mods do not start.",
                            tested=", ".join(record["starts_on"]))
+        if record["keeps_boot_loader"] and not refused:
+            text = joined(" ", [text, message(
+                "Canon’s update to {versions} brings no boot loader, the program that starts the camera. If yours has another one "
+                "than {loaders}, the mods do not start and the camera shows S3 if it can.",
+                versions=", ".join(record["keeps_boot_loader"]), loaders=", ".join(record["known_boot_loaders"]))])
         self.words.configure(self.firmware_note, text=text,
                              style="Row.Warning.Caption.TLabel" if refused or never else "Row.Caption.TLabel")
 

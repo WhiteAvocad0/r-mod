@@ -93,6 +93,7 @@ class Firmware:
     numbers: dict[str, str]  # by name, as in config/canon_names.tsv
     code: dict[tuple[int, int], tuple[int, int]]  # region on 2.2.1, address and bytes -> address there, checksum
     not_yet: dict[str, str]  # option of the builder that does not work on this firmware -> reason
+    keeps_loader: bool = False  # Canon's update to it brings no boot loader: the camera keeps its own, maybe one without a file
 
     @property
     def title(self) -> str:
@@ -314,7 +315,7 @@ def known(camera: str = CAMERA, new: dict[Path, dict] | None = None) -> list[Fir
                     raise ValueError(f"{other} and {title}: the same checksums of Canon's program and boot loader, so one is a copy")
                 found.append(Firmware(
                     path.stem, name, data["started_on_camera"], data["program_crc32"], loader["program_crc32"],
-                    {**data["numbers"], **loader["numbers"]}, {**data["code"], **loader["code"]}, data["not_yet"]))
+                    {**data["numbers"], **loader["numbers"]}, {**data["code"], **loader["code"]}, data["not_yet"], data["boot_loader"] == "any"))
     return found
 
 
@@ -363,10 +364,14 @@ class Choice:
         """For build.json and for what the build prints."""
         starts = dict.fromkeys([HOME, *(f.firmware for f in self.chosen)])
         ran = [HOME, *dict.fromkeys(f.firmware for f in self.chosen if f.started_on_camera)]
-        return {"wanted": self.wanted, "starts_on": list(starts), "has_run_on_a_camera": ran, "left_out": self.left_out}
+        keeps = [f for f in self.chosen if f.keeps_loader]
+        return {"wanted": self.wanted, "starts_on": list(starts), "has_run_on_a_camera": ran, "left_out": self.left_out,
+                "keeps_boot_loader": list(dict.fromkeys(f.firmware for f in keeps)),
+                "known_boot_loaders": list(dict.fromkeys(f.boot_loader for f in keeps))}
 
 
-ONLY_HOME = {"wanted": HOME, "starts_on": [HOME], "has_run_on_a_camera": [HOME], "left_out": {}}
+ONLY_HOME = {"wanted": HOME, "starts_on": [HOME], "has_run_on_a_camera": [HOME], "left_out": {}, "keeps_boot_loader": [],
+             "known_boot_loaders": []}
 
 
 def message(record: dict) -> str:
@@ -377,6 +382,10 @@ def message(record: dict) -> str:
     if never:
         lines.append(f"Only {', '.join(record['has_run_on_a_camera'])} has ever run on a camera. Nobody has tried {', '.join(never)} yet: "
                      "the numbers were compared with Canon's code on a PC only.")
+    if keeps := record.get("keeps_boot_loader"):  # not in the record of an older build
+        lines.append(f"Canon's update to {', '.join(keeps)} brings no boot loader (the program that starts the camera), so the camera "
+                     f"keeps the one it has. R Mod knows {', '.join(record['known_boot_loaders'])}. Which one a camera has from the "
+                     "factory is not known: with another one R Mod does not start (message S3 on the screen, if it can be shown).")
     lines += [f"Left out: {firmware} ({why})" for firmware, why in record["left_out"].items()]
     return "\n".join(lines)
 

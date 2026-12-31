@@ -653,6 +653,7 @@ class Files(unittest.TestCase):
         self.assertIn("9.8.7", ft.Choice(None, {}).record()["starts_on"])
         self.assertEqual(ft.Choice("9.8.7", {}).record()["starts_on"], [ft.HOME, "9.8.7"])
         self.assertEqual(build_mod.build_parser().parse_args(["--firmware", "9.8.7", "--toolchain", "t", "--output", "o"]).firmware, "9.8.7")
+        self.assertIn("update to 9.8.7 brings no boot loader", ft.message(ft.Choice("9.8.7", {}).record()))
         self.assertIn("Nobody has tried 9.8.7 yet", ft.message(ft.Choice("9.8.7", {}).record()))
 
     def test_a_new_boot_loader_is_one_new_file(self):
@@ -774,7 +775,8 @@ class Choices(unittest.TestCase):
     def test_all_firmwares_on_which_the_options_work(self):
         self.assertEqual(self.choice().record(), {
             "wanted": "all",
-            "starts_on": ["2.2.1", "1.1.0", "1.0.0", "0.9.0"], "has_run_on_a_camera": ["2.2.1", "1.1.0"], "left_out": {}})
+            "starts_on": ["2.2.1", "1.1.0", "1.0.0", "0.9.0"], "has_run_on_a_camera": ["2.2.1", "1.1.0"], "left_out": {},
+            "keeps_boot_loader": [], "known_boot_loaders": []})
         choice = self.choice("all", screenshot="rate")
         self.assertEqual((choice.record()["starts_on"], choice.left_out),
                          (["2.2.1", "1.1.0", "1.0.0"], {"0.9.0": "screenshot: other"}))
@@ -783,6 +785,22 @@ class Choices(unittest.TestCase):
         for part in ("starts on firmware 2.2.1, 1.1.0, 1.0.0. On any other R Mod does not start",
                      "Only 2.2.1, 1.1.0 has ever run on a camera", "Nobody has tried 1.0.0 yet", "Left out: 0.9.0 (screenshot: other)"):
             self.assertIn(part, text)
+
+    def test_a_camera_that_keeps_its_boot_loader_may_have_an_unknown_one(self):
+        """The build says so for the firmwares in the image whose update brings none, and only for them."""
+        available = [invented(firmware="1.1.0", boot_loader="0.2")] + [
+            invented(firmware=firmware, boot_loader=loader, keeps_loader=True, not_yet=not_yet)
+            for firmware, not_yet in (("1.0.0", {}), ("0.9.0", {"screenshot": "other"})) for loader in ("0.2", "0.1")]
+        for wanted, options, keeps in ((None, {}, ["1.0.0", "0.9.0"]), (None, {"screenshot": "rate"}, ["1.0.0"]), ("1.0.0", {}, ["1.0.0"])):
+            record = ft.Choice(wanted, options, available).record()
+            with self.subTest(wanted=wanted, options=options):
+                self.assertEqual((record["keeps_boot_loader"], record["known_boot_loaders"]), (keeps, ["0.2", "0.1"]))
+                self.assertIn(f"update to {', '.join(keeps)} brings no boot loader", ft.message(record))
+                self.assertIn("R Mod knows 0.2, 0.1. Which one a camera has from the factory is not known", ft.message(record))
+        for wanted in ("1.1.0", ft.HOME):
+            self.assertNotIn("brings no boot loader", ft.message(ft.Choice(wanted, {}, available).record()))
+        old = {k: v for k, v in ft.ONLY_HOME.items() if "boot_loader" not in k}  # the record of an older build
+        self.assertEqual(ft.message(old), ft.message(ft.ONLY_HOME))
 
     def test_one_firmware(self):
         self.assertFalse(self.choice("2.2.1"))

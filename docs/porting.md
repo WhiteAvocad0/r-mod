@@ -45,7 +45,7 @@ A version is **one new file**, `config/firmware/r5/VERSION.json`. No other file 
 | --- | --- |
 | `firmware` | the version, as in the file name |
 | `program_crc32` | CRC-32 of the first 256 KiB of Canon's program |
-| `boot_loader` | the boot loader that this version brings, or `any` if it brings none, so that the camera keeps the one it has |
+| `boot_loader` | the boot loader that this version brings, or `any` if it brings none, so that the camera keeps the one it has. `any` means each boot loader that has a file, not every one there is: with another one R Mod does not start (message S3), and the builder and the app say so. Which one a camera had from the factory is not known to us |
 | `started_on_camera` | `true` only after R Mod has run on a camera with this version |
 | `not_yet` | options of the builder that do not work there, each with the reason |
 | `numbers` | Canon's addresses and sizes by name, each with `number` and `what` it is; the names come from [`config/canon_names.tsv`](../config/canon_names.tsv). A name that is missing is left out only where no chosen option needs it |
@@ -63,7 +63,7 @@ A version is **one new file**, `config/firmware/r5/VERSION.json`. No other file 
 
 ### Newer firmware and other cameras
 
-**A newer firmware of the EOS R5:** until it has a file, R Mod does not run on it. An image for several versions says so on the screen and then starts Canon's firmware; an image for one version (`--rom`, `--firmware 2.2.1`, `xpan-crop`) starts it without a message. Both can do so only with the known hand-over steps of the boot loader: if these are not there exactly, the camera stops. Both known boot loaders have them. To support the version, its file is added, and one more file if it brings a new boot loader. The builder and the start code stay as they are, unless Canon has changed the functions, data or boot loader steps that R Mod uses.
+**A newer firmware of the EOS R5:** until it has a file, R Mod does not run on it. An image for several versions says so on the screen and then starts Canon's firmware; an image for one version (`--rom`, `--firmware 2.2.1`, `xpan-crop`) starts it without a message. Both can do so only with the known hand-over steps of the boot loader: if these are not there exactly, the camera stops. Both known boot loaders have them; a camera that still has an older one from the factory may not. To support the version, its file is added, and one more file if it brings a new boot loader. The builder and the start code stay as they are, unless Canon has changed the functions, data or boot loader steps that R Mod uses.
 
 **Other EOS R cameras:** the structure is prepared, the support is not. Numbers of other firmware versions and boot loaders stand apart from the code, in a folder for each camera model; so far there is only `r5`, and the builder uses only that one. The numbers of 2.2.1 are still in [`config/canon_names.tsv`](../config/canon_names.tsv) and in the target contracts. Candidates for ports are the cameras of the same processor generation (DIGIC X): EOS R3, R5 C, R6, R6 Mark II, R6 Mark III, R7, R8, R10, R50 and R50 V.
 

@@ -1093,6 +1093,7 @@
   "This build would not start on your camera’s firmware {firmware}. Choose that version to see why.": "Esta compilación no se iniciaría con el firmware {firmware} de tu cámara. Elige esa versión para ver el motivo.",
   "So far the mods have run on firmware 2.2.1 only. For yours, their addresses were compared with Canon’s code on a computer, and the camera checks them again before anything of R Mod runs.": "Hasta ahora los mods solo han funcionado con el firmware 2.2.1. Para el tuyo, sus direcciones se compararon con el código de Canon en un ordenador, y la cámara las comprueba de nuevo antes de que se ejecute nada de R Mod.",
   "EOS R5 with firmware {firmware}: mods can be built, but nobody has started them on this version yet.": "EOS R5 con firmware {firmware}: se pueden compilar mods, pero nadie los ha iniciado aún con esta versión.",
+  "Canon’s update to {versions} brings no boot loader, the program that starts the camera. If yours has another one than {loaders}, the mods do not start and the camera shows S3 if it can.": "La actualización de Canon a {versions} no incluye cargador de arranque, el programa que pone en marcha la cámara. Si la tuya tiene uno distinto de {loaders}, los mods no se inician y la cámara muestra S3 si puede.",
   "The firmware choice was refused: {reason}": "Se rechazó la elección de firmware: {reason}",
   "XPan works on firmware 2.2.1 only. On any other version the mods do not start.": "XPan solo funciona con el firmware 2.2.1. Con cualquier otra versión, los mods no se inician."
 }

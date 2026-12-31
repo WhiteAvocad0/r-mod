@@ -52,6 +52,7 @@ A build of `shutter-feedback` or `extras` without `--rom` works on each firmware
 > **Only `2.2.1` has ever run on a camera.** For the other versions the addresses were compared with Canon's code on a computer, and the camera compares that code again at every start. Nobody has started R Mod on them yet. The build prints which versions are in the image and which of them nobody has tried.
 
 - **`--firmware VERSION`** makes an image for that version (and `2.2.1`) only. `--firmware 2.2.1` makes the image without any table. This image is not byte for byte the one that R Mod built before there was a choice, and can be a few bytes larger: the start code, which every image has, now also knows the boot loader of the EOS R6 on the way back to Canon's firmware. With `--rom` it is always `2.2.1`.
+- **An older version may come with a boot loader that R Mod does not know.** The boot loader is the small program that starts the camera. Canon's updates to the 1.x versions do not contain one, so the camera keeps the one it has. R Mod knows those that have a file in [`config/boot_loader/r5`](../config/boot_loader/r5), which came with later updates. Which one a camera has from the factory is not known to us. If yours has another one, R Mod does not start on it, and the screen says so if it can ([message S3](#firmware-versions)). The build names the versions for which this is open.
 - **An option that does not work on a version** leaves that version out; the build goes on and names it with the reason. If you asked for exactly that version, the build stops.
 - **`xpan-crop` works on `2.2.1` only**, with or without a dump. Only that version has the known framing table, menu symbol and crop pages. Even with `--firmware all`, an XPan image contains no tables for other versions.
 - **BootDisk has to be on already.** The checked card of R Mod Assistant that turns it on is for `2.2.1`; on another version it changes nothing.
@@ -67,7 +68,7 @@ How it works: the sources use names for Canon's addresses. The linker puts in th
 | --- | --- | --- | --- |
 | S1 | Program file is damaged. | The program or the list behind it has changed since the build. | Copy `autoexec.bin` to the card again. |
 | S2 | Firmware not supported. | The checksum of Canon's program is not in the image. | Build an image for your version, if it has a file. |
-| S3 | Boot loader not supported. | The firmware is known, but not together with this boot loader. | Report the lines at the end. |
+| S3 | Boot loader not supported. | The firmware is known, but not together with this boot loader. This can happen on the 1.x versions, whose updates bring no boot loader. | Report the lines at the end. |
 | S5 | System check failed. | Canon's program is not exactly the one that was compared, although its simple checksum fits. | Do not use R Mod on this camera. Report the lines at the end. |
 | S6 | Firmware is supported. Its address table is damaged. | Everything else is right; the wanted and the found checksum are shown. | Copy `autoexec.bin` to the card again. |
 | S7 | Address tables are missing. | Nothing stands behind the program: the copy was cut off there. | Copy the file again, or build it again. |
