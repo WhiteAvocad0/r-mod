@@ -56,7 +56,7 @@
     },
     {
       "needed_by": "every extras or XPan image: code",
-      "why": "Pages that R Mod's hooks and calls depend on. The list was made for the XPan crop. An extras image has no crop, but compares the whole list, because the extras call Canon's functions in many of these pages too. The three instructions that the playback of an XPan photo relies on (route_words in playback-mask-hooks.json) lie in page E0711000 of this list.",
+      "why": "Pages that R Mod's hooks and calls depend on, and three single functions that the hooks call. The list of pages was made for the XPan crop. An extras image has no crop, but compares the whole list, because the extras call Canon's functions in many of these pages too. The three instructions that the playback of an XPan photo relies on (route_words in playback-mask-hooks.json) lie in page E0711000 of this list.",
       "regions": [
         {"name": "xpan_page_e0001000", "address": "0xE0001000", "bytes": 4096, "checksum": "0x00000000", "purpose": "page table of the boot loader: the entries for 0x40000000 to 0x7FFFFFFF. 64 entries, each 16 times in a row, which gives 0x00000000: a change of one entry is found, but a page of nothing but zeros would give the same"},
         {"name": "xpan_page_e000b000", "address": "0xE000B000", "bytes": 4096, "checksum": "0x98B55C35", "purpose": "boot loader: the hand-over to Canon's program, and the window through which the thumbnails are written (E000BC34)"},
@@ -212,7 +212,10 @@
         {"name": "xpan_page_e20d0000", "address": "0xE20D0000", "bytes": 4096, "checksum": "0x76173BF9", "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs"},
         {"name": "xpan_page_e20da000", "address": "0xE20DA000", "bytes": 4096, "checksum": "0x5492AC45", "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs"},
         {"name": "xpan_page_e3500000", "address": "0xE3500000", "bytes": 4096, "checksum": "0x55F0A0BB", "purpose": "start of the menu's icons and of the menu texts"},
-        {"name": "xpan_page_e3516000", "address": "0xE3516000", "bytes": 4096, "checksum": "0xD5DC83D6", "purpose": "the English text of the aspect ratio that the label takes the place of"}
+        {"name": "xpan_page_e3516000", "address": "0xE3516000", "bytes": 4096, "checksum": "0xD5DC83D6", "purpose": "the English text of the aspect ratio that the label takes the place of"},
+        {"name": "root_peer_call_1", "address": "0xE0168BC8", "bytes": 16, "checksum": "0x3FA6CFFF", "purpose": "the first of two functions that Canon calls where R Mod's hook checks the second core (root_peer_shim); the hook calls it in place of Canon", "holds": ["HOOK_ROOT_PEER_CALL_1"]},
+        {"name": "root_peer_call_2", "address": "0xE03DADEA", "bytes": 22, "checksum": "0x2E6D45D2", "purpose": "the second of these two functions, called by the same hook after its check", "holds": ["HOOK_ROOT_PEER_CALL_2"]},
+        {"name": "memcpy", "address": "0xE080A04C", "bytes": 64, "checksum": "0xFB84488C", "purpose": "copies memory; the hook at the export of photos (export_refresh_hook.S) calls it in place of Canon", "holds": ["MEMCPY"]}
       ]
     },
     {
@@ -251,7 +254,19 @@
         {"name": "screenshot_page_e099d000", "address": "0xE099D000", "bytes": 4096, "checksum": "0x9EFE328B", "purpose": "takes and gives back a block of Canon's shared memory", "holds": ["RSC_ALLOCATE", "RSC_FREE"]},
         {"name": "screenshot_page_e0a08000", "address": "0xE0A08000", "bytes": 4096, "checksum": "0x4A0F46BB", "purpose": "says whether a picture can be resized", "holds": ["FM_RESIZE_INFO"]},
         {"name": "screenshot_page_e0ccb000", "address": "0xE0CCB000", "bytes": 4096, "checksum": "0xE56CDB8D", "purpose": "hook where Canon encodes a JPEG", "holds": ["HOOK_JPEG_ENCODE"]},
-        {"name": "screenshot_page_e0d5b000", "address": "0xE0D5B000", "bytes": 4096, "checksum": "0x792CEB1E", "purpose": "belongs to the screenshot; the sources do not say which code or data in this page it needs"}
+        {"name": "screenshot_page_e0d5b000", "address": "0xE0D5B000", "bytes": 4096, "checksum": "0x792CEB1E", "purpose": "belongs to the screenshot; the sources do not say which code or data in this page it needs"},
+        {"name": "screenshot_release_file", "address": "0xE07104F4", "bytes": 62, "checksum": "0x090DF5EE", "purpose": "gives back the file of a development in the camera; called at the end of a screenshot", "holds": ["GUI_RELEASE_FILE"]},
+        {"name": "screenshot_set_develop_busy", "address": "0xE07C5F52", "bytes": 38, "checksum": "0xFB249905", "purpose": "tells Canon's GUI that a photo is being developed, or not any more", "holds": ["SET_GUI_DEVELOP_BUSY"]},
+        {"name": "screenshot_get_develop_busy", "address": "0xE07C5F78", "bytes": 6, "checksum": "0x8370636A", "purpose": "says whether Canon's GUI has a photo in development; asked before a screenshot", "holds": ["GET_GUI_DEVELOP_BUSY"]},
+        {"name": "screenshot_set_indev_busy", "address": "0xE07C5F7E", "bytes": 22, "checksum": "0xC0CE430A", "purpose": "tells Canon's GUI that the development in the camera is busy, or not any more", "holds": ["SET_INDEV_BUSY"]},
+        {"name": "screenshot_get_indev_busy", "address": "0xE07C5F94", "bytes": 6, "checksum": "0x03906366", "purpose": "says whether the development in the camera is busy; asked before a screenshot", "holds": ["GET_INDEV_BUSY"]},
+        {"name": "screenshot_chunk_bytes", "address": "0xE07EA32E", "bytes": 30, "checksum": "0x053BA37E", "purpose": "gives the size of a piece of Canon's picture memory", "holds": ["RSC_CHUNK_BYTES"]},
+        {"name": "screenshot_semaphore_create", "address": "0xE0809E38", "bytes": 64, "checksum": "0x0422BA88", "purpose": "creates a semaphore, by which one task waits for another", "holds": ["SEMAPHORE_CREATE"]},
+        {"name": "screenshot_semaphore_take", "address": "0xE0809F34", "bytes": 64, "checksum": "0x1B23F4E6", "purpose": "waits for a semaphore", "holds": ["SEMAPHORE_TAKE"]},
+        {"name": "screenshot_semaphore_give", "address": "0xE0809FAE", "bytes": 50, "checksum": "0xA64929B0", "purpose": "gives a semaphore, so that the waiting task goes on", "holds": ["SEMAPHORE_GIVE"]},
+        {"name": "screenshot_memory_allocate", "address": "0xE099D296", "bytes": 46, "checksum": "0x75C9DD5D", "purpose": "gets a piece of Canon's picture memory", "holds": ["RSC_ALLOCATE"]},
+        {"name": "screenshot_memory_free", "address": "0xE099D2C4", "bytes": 40, "checksum": "0xB8232500", "purpose": "gives a piece of Canon's picture memory back", "holds": ["RSC_FREE"]},
+        {"name": "screenshot_resize_info", "address": "0xE0A08BD0", "bytes": 46, "checksum": "0x988362EC", "purpose": "asks Canon's file task for what its Resize needs to know of a photo", "holds": ["FM_RESIZE_INFO"]}
       ]
     },
     {
