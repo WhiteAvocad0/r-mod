@@ -299,7 +299,10 @@
       "xpan_page_e20d0000": {"address": "0xE20BF000", "checksum": "0x78C5DE54", "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs"},
       "xpan_page_e20da000": {"address": "0xE20C9000", "checksum": "0x86B19FDB", "purpose": "in the XPan crop's list of pages (feature-contract.json); the sources do not say what in this page it needs"},
       "xpan_page_e3500000": {"address": "0xE3500000", "checksum": "0xEBC90E21", "purpose": "start of the menu's icons and of the menu texts"},
-      "xpan_page_e3516000": {"address": "0xE3516000", "checksum": "0x40562F88", "purpose": "the English text of the aspect ratio that the label takes the place of"}
+      "xpan_page_e3516000": {"address": "0xE3516000", "checksum": "0x40562F88", "purpose": "the English text of the aspect ratio that the label takes the place of"},
+      "root_peer_call_1": {"address": "0xE0168A70", "checksum": "0x3FA6CFFF", "purpose": "the first of two functions that Canon calls where R Mod's hook checks the second core (root_peer_shim); the hook calls it in place of Canon"},
+      "root_peer_call_2": {"address": "0xE03D7B1A", "checksum": "0x7E6C8513", "purpose": "the second of these two functions, called by the same hook after its check"},
+      "memcpy": {"address": "0xE0801C10", "checksum": "0xFB84488C", "purpose": "copies memory; the hook at the export of photos (export_refresh_hook.S) calls it in place of Canon"}
     },
     "record sounds": {
       "record_indicator_page_e07c6000": {"address": "0xE07BF000", "checksum": "0x90C681DB", "purpose": "GUI_SetRecordingState, with a hook: tells when recording starts and ends"},
@@ -330,7 +333,19 @@
       "screenshot_page_e099d000": {"address": "0xE0994000", "checksum": "0x78BB9092", "purpose": "takes and gives back a block of Canon's shared memory"},
       "screenshot_page_e0a08000": {"address": "0xE09FD000", "checksum": "0x3EC80802", "purpose": "says whether a picture can be resized"},
       "screenshot_page_e0ccb000": {"address": "0xE0CBA000", "checksum": "0x98830E3E", "purpose": "hook where Canon encodes a JPEG"},
-      "screenshot_page_e0d5b000": {"address": "0xE0D4A000", "checksum": "0xBCF156C2", "purpose": "belongs to the screenshot; the sources do not say which code or data in this page it needs"}
+      "screenshot_page_e0d5b000": {"address": "0xE0D4A000", "checksum": "0xBCF156C2", "purpose": "belongs to the screenshot; the sources do not say which code or data in this page it needs"},
+      "screenshot_release_file": {"address": "0xE0708DB2", "checksum": "0x694AE41D", "purpose": "gives back the file of a development in the camera; called at the end of a screenshot"},
+      "screenshot_set_develop_busy": {"address": "0xE07BE142", "checksum": "0x2FAE853B", "purpose": "tells Canon's GUI that a photo is being developed, or not any more"},
+      "screenshot_get_develop_busy": {"address": "0xE07BE168", "checksum": "0x8370636A", "purpose": "says whether Canon's GUI has a photo in development; asked before a screenshot"},
+      "screenshot_set_indev_busy": {"address": "0xE07BE16E", "checksum": "0xC0CF809D", "purpose": "tells Canon's GUI that the development in the camera is busy, or not any more"},
+      "screenshot_get_indev_busy": {"address": "0xE07BE184", "checksum": "0x03906366", "purpose": "says whether the development in the camera is busy; asked before a screenshot"},
+      "screenshot_chunk_bytes": {"address": "0xE07E1FC6", "checksum": "0x87A5A37E", "purpose": "gives the size of a piece of Canon's picture memory"},
+      "screenshot_semaphore_create": {"address": "0xE08019FC", "checksum": "0xDB94B231", "purpose": "creates a semaphore, by which one task waits for another"},
+      "screenshot_semaphore_take": {"address": "0xE0801AF8", "checksum": "0xFA214DB2", "purpose": "waits for a semaphore"},
+      "screenshot_semaphore_give": {"address": "0xE0801B72", "checksum": "0x38BCEBBA", "purpose": "gives a semaphore, so that the waiting task goes on"},
+      "screenshot_memory_allocate": {"address": "0xE099444E", "checksum": "0x35C9CD26", "purpose": "gets a piece of Canon's picture memory"},
+      "screenshot_memory_free": {"address": "0xE099447C", "checksum": "0x382305FA", "purpose": "gives a piece of Canon's picture memory back"},
+      "screenshot_resize_info": {"address": "0xE09FD6A4", "checksum": "0xDA923F7D", "purpose": "asks Canon's file task for what its Resize needs to know of a photo"}
     },
     "shutter count": {
       "shutter_count_page_e0387000": {"address": "0xE0384000", "checksum": "0x4E53C189", "purpose": "runs while Canon reads a property; the sources name no single function in it"},
@@ -350,5 +365,5 @@
       "shutter_count_mechanical_english": {"address": "0xE35B0614", "checksum": "0x12E5CAE1", "purpose": "the menu text \"Certification Logo Display\", in place of which the shutter's movements are shown"}
     }
   },
-  "crc32": "0xFCDEA00E"
+  "crc32": "0xB7BBA371"
 }

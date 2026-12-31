@@ -1140,6 +1140,27 @@
       "address": 3813761024,
       "bytes": 4096,
       "sha256": "198444bb2aae902f1d78bd9194f437ba419f9bbc7eb3d055d61543ea9414a552"
+    },
+    {
+      "name": "root_peer_call_1",
+      "purpose": "the first of two functions that Canon calls where R Mod's hook checks the second core (root_peer_shim); the hook calls it in place of Canon",
+      "address": 3759573960,
+      "bytes": 16,
+      "sha256": "bc06f8101e0e99794896f603cacd7a1e34b3490cfd7d2c81372159cb15de783d"
+    },
+    {
+      "name": "root_peer_call_2",
+      "purpose": "the second of these two functions, called by the same hook after its check",
+      "address": 3762138602,
+      "bytes": 22,
+      "sha256": "2d629fccb76d5daed3e098769c273c5d0908183d68c450a82a0f2d5cdb571431"
+    },
+    {
+      "name": "memcpy",
+      "purpose": "copies memory; the hook at the export of photos (export_refresh_hook.S) calls it in place of Canon",
+      "address": 3766526028,
+      "bytes": 64,
+      "sha256": "3f73cb5ba937fbf856e289dfd4b2fd0ea7ff2bf27e163fce1f03c3afc8bdf1bf"
     }
   ],
   "record_indicator_note": "Opt-in --record-indicator and/or --record-stop-indicator only: the GUI_SetRecordingState hook page and its two source guard pages (RecState accessor leaf, handleMovieButton/record-start callers). Verified only when the record indicator is selected, so default xpan-crop admission is unchanged.",
@@ -1342,6 +1363,90 @@
       "address": 3772100608,
       "bytes": 4096,
       "sha256": "add0fe7f3b4c6a2f90dc663376b750652cab06bd9739189b5d1d82f6c139ff52"
+    },
+    {
+      "name": "screenshot_release_file",
+      "purpose": "gives back the file of a development in the camera; called at the end of a screenshot",
+      "address": 3765503220,
+      "bytes": 62,
+      "sha256": "8e5433c91fb9a9c5351b0eb2e95630ba269889f60364a54edcf435fec9ebbd02"
+    },
+    {
+      "name": "screenshot_set_develop_busy",
+      "purpose": "tells Canon's GUI that a photo is being developed, or not any more",
+      "address": 3766247250,
+      "bytes": 38,
+      "sha256": "8672aaf82263d955bd2d9e91918519304ba4c2319682b1c4f320ac9a3e985558"
+    },
+    {
+      "name": "screenshot_get_develop_busy",
+      "purpose": "says whether Canon's GUI has a photo in development; asked before a screenshot",
+      "address": 3766247288,
+      "bytes": 6,
+      "sha256": "8fcb7a87a0226739ebd37baae98523dd1183332670326bb3ba8d33e7a19ce0d1"
+    },
+    {
+      "name": "screenshot_set_indev_busy",
+      "purpose": "tells Canon's GUI that the development in the camera is busy, or not any more",
+      "address": 3766247294,
+      "bytes": 22,
+      "sha256": "d14bdb9316ee6394999d26969e175d998c52ff9c606b17e3269b941b166b2557"
+    },
+    {
+      "name": "screenshot_get_indev_busy",
+      "purpose": "says whether the development in the camera is busy; asked before a screenshot",
+      "address": 3766247316,
+      "bytes": 6,
+      "sha256": "ec3a2f7a7167b70c4a2e12ea2ce5ef86b1cce766a4bc66799d56d9c73693bb87"
+    },
+    {
+      "name": "screenshot_chunk_bytes",
+      "purpose": "gives the size of a piece of Canon's picture memory",
+      "address": 3766395694,
+      "bytes": 30,
+      "sha256": "d071a7b9d33e31151d90ceba099fa3d845821b27a82a3703db985937a319cce5"
+    },
+    {
+      "name": "screenshot_semaphore_create",
+      "purpose": "creates a semaphore, by which one task waits for another",
+      "address": 3766525496,
+      "bytes": 64,
+      "sha256": "556b829ec490d8d65fc53f0c014ec2d1a8f6cedd02ab84f2aa6c663ce8a36a0a"
+    },
+    {
+      "name": "screenshot_semaphore_take",
+      "purpose": "waits for a semaphore",
+      "address": 3766525748,
+      "bytes": 64,
+      "sha256": "58d090be40e4c8b87f260f507c758ee63ccabe114009a8702d6b4c5d9b972492"
+    },
+    {
+      "name": "screenshot_semaphore_give",
+      "purpose": "gives a semaphore, so that the waiting task goes on",
+      "address": 3766525870,
+      "bytes": 50,
+      "sha256": "a9cf600e61b5fb1c78bb54605f7f073fc0caf7000c52c3db79d9539bdd8e6161"
+    },
+    {
+      "name": "screenshot_memory_allocate",
+      "purpose": "gets a piece of Canon's picture memory",
+      "address": 3768177302,
+      "bytes": 46,
+      "sha256": "20bcdb0bde598574cdabc38cab2924b42b5b8fa649627eb87945e2d43b261d69"
+    },
+    {
+      "name": "screenshot_memory_free",
+      "purpose": "gives a piece of Canon's picture memory back",
+      "address": 3768177348,
+      "bytes": 40,
+      "sha256": "008b17a680921360973f989990b38ae1af5c96e7fb0f028e1b7ed62910573870"
+    },
+    {
+      "name": "screenshot_resize_info",
+      "purpose": "asks Canon's file task for what its Resize needs to know of a photo",
+      "address": 3768617936,
+      "bytes": 46,
+      "sha256": "2aaa4a4746d877c0bdb745fdc81f24a61bd9068c09fb72c7cfe36484a0ea8064"
     }
   ],
   "shutter_count_note": "Opt-in --shutter-count only: the pages of Canon's read-only property getter E07F265E and of what it runs when it succeeds (request allocation and post, PropertyMgr event table and lookup handler, property lookup, semaphore calls), the pages that define the busy words it waits on (RecState, capture job, develop state), and the two property ids, the string table header, the two offsets and the two English strings the menu lines replace. The string getter's own page is in extra_code_fingerprints. Verified only when --shutter-count is selected.",

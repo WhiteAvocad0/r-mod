@@ -49,7 +49,7 @@ A version is **one new file**, `config/firmware/r5/VERSION.json`. No other file 
 | `started_on_camera` | `true` only after R Mod has run on a camera with this version |
 | `not_yet` | options of the builder that do not work there, each with the reason |
 | `numbers` | Canon's addresses and sizes by name, each with `number` and `what` it is; the names come from [`config/canon_names.tsv`](../config/canon_names.tsv). A name that is missing is left out only where no chosen option needs it |
-| `code` | the regions of Canon's code that are compared at the start, by the names of [`config/region_checksums.json`](../config/region_checksums.json), which says for each what it is and why it is compared, its length and how the checksum is made (it is not a CRC-32). A name such as `screenshot_page_e07e4000` gives the option that needs the region and its address in `2.2.1`; the address in this version stands in `address`. `checksum`: over that place |
+| `code` | the regions of Canon's code that are compared at the start, by the names of [`config/region_checksums.json`](../config/region_checksums.json), which says for each what it is and why it is compared, its length and how the checksum is made (it is not a CRC-32). Every function that R Mod calls has to lie in one of them on every version; where a page of `2.2.1` does not hold it on another one, it is a small region of its own, such as `screenshot_semaphore_take`. A test looks for a called function without a region. A name such as `screenshot_page_e07e4000` gives the option that needs the region and its address in `2.2.1`; the address in this version stands in `address`. `checksum`: over that place |
 | `crc32` | checksum over all the others |
 | `about`, `what`, `purpose` | texts for the reader, written by the tool; leave them out in a new file. A name that changes in `config/canon_names.tsv` or in a target contract has to be changed in these files by hand |
 
@@ -57,7 +57,7 @@ A version is **one new file**, `config/firmware/r5/VERSION.json`. No other file 
 2. Write the file and run `python3 tools/firmware_tables.py config/firmware/r5/VERSION.json`, which writes the texts and the checksum and checks all files. Without a file name it renews the texts of all files, after a change of a name or purpose. `--check` only compares.
 3. Build with `--firmware VERSION`. The build stops when a number is missing, when a hook does not fit there, or when the image with the table is not the same as one linked for that version.
 
-**A new address in the sources** needs a name: add a line to `config/canon_names.tsv`, run `python3 tools/canon_names.py`, use `CANON_NAME`, and add the number to the version files. A build for several versions stops at a number that can be an address and has no name.
+**A new address in the sources** needs a name: add a line to `config/canon_names.tsv`, run `python3 tools/canon_names.py`, use `CANON_NAME`, and add the number to the version files. If R Mod calls it, it also has to lie in a compared region of the option that calls it ([target contracts](../config/xpan_target_contract.json), then `python3 tools/no_dump.py --rom YOUR_DUMP`). A build for several versions stops at a number that can be an address and has no name.
 
 **If you have an open branch** from before the names: rebase, then replace each address you added by a name as above. Addresses that were already there have their names in the table; `python3 tools/canon_names.py --check` and a build without `--rom` find what is left.
 

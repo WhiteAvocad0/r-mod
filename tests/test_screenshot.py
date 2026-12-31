@@ -280,9 +280,13 @@ class ContractsAndCatalog(unittest.TestCase):
                                                       guard_pages=guards)
         with self.assertRaisesRegex(ValueError, "screenshot must be bool"):
             validate_xpan_target_contract_consistency(MANIFEST, TARGET_CONTRACT, XPAN_TARGET_CONTRACT, screenshot=1)
-        fps = {e["address"] for e in XPAN_TARGET_CONTRACT["screenshot_code_fingerprints"]}
+        regions = XPAN_TARGET_CONTRACT["screenshot_code_fingerprints"]
+        fps = {e["address"] for e in regions if e["bytes"] == 4096}
         self.assertEqual(fps, SCREENSHOT_PAGES)
-        self.assertTrue(all(e["bytes"] == 4096 for e in XPAN_TARGET_CONTRACT["screenshot_code_fingerprints"]))
+        # Functions that lie in one of these pages here, but not on every other firmware, are compared by themselves too.
+        single = [e for e in regions if e["bytes"] != 4096]
+        self.assertEqual(len(single), 12)
+        self.assertTrue(all(e["bytes"] <= 64 for e in single))
         self.assertFalse(fps & {e["address"] for e in XPAN_TARGET_CONTRACT["extra_code_fingerprints"]})
         # E07C6000 (GUI_SetRecordingState / the GUI mode word) is needed by both options; each admits it itself.
         self.assertEqual(fps & {e["address"] for e in XPAN_TARGET_CONTRACT["record_indicator_code_fingerprints"]},

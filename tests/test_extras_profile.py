@@ -182,8 +182,9 @@ class Admission(unittest.TestCase):
                     expected = SIZES[extensions(start, stop, shot)][0]
                     self.assertEqual(len(a.hooks), expected)
                     self.assertEqual([h["destination"] for h in a.hooks[:2]], list(RUNTIME))
-                    # 3 boot tables + 156 code pages + the selected extras' pages; no framing table, no menu vector.
-                    regions = 3 + 156 + (3 if start or stop else 0) + (25 if shot else 0)
+                    # 3 boot tables + 156 code pages and 3 single functions + the selected extras' regions (the screenshot: 25 pages,
+                    # 12 functions); no framing table, no menu vector.
+                    regions = 3 + 156 + 3 + (3 if start or stop else 0) + (25 + 12 if shot else 0)
                     self.assertEqual(a.rom_provenance["verified_xpan_regions"], regions)
                     self.assertFalse(a.rom_provenance["xpan_crop"])
                     names = {e["name"] for e in a.rom_provenance["xpan_fingerprints"]}
@@ -191,7 +192,7 @@ class Admission(unittest.TestCase):
 
     def test_crop_on_admission_is_unchanged(self):
         a = self.admit(self.inputs[-1], True)
-        self.assertEqual(a.rom_provenance["verified_xpan_regions"], 2 + 3 + 156 + 3 + 25)
+        self.assertEqual(a.rom_provenance["verified_xpan_regions"], 2 + 3 + 156 + 3 + 3 + 25 + 12)
         self.assertNotIn("xpan_crop", a.rom_provenance)
         self.assertEqual(len(a.hooks), 44)
         self.assertIsNotNone(a.vector_bytes)
@@ -255,7 +256,7 @@ class Admission(unittest.TestCase):
             summary = build_mod.check_rom(path, profile="extras", record_indicator="ding", screenshot="rate", **kwargs)
             self.assertEqual((summary["profile"], summary["record_indicator"], summary["record_stop_indicator"],
                               summary["screenshot"]), ("extras", "ding", "off", "rate"))
-            self.assertEqual(summary["verified_xpan_regions"], 3 + 156 + 3 + 25)
+            self.assertEqual(summary["verified_xpan_regions"], 3 + 156 + 3 + 3 + 25 + 12)
             with self.assertRaisesRegex(ValueError, "--profile extras needs at least one of"):
                 build_mod.check_rom(path, profile="extras", **kwargs)
             self.assertEqual(list(Path(tmp).iterdir()), [path])

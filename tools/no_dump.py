@@ -51,7 +51,7 @@ GROUPS = {
         "every extras or XPan image: page tables", "Such an image makes a copy of the table by which the processor finds memory, and "
         "exchanges single pages of Canon's code in it. So the entries have to be the expected ones."),
     "extra_code_fingerprints": (
-        "every extras or XPan image: code", "Pages that R Mod's hooks and calls depend on. The list was made for the XPan crop. An "
+        "every extras or XPan image: code", "Pages that R Mod's hooks and calls depend on, and three single functions that the hooks call. The list of pages was made for the XPan crop. An "
         "extras image has no crop, but compares the whole list, because the extras call Canon's functions in many of these pages too. "
         "The three instructions that the playback of an XPan photo relies on (route_words in playback-mask-hooks.json) lie in "
         "page E0711000 of this list."),

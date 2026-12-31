@@ -29,6 +29,11 @@ import canon_names  # noqa: E402
 import firmware_tables as ft  # noqa: E402
 import image_format  # noqa: E402
 import no_dump  # noqa: E402
+import crop_ratio  # noqa: E402
+import record_indicator  # noqa: E402
+import screenshot  # noqa: E402
+import shutter_count  # noqa: E402
+import xpan_build  # noqa: E402
 from contracts import MANIFEST  # noqa: E402
 from host_cc import find_host_cc  # noqa: E402
 from test_canon_start import code_of  # noqa: E402
@@ -761,6 +766,70 @@ class Files(unittest.TestCase):
             ft.write_file(self.some)
             with self.subTest(text=text), self.assertRaisesRegex(ValueError, text):
                 ft.known()
+
+
+class CalledNames(unittest.TestCase):
+    """What R Mod calls has to be compared first, on each firmware: every function of Canon's in the sources lies in a region of an
+    image with the option that calls it. A page of 2.2.1 is no proof for an older version, where a function can lie outside it."""
+    XPAN = SRC.parent / "experimental" / "xpan"
+    ONLY_COMPARED = {  # addresses that R Mod compares with a value and never calls
+        "LOG_COPY_CALLER": "return address, tells who writes to the log",
+        "REC_CONFIRMED_CALLER": "return address, tells why the state of the recording changes",
+        "UIOPE_POST_KEY": "one_press.c compares it with a word in Canon's memory",
+    }
+    DEFINE = re.compile(r"^[ \t]*#[ \t]*define[ \t]+(\w+)((?:[^\n]*\\\n)*[^\n]*)", re.M)
+
+    @staticmethod
+    def text(path):
+        """A source without its comments."""
+        return re.sub(r"/\*.*?\*/|//[^\n]*", " ", path.read_text(encoding="utf-8"), flags=re.S)
+
+    def names_in(self, paths):
+        """The functions and places of Canon that these sources name, also through the macros of any header."""
+        headers = [p for folder in (SRC, self.XPAN, self.XPAN / "resident") for p in folder.glob("*.h") if p != canon_names.HEADER]
+        macros = {}
+        for path in (*headers, *paths):
+            for name, body in self.DEFINE.findall(self.text(path)):
+                macros.setdefault(name, set()).update(re.findall(r"\w+", body))
+        words, seen = {w for p in paths for w in re.findall(r"\w+", self.DEFINE.sub("", self.text(p)))}, set()
+        while words:
+            word = words.pop()
+            seen.add(word)
+            words |= macros.get(word, set()) - seen
+        return {n for n, name in canon_names.NAMES.items() if name.kind in ("code", "place") and "CANON_" + n in seen}
+
+    def modules(self, c_modules, asm_modules):
+        """Their files."""
+        return [*(self.XPAN / f"{name}.c" for name in c_modules), *(self.XPAN / name for name, _ in asm_modules)]
+
+    def outside(self, names, regions, firmwares):
+        """Those of the names that lie in no region: name and version."""
+        inside = lambda number, places: any(start <= number & ~1 < start + size for start, size in places)
+        out = {(n, ft.HOME) for n in names if not inside(canon_names.NAMES[n].number, map(no_dump.key, regions))}
+        for f in firmwares:
+            places = [(f.code[no_dump.key(e)][0], e["bytes"]) for e in regions]
+            out |= {(n, f.title) for n in names if n in f.numbers and not inside(int(f.numbers[n], 16), places)}
+        return out
+
+    def test_each_called_function_lies_in_a_compared_region_on_every_firmware(self):
+        every = [p for folder in (SRC, self.XPAN / "resident") for p in folder.glob("*.[cS]")]
+        runtime = every + self.modules(sum(xpan_build._modules(False)[:2], ()), xpan_build._modules(False)[2])
+        crop = every + self.modules(sum(xpan_build._modules(True)[:2], ()), xpan_build._modules(True)[2])
+        optional = {m.__name__: self.modules(m.C_MODULES, m.ASM_MODULES) for m in (record_indicator, screenshot, shutter_count, crop_ratio)}
+        found, contracts, seen, missing = ft.known(), (no_dump.TARGET_CONTRACT, no_dump.XPAN_TARGET_CONTRACT), set(), set()
+        for paths, regions, firmwares in (
+                (runtime, no_dump.regions(*contracts), found),
+                *((optional[o], no_dump.regions(*contracts, (o,)), found) for o in optional if o != "crop_ratio"),
+                (crop + optional["crop_ratio"], no_dump.regions(*contracts, ("crop_ratio",), crop=True), ())):  # the crop: 2.2.1 only
+            names = self.names_in(paths)
+            self.assertTrue(names)
+            seen |= names
+            missing |= self.outside(names, regions, firmwares)
+        # What no source names comes from config/firmware.json, and every image uses it.
+        rest = {n for n, name in canon_names.NAMES.items() if name.kind in ("code", "place")} - seen
+        missing |= self.outside(rest, no_dump.regions(), found)
+        self.assertEqual({(n, v) for n, v in missing if n not in self.ONLY_COMPARED}, set())
+        self.assertEqual({n for n, _ in missing}, set(self.ONLY_COMPARED), "a name in the list is compared now: take it out")
 
 
 class Choices(unittest.TestCase):
