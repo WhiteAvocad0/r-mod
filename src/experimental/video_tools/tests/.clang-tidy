@@ -1,0 +1,58 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# clang-tidy for the tests of the video tools (C++17). It only informs; README.md says how to run it. The rules for the C files: ../.clang-tidy.
+# Left out as groups: clang-analyzer (two to three minutes for each file through GoogleTest's macros, and -DVIDEO_TOOLS_SANITIZE=ON finds such faults while
+# the test runs), performance (a test runs once, for milliseconds), cert (the same checks as bugprone, under a second name).
+Checks:
+  - '-*'
+  - 'clang-diagnostic-*'
+  - 'bugprone-*'
+  - 'misc-*'
+  - 'modernize-*'
+  - 'portability-*'
+  - 'readability-*'
+  # Of cppcoreguidelines only what points to a mistake. The others want a library that this code does not use
+  - 'cppcoreguidelines-init-variables'
+  - 'cppcoreguidelines-pro-type-member-init'
+  - 'cppcoreguidelines-slicing'
+  - 'cppcoreguidelines-virtual-class-destructor'
+  # Off, because the tests speak with C code and with a model of the camera's memory:
+  - '-modernize-avoid-c-arrays'                              # the C code has such arrays
+  - '-bugprone-easily-swappable-parameters'                  # as for the C files
+  - '-bugprone-signed-bitwise'                               # as for the C files
+  - '-bugprone-inc-dec-in-conditions'                        # as for the C files
+  - '-bugprone-implicit-widening-of-multiplication-result'   # an index of the PC has 64 bits, the numbers of a test are small
+  - '-clang-diagnostic-missing-braces'                       # a list for an item of C, without braces of its own for the union in it
+  - '-modernize-avoid-c-style-cast'                          # uint8_t(x) of a number is C++; (uint8_t)x is what -Wold-style-cast below finds
+  - '-misc-include-cleaner'                                  # GoogleTest and the C++ headers are compiled once for all tests
+  - '-readability-implicit-bool-conversion'                  # the C functions answer 0 or 1 as a number
+  # Off, because it is a test:
+  - '-bugprone-random-generator-seed'                        # the same numbers in every run, on purpose
+  - '-bugprone-throwing-static-initialization'               # a throw there ends the test, as it should
+  - '-bugprone-reserved-identifier'                          # testing::_ of gmock
+  - '-misc-definitions-in-headers'                           # a header in support belongs to one program at a time
+  - '-misc-anonymous-namespace-in-header'                    # as above
+  - '-misc-multiple-inheritance'                             # a test class takes its helpers as base classes
+  - '-misc-non-private-member-variables-in-classes'          # the members of a mock and of a test class are there for the test
+  - '-readability-convert-member-functions-to-static'        # a helper of a test class stays one when it needs a member later
+  - '-readability-static-accessed-through-instance'          # camera->word(...) reads the same whether it is static or not
+  # Off, a matter of style that these tests have settled otherwise:
+  - '-misc-const-correctness'                                # a const for each variable of a test makes no test better
+  - '-misc-use-anonymous-namespace'                          # static says the same
+  - '-modernize-return-braced-init-list'                     # Words{a, b} would look like a list of two words
+  - '-modernize-use-nodiscard'                               # a mock is no library
+  - '-modernize-use-trailing-return-type'                    # int f(), as in C
+  - '-readability-avoid-nested-conditional-operator'         # as for the C files
+  - '-readability-braces-around-statements'                  # as for the C files
+  - '-readability-identifier-length'                         # as for the C files
+  - '-readability-isolate-declaration'                       # as for the C files
+  - '-readability-magic-numbers'                             # a test is made of numbers
+  - '-readability-math-missing-parentheses'                  # as for the C files
+  - '-readability-named-parameter'                           # a mock leaves out the name of what it does not use
+  - '-readability-trailing-comma'                            # as for the C files
+  - '-readability-uppercase-literal-suffix'                  # as for the C files
+HeaderFilterRegex: 'video_tools[\\/]tests[\\/]'
+ExtraArgs: ['-Wold-style-cast']
+CheckOptions:
+  readability-function-cognitive-complexity.Threshold: 19      # as for the C files
+  readability-simplify-boolean-expr.SimplifyDeMorgan: false     # !(a && b) says "not both"
+  readability-function-cognitive-complexity.IgnoreMacros: true  # an EXPECT_ has a switch and an if inside, which are no branches of the test

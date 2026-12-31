@@ -1,5 +1,6 @@
 /* Issue #14 record-indicator hook (opt-in --record-indicator): GUI_SetRecordingState
  * entry E07C6FBC, 8 bytes (push {r4,lr}; mov r4,r0; mov r3,r0; movs r1,#3). */
+#include "../../r5_221/canon_names.h"
 .syntax unified
 .cpu cortex-a9
 .thumb
@@ -25,7 +26,7 @@ rec_state_entry:
  mov r4,r0
  mov r3,r0
  movs r1,#3
- ldr pc,=0xe07c6fc5
+ ldr pc,=(CANON_HOOK_RECORDING_STATE + 9)
 .size rec_state_entry,.-rec_state_entry
 .ltorg
 .section .note.GNU-stack,"",%progbits

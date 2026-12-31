@@ -21,9 +21,10 @@ TOOLS_DIR = Path(__file__).resolve().parent
 ROOT = TOOLS_DIR.parent
 SRC_DIR = ROOT / "src" / "r5_221"
 XPAN_TOOLS_DIR = ROOT / "src" / "experimental" / "xpan" / "tools"
+VIDEO_TOOLS_DIR = ROOT / "src" / "experimental" / "video_tools" / "tools"
 CONFIG_DIR = ROOT / "config"
 
-for _path in (TOOLS_DIR, XPAN_TOOLS_DIR):
+for _path in (TOOLS_DIR, VIDEO_TOOLS_DIR, XPAN_TOOLS_DIR):
     if str(_path) not in sys.path:
         sys.path.insert(0, str(_path))
 
@@ -46,7 +47,9 @@ from contracts import (
     validate_target_contract_consistency,
     validate_write_buffer,
 )
+import canon_names
 import features
+import firmware_tables
 from image_format import finalize_image, inspect_image
 import no_dump
 from input_files import hash_regular_file, read_regular_file
@@ -54,6 +57,10 @@ import record_indicator as ri
 import screenshot as sc
 import shutter_count as shc
 import crop_ratio as cr
+import markers as mk
+import false_color as fc
+import false_color_key as fk
+import scopes as sco
 from toolchain import POLICY_PATH, admit_toolchain, controlled_environment
 
 PROVENANCE_FILENAMES = ("conversion.json", "pcm-facts.json")
@@ -64,6 +71,11 @@ RECORD_STOP_INDICATOR = FEATURES.options["record_stop_indicator"]
 SCREENSHOT = FEATURES.options["screenshot"]
 SHUTTER_COUNT = FEATURES.options["shutter_count"]
 CROP_RATIO = FEATURES.options["crop_ratio"]
+MARKER_LINES = FEATURES.options["marker_lines"]
+MARKER_FRAME = FEATURES.options["marker_frame"]
+FALSE_COLOR = FEATURES.options["false_color"]
+FALSE_COLOR_KEY = FEATURES.options["false_color_key"]
+SCOPES = FEATURES.options["scopes"]
 # Option id (also the build_image parameter it fills) -> its owner module and choice catalog.
 OPTION_CATALOGS = {
     "record_indicator": (ri, "CHOICES"),
@@ -71,6 +83,11 @@ OPTION_CATALOGS = {
     "screenshot": (sc, "CHOICES"),
     "shutter_count": (shc, "CHOICES"),
     "crop_ratio": (cr, "CHOICES"),
+    "marker_lines": (mk, "CHOICES"),
+    "marker_frame": (mk, "FRAME_CHOICES"),
+    "false_color": (fc, "CHOICES"),
+    "false_color_key": (fk, "CHOICES"),
+    "scopes": (sco, "CHOICES"),
 }
 
 
@@ -136,6 +153,13 @@ def _requires_option_message(v: features.Violation) -> str:
     return f"--profile {v.profile} needs at least one of {flags} set to a value other than off"
 
 
+def _pair_message(v: features.Violation) -> str:
+    one, other = (FEATURES.options[o] for o in v.subjects)
+    if v.kind == features.OPTION_NEEDS_OPTION:
+        return f"{one.flag} needs {other.flag}: {one.needs_reason}"
+    return f"{one.flag} cannot be combined with {other.flag}: {one.not_with_reason}"
+
+
 def _api_message(v: features.Violation) -> str:
     """build_image's wording for one violation."""
     profile = v.profile
@@ -146,6 +170,8 @@ def _api_message(v: features.Violation) -> str:
         return f"Unsupported build profile: {profile!r}"
     if v.kind == features.PROFILE_REQUIRES_OPTION:
         return _requires_option_message(v)
+    if v.kind in (features.OPTIONS_EXCLUDE, features.OPTION_NEEDS_OPTION):
+        return _pair_message(v)
     if v.kind == features.FORBIDDEN_INPUT:
         return f"--profile {profile} forbids {' and '.join(_flags(FEATURES.profiles[profile].inputs_with('forbidden')))}"
     return f"{profile} profile requires {' and '.join(_flags(FEATURES.profiles[profile].inputs_with('required')))}"
@@ -182,6 +208,8 @@ def cli_selection_error(args: argparse.Namespace) -> str | None:
         return f"the following arguments are required for --profile {args.profile}: {', '.join(_flags(v.subjects))}"
     if v.kind == features.PROFILE_REQUIRES_OPTION:
         return _requires_option_message(v)
+    if v.kind in (features.OPTIONS_EXCLUDE, features.OPTION_NEEDS_OPTION):
+        return _pair_message(v)
     raise ValueError(f"unexpected selection violation {v.kind}")
 
 
@@ -220,10 +248,11 @@ def shutter_worker_source_header(sw: dict) -> str:
     return (
         "\n".join(
             [
-                f"#define SOUND_WORKER_CREATE_TASK_ADDR {hex(sw['create_task'])}u",
-                f"#define SOUND_WORKER_START_TASK_ADDR {hex(sw['start_task'])}u",
-                f"#define SOUND_WORKER_DELETE_TASK_ADDR {hex(sw['delete_task'])}u",
-                f"#define SOUND_WORKER_SLEEP_MS_ADDR {hex(sw['sleep_ms'])}u",
+                '#include "canon_names.h"',
+                f"#define SOUND_WORKER_CREATE_TASK_ADDR {canon_names.spelled(sw['create_task'])}",
+                f"#define SOUND_WORKER_START_TASK_ADDR {canon_names.spelled(sw['start_task'])}",
+                f"#define SOUND_WORKER_DELETE_TASK_ADDR {canon_names.spelled(sw['delete_task'])}",
+                f"#define SOUND_WORKER_SLEEP_MS_ADDR {canon_names.spelled(sw['sleep_ms'])}",
                 f"#define SOUND_WORKER_CFG_STACK_BYTES {sw['stack_bytes']}u",
                 f"#define SOUND_WORKER_CFG_PRIORITY {sw['priority']}",
                 f"#define SOUND_WORKER_CFG_OPTIONS {sw['options']}u",
@@ -261,10 +290,11 @@ def observer_source_header(observer: dict, source_id: str) -> str:
         raise ValueError("invalid counter_field_offset")
     prop_list = ", ".join(hex(p) + "u" for p in properties)
     lines = [
+        '#include "canon_names.h"',
         "#define OBSERVER_SOURCE_ID " + json.dumps(source_id),
         "#define OBSERVER_PROTOCOL " + json.dumps(protocol),
         *(
-            f"#define OBSERVER_{name.upper()} {hex(observer[name])}u"
+            f"#define OBSERVER_{name.upper()} {canon_names.spelled(observer[name])}"
             for name in (
                 "beep_property",
                 "class",
@@ -291,13 +321,11 @@ def admit_audio_role(wav_path: Path) -> tuple[bytes, dict, dict[str, str], list[
 def verify_linked_audio_role(
     data: bytes,
     symbols: dict,
-    out: Path,
     *,
     pcm: bytes,
     pcm_symbol: str,
     end_symbol: str,
     desc_symbol: str,
-    desc_filename: str,
 ) -> None:
     """Verify linked 32-byte-aligned PCM payload and canonical 64-byte descriptor for one role."""
     location = lambda name: symbols["_resident_load_offset"] + symbols[name] - symbols["_resident_start"]
@@ -306,8 +334,6 @@ def verify_linked_audio_role(
     expected_desc = descriptor(symbols[pcm_symbol], len(pcm))
     if symbols[pcm_symbol] % 32 or symbols[end_symbol] - symbols[pcm_symbol] != len(pcm) or data[pcm_start : pcm_start + len(pcm)] != pcm:
         raise ValueError(f"linked {pcm_symbol} geometry/identity")
-    if (out / desc_filename).read_bytes() != expected_desc:
-        raise ValueError(f"generated {desc_filename} mismatch")
     if symbols[desc_symbol] % 32 or symbols[pcm_symbol] - symbols[desc_symbol] != DESCRIPTOR_BYTES:
         raise ValueError(f"linked {desc_symbol} alignment/layout")
     if data[desc_start : desc_start + DESCRIPTOR_BYTES] != expected_desc:
@@ -351,6 +377,11 @@ def check_rom(
     screenshot: str | None = None,
     shutter_count: str | None = None,
     crop_ratio: str | None = None,
+    marker_lines: str | None = None,
+    marker_frame: str | None = None,
+    false_color: str | None = None,
+    false_color_key: str | None = None,
+    scopes: str | None = None,
     manifest: dict = M,
     target_contract: dict = TARGET_CONTRACT,
     xpan_contract: dict = XPAN_TARGET_CONTRACT,
@@ -363,7 +394,9 @@ def check_rom(
     # WAV inputs are not part of a ROM check; every other selection rule applies.
     options = {
         "record_indicator": record_indicator, "record_stop_indicator": record_stop_indicator, "screenshot": screenshot,
-        "shutter_count": shutter_count, "crop_ratio": crop_ratio,
+        "shutter_count": shutter_count, "crop_ratio": crop_ratio, "marker_lines": marker_lines, "marker_frame": marker_frame,
+        "false_color": false_color,
+        "false_color_key": false_color_key, "scopes": scopes,
     }
     violations = [
         v
@@ -382,6 +415,11 @@ def check_rom(
             screenshot=screenshot,
             shutter_count=shutter_count,
             crop_ratio=crop_ratio,
+            marker_lines=marker_lines,
+            marker_frame=marker_frame,
+            false_color=false_color,
+            false_color_key=false_color_key,
+            scopes=scopes,
             manifest=manifest,
             target_contract=target_contract,
             xpan_contract=xpan_contract,
@@ -401,6 +439,11 @@ def check_rom(
         "screenshot": sc.admit_choice(screenshot) if profile in XPAN_BUILD_PROFILES else None,
         "shutter_count": shc.admit_choice(shutter_count) if profile in XPAN_BUILD_PROFILES else None,
         "crop_ratio": cr.admit_choice(crop_ratio) if profile in CROP_RATIO.profiles else None,
+        **dict(zip(("marker_lines", "marker_frame"),
+                   mk.admit(marker_lines, marker_frame) if profile in MARKER_LINES.profiles else (None, None))),
+        "false_color": fc.admit(false_color) if profile in FALSE_COLOR.profiles else None,
+        "false_color_key": fk.admit(false_color_key) if profile in FALSE_COLOR_KEY.profiles else None,
+        "scopes": sco.admit(scopes) if profile in SCOPES.profiles else None,
         "target": provenance["target"],
         "resolved_path": str(rom_resolved),
         "bytes": provenance["bytes"],
@@ -433,8 +476,16 @@ def build_image(
     screenshot: str | None = None,
     shutter_count: str | None = None,
     crop_ratio: str | None = None,
+    marker_lines: str | None = None,
+    marker_frame: str | None = None,
+    false_color: str | None = None,
+    false_color_key: str | None = None,
+    scopes: str | None = None,
+    firmware: str | None = None,
 ) -> dict:
-    """Execute an offline build for shutter-feedback (default), xpan-crop or extras (xpan-crop's extras, no crop)."""
+    """Execute an offline build for shutter-feedback (default), xpan-crop or extras (xpan-crop's extras, no crop).
+
+    firmware: the one that the image is for beside 2.2.1, or "all" (the same as None). With a ROM dump it is 2.2.1 only."""
     error = api_selection_error(
         profile,
         startup_wav=startup_wav,
@@ -442,10 +493,21 @@ def build_image(
         options={
             "record_indicator": record_indicator, "record_stop_indicator": record_stop_indicator,
             "screenshot": screenshot, "shutter_count": shutter_count, "crop_ratio": crop_ratio,
+            "marker_lines": marker_lines, "marker_frame": marker_frame, "false_color": false_color,
+            "false_color_key": false_color_key, "scopes": scopes,
         },
     )
     if error:
         raise ValueError(error)
+    if rom_path is not None and firmware not in (None, firmware_tables.HOME):
+        raise ValueError(firmware_tables.NEEDS_NO_ROM)
+    choice = firmware_tables.Choice(firmware_tables.HOME if rom_path is not None else firmware, {
+        "record_indicator": record_indicator, "record_stop_indicator": record_stop_indicator, "screenshot": screenshot,
+        "shutter_count": shutter_count, "crop_ratio": crop_ratio, "marker_lines": marker_lines, "marker_frame": marker_frame,
+        "false_color": false_color,
+        "false_color_key": false_color_key, "scopes": scopes,
+    }, crop=profile == "xpan-crop")
+    canon_names.check_header()
     if profile in XPAN_BUILD_PROFILES:
         from xpan_build import build_xpan_image
 
@@ -467,6 +529,12 @@ def build_image(
             screenshot=screenshot,
             shutter_count=shutter_count,
             crop_ratio=crop_ratio,
+            marker_lines=marker_lines,
+            marker_frame=marker_frame,
+            false_color=false_color,
+            false_color_key=false_color_key,
+            scopes=scopes,
+            choice=choice,
             **({} if XPAN_BUILD_PROFILES[profile] else {"crop": False}),
         )
     """Execute the full offline shutter-feedback build into a fresh output directory."""
@@ -474,6 +542,7 @@ def build_image(
     validate_target_contract_consistency(manifest, target_contract)
     _, toolchain_admission = admit_toolchain(toolchain_dir, policy_path=policy_path)
 
+    linked = bool(choice)  # tables for other firmwares behind the image
     from_camera = rom_path is None  # tools/no_dump.py: the camera supplies and checks what a dump does here
     if from_camera:
         camera_regions, camera_checksums = no_dump.regions(target_contract), no_dump.load_checksums()
@@ -500,6 +569,8 @@ def build_image(
     }
     if from_camera:
         configuration["startup_from_camera"] = True
+    if linked:
+        configuration["firmware"] = choice.record()["starts_on"]
 
     tracked = (
         [
@@ -546,7 +617,9 @@ def build_image(
         ]
         + provenance_paths
         + shutter_provenance_paths
+        + list(canon_names.INPUTS)
         + (list(no_dump.INPUTS) if from_camera else [])
+        + (firmware_tables.inputs(choice) if linked else [])
     )
     fingerprint = lambda: {str(p): hash_regular_file(p) for p in tracked}
     inputs = fingerprint()
@@ -563,9 +636,7 @@ def build_image(
     body, log_offsets = build_template(actual_rom_sha256 or no_dump.IDENTITY, source_digest)
     (out / "audio-log-template.txt").write_bytes(body)
     (out / "audio.pcm").write_bytes(pcm)
-    (out / "audio-descriptor.bin").write_bytes(bytes(DESCRIPTOR_BYTES))
     (out / "shutter.pcm").write_bytes(shutter_pcm)
-    (out / "shutter-descriptor.bin").write_bytes(bytes(DESCRIPTOR_BYTES))
     (out / "audio-log-offsets.inc").write_text(
         "".join(".word " + str(log_offsets[key]) + "\n" for key in schema["field_order"])
     )
@@ -589,11 +660,11 @@ def build_image(
     defs["audio_dual"] = 1
     defs["observe_capture"] = 1
     defs["shutter_feedback"] = 1
-    (out / "firmware.inc").write_text("".join(".equ FW_" + k.upper() + ", " + hex(v) + "\n" for k, v in defs.items()))
+    (out / "firmware.inc").write_text("".join(canon_names.equate("FW_" + k.upper(), v, linked) for k, v in defs.items()))
 
     if from_camera:
         with (out / "firmware.inc").open("a") as f:
-            f.write(no_dump.DEFINE)
+            f.write(no_dump.DEFINE + (firmware_tables.assembler_lines(manifest) if linked else ""))
 
     witness = manifest["witness"]
     fields = {name: index * 4 for index, name in enumerate(schema["field_order"])}
@@ -605,7 +676,7 @@ def build_image(
 
     with (out / "firmware.inc").open("a") as f:
         for name, value in witness["bindings"].items():
-            f.write(".equ WITNESS_" + name.upper() + ", " + hex(value) + "\n")
+            f.write(canon_names.equate("WITNESS_" + name.upper(), value, linked))
         for prefix, section in (
             ("STATE_", witness["state_offsets"]),
             ("STAGE_", witness["stages"]),
@@ -623,7 +694,7 @@ def build_image(
             f.write(".equ WITNESS_" + name + ", " + str(value) + "\n")
         for name, value in manifest["audio"].items():
             if type(value) is int:
-                f.write(".equ AUDIO_" + name.upper() + ", " + hex(value) + "\n")
+                f.write(canon_names.equate("AUDIO_" + name.upper(), value, linked))
         for prefix, values in (
             ("AF_", fields),
             ("OF_", schema["observation_flags"]),
@@ -643,7 +714,7 @@ def build_image(
             + "\n.equ AUDIO_DESC_BYTES_OFFSET, " + str(DESCRIPTOR_BYTES_OFFSET) + "\n"
         )
         f.write(".equ SHUTTER_PCM_BYTES, " + str(len(shutter_pcm)) + "\n")
-        f.write(".equ OBSERVER_PUBLIC_SLOT, " + hex(observer["public_slot"]) + "\n")
+        f.write(canon_names.equate("OBSERVER_PUBLIC_SLOT", observer["public_slot"], linked))
 
     (out / "observer-source.h").write_text(observer_source_header(observer, source_digest[:16]))
     (out / "observer-bindings.c").write_text(
@@ -661,7 +732,7 @@ def build_image(
         "}\n"
         'const struct observer_api observer_api __attribute__((section(".resident_rodata"))) = {\n'
         + "".join(
-            " (" + type_name + ")" + hex(observer[name]) + ",\n"
+            " (" + type_name + ")" + canon_names.spelled(observer[name]) + ",\n"
             for name, type_name in (
                 ("register_slave", "observer_register_fn"),
                 ("ack", "observer_ack_fn"),
@@ -716,16 +787,12 @@ def build_image(
 
     (out / "startup.bin").write_bytes(startup)
     if from_camera:
-        (out / "startup-facts.inc").write_text(no_dump.facts(camera_regions, camera_checksums, startup, manifest))
+        (out / "startup-facts.inc").write_text(no_dump.facts(camera_regions, camera_checksums, startup, manifest, linked=linked))
     linker = (SRC_DIR / "handoff.ld").read_text()
-    for key, value in {
-        "AUTOEXEC_BASE": manifest["autoexec_base"],
-        "RESIDENT_BASE": manifest["resident_base"],
-        "STACK_BYTES": manifest["private_stack_bytes"],
-        "OBJECTS_START": manifest["objects_start"],
-    }.items():
-        linker = linker.replace("@" + key + "@", hex(value))
-    (out / "handoff.ld").write_text(linker)
+    (out / "handoff.ld").write_text(firmware_tables.link_script(linker, manifest))
+    # With tables for other firmwares the sources keep the names of Canon's numbers, and the linker gets the numbers.
+    names = [firmware_tables.write_numbers(out / "canon-names.ld", firmware_tables.home_numbers())] if linked else []
+    for_c, for_assembler = (firmware_tables.FOR_C, firmware_tables.FOR_ASSEMBLER) if linked else ((), ())
 
     observer_objects: list[Path] = []
     c_sources = [
@@ -736,10 +803,11 @@ def build_image(
         (SRC_DIR / "canon_start.c", "canon_start.o"),
         (out / "sound-worker-bindings.c", "sound-worker-bindings.o"),
         *([(no_dump.SOURCES[1], "startup_copy.o")] if from_camera else []),
+        *(firmware_tables.C_SOURCES if linked else ()),
     ]
     for source_file, object_name in c_sources:
         run(
-            "gcc", "-c", "-std=c11", "-Os", "-mcpu=cortex-a9", "-mthumb", "-mno-unaligned-access",
+            "gcc", "-c", *for_c, "-std=c11", "-Os", "-mcpu=cortex-a9", "-mthumb", "-mno-unaligned-access",
             "-ffreestanding", "-fno-builtin", "-fno-unwind-tables", "-fno-asynchronous-unwind-tables",
             "-fno-stack-protector", "-fno-common", "-Wall", "-Wextra", "-Werror", "-DOBSERVER_FIRMWARE",
             "-I", SRC_DIR, "-I", out, source_file, "-o", out / object_name,
@@ -748,7 +816,7 @@ def build_image(
 
     def compile_link() -> dict[str, int]:
         run(
-            "gcc", "-c", "-x", "assembler-with-cpp", "-mcpu=cortex-a9", "-marm", "-ffreestanding",
+            "gcc", "-c", *for_assembler, "-x", "assembler-with-cpp", "-mcpu=cortex-a9", "-marm", "-ffreestanding",
             "-nostdlib", "-Wa,--fatal-warnings", "-I", SRC_DIR, "-I", out,
             SRC_DIR / "handoff.S", "-o", out / "handoff.o",
         )
@@ -759,7 +827,7 @@ def build_image(
         run(
             "ld", "--no-undefined", "--no-warn-rwx-segments",
             "-T", out / "handoff.ld", "-Map=" + str(out / "handoff.map"),
-            "-o", out / "handoff.elf", out / "handoff.o", *observer_objects, out / "footer.o",
+            "-o", out / "handoff.elf", out / "handoff.o", *observer_objects, out / "footer.o", *names,
         )
         txt = run("nm", "-n", out / "handoff.elf")
         return {name: int(addr, 16) for addr, _kind, name in (line.split() for line in txt.splitlines() if len(line.split()) == 3)}
@@ -773,13 +841,11 @@ def build_image(
     (out / "startup.bin").write_bytes(patched)
     if from_camera:
         no_dump.check_linked(symbols, manifest)
-        (out / "startup-facts.inc").write_text(no_dump.facts(camera_regions, camera_checksums, patched, manifest))
-    (out / "audio-descriptor.bin").write_bytes(descriptor(symbols["audio_pcm"], len(pcm)))
-    (out / "shutter-descriptor.bin").write_bytes(descriptor(symbols["shutter_pcm"], len(shutter_pcm)))
+        (out / "startup-facts.inc").write_text(no_dump.facts(camera_regions, camera_checksums, patched, manifest, linked=linked))
 
     final = compile_link()
     if final != symbols:
-        raise ValueError("layout changed after startup/descriptor patching")
+        raise ValueError("layout changed after startup patching")
 
     undefined = run("nm", "-u", out / "handoff.elf").strip()
     relocs = run("readelf", "-rW", out / "handoff.elf")
@@ -827,14 +893,14 @@ def build_image(
     facts = inspect_image(data)
 
     verify_linked_audio_role(
-        data, symbols, out,
+        data, symbols,
         pcm=pcm, pcm_symbol="audio_pcm", end_symbol="audio_pcm_end",
-        desc_symbol="audio_descriptor", desc_filename="audio-descriptor.bin",
+        desc_symbol="audio_descriptor",
     )
     verify_linked_audio_role(
-        data, symbols, out,
+        data, symbols,
         pcm=shutter_pcm, pcm_symbol="shutter_pcm", end_symbol="shutter_pcm_end",
-        desc_symbol="shutter_descriptor", desc_filename="shutter-descriptor.bin",
+        desc_symbol="shutter_descriptor",
     )
 
     loc = lambda name: symbols["_resident_load_offset"] + symbols[name] - symbols["_resident_start"]
@@ -893,6 +959,11 @@ def build_image(
     if not symbols["_bss_start"] <= symbols["sound_worker_state"] < symbols["_private_stack_top"]:
         raise ValueError("sound_worker_state outside resident BSS")
 
+    if linked:
+        firmware_tables.check_numbers(commands, out, manifest, [])
+        data = firmware_tables.attach(run, out, [out / "handoff.o", *observer_objects, out / "footer.o"], linker, raw, symbols,
+                                      choice, manifest, [], {})
+        facts = inspect_image(data)
     autoexec_path = out / "autoexec.bin"
     autoexec_path.write_bytes(data)
 
@@ -983,6 +1054,7 @@ def build_image(
     record = {
         "profile": profile,
         "target": target_contract["target"],
+        "firmware": choice.record(),
         "output_image": str(autoexec_path),
         "caller_input_hashes": caller_input_hashes,
         "rom_admission": rom_provenance,
@@ -1054,6 +1126,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     for spec in FEATURES.inputs.values():
         ap.add_argument(spec.flag, type=Path, required=False, help=spec.cli_help)
+    ap.add_argument(
+        firmware_tables.FLAG, choices=(firmware_tables.ALL, *firmware_tables.firmwares()), default=None,
+        help="Firmware of the camera that the image is for; it then works on 2.2.1 too. Without this option: all of them on which "
+             "the chosen options work. The camera finds out by itself which one it has. Only 2.2.1 with --rom",
+    )
     ap.add_argument("--toolchain", type=Path, required=True, help="Directory containing arm-none-eabi GCC 15.2.1 binaries")
     ap.add_argument("--output", type=Path, required=True, help="New output directory for autoexec.bin and build artifacts")
     for option in FEATURES.options.values():
@@ -1067,6 +1144,8 @@ def main(argv: list[str] | None = None) -> int:
     error = cli_selection_error(args)
     if error:
         ap.error(error)
+    if args.rom is not None and args.firmware not in (None, firmware_tables.HOME):
+        ap.error(firmware_tables.NEEDS_NO_ROM)
 
     record = build_image(
         rom_path=args.rom,
@@ -1080,7 +1159,14 @@ def main(argv: list[str] | None = None) -> int:
         screenshot=args.screenshot,
         shutter_count=args.shutter_count,
         crop_ratio=args.crop_ratio,
+        marker_lines=args.marker_lines,
+        marker_frame=args.marker_frame,
+        false_color=args.false_color,
+        false_color_key=args.false_color_key,
+        scopes=args.scopes,
+        firmware=args.firmware,
     )
+    print(firmware_tables.message(record["firmware"]), file=sys.stderr)
     indicator = record.get("record_indicator") or {}
     print(
         json.dumps(
@@ -1091,6 +1177,7 @@ def main(argv: list[str] | None = None) -> int:
                 "bytes": record["format"]["bytes"],
                 "sha256": record["format"]["sha256"],
                 "rom_sha256": record["rom_admission"]["sha256"],
+                "firmware": record["firmware"],
                 "reservation": record["reservation"],
                 "record_indicator": indicator.get("cue", "off")
                 if args.profile in RECORD_INDICATOR.profiles
@@ -1104,6 +1191,13 @@ def main(argv: list[str] | None = None) -> int:
                    if args.profile in SHUTTER_COUNT.profiles else {}),
                 **({"crop_ratio": (record.get("crop_ratio") or {}).get("choice", "off")}
                    if args.profile in CROP_RATIO.profiles else {}),
+                **({f"marker_{key}": (record.get("markers") or {}).get(key, "off") for key in ("lines", "frame")}
+                   if args.profile in MARKER_LINES.profiles else {}),
+                **({"false_color": (record.get("false_color") or {}).get("displays", "off")}
+                   if args.profile in FALSE_COLOR.profiles else {}),
+                **({"false_color_key": (record.get("false_color_key") or {}).get("choice", "off")}
+                   if args.profile in FALSE_COLOR_KEY.profiles else {}),
+                **({"scopes": (record.get("scopes") or {}).get("choice", "off")} if args.profile in SCOPES.profiles else {}),
             }
         )
     )

@@ -1,0 +1,10 @@
+{
+  "about": [
+    "What this file is for: when R Mod does not start, the message on the screen can tell another camera from another firmware. Nothing else uses it, the checksums alone decide. model: Canon's number of this camera model. model_address: where Canon's ROM holds that number.",
+    "The numbers are entered, all texts and the checksum of this file (crc32) are written by tools/firmware_tables.py: python3 tools/firmware_tables.py FILE after a change, --check to see whether the texts are up to date."
+  ],
+  "camera": "EOS R5",
+  "model": "0x80000421",
+  "model_address": "0xE3FF9014",
+  "crc32": "0x8E2CCF5D"
+}

@@ -2,7 +2,7 @@
 
 **Unofficial mods for Canon EOS R cameras.** They add features Canon doesn't offer, such as an XPan panorama crop, screenshots and a shutter count in the menu.
 
-R Mod is made for the whole EOS R system, but each camera needs its own version. **Only the original EOS R5 on firmware `2.2.1` works today.** [Help bring it to your camera](#which-cameras-work).
+R Mod is made for the whole EOS R system, but each camera needs its own version. **Only the original EOS R5 is supported, and only firmware `2.2.1` is tested.** [Help bring it to your camera](#which-cameras-work).
 
 ## What it can do
 
@@ -13,6 +13,9 @@ R Mod is made for the whole EOS R system, but each camera needs its own version.
 | **Screenshots** | Press RATE to save a picture of the camera's screen. |
 | **Recording sounds** | A short sound when a movie starts and when it ends. |
 | **Shutter count** | The camera's total number of shots, in the Setup menu (English menus only). |
+| **Framing lines** | A cross, a grid or the edges of another shape such as 2.39:1 or 9:16 over the live picture, for photos and video, never in your recording. Seen on a camera; not every format is checked yet. |
+| **False color** | Six colours over the live picture show the exposure of a video, painted by the camera's own zebra hardware and switched by Canon's menu item Zebra, on request with a small key to the colours. Never in your recording. On an EOS R5 with `2.2.1` the colours were on in 16 movie modes in an automatic test; the levels were not compared with a gray card, and the key was not looked at. |
+| **Waveform, RGB parade, vectorscope** | A diagram over the live picture shows how bright each part of a video is, in one or in red, green and blue, or which colours it has, also while you record. Made by the camera's own waveform hardware, for which Canon has no menu on the EOS R5: you choose the diagram in the Setup menu, where an entry of Canon's gets its name. Never in your recording. Firmware 2.2.1 only. Lines and numbers help to read it, and the vectorscope has boxes for the colours of a colour bar and a line for skin. An automatic test on a camera showed all three in 14 movie modes, in standby and while recording, in a larger build with more video tools. The values were not compared with a known signal. |
 | **Your own sounds** | Your own clips at startup and when you take a photo. This version hasn't been tested on a camera yet; an earlier private one worked. |
 
 You choose which ones to include. Your own sounds are a separate build and can't be combined with the others.
@@ -30,11 +33,11 @@ We are now building **Magic Lantern for the EOS R5**, with R Mod's features in i
 | Camera | Status |
 | --- | --- |
 | EOS R5, firmware `2.2.1` | Works. Tested on one camera. |
-| EOS R5 on other firmware | Not yet |
+| EOS R5 on [other firmware](docs/usage.md#firmware-versions) | Can be built without XPan. Nobody has tried it on a camera yet. |
 | Every other EOS R camera, including the R5 C, R5 Mark II and R6 series | Not yet |
 
 > [!CAUTION]
-> Never use an R5 build on another camera or another firmware. Don't change your firmware to make it fit.
+> Never use an R5 build on another camera, or on a firmware that it was not built for. Don't change your firmware to make it fit.
 
 **Have another EOS R camera?** You can help:
 
@@ -90,6 +93,7 @@ python3 -m unittest discover -s tests
 - [XPan in detail](docs/xpan.md)
 - [Screenshots in detail](docs/screenshot.md)
 - [Address list](docs/addresses.md)
+- [Video tools: the files](src/experimental/video_tools/docs/files.md)
 - [Large cards (SDXC)](docs/sdxc.md)
 - [Porting guide](docs/porting.md)
 

@@ -1,4 +1,5 @@
 #include "gui_crop.h"
+#include "../../r5_221/canon_names.h"
 #include "geometry.h"
 #if defined(R5_CROP_RATIO) && R5_CROP_RATIO
 #include "crop_ratio.h"
@@ -25,7 +26,7 @@ CODE struct xpan_gui_height_result xpan_gui_large_height(uint32_t source_width,
 
 #ifndef XPAN_GUI_HOST
 _Static_assert(sizeof(uintptr_t)==4,"native pointer ABI");
-#define GUI_OWNER_SLOT UINT32_C(0x000171dc)
+#define GUI_OWNER_SLOT CANON_GUI_SETTINGS
 #define GUI_CALLER UINT32_C(0xe07d2a7d)
 #define GUI_SOURCE_WIDTH 0x68u
 #define GUI_SOURCE_HEIGHT 0x6cu

@@ -1,5 +1,6 @@
 /* Issue #42, opt-in --shutter-count in a build without the XPan crop: the entry of Canon's string getter E0B5D22C,
  * 8 bytes (push {r4,r5,r6,lr}; mov r4,r0; movs r1,#1; movs r0,#14). With the crop, q_label_hooks.S owns this window. */
+#include "../../r5_221/canon_names.h"
 .syntax unified
 .cpu cortex-a9
 .thumb
@@ -26,7 +27,7 @@ shutter_label_original:
  mov r4,r0
  movs r1,#1
  movs r0,#14
- ldr pc,=0xe0b5d235
+ ldr pc,=(CANON_HOOK_MENU_TEXT + 9)
 .size shutter_label_original,.-shutter_label_original
 .ltorg
 .section .note.GNU-stack,"",%progbits

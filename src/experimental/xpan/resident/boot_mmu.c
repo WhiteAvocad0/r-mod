@@ -1,4 +1,5 @@
 #include "boot_mmu.h"
+#include "../../../r5_221/canon_names.h"
 #ifdef OBSERVER_FIRMWARE
 #include "../root_native.h"
 #if !defined(R5_XPAN_CROP_OFF) || !R5_XPAN_CROP_OFF
@@ -138,8 +139,8 @@ CODE void boot_mmu_emit_bundle(void *unused, unsigned reports)
     report_phase(2u, secondary_seen ? &boot_mmu_secondary.snapshot : &not_published);
     /* Fixed cstart-owned words only. Never dereference these sampled values. */
     observer_api.debug(OBSERVER_CLASS, OBSERVER_LEVEL, slots_fmt,
-        native_read_word(0x171dcu), native_read_word(0x158d0u),
-        native_read_word(0x30830u), native_read_word(0x30840u));
+        native_read_word(CANON_GUI_SETTINGS), native_read_word(CANON_LOGGED_WORD_158D0),
+        native_read_word(CANON_LOGGED_WORD_30830), native_read_word(CANON_LOGGED_WORD_30840));
     observer_api.debug(OBSERVER_CLASS, OBSERVER_LEVEL, end_fmt, reports);
 #if defined(R5_XPAN_CROP_OFF) && R5_XPAN_CROP_OFF
     /* No XPan crop: only the private-root result rows (R5G1 U/T/L), without the menu rows. */

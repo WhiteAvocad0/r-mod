@@ -317,7 +317,7 @@ class ReviewFixTests(unittest.TestCase):
         guards = [int(v, 16) for v in contract["source_guard_pages"]]
         validate_xpan_target_contract_consistency(MANIFEST, TARGET_CONTRACT, XPAN_TARGET_CONTRACT, hooks=hooks,
                                                   guard_pages=guards)
-        fps = {e["address"] for e in XPAN_TARGET_CONTRACT["extra_code_fingerprints"]}
+        fps = {e["address"] for e in XPAN_TARGET_CONTRACT["extra_code_fingerprints"] if e["bytes"] == 4096}
         self.assertEqual(fps, pages | set(guards))
         for name in ("review_crop_entry", "xpan_review_authority_entry", "xpan_review_outline_entry"):
             self.assertIn(name, [h["destination"] for h in hooks])

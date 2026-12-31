@@ -128,8 +128,9 @@ ENTRY_CODE static unsigned call_target(const volatile unsigned short *loader, un
            ((0u - sign) << 24 | bit23 << 23 | bit22 << 22 | (high & 0x3FFu) << 12 | (low & 0x7FFu) << 1);
 }
 
-/* The place of CamIF_Prepare in the loader, or 0. It will be called, so everything that it runs has to be the known code: the
- * function itself, the target of its one call, and the word with an address that this second function reads. */
+/* The place of CamIF_Prepare in the loader, or 0. It will be called, so three things have to be the known ones: the function
+ * itself, the target of its one call, and the word with an address that this second function reads. What the second function
+ * calls in turn is not compared. */
 ENTRY_CODE unsigned canon_start_find_prepare(const volatile unsigned short *loader, unsigned bytes, unsigned base,
                                              const struct canon_start_known *known)
 {
@@ -140,13 +141,17 @@ ENTRY_CODE unsigned canon_start_find_prepare(const volatile unsigned short *load
     /* First make sure that all that is read below lies inside the loader. */
     if (target < 4u || target >= bytes || called + known->own_word + 4u > bytes)
         return 0u;
-    if ((called & 3u) != known->called.rest || part_crc(loader + called / 2u, &known->called) != known->called.crc)
+    if ((loader[word] | (unsigned)loader[word + 1u] << 16) != base + called + 1u)
         return 0u;
-    return (loader[word] | (unsigned)loader[word + 1u] << 16) == base + called + 1u ? place : 0u;
+    /* It has to be exactly one of the known ones. */
+    for (unsigned i = 0u; i < CANON_START_CALLED; i++)
+        if ((called & 3u) == known->called[i].rest && part_crc(loader + called / 2u, &known->called[i]) == known->called[i].crc)
+            return place;
+    return 0u;
 }
 
-/* Starts the copy and waits for its end. The wait has a limit, because a status that never changes would otherwise stop the
- * camera here for ever. */
+/* Starts the copy and waits for its end. The wait for the status has a limit, because a status that never changes would
+ * otherwise stop the camera here for ever. prepare itself waits inside the loader without a limit, as in every normal start. */
 ENTRY_CODE unsigned canon_start_load_camif(void (*prepare)(void), unsigned (*status)(void), unsigned polls)
 {
     prepare();
@@ -175,7 +180,13 @@ ENTRY_CODE unsigned canon_start_decide(const struct canon_start_camera *camera, 
         return 0u;
     /* Not ready in time: Canon starts all the same. Its own start waits for the same copy without a limit (0xE0100800 on
      * 2.2.1), so a copy that is only slow still comes right there. */
+    /* An image for several firmwares has a message for this case, so it learns about it; the other one has nothing to tell. */
+#ifdef CANON_LINKED
+    if (!load(camera->base + prepare + 1u, camera->base + status + 1u))
+        return slot | CANON_START_LATE;
+#else
     (void)load(camera->base + prepare + 1u, camera->base + status + 1u);
+#endif
     return slot;
 }
 
@@ -184,8 +195,11 @@ ENTRY_CODE unsigned canon_start_decide(const struct canon_start_camera *camera, 
 ENTRY_CONST const struct canon_start_known canon_start_known = {
     .prepare = { /* 0xE0005B78; the call stands at 0x60, code goes on to 0x6E, the words it loads are at 0x80 to 0x94 */
         .sum = 0x00178780u, .crc = 0x01E5D12Eu, .from = {0x00u, 0x64u, 0x80u}, .to = {0x60u, 0x6Eu, 0x94u}, .rest = 0u},
-    .called = { /* 0xE000CF74; one piece, the two others are empty */
+    /* The function that CamIF_Prepare calls, from the empty function 4 bytes before it; one piece, the two others are empty. */
+    .called = {{ /* EOS R5: 0xE000CF74 */
         .sum = 0x00240113u, .crc = 0xAE309C5Au, .from = {0x00u, 0x7Cu, 0x7Cu}, .to = {0x7Cu, 0x7Cu, 0x7Cu}, .rest = 0u},
+               { /* EOS R6: 0xE000CAA4 (firmware 1.9.0). Only the distances of its six calls differ, all by the same number. */
+        .sum = 0x0023EE68u, .crc = 0x855BC2D7u, .from = {0x00u, 0x7Cu, 0x7Cu}, .to = {0x7Cu, 0x7Cu, 0x7Cu}, .rest = 0u}},
     .status = { /* 0xE000D076; code to 0x1C, a word it loads at 0x22, the third piece is empty */
         .sum = 0x0005FD3Au, .crc = 0x653CE3A2u, .from = {0x00u, 0x22u, 0x26u}, .to = {0x1Cu, 0x26u, 0x26u}, .rest = 2u},
     .own_word = 0x120u,

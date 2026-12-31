@@ -1,0 +1,130 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Unit tests of the video tools (src/experimental/video_tools) for a PC: GoogleTest and gmock, no ROM and no compiler for the camera.
+#
+#   cmake -S src/experimental/video_tools/tests -B build/video-tools-tests
+#   cmake --build build/video-tools-tests --parallel 4
+#   ctest --test-dir build/video-tools-tests --output-on-failure
+#   python3 src/experimental/video_tools/tests/coverage.py build/video-tools-tests
+#
+# On Ubuntu the packages are libgtest-dev and libgmock-dev, on macOS it is googletest from Homebrew. The coverage needs gcc and gcov; with another
+# compiler the tests run without it. -DVIDEO_TOOLS_SANITIZE=ON looks for wrong memory accesses and undefined behaviour too; use a build folder of its
+# own for that.
+cmake_minimum_required(VERSION 3.22)
+project(video_tools_tests C CXX)
+
+find_package(GTest REQUIRED)
+if(NOT TARGET GTest::gmock_main)
+  message(FATAL_ERROR "gmock is missing (Ubuntu: libgmock-dev, Homebrew: googletest)")
+endif()
+option(VIDEO_TOOLS_SANITIZE "Build with the address and undefined behaviour sanitizers" OFF)
+
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON) # for tidy.py: how each file is compiled
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+get_filename_component(VIDEO_TOOLS "${CMAKE_CURRENT_SOURCE_DIR}/../src" ABSOLUTE)          # the C files
+get_filename_component(VIDEO_TOOLS_BORDER "${CMAKE_CURRENT_SOURCE_DIR}/../inc" ABSOLUTE)   # the tables of Canon's functions, which the tests replace
+enable_testing()
+
+# What the compiler and the linker get for each program and library. -g1 has the lines for a stack trace and is built faster than -g; with
+# -DCMAKE_BUILD_TYPE=Debug a debugger sees the variables too.
+function(video_tools_options target)
+  target_include_directories(${target} PRIVATE "${VIDEO_TOOLS}" "${VIDEO_TOOLS_BORDER}" "${CMAKE_CURRENT_SOURCE_DIR}")
+  target_compile_options(${target} PRIVATE -Wall -Wextra $<$<NOT:$<CONFIG:Debug>>:-g1> -O0)
+  if(CMAKE_C_COMPILER_ID STREQUAL "GNU")
+    target_compile_options(${target} PRIVATE -Werror $<$<COMPILE_LANGUAGE:C>:--coverage> $<$<COMPILE_LANGUAGE:C>:-fprofile-abs-path>)
+    target_link_options(${target} PRIVATE --coverage)
+  endif()
+  if(VIDEO_TOOLS_SANITIZE)
+    target_compile_options(${target} PRIVATE -fsanitize=address,undefined -fno-sanitize-recover=all)
+    target_link_options(${target} PRIVATE -fsanitize=address,undefined)
+  endif()
+endfunction()
+
+# What all test programs share, compiled once and not in each of them: the headers of GoogleTest, gmock and C++ (precompiled), and Canon's memory
+add_library(video_tools_frame STATIC support/headers.cpp support/canon_memory.cpp)
+target_precompile_headers(video_tools_frame PRIVATE <gmock/gmock.h> <gtest/gtest.h> <algorithm> <functional> <map> <memory> <set> <string> <vector>)
+set_source_files_properties(support/canon_memory.cpp PROPERTIES COMPILE_OPTIONS -O2 SKIP_PRECOMPILE_HEADERS ON)
+video_tools_options(video_tools_frame)
+target_link_libraries(video_tools_frame PUBLIC GTest::gmock_main)
+
+# And the large mock of the waveform unit
+add_library(video_tools_mocks STATIC support/scopes_canon.cpp)
+video_tools_options(video_tools_mocks)
+target_precompile_headers(video_tools_mocks REUSE_FROM video_tools_frame)
+target_link_libraries(video_tools_mocks PUBLIC video_tools_frame)
+
+# One test program.
+#   video_tools_test(<name> CODE <C files of src>... [TEST <file>] [ACCESS <C files of access/>...] [DEFINES <option>...])
+# The test file is test_<name>.cpp unless TEST names another one, so that one file can test the code of several images. DEFINES are the options of
+# the image, as the build of the camera gives them. A file in ACCESS includes a C file to reach a static variable of it; then that one is not in CODE.
+function(video_tools_test name)
+  cmake_parse_arguments(ARG "" "TEST" "CODE;ACCESS;DEFINES" ${ARGN})
+  if(ARG_UNPARSED_ARGUMENTS)
+    message(FATAL_ERROR "video_tools_test(${name}): unknown words ${ARG_UNPARSED_ARGUMENTS}")
+  endif()
+  if(NOT ARG_TEST)
+    set(ARG_TEST test_${name}.cpp)
+  endif()
+  list(TRANSFORM ARG_CODE PREPEND "${VIDEO_TOOLS}/")
+  list(TRANSFORM ARG_ACCESS PREPEND "access/")
+  set_source_files_properties(${ARG_CODE} ${ARG_ACCESS} PROPERTIES SKIP_PRECOMPILE_HEADERS ON) # the precompiled header is C++
+  add_executable(${name} ${ARG_TEST} ${ARG_CODE} ${ARG_ACCESS})
+  target_compile_definitions(${name} PRIVATE ${ARG_DEFINES})
+  video_tools_options(${name})
+  target_precompile_headers(${name} REUSE_FROM video_tools_frame)
+  target_link_libraries(${name} PRIVATE video_tools_mocks)
+  if(CMAKE_C_COMPILER_ID STREQUAL "GNU")
+    add_custom_command(TARGET ${name} POST_BUILD VERBATIM
+                       COMMAND "${CMAKE_COMMAND}" "-DFOLDER=${CMAKE_CURRENT_BINARY_DIR}/CMakeFiles/${name}.dir" -P "${CMAKE_CURRENT_SOURCE_DIR}/forget_counts.cmake")
+  endif()
+  add_test(NAME ${name} COMMAND ${name})
+endfunction()
+
+# ---- framing lines ----
+# The calculator, one program for each kind of lines
+foreach(lines_frame "3;2390" "1;0" "2;0" "0;2390" "0;1850" "0;1000" "0;800" "3;562")
+  list(GET lines_frame 0 lines)
+  list(GET lines_frame 1 frame)
+  video_tools_test(markers_plan_${lines}_${frame} TEST test_markers_plan.cpp CODE markers_plan.c
+                   DEFINES R5_MARKERS=1 R5_MARKER_LINES=${lines} R5_MARKER_FRAME=${frame})
+endforeach()
+
+video_tools_test(markers CODE markers.c markers_plan.c DEFINES R5_MARKERS=1 R5_MARKER_LINES=1 R5_MARKER_FRAME=2390)
+video_tools_test(markers_with_menu TEST test_markers.cpp CODE markers.c markers_plan.c
+  DEFINES R5_MARKERS=1 R5_MARKER_LINES=1 R5_MARKER_FRAME=2390 R5_SCOPES=1)
+
+# ---- false color ----
+video_tools_test(level_ranges_driver CODE level_ranges_driver.c)
+video_tools_test(false_color_levels CODE false_color_levels.c)
+foreach(displays 1 2 3)
+  video_tools_test(false_color_${displays} TEST test_false_color.cpp CODE false_color.c false_color_levels.c level_ranges_driver.c
+                   DEFINES R5_FALSE_COLOR=${displays})
+endforeach()
+video_tools_test(false_color_key CODE false_color_key.c live_dialog.c live_dialog_items.c DEFINES R5_FALSE_COLOR=3 R5_FALSE_COLOR_KEY=1)
+
+# ---- waveform and vectorscope ----
+video_tools_test(waveform_driver CODE waveform_driver.c)
+video_tools_test(unit_closes CODE waveform_driver.c)
+video_tools_test(unit_stops CODE scopes.c waveform_driver.c)
+video_tools_test(waveform_open_driver CODE waveform_open_driver.c)
+video_tools_test(memory_right_driver CODE memory_right_driver.c)
+video_tools_test(scopes_plan CODE scopes_plan.c)
+video_tools_test(waveform_layer_driver CODE waveform_layer_driver.c)
+video_tools_test(scopes_lines CODE scopes_lines.c scopes_plan.c)
+video_tools_test(unknown_letter ACCESS scopes_lines.c)
+video_tools_test(scopes CODE scopes.c)
+video_tools_test(scopes_view CODE scopes_view.c)
+set(SCOPES_CAMERA scopes.c scopes_view.c scopes_plan.c scopes_lines.c waveform_driver.c waveform_layer_driver.c waveform_open_driver.c)
+video_tools_test(scopes_camera CODE ${SCOPES_CAMERA})
+
+# ---- dialogs over the live picture ----
+video_tools_test(live_dialog CODE live_dialog.c)
+video_tools_test(live_dialog_items CODE live_dialog_items.c)
+video_tools_test(live_table ACCESS live_table.c)
+video_tools_test(live_table_608 ACCESS live_table_608.c DEFINES R5_SCOPES=1) # a firmware with fewer dialogs
+
+# ---- menu and settings ----
+video_tools_test(video_choice CODE video_choice.c)
+video_tools_test(video_menu CODE video_menu.c)
+video_tools_test(video_menu_markers TEST test_video_menu.cpp CODE video_menu.c DEFINES R5_MARKERS=1)

@@ -185,7 +185,7 @@ def tone_api_bindings(audio: dict) -> str:
         " * rec_tone API and config the screenshot cues use; no record indicator cue. */\n",
         '#include "rec_tone.h"\n#include "rec_state.h"\n',
         '_Static_assert(sizeof(uintptr_t) == 4, "native target pointers are 32-bit");\n',
-        f'_Static_assert(REC_TONE_SE_ID == {ri.SE_ID}u && REC_STATE_WORD == {hex(ri.REC_STATE_WORD)}u, "owner constants");\n',
+        f'CANON_ASSERT(REC_TONE_SE_ID == {ri.SE_ID}u && REC_STATE_WORD == {hex(ri.REC_STATE_WORD)}u, "owner constants");\n',
         ri.api_config_definitions(cfg, audio),
     ])
 

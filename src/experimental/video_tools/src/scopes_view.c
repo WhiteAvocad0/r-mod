@@ -1,0 +1,111 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later */
+/* No hardware: works with Canon's functions and memory.
+ * Opt-in --scopes (scopes.h): may the waveform unit be open, and is the plain live picture on the rear screen? Only reads, at every
+ * tick anew, so each answer ends as soon as its reason is over. */
+#include "scopes.h"
+#ifdef OBSERVER_FIRMWARE
+#define CODE __attribute__((section(".resident_text")))
+#else
+#define CODE
+#endif
+
+#define RAM_FIRST 0x1000u
+#define RAM_END 0x80000000u
+/* Canon's copy of the settings for its GUI (CANON_GUI_SETTINGS) */
+#define SETTING_MODE 0x1F8u /* mode dial */
+#define SETTING_MODE_MOVIE 0x14u
+#define SETTING_MODE_BASIC 0x32u    /* here Canon shows its basic displays on every page */
+#define SETTING_MOVIE_SELECT 0x214u /* 1: movies are chosen */
+/* CANON_LIVE_VIEW_OVER: what stands over the live picture */
+#define OVER_QUICK_CONTROL 3u
+#define OVER_MESSAGE 61u
+#define DISPLAY_REAR 0u
+#define DISPLAY_FINDER 1u /* higher numbers are displays on a cable */
+#define ASKED_FOR_4K 4u   /* bit of CANON_DISPLAY_MEMORY_USE: 4K over HDMI */
+#define INFO_PAGE_COUNT 4u
+/* From CANON_MOVIE_RECORDER to the level of the recording buffer, 0 to 100 */
+#define RECORDER_MAIN 0x28u
+#define MAIN_BUFFER 0x2304u
+/* CANON_DVCTRL + CANON_PICTURE_ON_DISPLAY: Canon's record of the picture on the rear screen */
+#define PICTURE_CURVE 0xCu
+#define CURVE_CANON_LOG 2u
+#define CURVE_HDR_PQ 3u
+#define CURVE_CANON_LOG_3 5u
+#define BUFFER_MOST 75u
+
+CODE static uint32_t word(uint32_t address)
+{
+    return scopes_api.read(address);
+}
+
+CODE uint32_t scopes_pointer_ok(uint32_t pointer, uint32_t bytes)
+{
+    return !(pointer & 3u) && pointer >= RAM_FIRST && pointer <= RAM_END - bytes;
+}
+
+CODE static uint32_t movie_mode(uint32_t settings)
+{
+    return word(settings + SETTING_MODE) == SETTING_MODE_MOVIE || word(settings + SETTING_MOVIE_SELECT) == 1u;
+}
+
+/* The camera's recorder comes first: when its buffer is nearly full, the unit leaves it the memory until the clip has ended. */
+CODE static uint32_t clip_needs_all(void)
+{
+    if (!word(CANON_RECORDING_STATE)) {
+        scopes_state.clip_stop = 0u;
+        return 0u;
+    }
+    const uint32_t recorder = word(CANON_MOVIE_RECORDER);
+    const uint32_t main = scopes_pointer_ok(recorder, RECORDER_MAIN + 4u) ? word(recorder + RECORDER_MAIN) : 0u;
+    if (scopes_pointer_ok(main, MAIN_BUFFER + 4u) && word(main + MAIN_BUFFER) > BUFFER_MOST)
+        scopes_state.clip_stop = 1u;
+    return scopes_state.clip_stop;
+}
+
+/* 1: one of the pages that INFO goes through, and all of its displays are switched off in Canon's menu. Two words for each page:
+ * is it in use, and which displays are on. */
+CODE static uint32_t info_page_empty(uint32_t settings)
+{
+    const uint32_t page = word(CANON_INFO_PAGE);
+    if (page >= INFO_PAGE_COUNT || word(CANON_INFO_PAGES + 8u * page) != 1u || word(CANON_INFO_PAGES + 8u * page + 4u))
+        return 0u;
+    return word(settings + SETTING_MODE) != SETTING_MODE_BASIC && word(settings + CANON_SETTING_ALWAYS_BASIC) != 1u;
+}
+
+CODE static uint32_t plain_picture(uint32_t settings)
+{
+    const uint32_t over = word(CANON_LIVE_VIEW_OVER);
+    return word(CANON_DISPLAY_DEVICE) == DISPLAY_REAR && !word(CANON_GUI_MODE) && over != OVER_QUICK_CONTROL && over != OVER_MESSAGE &&
+           word(CANON_LIVE_VIEW_MAGNIFICATION) == 1u && !info_page_empty(settings);
+}
+
+/* What the user has set, or the camera's state, that rules the diagram out: enum scopes_hindrance, 0 for nothing */
+CODE static uint32_t hindrance(uint32_t settings)
+{
+    if (word(CANON_CAMERA_HEAT))
+        return SCOPES_HOT;
+    if (word(CANON_DISPLAY_OUTPUT) > DISPLAY_FINDER || (word(CANON_DISPLAY_MEMORY_USE) & ASKED_FOR_4K))
+        return SCOPES_CABLE;
+    return scopes_pointer_ok(settings, CANON_SETTING_ALWAYS_BASIC + 4u) && movie_mode(settings) ? SCOPES_NOTHING : SCOPES_PHOTOS;
+}
+
+/* Read at each map anew. Without a record, or with an unknown number, it counts as the normal picture. */
+CODE uint32_t scopes_signal(void)
+{
+    const uint32_t control = word(CANON_DVCTRL);
+    if (!scopes_pointer_ok(control, CANON_PICTURE_ON_DISPLAY + PICTURE_CURVE + 4u))
+        return SCOPES_SIGNAL_NORMAL;
+    const uint32_t curve = word(control + CANON_PICTURE_ON_DISPLAY + PICTURE_CURVE) & 0xFFu; /* a byte, as in false_color.c */
+    if (curve == CURVE_HDR_PQ)
+        return SCOPES_SIGNAL_PQ;
+    return curve == CURVE_CANON_LOG || curve == CURVE_CANON_LOG_3 ? SCOPES_SIGNAL_LOG : SCOPES_SIGNAL_NORMAL;
+}
+
+CODE uint32_t scopes_view(void)
+{
+    const uint32_t settings = word(CANON_GUI_SETTINGS), stop = clip_needs_all(), hindered = hindrance(settings);
+    scopes_state.hindered = hindered ? hindered : scopes_state.trouble; /* for the entry in Canon's menu */
+    if (hindered || stop || word(CANON_ERROR_NUMBER))
+        return 0u;
+    return SCOPES_MAY_OPEN | (plain_picture(settings) ? SCOPES_VISIBLE : 0u);
+}
