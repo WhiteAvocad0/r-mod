@@ -19,6 +19,7 @@ sys.path.insert(0, str(ROOT / "tests"))
 
 import build as build_mod
 import features
+import firmware_tables
 import record_indicator as ri
 from test_contracts import make_synthetic_contract_and_rom
 from test_xpan_contracts import make_synthetic_xpan_contract_and_rom
@@ -27,7 +28,7 @@ RAW = json.loads(features.FEATURES_PATH.read_text())
 
 
 NO_EXTRA = ("--profile extras needs at least one of --record-indicator, --record-stop-indicator, --screenshot, "
-            "--shutter-count set to a value other than off")
+            "--shutter-count, --marker-lines, --marker-frame, --false-color set to a value other than off")
 
 
 def legacy_parser():
@@ -47,7 +48,7 @@ def legacy_parser():
             "Build profile: shutter-feedback (default, requires two WAVs), xpan-crop "
             "(no WAVs; silent unless --record-indicator or --record-stop-indicator) or extras "
             "(no WAVs, no XPan crop; needs at least one of --record-indicator, --record-stop-indicator, --screenshot, "
-            "--shutter-count)"
+            "--shutter-count, --marker-lines, --marker-frame, --false-color)"
         ),
     )
     ap.add_argument(
@@ -57,6 +58,11 @@ def legacy_parser():
     )
     ap.add_argument("--startup-wav", type=Path, required=False, help="Path to 48 kHz mono 16-bit PCM WAVE startup clip")
     ap.add_argument("--shutter-wav", type=Path, required=False, help="Path to 48 kHz mono 16-bit PCM WAVE shutter clip")
+    ap.add_argument(
+        "--firmware", choices=("all", *firmware_tables.firmwares()), default=None,
+        help="Firmware of the camera that the image is for; it then works on 2.2.1 too. Without this option: all of them on which "
+             "the chosen options work. The camera finds out by itself which one it has. Only 2.2.1 with --rom",
+    )
     ap.add_argument("--toolchain", type=Path, required=True, help="Directory containing arm-none-eabi GCC 15.2.1 binaries")
     ap.add_argument("--output", type=Path, required=True, help="New output directory for autoexec.bin and build artifacts")
     ap.add_argument(
@@ -104,6 +110,42 @@ def legacy_parser():
             "Cropping/aspect ratio menu (default off: XPan's fixed 2.71:1)"
         ),
     )
+    ap.add_argument(
+        "--marker-lines",
+        choices=("off", "center", "grid", "both"),
+        default=None,
+        help=(
+            "extras only: opt-in yellow framing lines over the live picture, never in the recording "
+            "(default off; 'center' is a cross on the middle, 'grid' the thirds, 'both' the two together)"
+        ),
+    )
+    ap.add_argument(
+        "--marker-frame",
+        choices=("off", "2.39", "1.85", "1:1", "4:5", "9:16"),
+        default=None,
+        help=(
+            "extras only: opt-in yellow lines at the edges of another aspect ratio, never in the recording "
+            "(default off; width:height, 2.39 is 2.39:1)"
+        ),
+    )
+    ap.add_argument(
+        "--false-color",
+        choices=("off", "lcd", "vf", "both"),
+        default=None,
+        help=(
+            "extras only: opt-in exposure colours over the live picture in movie mode, painted by the display's zebra unit and "
+            "switched by Canon's menu item Zebra (default off; 'lcd' is the rear screen, 'vf' the viewfinder)"
+        ),
+    )
+    ap.add_argument(
+        "--false-color-key",
+        choices=("off", "on"),
+        default=None,
+        help=(
+            "extras only: opt-in key to the colours of --false-color, six fields with a word each at the upper left of the live "
+            "picture, on firmware 2.2.1 (default off; needs --false-color)"
+        ),
+    )
     return ap
 
 
@@ -126,8 +168,11 @@ def legacy_cli(argv):
                 if args.crop_ratio is not None:
                     ap.error("--crop-ratio requires --profile xpan-crop")
                 if all(v in (None, "off") for v in (args.record_indicator, args.record_stop_indicator, args.screenshot,
-                                                    args.shutter_count)):
+                                                    args.shutter_count, args.marker_lines, args.marker_frame, args.false_color,
+                                                    args.false_color_key)):
                     ap.error(NO_EXTRA)
+                if args.false_color_key == "on" and args.false_color in (None, "off"):
+                    ap.error("--false-color-key needs --false-color: The key explains the colours of false color. Choose false color too.")
             else:
                 if args.record_indicator is not None:
                     ap.error("--record-indicator requires --profile xpan-crop or extras")
@@ -152,7 +197,9 @@ def legacy_cli(argv):
         rom_path=args.rom, startup_wav=args.startup_wav, shutter_wav=args.shutter_wav,
         toolchain_dir=args.toolchain, output_dir=args.output, profile=args.profile,
         record_indicator=args.record_indicator, record_stop_indicator=args.record_stop_indicator,
-        screenshot=args.screenshot, shutter_count=args.shutter_count, crop_ratio=args.crop_ratio,
+        screenshot=args.screenshot, shutter_count=args.shutter_count, crop_ratio=args.crop_ratio, firmware=None,
+        marker_lines=args.marker_lines, marker_frame=args.marker_frame, false_color=args.false_color,
+        false_color_key=args.false_color_key,
     ))
 
 
@@ -263,6 +310,19 @@ class ManifestLoadingTests(unittest.TestCase):
             self.assertIn("total matched", count.choice(value).status_detail)
         self.assertIn("not a photo count", count.choice("both").status_detail)
         self.assertIn("English camera menus only", count.description)
+        for oid, values in (("marker_lines", ("off", "center", "grid", "both")),
+                            ("marker_frame", ("off", "2.39", "1.85", "1:1", "4:5", "9:16"))):
+            markers = m.options[oid]
+            self.assertEqual((markers.values, markers.default, markers.profiles), (values, "off", ("extras",)))
+            self.assertEqual({markers.choice(v).status for v in values[1:]}, {"hardware-untested"})
+            self.assertIn("software only", markers.description)
+        colors = m.options["false_color"]
+        self.assertEqual((colors.values, colors.default, colors.profiles), (("off", "lcd", "vf", "both"), "off", ("extras",)))
+        self.assertEqual({colors.choice(v).status for v in colors.values[1:]}, {"hardware-untested"})
+        self.assertIn("Works with Canon's hardware", colors.description)
+        key = m.options["false_color_key"]
+        self.assertEqual((key.values, key.default, key.profiles, key.needs), (("off", "on"), "off", ("extras",), "false_color"))
+        self.assertEqual(key.choice("on").status, "hardware-untested")
         self.assertIn("earlier versions", m.status_levels["private-lab-verified"].text)
         self.assertIn("still needs a camera test", m.public_build_note)
         self.assertEqual(m.profiles["xpan-crop"].inputs_with("forbidden"), ("startup_wav", "shutter_wav"))
@@ -274,7 +334,8 @@ class ManifestLoadingTests(unittest.TestCase):
         self.assertTrue(extras.requires_option)
         self.assertFalse(m.profiles["xpan-crop"].requires_option)
         self.assertFalse(m.profiles["shutter-feedback"].requires_option)
-        self.assertEqual(m.options_for("extras"), tuple(o for o in m.options_for("xpan-crop") if o.id != "crop_ratio"))
+        self.assertEqual([o.id for o in m.options_for("extras")],
+                         [o.id for o in m.options_for("xpan-crop") if o.id != "crop_ratio"] + ["marker_lines", "marker_frame", "false_color", "false_color_key"])
         self.assertEqual(m.options["screenshot"].profiles, ("xpan-crop", "extras"))
         for option in m.options.values():
             self.assertNotIn("XPan profile only", option.unavailable_reason)
@@ -373,7 +434,7 @@ class ConflictRuleTests(unittest.TestCase):
 
     def test_extras_profile_takes_the_same_options_and_needs_one(self):
         needs = [(features.PROFILE_REQUIRES_OPTION, ("record_indicator", "record_stop_indicator", "screenshot",
-                                                     "shutter_count"))]
+                                                     "shutter_count", "marker_lines", "marker_frame", "false_color"))]
         self.assertEqual(self.kinds("extras"), needs)
         self.assertEqual(self.kinds("extras", indicator="off", stop="off"), needs)  # a default is not a selection
         self.assertEqual(self.kinds("extras", indicator="ding"), [])
@@ -401,6 +462,20 @@ class ConflictRuleTests(unittest.TestCase):
             option["profiles"] = ["xpan-crop"]
         with self.assertRaisesRegex(features.FeatureManifestError, "requires an option"):
             features.FeatureManifest(raw)
+
+    def test_an_option_that_needs_another_one(self):
+        def found(**options):
+            return self.m.selection_violations("extras", inputs={}, options=options)
+        for without in (None, "off"):
+            (violation,) = found(false_color_key="on", false_color=without)
+            self.assertEqual((violation.kind, violation.subjects), (features.OPTION_NEEDS_OPTION, ("false_color_key", "false_color")))
+            self.assertIn("Choose false color too", self.m.describe_violation(violation))
+        self.assertEqual(found(false_color_key="on", false_color="lcd") + found(false_color_key="off", false_color="vf"), [])
+        for wrong in ("false_color", {"option": "nothing", "reason": "x"}, {"option": "false_color_key", "reason": "x"}, {"option": "false_color"}):
+            raw = copy.deepcopy(RAW)
+            next(o for o in raw["options"] if o["id"] == "false_color_key")["needs"] = wrong
+            with self.assertRaises(features.FeatureManifestError):
+                features.FeatureManifest(raw)
 
     def test_builder_refuses_a_manifest_whose_extras_profile_drifts(self):
         for edit in (lambda r: r["profiles"][2].pop("requires_option"),

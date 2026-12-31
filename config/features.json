@@ -29,7 +29,7 @@
       "cli_help": "Path to 48 kHz mono 16-bit PCM WAVE shutter clip"
     }
   },
-  "profile_cli_help": "Build profile: shutter-feedback (default, requires two WAVs), xpan-crop (no WAVs; silent unless --record-indicator or --record-stop-indicator) or extras (no WAVs, no XPan crop; needs at least one of --record-indicator, --record-stop-indicator, --screenshot, --shutter-count)",
+  "profile_cli_help": "Build profile: shutter-feedback (default, requires two WAVs), xpan-crop (no WAVs; silent unless --record-indicator or --record-stop-indicator) or extras (no WAVs, no XPan crop; needs at least one of --record-indicator, --record-stop-indicator, --screenshot, --shutter-count, --marker-lines, --marker-frame, --false-color)",
   "profile_exclusivity": "Choose either XPan or custom startup and shutter sounds.",
   "profiles": [
     {
@@ -56,10 +56,10 @@
     },
     {
       "id": "extras",
-      "label": "Screenshot, recording sounds and shutter count (no XPan)",
-      "description": "Adds the extras you pick (the one-press screenshot, a sound when recording starts, a sound when it stops, the shutter count in the Setup menu) without the XPan crop. Canon's 16:9 option stays as it is. Pick at least one extra.",
+      "label": "Screenshot, recording sounds, shutter count, framing lines and false color (no XPan)",
+      "description": "Adds the extras you pick (the one-press screenshot, a sound when recording starts, a sound when it stops, the shutter count in the Setup menu, framing lines and exposure colours over the live picture) without the XPan crop. Canon's 16:9 option stays as it is. Pick at least one extra.",
       "status": "private-lab-verified",
-      "status_detail": "On the developer's R5, a build with every extra ran without XPan: the start ding, RATE in playback and the shutter count worked. The shutter count also ran alone. The other extras on their own, and the stop sound without XPan, are unconfirmed.",
+      "status_detail": "On the developer's R5, a build with the screenshot, both recording sounds and the shutter count ran without XPan: the start ding, RATE in playback and the shutter count worked. The shutter count also ran alone. The other extras on their own, and the stop sound without XPan, are unconfirmed.",
       "requires_option": true,
       "inputs": {
         "startup_wav": "forbidden",
@@ -176,6 +176,71 @@
       "choices": [
         {"value": "off", "label": "Off (always 2.71:1)", "status": null},
         {"value": "camera", "label": "Set in the camera", "status": "private-lab-verified", "status_detail": "On the developer's R5 the presets, their names and the typed ratios worked and came back after power-off, and the photos had the right size, also at 16:9. Narrower ratios are refused."}
+      ]
+    },
+    {
+      "id": "marker_lines",
+      "flag": "--marker-lines",
+      "label": "Framing lines over the live picture",
+      "description": "Shows yellow lines over the live picture, on the rear screen and in the viewfinder: a small cross on the middle, a grid of thirds, or both. For photos and movies, also while you record. The lines are never in the photo or the movie. They are software only: R Mod calculates them, and Canon's code draws them together with the AF frames. Not shown while a photo is magnified, in playback or over HDMI; a magnified movie keeps its lines. Always on: there is no switch for them in the camera.",
+      "profiles": ["extras"],
+      "unavailable_reason": "The framing lines need a build without XPan and without custom sounds (use extras).",
+      "default": "off",
+      "cli_help": "extras only: opt-in yellow framing lines over the live picture, never in the recording (default off; 'center' is a cross on the middle, 'grid' the thirds, 'both' the two together)",
+      "choices": [
+        {"value": "off", "label": "Off (no lines)", "status": null},
+        {"value": "center", "label": "Center cross", "status": "hardware-untested"},
+        {"value": "grid", "label": "Grid of thirds", "status": "hardware-untested"},
+        {"value": "both", "label": "Center cross and grid", "status": "hardware-untested", "status_detail": "On an EOS R5 with firmware 2.2.1 an automatic test showed lines in 16 movie modes, in standby and while recording. The aspect ratios of photos are not checked yet."}
+      ]
+    },
+    {
+      "id": "marker_frame",
+      "flag": "--marker-frame",
+      "label": "Edges of another aspect ratio",
+      "description": "Shows with two yellow lines which part of the live picture you would keep for another aspect ratio, for example 2.39:1 for cinema or 9:16 for phones. For photos and movies, also while you record. Nothing is cropped, and the lines are never in the photo or the movie. They are software only: R Mod calculates them, and Canon's code draws them together with the AF frames. No lines when the picture has the chosen ratio already. Always on: there is no switch for them in the camera.",
+      "profiles": ["extras"],
+      "unavailable_reason": "The lines of another aspect ratio need a build without XPan and without custom sounds (use extras).",
+      "default": "off",
+      "cli_help": "extras only: opt-in yellow lines at the edges of another aspect ratio, never in the recording (default off; width:height, 2.39 is 2.39:1)",
+      "choices": [
+        {"value": "off", "label": "Off (no lines)", "status": null},
+        {"value": "2.39", "label": "2.39:1", "status": "hardware-untested", "status_detail": "On an EOS R5 with firmware 2.2.1 an automatic test showed lines in 16 movie modes, in standby and while recording. The aspect ratios of photos are not checked yet."},
+        {"value": "1.85", "label": "1.85:1", "status": "hardware-untested"},
+        {"value": "1:1", "label": "1:1", "status": "hardware-untested"},
+        {"value": "4:5", "label": "4:5", "status": "hardware-untested"},
+        {"value": "9:16", "label": "9:16", "status": "hardware-untested"}
+      ]
+    },
+    {
+      "id": "false_color",
+      "flag": "--false-color",
+      "label": "False color for the exposure",
+      "description": "Paints six exposure colours over the live picture in movie mode, also while you record: purple black is lost, blue just above it, green 18% gray, pink one stop more, yellow just below the end, red white is lost. Works with Canon's hardware: the display's own level unit, the one that paints the zebra, compares and paints; R Mod only sets its six free ranges. Canon's menu item Zebra switches it: with the zebra on the colours are there, with the zebra off they are gone. The stripes of the zebra stay on top. Never in the movie, not on HDMI, not for photos.",
+      "profiles": ["extras"],
+      "unavailable_reason": "False color needs a build without XPan and without custom sounds (use extras).",
+      "default": "off",
+      "cli_help": "extras only: opt-in exposure colours over the live picture in movie mode, painted by the display's zebra unit and switched by Canon's menu item Zebra (default off; 'lcd' is the rear screen, 'vf' the viewfinder)",
+      "choices": [
+        {"value": "off", "label": "Off (no colours)", "status": null},
+        {"value": "lcd", "label": "Rear screen", "status": "hardware-untested"},
+        {"value": "vf", "label": "Viewfinder", "status": "hardware-untested"},
+        {"value": "both", "label": "Rear screen and viewfinder", "status": "hardware-untested", "status_detail": "On an EOS R5 with firmware 2.2.1 an automatic test had the colours on in 16 movie modes, in standby and while recording. The levels were not compared with a gray card."}
+      ]
+    },
+    {
+      "id": "false_color_key",
+      "flag": "--false-color-key",
+      "label": "Key to the colours of false color",
+      "description": "Shows six small fields at the upper left of the live picture while the colours of false color are there, each in its colour and with a word, from dark to bright: Black, Low, 18%, +1, High, Clip. So you need not remember what a colour means. It comes and goes with the colours, on the same display. Drawn by the camera's own window system, like Canon's histogram. Never in the movie, not on HDMI. Firmware 2.2.1 only.",
+      "profiles": ["extras"],
+      "unavailable_reason": "The key to the colours needs a build without XPan and without custom sounds (use extras).",
+      "needs": {"option": "false_color", "reason": "The key explains the colours of false color. Choose false color too."},
+      "default": "off",
+      "cli_help": "extras only: opt-in key to the colours of --false-color, six fields with a word each at the upper left of the live picture, on firmware 2.2.1 (default off; needs --false-color)",
+      "choices": [
+        {"value": "off", "label": "Off (no key)", "status": null},
+        {"value": "on", "label": "On", "status": "hardware-untested"}
       ]
     }
   ]

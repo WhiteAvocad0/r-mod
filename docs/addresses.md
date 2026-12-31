@@ -2,6 +2,8 @@
 
 All addresses on this page apply **exclusively to the original Canon EOS R5 on firmware `2.2.1`**. Do not reuse these addresses on other R5 firmware versions, R5 C, R5 Mark II, or any R6-family body.
 
+The names that the sources use are in [`config/canon_names.tsv`](../config/canon_names.tsv), the addresses of other versions in [`config/firmware/r5`](../config/firmware/r5).
+
 > [!IMPORTANT]
 > **Keep Address Types Separate**
 > - **ROM Thumb entry (odd address, bit 0 = 1)**: Executable Thumb target address in `0xE0000000..0xE3FFFFFF` (for example `0xE08B1971`).
@@ -211,3 +213,59 @@ The pages and strings below are admitted through `shutter_count_code_fingerprint
 | Mechanical line | string id `0x0899`, English `0xE35B07BC` | ROM string | `Certification Logo Display`. |
 | Guard pages | `0xE0387000`, `0xE05BC000`, `0xE0719000`, `0xE07E6000`, `0xE07EF000`, `0xE07F0000`, `0xE07F2000`, `0xE07F7000`, `0xE0804000`, `0xE0805000`, `0xE0809000`, `0xE0A98000`, `0xE0E28000` | ROM pages | The getter's successful path and the code that owns the busy words; checksummed again at boot. If one differs, the mod stays off and the getter is not called. |
 | Refused entries | `0xE0C695EC`, `0xE0C695F2`, `0xE0C695C8`, `0xE054CB66`, `0xE0C96F84`, `0xE02833E0`, `0xE077295E`, `0xE07F2098` | ROM code | Counter and property writers. The builder refuses an image holding any of these words. |
+
+---
+
+## 12. Framing Lines over the Live Picture (opt-in `--marker-lines`, `--marker-frame`)
+
+The regions below are admitted through `markers_code_fingerprints` in `config/xpan_target_contract.json`, only when one of the two options is selected. Canon draws the AF frames on a layer of its own; the lines are put in front of the objects of that layer.
+
+| Name | Address / Value | Type | Role |
+| --- | --- | --- | --- |
+| Drawing loop | `0xE0493116` (10 bytes `002211460ef03bfc0024`, resume `0xE0493121`) | ROM hook site | In the task DrawFrame, right before it clears the layer. `r5` is the table of objects and `r6` their number; `markers_draw_entry` may give it a longer table. |
+| `DRAW_FRAME_CLEAR` | `0xE04A1995` | ROM Thumb entry (odd) | Clears the layer; Canon's call in the replaced bytes, made by the hook. |
+| Line, rectangle | `0xE04A1ACC`, `0xE04A1B4A` | ROM code, not hooked | Draw an object of type 4 (line: both ends, colour, thickness) or 5. Both copy 20 bytes. |
+| `DRAW_FRAME_OBJECTS` | `0x001863B0` | Fixed RAM table | Canon's ten objects of 12 bytes: type, address, visible. Read only. |
+| `DRAW_FRAME_REQUEST` | `0x00020588` | Fixed RAM slot | `1`: draw the layer again. The only word of Canon's that the lines write. |
+| `DRAW_FRAME_SHOWN` | `0x0002058C` | Fixed RAM slot | `1` while the layer is shown. Read only. |
+| `DRAW_FRAME_CANVAS` | `0x000205F0` | Fixed RAM slots | Width and height of the display: 1024 x 682 (rear screen) or 1600 x 1200 (viewfinder). Read only. |
+| `LIVE_VIEW_PATH` | `0x0000B9F4` | Fixed RAM slot | Pointer to Canon's record of the live view. From `+0x18C`: display, then at `+0x10` the whole picture, `+0x18` the recorded part, `+0x20` its place in the picture, `+0x28` its place on the display. Read only. |
+| `LIVE_VIEW_MAGNIFY_1`, `LIVE_VIEW_MAGNIFY_2` | `0x0000BB6C`, `0x0000BB70` | Fixed RAM slots | Not `0` while the picture is magnified. Read only. |
+| `GUI_SETTINGS` | `0x000171DC` | Fixed RAM slot | Pointer to the GUI's copy of the settings; `+0x1F8` is the mode (`0x14`: movie), `+0x214` is `1` when movies are chosen. Read only. |
+| Palettes | `0xE20C9DD0` (1024 bytes) | ROM data | Four palettes of 256 bytes. The lines use entry 37, yellow. |
+
+---
+
+## 13. False Color (opt-in `--false-color`)
+
+There is no hook. The pages `false_color_code_fingerprints` in `config/xpan_target_contract.json` are admitted only when the option is selected. The registers of the viewfinder are `0x10000` higher.
+
+| Name | Address / Value | Type | Role |
+| --- | --- | --- | --- |
+| `LEVEL_UNIT` | `0xD2826010` | Register, read only here | Bit 31: the unit is on. Canon writes it at every picture, by its zebra (`0xE01BDB76`, called by `0xE0190C62` for the rear screen and `0xE01C5174` for the viewfinder). |
+| `LEVEL_UNIT_RANGES` | `0xD2826020` | Registers, 16 bytes for each of the eight ranges | Written only through Canon's three functions. The zebra has ranges 6 and 7, the highlight alert of playback has range 0. |
+| `LEVEL_UNIT_SET_RANGE` | `0xE01F4A2B` | ROM Thumb entry (odd) | `(display, range, mode, direction, c, width, from, to)`, 12-bit levels. Returns 1, and writes nothing, while the display is off or when a number is out of range. |
+| `LEVEL_UNIT_RANGE_ON` | `0xE01F4AC3` | ROM Thumb entry (odd) | `(display, range, on)`. |
+| `LEVEL_UNIT_SET_COLOUR` | `0xE01F4B13` | ROM Thumb entry (odd) | `(display, range, Y, Cb, Cr)`. |
+| `DISPLAY_BLOCK` | `0xD2823000` | Register, read only here | Bits 0 to 2 are 0 while the display is off. Canon's functions ask the same (`0xE06B2512`). Canon clears these bits with the interrupts of core 0 off, then the clocks of the units. So R Mod asks for them, and reads or calls once, with the interrupts of core 0 off too (`level_ranges_driver.c`). |
+| `DVCTRL` | `0x000106A4` | Fixed RAM slot | From `+0x1C34` (`PICTURE_ON_DISPLAY`) the picture on each display, 36 bytes each: number of the curve at `+0xC`, brightest code at `+0x14`. Read only. |
+| `DISPLAY_DEVICE` | `0x00008EDC` | Fixed RAM slot | `1`: the viewfinder is in use. Read only. |
+| `HIGHLIGHT_ALERT` | `0x00019B6C` | Fixed RAM slot | `1` while playback lets blown highlights blink, a second on and a second off. Read only. |
+| `ERROR_NUMBER` | `0x000046F4` | Fixed RAM slot | Not `0`: the camera shows an error. Read only. |
+
+---
+
+**The key to the colours** (opt-in `--false-color-key`, pages `false_color_key_code_fingerprints`). No hook either. R Mod calls the functions of the window system only on Canon's own task for its GUI, from a timer.
+
+| Name | Address / Value | Type | Role |
+| --- | --- | --- | --- |
+| `DIALOG_TABLE` | `0x00006900` | Fixed RAM slot, written | Leads to the table in which Canon finds a dialog by its number. R Mod changes it from `DIALOGS` to `live_table`, a copy with one more dialog, number 622. |
+| `DIALOGS` | `0xE0E37BCC` | ROM data | Canon's table: the count, 621, then for each dialog the way from the start of the table as a 32-bit sum. |
+| `GUI_TIMER` | `0xE0A0D775` | ROM Thumb entry (odd) | `(ms, function, function when cancelled, argument)`: calls the function once on Canon's GUI task. Odd: refused. There are 30 timers for the whole camera, and asking for one more stops it. |
+| `GUI_TIMERS`, `QUEUE_COUNT` | `0x000198C8`, `0xE07E6D65` | Fixed RAM slot, ROM Thumb entry (odd) | The queue with the free timers, and how many are in it. R Mod asks for a timer only when 8 stay free after it. |
+| `DIALOG_CREATE`, `DIALOG_PASS_KEYS`, `DIALOG_PLACE`, `DIALOG_SHOW`, `DIALOG_DRAW`, `DIALOG_DELETE` | `0xE07C9911`, `0xE07CACE1`, `0xE07923DD`, `0xE07C993D`, `0xE07C8329`, `0xE07C8BB1` | ROM Thumb entries (odd) | From making to deleting a dialog. An unknown number gives an empty dialog and no error. Deleting something that is no dialog stops the camera. |
+| `DIALOG_TAG` | `0x000198F4` | Fixed RAM slot | The word with which each living dialog begins. Before R Mod deletes a dialog it compares this word, the number (at 0x08 of the dialog) and the event function (at 0x54), because Canon can use the same address again. Read only. |
+| `GUI_COLOURS`, `GUI_COLOURS_READY` | `0x0001997C`, `0x0001996C` | Fixed RAM slots | The 512 colours of the GUI, opacity, red, green, blue. R Mod writes its six into the places `0x13B` to `0x13F` and `0x147`, and only over the magenta `0xFFFF00FF` of a free place. |
+| `GUI_DISPLAY`, `LIVE_VIEW_DIALOG` | `0x00008EE0`, `0x00016AD4` | Fixed RAM slots | The display of the GUI: 0 rear screen, 1 viewfinder. Canon's dialog of the live view, 0: none. Read only. |
+
+**The row in Canon's log**, written at a change: `R5LD O=owner A=asked D=there W=why N=made`. `O` 0 is the key. `W`: 0 nothing, 1 not wanted any more, 2 not written (Canon's histogram dialog or the colours are not as known), 3 no table, 4 Canon made no dialog, 5 no timer, 6 too few free timers, 7 the timer was never called, 8 the dialog was deleted by somebody else, 9 a new dialog does not say that it is ours, so it was removed at once.

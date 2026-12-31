@@ -107,6 +107,7 @@ def forbidden_entries(data: bytes) -> list[str]:
 def check_object(undefined: str, disassembly: str, *, screenshot: bool) -> None:
     """shutter_count.o alone: its imports, and no movt, so any ROM address in it is a literal the image scan sees."""
     imports = {line.split()[-1] for line in undefined.splitlines() if line.strip()}
+    imports = {name for name in imports if not name.startswith("canon_")}  # canon_names.h: the linker puts the numbers in
     if imports != IMPORTS | (SCREENSHOT_IMPORTS if screenshot else set()):
         raise ValueError("shutter count: unexpected imports: " + ", ".join(sorted(imports)))
     if re.search(r"\bmovt\b", disassembly):

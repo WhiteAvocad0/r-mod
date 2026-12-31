@@ -8,9 +8,14 @@
 #undef CODE_PATCH_MAX
 #define CODE_PATCH_MAX CODE_PATCH_MAX_SCREENSHOT
 #endif
-struct code_patch {uint32_t va,destination,length;uint8_t before[16];};
+struct code_patch {uint32_t va,destination,length;
+ union {uint8_t before[16];uint32_t before_word[4];};}; /* the same 16 bytes */
 enum code_patch_error {CODE_PATCH_OK,CODE_PATCH_ARGUMENT,CODE_PATCH_LAYOUT,
  CODE_PATCH_SOURCE,CODE_PATCH_OVERLAP};
+/* A patch of 4 bytes replaces one word of data, not code: "destination" is the address that Canon's code finds there from
+ * then on, of data of R Mod in its initialized part. Compiled in only when a hook file of the build has such a word
+ * (tools/feature_contract.py WORD_DEFINE). All other patches put a jump into Canon's code. */
+#define CODE_PATCH_WORD 4u
 /* The caller owns the full4KiB output page and has already copied/admitted its
  * original bytes. This owner checks complete windows before any modification.
  * Trampolines must independently replay complete source instructions. */

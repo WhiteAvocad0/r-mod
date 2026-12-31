@@ -3,7 +3,7 @@
 > [!WARNING]
 > **Prototype.** This is [issue #16](https://github.com/WhiteAvocad0/r-mod/issues/16): a step-by-step setup wizard. It builds `autoexec.bin` on your computer and can write the two boot markers onto a card you formatted in the camera (macOS only; the exFAT path was verified on the owner's Mac and camera, FAT32 is untested). Then it copies `autoexec.bin` to the card. It runs the same builder and checks as the [command line](usage.md#4-build-offline). Every build is a public repackaged build and is **hardware-untested**. Follow the steps in the Assistant. The Help menu includes the guides for reference. You use this at your own risk.
 
-R Mod Assistant is a desktop window that guides an owner of an original Canon EOS R5 on firmware `2.2.1` through everything, one step at a time, without a terminal or a firmware copy. Owners of any other EOS R camera (or an R5 on other firmware) can use it to [help test](#testing-on-another-camera): the mods are built for the R5 `2.2.1` only. In step 2 it can prepare a `<= 32 GB` FAT32 SDHC Canon Basic card for you to run in the camera to enable or disable BootDisk and verify `BOOTFLAG.TXT` by readback (macOS gets one-click raw `SCRIPT` boot-sector marking through `authopen`; other systems can stage `extend.m` and `script.req` onto a card that already carries `SCRIPT` at `0x1F0`). On a Mac the assistant can also make a camera-formatted SD card bootable for `autoexec.bin` ([step 5](#step-5-get-your-card-ready)); elsewhere you need an already bootable card.
+R Mod Assistant is a desktop window that guides an owner of an original Canon EOS R5 on firmware `2.2.1` through everything, one step at a time, without a terminal or a firmware copy. Owners of any other EOS R camera (or an R5 on other firmware) can use it to [help test](#testing-on-another-camera): the mods are tested on the R5 `2.2.1` only. An EOS R5 on another version that has [its own file](usage.md#firmware-versions) can get the mods without XPan. In step 2 it can prepare a `<= 32 GB` FAT32 SDHC Canon Basic card for you to run in the camera to enable or disable BootDisk and verify `BOOTFLAG.TXT` by readback (macOS gets one-click raw `SCRIPT` boot-sector marking through `authopen`; other systems can stage `extend.m` and `script.req` onto a card that already carries `SCRIPT` at `0x1F0`). On a Mac the assistant can also make a camera-formatted SD card bootable for `autoexec.bin` ([step 5](#step-5-get-your-card-ready)); elsewhere you need an already bootable card.
 
 Choose **English**, **简体中文** or **Español** from the language menu in the upper-right corner. The assistant switches immediately, keeps your place, and remembers the language the next time you open it.
 
@@ -103,7 +103,7 @@ Each step opens on the current task. Additional instructions, equipment lists an
 
 ### Step 1. Your camera
 
-Choose your camera from the list (every EOS R model, or *Other EOS R camera*) and type the firmware version shown in the camera's Setup menu; the step shows how to find it. An **EOS R5** with **2.2.1** says *Tested: the mods are built for this camera.* and you can continue. Any other camera or firmware says *Untested on this camera* and opens [test mode](#testing-on-another-camera). **What will I need for setup?** lists the equipment for the full setup.
+Choose your camera from the list (every EOS R model, or *Other EOS R camera*) and type the firmware version shown in the camera's Setup menu; the step shows how to find it. An **EOS R5** with **2.2.1** says *Tested: the mods are built for this camera.* and you can continue. An EOS R5 on another version for which [mods can be built](#an-eos-r5-on-another-firmware) says so and that nobody has started them there. Any other camera or firmware says *Untested on this camera*. Both open [test mode](#testing-on-another-camera). **What will I need for setup?** lists the equipment for the full setup.
 
 This is your own statement. The BootDisk card script checks the EOS R5 `2.2.1` firmware signature before changing anything, and the mod itself checks the camera's firmware when it starts.
 
@@ -119,15 +119,18 @@ For an earlier setup, expand **My camera already starts from a card**. Choose **
 
 ### Step 3. Choose your mods
 
-*Screenshot, described:* one list with a checkbox per mod, all at the same level: **XPan panorama**, **Screenshot button** (`--screenshot rate`), **Sound when recording starts** with a small menu (Ding, Chirp, Beep), **Sound when recording stops** (Dong), **Shutter count in the menu** (`--shutter-count`) with a small menu (Total, Total + mechanical) and **Custom startup and shutter sounds**. Tick only what you want. Each row says **Tested** or, in vermilion, **Not tested yet**, from the status in [`config/features.json`](../config/features.json); the full test notes are in `BUILD-CONTENTS.txt`. Ticking a start sound begins with the tested choice (Ding); untick and tick it again and it keeps the last one you chose.
+*Screenshot, described:* one list with a checkbox per mod, all at the same level: **XPan panorama**, **Screenshot button** (`--screenshot rate`), **Sound when recording starts** with a small menu (Ding, Chirp, Beep), **Sound when recording stops** (Dong), **Shutter count in the menu** (`--shutter-count`) with a small menu (Total, Total + mechanical), **Framing lines** (`--marker-lines`) and **Frame of another shape** (`--marker-frame`) with small menus, **False color** (`--false-color`) with a small menu (Screen, Viewfinder, Screen + viewfinder), **Key to the false colors** (`--false-color-key`; ticking it ticks the false color too, and it goes with it), and **Custom startup and shutter sounds**. Tick only what you want. Each row says **Tested** or, in vermilion, **Not tested yet**, from the status in [`config/features.json`](../config/features.json); the full test notes are in `BUILD-CONTENTS.txt`. Ticking a start sound begins with the tested choice (Ding); untick and tick it again and it keeps the last one you chose.
 
 The app picks the build from your ticks:
 
 - XPan, with any extras you ticked: `--profile xpan-crop`.
-- The screenshot button, recording sounds and shutter count without XPan: `--profile extras`, which leaves out all of the XPan code. That build ran on the developer's R5 on 16 December 2026 ([what was checked](usage.md#extras-without-xpan---profile-extras)).
+- The screenshot button, recording sounds, shutter count, framing lines and false color without XPan: `--profile extras`, which leaves out all of the XPan code. A build with every extra but the framing lines and the false color ran on the developer's R5 on 16 December 2026 ([what was checked](usage.md#extras-without-xpan---profile-extras)).
+- The framing lines and the false color are only for builds without XPan: ticking them unticks XPan, and the other way round.
 - Custom sounds: `--profile shutter-feedback`. It is a separate build, so ticking it unticks the other mods and the other way round. Private lab estimates suggest XPan and custom sounds together would exceed the camera's free memory.
 
 Ding was tested on the REC press on a private lab build with XPan. Chirp ran in a private A/B trial with the same trigger, and Beep (the 2 kHz tone) ran on an earlier private build with a different trigger, so both are marked as not tested yet. Dong was tested together with the ding; without a start cue it has not run on hardware. If you untick everything, **Continue** waits until you tick a mod.
+
+**Firmware of the camera** says what the build is for. **All supported versions** (the default) works on every version that has a file in `config/firmware/r5`; the camera finds out by itself which one it has. You can also choose one version (`--firmware`). The line below names the versions that have run on a camera, today only `2.2.1`, and those that were only compared with Canon's code on a computer. For versions whose update brings no boot loader it also says that the mods do not start if your camera has a boot loader that R Mod does not know ([more](usage.md#firmware-versions)). A mod that does not work on a version leaves that version out; if it is your camera's, the step says so. XPan works on `2.2.1` only: with **All supported versions** the build is for `2.2.1`, and with another version the app says why it can't be built.
 
 With custom sounds ticked, two rows appear for **Startup sound (WAV)** and **Shutter sound (WAV)**, each with **Choose…**. Each WAV is checked by the builder's own WAV admission, which needs 48 kHz mono 16-bit PCM. A check mark then shows its length, for example "WAV accepted: 48 kHz mono 16-bit, 300 ms, 28,800 bytes embedded." An error message gives the reason the WAV was refused. [usage.md](usage.md#3-convert-your-audio-clips) has an `ffmpeg` command to convert clips.
 
@@ -242,7 +245,17 @@ The report holds your answers, the app version, the computer's system name (for 
 
 For a short guide with pictures, see [Test R Mod on your EOS R camera](test-your-camera.md).
 
-Choosing any camera other than an EOS R5 on `2.2.1` opens test mode and shows *Untested on your camera*:
+#### An EOS R5 on another firmware
+
+If your version has a file in `config/firmware/r5`, you get all seven steps. What you can and cannot do:
+
+- **You can** choose, build and copy the mods that work on your version. XPan does not, and on some older versions a few others do not either: the step *Choose your mods* names them. Nobody has started them on your version yet; if something does not fit, the mods do not start, and [the camera says why](usage.md#firmware-versions) if it can.
+- **You cannot** turn card startup on with the checked card of the R5 `2.2.1`. The app offers you only the untested card for other cameras described below, after you agree. It works without that card if card startup is already on: say so in step 2, or skip the step.
+- **Do not change your firmware** to make a mod fit.
+
+#### Any other camera
+
+Choosing any camera other than an EOS R5 on `2.2.1` opens test mode and shows *Untested on your camera* (the first line is another one for an EOS R5 that can get the mods):
 
 - There are no mods for your camera yet, so the camera steps add nothing to it.
 - Nobody has tried these steps on your camera. What happens is unknown.
@@ -254,7 +267,7 @@ Choosing any camera other than an EOS R5 on `2.2.1` opens test mode and shows *U
 - You can skip these steps and still send a report.
 - R Mod isn't made or supported by Canon. Whether to test is your choice.
 
-Ticking **I understand, and I want to test on my camera.** enables **Continue**; choosing another camera or firmware asks again. The path is then four steps: *Your camera*, *Enable card startup*, *Choose your mods* (every mod is listed as *Not built for your camera yet*, and none can be ticked) and *Tell us how it went*. There is no build, card or **Update my card** path, because the mods are built for the EOS R5 `2.2.1` only: each camera needs its own version.
+Ticking **I understand, and I want to test on my camera.** enables **Continue**; choosing another camera or firmware asks again. The path is then four steps: *Your camera*, *Enable card startup*, *Choose your mods* (every mod is listed as *Not built for your camera yet*, and none can be ticked) and *Tell us how it went*. There is no build, card or **Update my card** path, because each camera needs its own version of the mods.
 
 In test mode (`OTHER_CAMERA_READY` in `tools/gui/wizard.py`):
 
@@ -262,7 +275,7 @@ In test mode (`OTHER_CAMERA_READY` in `tools/gui/wizard.py`):
 - **Copy camera firmware (optional extra)**: not shown as a required step. Owners who want to help test can open **Copy camera firmware (optional)** from the sidebar or from the link on *Enable card startup* / *Tell us how it went*. The card script calls only Canon's named `SaveAllRomImageToFile()` procedure (no hardcoded R5 addresses and no flash writes). Returned `gang1NN.bin` dumps or chosen files from `1 MiB` to `256 MiB` are saved privately with SHA-256 readback, `extend.m` and `script.req` are removed from the card, and the copy is marked **not checked** (`verified: False`).
 - **Enable card startup (`BOOTDISK`)**: the card script calls Canon's named `EnableBootDisk()` followed by `SaveAllRomImageToFile()` (no hardcoded R5 addresses and no hardcoded `B:/` path, because reading `*0xE0100000` or assuming slot `B:/` has not been shown safe on unknown models; `DisableBootDisk()` is hardware-untested everywhere). The app never reads R5 `2.2.1`'s fixed BootInfo offset (`0x3FF8004`) on another camera: it saves the returned copy, removes the script files, byte-compares against your optional firmware copy if present, and records the result as **unverified** (sent as `unknown` in the report).
 
-See the [porting guide](porting.md#3-opening-the-apps-camera-steps-to-other-cameras) for details and hardware-verification boundaries.
+See the [porting guide](porting.md#4-opening-the-apps-camera-steps-to-other-cameras) for details and hardware-verification boundaries.
 
 ### What this tool cannot do
 
