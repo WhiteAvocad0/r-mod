@@ -169,6 +169,14 @@ All with one EOS R5, firmware 2.2.1: first look, then measure, then change the p
 
 More than 38,000 movie pictures of steps 2, 3 and 5 were logged and checked one by one.
 
+**The version here has not run on a camera yet.** What is new since the last run, and tested on the computer only:
+
+| Part | Ran on the camera | Not yet |
+| --- | --- | --- |
+| Bend of the picture and test log | in R Mod, step 5; there it was switched with Canon's *Enhanced* | the way in which a late picture at 60 a second is told from one at 30, the limit for lenses that were not measured, and the rest while Calm Edges is not chosen |
+| Choice in the menu and the quick control, its symbol, power off and on | in our own test build, step 6 | in R Mod; asking before each step on the card |
+| Choice on the overview page and the page behind it | without our button | with it |
+
 ### Faults that only the camera showed
 
 | Fault | Repair |
@@ -235,6 +243,7 @@ Thirteen places in Canon's code are hooked: two on the task that works out the b
 
 ## 11. Open points
 
+- This version on a camera ([what is new since the last run](#on-the-camera-33-runs)).
 - **Lenses wider than 35 mm.** That is where the edges move most, and no such lens has been tried; the strength is only calculated.
 - Other bodies of the same model, and 24, 25 and 50 pictures a second.
 - Waking up from sleep during use.

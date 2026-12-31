@@ -84,7 +84,7 @@ The build with `--calm-edges on` writes no log and never takes turns.
 
 ## Limits
 
-- **Experimental.** It has run on one R5 with one lens, the RF35mm F1.8, in 4K and 4K HQ at 30 and in 4K at 60 pictures a second; [what was tried, step by step](report.md#8-tests-over-the-whole-development). Waking up from sleep during use has not been tried. Do not use it for a clip that you cannot repeat.
+- **Experimental. This exact version has not run on a camera yet.** Earlier ones ran on one R5 with one lens, the RF35mm F1.8, in 4K and 4K HQ at 30 and in 4K at 60 pictures a second; [what was tried, step by step](report.md#8-tests-over-the-whole-development). Waking up from sleep during use has not been tried. Do not use it for a clip that you cannot repeat.
 - **No lens wider than 35 mm has been tried.** For all other lenses the strength is only calculated. So with them no picture is bent further than Canon's own limit for that focal length, for example 4.0° at 15 mm and 3.4° at 24 mm. The check of the corners knows how much room the picture has, but not how the lens draws its corners.
 - **Not everywhere in the camera:** the screen of dial functions behind the M-Fn button has only Canon's three choices. `Enhanced` chosen there is Canon's, but while Calm Edges is on, its button shows our symbol. The display on top of the camera shows Enhanced also for Calm Edges, and so does the crossed sign while the stabilizer switch is off. The page behind the overview has no help text for Calm Edges.
 - The choice goes to the card half a second after the last change. Without power before that, you have the choice of before. When a clip begins just while it is written, that goes on after the clip; without power before its end the camera starts with Canon's `Enhanced`.

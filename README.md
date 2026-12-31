@@ -13,7 +13,7 @@ R Mod is made for the whole EOS R system, but each camera needs its own version.
 | **Screenshots** | Press RATE to save a picture of the camera's screen. |
 | **Recording sounds** | A short sound when a movie starts and when it ends. |
 | **Shutter count** | The camera's total number of shots, in the Setup menu (English menus only). |
-| **Calmer edges in movies** | Less wobble at the edges when you film in the hand with a wide lens. A prototype that ran on one camera with one lens so far: [what it does](src/experimental/is_calm_edges/docs/calm-edges.md). |
+| **Calmer edges in movies** | Less wobble at the edges when you film in the hand with a wide lens. A prototype: earlier versions ran on one camera with one lens, this one has not run on a camera yet: [what it does](src/experimental/is_calm_edges/docs/calm-edges.md). |
 | **Your own sounds** | Your own clips at startup and when you take a photo. This version hasn't been tested on a camera yet; an earlier private one worked. |
 
 You choose which ones to include. Your own sounds are a separate build and can't be combined with the others.

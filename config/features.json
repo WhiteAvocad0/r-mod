@@ -189,8 +189,8 @@
       "cli_help": "extras only: opt-in calmer edges in movies, a fourth choice of Canon's Digital IS beside Off, On and Enhanced, on firmware 2.2.1 (default off; 'log' is for tests: clips take turns with Canon's picture, and each one gives a text file on the SD card)",
       "choices": [
         {"value": "off", "label": "Off", "status": null},
-        {"value": "on", "label": "On", "status": "hardware-untested", "status_detail": "Earlier versions ran on one R5 with the RF35mm F1.8."},
-        {"value": "log", "label": "On, with a test log", "status": "hardware-untested", "status_detail": "For comparing with Canon's picture. Earlier versions ran on one R5 with the RF35mm F1.8."}
+        {"value": "on", "label": "On", "status": "hardware-untested", "status_detail": "This version has not run on a camera yet. The correction ran in earlier builds, on one R5 with the RF35mm F1.8; the choice in the menu and in the quick control ran only in separate test builds."},
+        {"value": "log", "label": "On, with a test log", "status": "hardware-untested", "status_detail": "For comparing with Canon's picture. This version has not run on a camera yet. The correction ran in earlier builds, on one R5 with the RF35mm F1.8; the choice in the menu and in the quick control ran only in separate test builds."}
       ]
     }
   ]
