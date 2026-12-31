@@ -11,7 +11,7 @@ How Calm Edges keeps the edges of a handheld movie calmer than Canon's Digital I
 | [5. The calculation, step by step](#5-the-calculation-step-by-step) | signal chain and all parameters |
 | [6. Results](#6-results) | one movement replayed, 20 clips, 30p and 60p, the price |
 | [7. How it was measured](#7-how-it-was-measured) | method, and how far to trust the numbers |
-| [8. Tests over the whole development](#8-tests-over-the-whole-development) | 33 camera runs, unit tests with coverage, faults found and repaired |
+| [8. Tests over the whole development](#8-tests-over-the-whole-development) | 34 camera runs, unit tests with coverage, faults found and repaired |
 | [9. When Canon's own numbers come back](#9-when-canons-own-numbers-come-back) | states and reasons |
 | [10. Inside the camera](#10-inside-the-camera) | memory, stack, time, card, in detail |
 | [11. Open points](#11-open-points) | what nobody has tried yet |
@@ -154,7 +154,7 @@ It runs once for each picture and direction, in whole numbers only.
 
 ## 8. Tests over the whole development
 
-### On the camera: 33 runs
+### On the camera: 34 runs
 
 All with one EOS R5, firmware 2.2.1: first look, then measure, then change the picture, and only then build it into R Mod.
 
@@ -164,19 +164,19 @@ All with one EOS R5, firmware 2.2.1: first look, then measure, then change the p
 | 2. Measure, change nothing | 4 | an automatic test calculates our bend beside Canon's and compares 12 conditions for each picture | the last run: 1435 of 1435 pictures complete, 11 of 12 conditions good, the twelfth a false alarm of the test |
 | 3. Change the picture | 10 | the same test, Canon and Calm Edges in turns within one clip, indoors and outdoors; with the RF50mm and in one run outdoors only measured | calmer edges; the choice of the strength 0.7 out of two that ran side by side. One run counted as failed, because the camera was held still where it should move |
 | 4. Guided by the camera | 2 | 15 clips: slow, medium and fast turns and tilts, shaking, jerks | numbers for chapter 6. In the first run 23 of 32 parts were done, mostly because its instructions did not show in the viewfinder; the second run did the open parts |
-| 5. Inside R Mod | 4 | 13 clips with the test log, 4K, 4K HQ and 60 pictures a second | the last run without a fault |
+| 5. Inside R Mod | 5 | 17 clips with the test log, 4K and 4K HQ at 30, 4K and Full HD at 60 pictures a second | the last two runs without a fault. The newest one was made with the code of this version, 31 December 2026 |
 | 6. A choice of its own | 3 | menu list and quick control in our own test build: 21 openings of the list with four lines, 34 choices, power off and on, photo mode and back | Off, On and Enhanced chosen in the list or the quick control are Canon's, and the choice survives power off. The overview page did not know our choice yet, see below |
 
-More than 38,000 movie pictures of steps 2, 3 and 5 were logged and checked one by one.
+More than 40,000 movie pictures of steps 2, 3 and 5 were logged and checked one by one.
 
-**The version here has not run on a camera yet.** What is new since the last run, and tested on the computer only:
+**The code of this version ran once on a camera:** four clips, one of them with our bend (Full HD, 60 pictures a second, 15.7 seconds, turns up to 25°/s). In all 940 pictures of it our bend was used, none was missing, and Canon's was never needed. What was seen on the camera, and what was not:
 
 | Part | Ran on the camera | Not yet |
 | --- | --- | --- |
-| Bend of the picture and test log | in R Mod, step 5; there it was switched with Canon's *Enhanced* | the way in which a late picture at 60 a second is told from one at 30, the limit for lenses that were not measured, and the rest while Calm Edges is not chosen |
-| Choice in the menu and the quick control, its symbol, power off and on | in our own test build, step 6 | in R Mod; asking before each step on the card |
+| Bend of the picture and test log | in R Mod, step 5; in the newest run with the choice of its own, before that switched with Canon's *Enhanced* | the limit for lenses that were not measured, and the rest while Calm Edges is not chosen |
+| Choice in the menu and the quick control, its symbol, power off and on | in our own test build, step 6 | in R Mod, one by one |
 | Choice on the overview page and the page behind it | without our button | with it |
-| Choice on the screen behind the M-Fn button | no | all of it |
+| Choice on the screen behind the M-Fn button | in R Mod, it works | the size of its symbol, compared with Canon's |
 
 ### Faults that only the camera showed
 
@@ -186,7 +186,7 @@ More than 38,000 movie pictures of steps 2, 3 and 5 were logged and checked one 
 | The turning rate was refused in every picture | the check was wrong, not the rate; accepted in 95 % of the pictures since then |
 | Ours, then Canon's picture for a second, then ours at the begin of a clip | the change of the movie mode by REC is recognized |
 | The first turns of a clip at 60 pictures a second were bent too far | the hook measures the time from picture to picture itself |
-| The black overview page still showed Enhanced and had only Canon's three buttons | Calm Edges has its own button there too, and its own symbol behind the M-Fn button; tested on the computer, not yet seen on a camera |
+| The black overview page still showed Enhanced and had only Canon's three buttons | Calm Edges has its own button there too, and its own symbol behind the M-Fn button. The one behind the M-Fn button works on the camera, the overview page is tested on the computer only |
 
 ### On the computer
 
@@ -245,7 +245,7 @@ Fourteen places in Canon's code are hooked: two on the task that works out the b
 
 ## 11. Open points
 
-- This version on a camera ([what is new since the last run](#on-the-camera-33-runs)).
+- The parts of this version that no camera run has shown yet ([table](#on-the-camera-34-runs)).
 - **Lenses wider than 35 mm.** That is where the edges move most, and no such lens has been tried; the strength is only calculated.
 - Other bodies of the same model, and 24, 25 and 50 pictures a second.
 - Waking up from sleep during use.

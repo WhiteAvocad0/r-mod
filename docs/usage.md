@@ -374,7 +374,7 @@ python3 tools/build.py --profile extras \
 
 `--calm-edges log` is for comparing: the clips that you make while Calm Edges is chosen take turns between Canon's picture and Calm Edges, and each one gives a small text file on the SD card. It holds the movement and the bending of each picture, no serial number, name, date or position.
 
-**Evidence boundary:** the version here has not run on a camera yet. Earlier builds ran on one R5 with the RF35mm F1.8, in 4K and 4K HQ at 30 and 4K at 60 pictures a second; the choice in the menu and in the quick control ran only in separate test builds. No lens wider than 35 mm has been tried. What it changes, the log and its limits: [guide](../src/experimental/is_calm_edges/docs/calm-edges.md); results and all tests: [report](../src/experimental/is_calm_edges/docs/report.md).
+**Evidence boundary:** it ran on one R5 with the RF35mm F1.8, in 4K and 4K HQ at 30 and in 4K and Full HD at 60 pictures a second; the code of this version ran once, in Full HD at 60. The choice in the menu and in the quick control was checked step by step only in separate test builds. No lens wider than 35 mm has been tried. What it changes, the log and its limits: [guide](../src/experimental/is_calm_edges/docs/calm-edges.md); results and all tests: [report](../src/experimental/is_calm_edges/docs/report.md).
 
 ---
 

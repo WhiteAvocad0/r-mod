@@ -75,7 +75,7 @@ The clips are counted from the start of the camera, and the line and the file na
 | `Log not saved:` and a reason, `clip 4` | for example `SD card taken out` |
 | `Log waits: no SD card` | put a card in, and it is saved |
 
-For a good comparison film the same movement twice, 15 to 25 seconds each, with something far away in the picture: hold still, turn slowly, turn fast, walk a few steps. Keep a zoom lens at the same focal length for both clips, for example at 15 mm. **Wait for `Log saved` after each clip,** and leave the camera on until then.
+For a good comparison film the same movement twice, 15 to 25 seconds each, with something far away in the picture: hold still, turn slowly, turn fast, walk a few steps. Keep a zoom lens at the same focal length for both clips, for example at 15 mm. Leave Canon's **Distortion correction** on `Enable`. **Wait for `Log saved` after each clip,** and leave the camera on until then.
 
 **Look at the clips, too:** the file holds the movement and the bending, not the picture. With a lens that nobody has tried, compare the corners and straight lines near the edge in both clips.
 
@@ -87,8 +87,7 @@ The build with `--calm-edges on` writes no log and never takes turns.
 
 ## Limits
 
-- **Experimental. This exact version has not run on a camera yet.** Earlier ones ran on one R5 with one lens, the RF35mm F1.8, in 4K and 4K HQ at 30 and in 4K at 60 pictures a second; [what was tried, step by step](report.md#8-tests-over-the-whole-development). Waking up from sleep during use has not been tried. Do not use it for a clip that you cannot repeat.
-- **No lens wider than 35 mm has been tried.** For all other lenses the strength is only calculated. So with them no picture is bent further than Canon's own limit for that focal length, for example 4.0° at 15 mm and 3.4° at 24 mm. The check of the corners knows how much room the picture has, but not how the lens draws its corners.
+- **Experimental.** It ran on one R5 with one lens, the RF35mm F1.8, in 4K and 4K HQ at 30 and in 4K and Full HD at 60 pictures a second; the code of this version ran once, in Full HD at 60; [what was tried, step by step](report.md#8-tests-over-the-whole-development). Waking up from sleep during use has not been tried.- **No lens wider than 35 mm has been tried.** For all other lenses the strength is only calculated. So with them no picture is bent further than Canon's own limit for that focal length, for example 4.0° at 15 mm and 3.4° at 24 mm. The check of the corners knows how much room the picture has, but not how the lens draws its corners.
 - **Not everywhere in the camera:** the display on top of the camera shows Enhanced also for Calm Edges, and so does the crossed sign while the stabilizer switch is off. The page behind the overview has no help text for Calm Edges.
 - The choice goes to the card half a second after the last change. Without power before that, you have the choice of before. When a clip begins just while it is written, that goes on after the clip; without power before its end the camera starts with Canon's `Enhanced`.
 - **The price:** straight lines at the edge lean a little more while you turn, at most 0.9° (Canon 0.5°), in fast tilts 1.6° (Canon 1.0°). Shortly after a quick turn back the edges are no calmer than with Canon, sometimes less. In medium turns, 14 to 20°/s, it is nearly level with Canon.
