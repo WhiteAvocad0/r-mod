@@ -2,7 +2,7 @@
 
 A fourth choice of Canon's [Digital IS] beside Off, On and Enhanced. While it is chosen, R Mod works out by itself how far each
 movie picture is bent, so that its edges wobble less when the camera turns with a wide lens. Canon's Enhanced stays Canon's. Two
-hooks on Canon's task EIS, eleven in its menu, Quick Control and overview page, and a step of the resident worker (../src/calm_edges_camera.h).
+hooks on Canon's task EIS, twelve in its menu, Quick Control, overview page and dial functions, and a step of the resident worker (../src/calm_edges_camera.h).
 "log" also writes a text file of each clip, and the clips made with Calm Edges take turns with Canon's own picture.
 
 Admits the choice, names the hook extension and checks the linked image: the hooks, what the sources call, and that the
@@ -24,7 +24,8 @@ VALUES = {ON: 1, LOG: 2}  # R5_CALM_EDGES
 MODULE = Path(__file__).resolve().parents[1]
 HOOK_EXTENSION = "../../is_calm_edges/tools/calm-edges-hooks.json"  # seen from the folder of feature_contract.py, which reads it
 C_MODULES = ("calm_edges", "calm_edges_angle", "calm_edges_limit", "calm_edges_hook", "calm_edges_worker", "calm_edges_screen",
-             "calm_edges_choice", "calm_edges_list", "calm_edges_quick", "calm_edges_overview", "calm_edges_symbol", "calm_edges_keep")
+             "calm_edges_choice", "calm_edges_list", "calm_edges_quick", "calm_edges_overview", "calm_edges_dials", "calm_edges_symbol",
+             "calm_edges_keep")
 LOG_C_MODULES = ("calm_edges_log",)
 ASM_MODULES = ((MODULE / "src" / "calm_edges_hooks.S", "calm-edges-hooks.o"),)
 INPUTS = tuple(MODULE / name for name in (  # every file from which an image is made
@@ -52,10 +53,11 @@ CHOICE_HOOKS = (
     (0xE0B9B13A, 10, "28b1012805d0022805d0", "ce_name_entry"),
     (0xE0B77FB0, 8, "2de9f0410446f94d", "ce_submenu_mark_entry"),
     (0xE0B7827A, 10, "2de9f8438146464c8846", "ce_submenu_tap_entry"),
+    (0xE0C531BE, 10, "002220b1012805d00228", "ce_dials_picture_entry"),
 )
 # In the middle of a function of Canon: our part goes on there by itself
 GOES_ON = {"ce_value_entry": 0xE07A343F, "ce_value_set_entry": 0xE07A3AA5}
-WHOLE = ("ce_name_entry",)  # the whole of Canon's small function: there is no way back
+WHOLE = ("ce_name_entry", "ce_dials_picture_entry")  # the whole of a small function of Canon: there is no way back
 SYMBOLS = ("calm_edges_step", "calm_edges_angle_receive", "calm_edges_words_receive", "ce_screen_step", "ce_screen_api", "ce_shared",
            "ce_choice_read", "ce_choice_api", "ce_symbol_step", "ce_keep_step", "ce_keep_api", "ce_own", "ce_overview_api")
 HOOK_SYMBOLS = ("calm_edges_angle_entry", "calm_edges_angle_original", "calm_edges_words_entry", "calm_edges_words_original",
@@ -217,6 +219,6 @@ def check_build(choice: str, out: Path, run: Callable[..., str], data: bytes, sy
     usage = "\n".join(o.with_suffix(".su").read_text().strip() for o in on_canon_task)
     stack = check_stack(usage, run("objdump", "-dr", *on_canon_task))
     linked = verify_linked(data, symbols, facts(choice), hooks, minimum_user_left=minimum_user_left, remaining_user_bytes=remaining_user_bytes)
-    in_menu = [out / f"{name}.o" for name in C_MODULES if name.rsplit("_", 1)[1] in ("choice", "list", "quick", "overview", "symbol")]
+    in_menu = [out / f"{name}.o" for name in C_MODULES if name.rsplit("_", 1)[1] in ("choice", "list", "quick", "overview", "dials", "symbol")]
     usage = "\n".join([*(o.with_suffix(".su").read_text().strip() for o in in_menu), "root_native.c:1:1:root_mod_active\t0\tstatic"])
     return linked | {"stack_of_canon_task": stack, "stack_of_canon_menu": check_choice_stack(usage, run("objdump", "-dr", *in_menu))}

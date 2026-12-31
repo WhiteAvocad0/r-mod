@@ -25,12 +25,12 @@ import no_dump  # noqa: E402
 import xpan_build  # noqa: E402
 
 HOOK_LIST = json.loads((MODULE / "tools" / "calm-edges-hooks.json").read_text())
-PAGES = 55  # without the three that another feature of these images has too
+PAGES = 58  # without the three that another feature of these images has too
 
 
 def load_tests(loader, tests, _pattern):
     """The tests of the C files lie beside their code, and "discover -s tests" would not find them there."""
-    tests.addTests(loader.loadTestsFromNames(["test_calm_edges_code", "test_calm_edges_choice"]))
+    tests.addTests(loader.loadTestsFromNames(["test_calm_edges_code", "test_calm_edges_choice", "test_calm_edges_dials"]))
     return tests
 
 

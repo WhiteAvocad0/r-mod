@@ -105,6 +105,14 @@
       "original_bytes": "2de9f8438146464c8846",
       "destination_symbol": "ce_submenu_tap_entry",
       "resume_thumb": 3770122885
+    },
+    {
+      "role": "dial_picture",
+      "va": 3771019710,
+      "length": 10,
+      "original_bytes": "002220b1012805d00228",
+      "destination_symbol": "ce_dials_picture_entry",
+      "resume_thumb": 3771019721
     }
   ],
   "source_guard_pages": [
@@ -142,8 +150,11 @@
     "0xe0bb3000",
     "0xe0bd0000",
     "0xe0c21000",
+    "0xe0c26000",
+    "0xe0c53000",
     "0xe0c5f000",
     "0xe0c67000",
+    "0xe0c68000",
     "0xe0d34000",
     "0xe0d35000",
     "0xe0e37000",

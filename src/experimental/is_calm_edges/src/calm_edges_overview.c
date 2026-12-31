@@ -11,7 +11,7 @@
  * chosen one, the last thing it does before it is shown, we add the fourth and move all four to places that Canon has for four. From then on we mark,
  * and the touch of the fourth button is ours too. The dial of the page asks for the list again and finds four.
  *
- * The screen with dial functions behind the M-Fn button keeps Canon's three choices. */
+ * The screen with dial functions behind the M-Fn button asks the same functions; calm_edges_dials.c says when it is that one. */
 #include "calm_edges_choice.h"
 
 #define CANON_CHOICES 3u
@@ -66,11 +66,11 @@ CODE static struct ce_no fourth_ask(void)
     return no.why ? no : ce_symbol_ask();
 }
 
-/* Is it one of the two screens? Behind the M-Fn button Canon asks the same functions */
-CODE static struct ce_no screen_ask(void)
+/* Is it one of the two screens, or the one behind the M-Fn button with our four? "list": where Canon wants to know the place of the values, or 0 */
+CODE static struct ce_no screen_ask(uint32_t list)
 {
-    const uint32_t mode = CE_READ(CANON_GUI_MODE), functions = CE_READ(CANON_DIAL_FUNCTIONS);
-    if ((mode != OVERVIEW && mode != SUBMENU) || functions)
+    const uint32_t mode = CE_READ(CANON_GUI_MODE), dials = ce_dials_ask(list);
+    if (dials != CE_DIALS_OURS && (dials == CE_DIALS_CANONS || CE_READ(CANON_DIAL_FUNCTIONS) || (mode != OVERVIEW && mode != SUBMENU)))
         return (struct ce_no){CE_NO_MODE, mode};
     return fourth_ask();
 }
@@ -94,7 +94,7 @@ CODE uint32_t ce_choices_entry(uint32_t list)
             ce_refuse(CE_AT_CHOICES, no.why ? no : (struct ce_no){CE_NO_MODE, mode});
         return count;
     }
-    const struct ce_no no = screen_ask();
+    const struct ce_no no = screen_ask(list);
     if (no.why) {
         if (no.why != CE_NO_MODE)
             ce_refuse(CE_AT_CHOICES, no);
@@ -113,7 +113,7 @@ CODE uint32_t ce_value_show(uint32_t value, uint32_t from)
 {
     if (value != CE_CANONS_ENHANCED || !ce_choice_read() || O.strip || O.opening || (from | 1u) == CANON_OVERVIEW_ENTRY_ASKS)
         return value;
-    return screen_ask().why ? value : CE_OWN;
+    return screen_ask(0u).why ? value : CE_OWN;
 }
 
 /* ---- set this one ---- */
@@ -126,7 +126,7 @@ CODE uint32_t ce_value_take(uint32_t value, uint32_t now)
     }
     const uint32_t before = ce_choice_read();
     if (value == CE_OWN) {
-        const struct ce_no no = screen_ask();
+        const struct ce_no no = screen_ask(0u);
         if (no.why)
             ce_refuse(CE_AT_VALUE, no); /* what we could not check is not switched on */
         ce_choice_set(!no.why);

@@ -107,8 +107,10 @@ PLAYBACK_IMAGE	ram	0x0013F1D0	handle of the image that playback shows
 RENDERER_SLOTS	ram	0x00150AA8	pictures of the GUI renderer, 6 records of 12 bytes
 VMIX_OUTPUTS	ram	0x00150B80	outputs of the video mixer, 4 records of 52 bytes
 SUBMENU_LIST	ram	0x0018C780	where its values stand, and how many there are
+DIAL_SCREEN	ram	0x00191C78	dialog of the screen behind the M-Fn button, 0 while there is none; also when it opens from the overview page
 QUICK_BUTTONS	ram	0x00191EC8	the buttons of the open entry of Quick Control: value and page of each, +408 their count, +412 the layout
 QUICK_ENTRY_SHOWN	ram	0x001923B4	value of Digital IS for which Quick Control has drawn its entry last
+DIAL_ROWS	ram	0x001961CC	the settings of that screen, 28 bytes each: number (9 is Digital IS), +4 where its values stand, +12 their count, +16 the one that is set, +20 what draws it
 LIST_LINES	ram	0x001980CC	the lines of the open list, 20 bytes each: text, symbol, value, may it be chosen, help
 HOOK_ROOT_PEER	place	0xE0100C54	hook root_peer_shim: the second core is checked before Canon goes on
 HOOK_LOG_COPY	place	0xE02A73E6	hook export_refresh_precopy: right before Canon copies its log
@@ -129,6 +131,7 @@ HOOK_SUBMENU_MARK	place	0xE0B77FB0	hook ce_submenu_mark_entry: the page of Digit
 HOOK_SUBMENU_TAP	place	0xE0B7827A	hook ce_submenu_tap_entry: a finger on a button of that page (item, event)
 HOOK_VALUE_NAME	place	0xE0B9B13A	hook ce_name_entry: number of the text for a value of Digital IS
 HOOK_IS_ROW	place	0xE0BD010C	hook ce_list_row_entry: the text in the menu row [Digital IS]
+HOOK_DIAL_PICTURE	place	0xE0C531BE	hook ce_dials_picture_entry: the picture for a value of Digital IS on that screen (value, answer)
 HOOK_LIST_LINES	place	0xE0C67B48	hook ce_list_lines_entry: a list of the menu opens and copies its lines
 HOOK_JPEG_ENCODE	place	0xE0CCB284	hook inject_encode_entry: the hardware JPEG encoder starts
 DIALOGS	place	0xE0E37BCC	Canon's own table of dialogs: how many, then the way from the table to each

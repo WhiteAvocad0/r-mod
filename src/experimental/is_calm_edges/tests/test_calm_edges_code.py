@@ -1312,6 +1312,7 @@ WRITES = {
     "calm_edges_list.c": {"ce_own.record", "CANON_LIST_PLACE", "LINE", "LIST_COUNT"},
     "calm_edges_quick.c": {"at", "VALUE", "PAGE", "COUNT", "LAYOUT", "symbol", "CANON_QUICK_NAME_SHOWN", "CANON_QUICK_ENTRY_SHOWN",
                            "CANON_OVERVIEW_ENTRY_SHOWN", "CANON_SIGN_23_SHOWN", "CANON_SIGN_56_SHOWN", "CANON_SIGN_57_SHOWN", "CANON_SIGN_DIALOG_SHOWN"},
+    "calm_edges_dials.c": {"answer"},  # what Canon asks its own function for: the picture of a value
     "calm_edges_overview.c": {"ce_own.values", "list", "CANON_SUBMENU_LIST", "LIST_COUNT", "SECOND_TAP", "MARKED"},
     "calm_edges_symbol.c": {"at", "to", "symbol", "table", "ce_own.table", "CANON_IMAGES_GETTER"},
 }

@@ -120,6 +120,8 @@ CODE static struct ce_no table_make(void)
         CE_WRITE(table + 4u * i, canon + CE_READ(canon + 4u * i) - table);
     P.canon = enhanced - table, P.own = symbol - table;
     CE_WRITE(table + 4u * CE_IMAGE_OTHER, P.own);
+    CE_WRITE(table + 4u * CE_IMAGE_PLAIN, P.canon);
+    CE_WRITE(table + 4u * CE_IMAGE_OWN, P.own);
     ce_choice_api.clean(symbol, 4u * CE_IMAGE_WORDS); /* for whoever draws the picture past the cache */
     return CE_YES;
 }

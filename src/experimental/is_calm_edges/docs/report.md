@@ -74,7 +74,7 @@ Crop, shift and roll of the picture stay Canon's: the other ten of the 12 number
 | Menu row *Digital IS* | a fourth line in the list |
 | Quick control (Q) | a fourth button with its own symbol: hand, camera and four corners |
 | Black overview page | the entry *Digital IS* with the dial, and the page behind it with a fourth button |
-| Dial functions behind the M-Fn button | only Canon's three; Enhanced chosen there is Canon's |
+| Screen behind the M-Fn button | a fourth symbol at *Digital IS*, when Digital IS is one of the settings of this button for movies |
 
 The sign on the live picture shows the four corners too. In playback the sign of Enhanced stays Canon's, because it speaks of a clip that is on the card already.
 
@@ -176,6 +176,7 @@ More than 38,000 movie pictures of steps 2, 3 and 5 were logged and checked one 
 | Bend of the picture and test log | in R Mod, step 5; there it was switched with Canon's *Enhanced* | the way in which a late picture at 60 a second is told from one at 30, the limit for lenses that were not measured, and the rest while Calm Edges is not chosen |
 | Choice in the menu and the quick control, its symbol, power off and on | in our own test build, step 6 | in R Mod; asking before each step on the card |
 | Choice on the overview page and the page behind it | without our button | with it |
+| Choice on the screen behind the M-Fn button | no | all of it |
 
 ### Faults that only the camera showed
 
@@ -185,14 +186,14 @@ More than 38,000 movie pictures of steps 2, 3 and 5 were logged and checked one 
 | The turning rate was refused in every picture | the check was wrong, not the rate; accepted in 95 % of the pictures since then |
 | Ours, then Canon's picture for a second, then ours at the begin of a clip | the change of the movie mode by REC is recognized |
 | The first turns of a clip at 60 pictures a second were bent too far | the hook measures the time from picture to picture itself |
-| The black overview page still showed Enhanced and had only Canon's three buttons | Calm Edges has its own button there too; tested on the computer, not yet seen on a camera |
+| The black overview page still showed Enhanced and had only Canon's three buttons | Calm Edges has its own button there too, and its own symbol behind the M-Fn button; tested on the computer, not yet seen on a camera |
 
 ### On the computer
 
 | What | Tests | Covered |
 | --- | --- | --- |
-| Calm Edges in R Mod | 147 | all 271 C functions, 97 % of the lines, 88 % of the branches (gcov, both builds `on` and `log` together) |
-| Whole project R Mod | 1103, 23 of them skipped | all pass on Ubuntu with Python 3.11 and 3.13 |
+| Calm Edges in R Mod | 172 | all 277 C functions, 97 % of the lines, 89 % of the branches (gcov, both builds `on` and `log` together) |
+| Whole project R Mod | 1135, 23 of them skipped | all pass on Ubuntu with Python 3.11 and 3.13 |
 | Our test builds before R Mod | 439 | calculation, camera part, checks, menu and quick control |
 
 - **How they work:** the C files run against a small invented camera with its own memory, clock, windows and card. So a test can take the card out during a write, change the lens in a clip, or give a turning rate that is wrong for ever.
@@ -227,10 +228,11 @@ stateDiagram-v2
 
 ## 10. Inside the camera
 
-Thirteen places in Canon's code are hooked: two on the task that works out the bend, eleven on the task of the menus. A worker looks at lens, mode and setting every 20 ms. **While Calm Edges is not chosen, it rests:** two seconds after the choice has gone, when the picture is Canon's again, both hooks for the picture return at once, and the worker only looks at the choice. The eleven hooks of the menus are called only when Canon opens or uses one of these pages, and they have to stay, because they add the choice. A build with the test log does not rest, because its hooks count every recording. The files, and where they are joined into R Mod: [README](../README.md). Addresses: [addresses.md](../../../../docs/addresses.md#12-calm-edges-opt-in---calm-edges).
+Fourteen places in Canon's code are hooked: two on the task that works out the bend, twelve on the task of the menus. A worker looks at lens, mode and setting every 20 ms. **While Calm Edges is not chosen, it rests:** two seconds after the choice has gone, when the picture is Canon's again, both hooks for the picture return at once, and the worker only looks at the choice. The twelve hooks of the menus are called only when Canon opens or uses one of these pages, and they have to stay, because they add the choice. A build with the test log does not rest, because its hooks count every recording. The files, and where they are joined into R Mod: [README](../README.md). Addresses: [addresses.md](../../../../docs/addresses.md#12-calm-edges-opt-in---calm-edges).
 
 - **It writes few words of Canon's memory.** Beside the two numbers, and the words for the choice (next point), that is the address of the table of dialogs, because Canon's code finds a dialog only by that table. **From the first line on until the camera is switched off** it leads to a copy with one more dialog, the line's. So Canon finds its own dialogs through the copy too; for each of them it leads to the same place as before. No order goes to lens, sensor unit or stabilizer. The builder refuses an image that holds the address of a function that could change the motion sensors.
-- **The choice.** Canon tells the lines of a list and the buttons of a page apart by numbers. Calm Edges has one that no list of Canon's has (`0x102`), and it never gets into a setting: Canon stores `Enhanced`, and R Mod remembers beside it that Calm Edges was meant. Eleven hooks add it to the menu, the quick control and the overview page, and take the choice. Before anything is added, Canon's own lines, buttons, task, stack and texts are compared with what is known; one difference, and you have Canon's own list or buttons. The menu needs at most 112 bytes of stack there; the builder allows 300, and the camera asks for 2048 free ones.
+- **The choice.** Canon tells the lines of a list and the buttons of a page apart by numbers. Calm Edges has one that no list of Canon's has (`0x102`), and it never gets into a setting: Canon stores `Enhanced`, and R Mod remembers beside it that Calm Edges was meant. Twelve hooks add it to the menu, the quick control, the overview page and the screen behind the M-Fn button, and take the choice. Before anything is added, Canon's own lines, buttons, task, stack and texts are compared with what is known; one difference, and you have Canon's own list or buttons. The menu needs at most 112 bytes of stack there; the builder allows 300, and the camera asks for 2048 free ones.
+- **The screen behind the M-Fn button** asks Canon for the values of a setting and for the one that is set, and each step of the dial sets the next one at once. From the moment it opens it keeps the place of the values in a row of its own. Our four are given only for the row of Digital IS, and as long as that row has them; otherwise the screen keeps Canon's three, and ours come when Canon asks for the values of this row anew, normally at the next opening. A step of the dial does not ask for the pictures again, so two more picture numbers that Canon has deleted always show the same symbol there: `Enhanced` has Canon's in every case.
 - **What is written for the choice:** the lines, buttons and lists of the open page, which Canon fills anew each time; which button is marked, and whether a finger taps it a second time; the number that Canon has drawn last, so that it draws again; the addresses of two texts, one that Canon has deleted and the word Enhanced above the buttons; and the address of the function that says where Canon's table of pictures is.
 - **Its symbol** is made in the camera out of the camera's own symbol of `Enhanced`: the outlines of the two bars are replaced by four corners. Neither a picture, a table nor a text of Canon's is in R Mod; whether the camera's own symbol and lines are the known ones is told by checksums.
 - **The file `CALMEDGE.CFG`** keeps the choice. It is written half a second after the last change, and only while no clip runs and no photo is being saved. That is asked anew right before each step on the card. When a clip begins in between, the file is closed after it and written anew.
@@ -247,7 +249,6 @@ Thirteen places in Canon's code are hooked: two on the task that works out the b
 - **Lenses wider than 35 mm.** That is where the edges move most, and no such lens has been tried; the strength is only calculated.
 - Other bodies of the same model, and 24, 25 and 50 pictures a second.
 - Waking up from sleep during use.
-- The screen of dial functions behind the M-Fn button has only Canon's three choices.
 - A slow pan of about 5°/s with a small shake, and walking with 14 to 16 mm: by calculation Calm Edges may be less calm than Canon there.
 
 **You can help with a wide lens:** [guide, Compare it with Canon](calm-edges.md#compare-it-with-canon---calm-edges-log).

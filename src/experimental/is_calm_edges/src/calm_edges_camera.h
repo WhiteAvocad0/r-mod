@@ -16,7 +16,8 @@
  *   calm_edges_worker.c               every 20 ms: lens, movie mode and setting; what stands on the screen
  *   calm_edges_screen.c               the line over the live picture
  *   calm_edges_log.c                  --calm-edges log only: a text file of each clip, and the clips take turns
- *   calm_edges_choice.h               and its six files: the choice in Canon's menu, quick control and overview page, its symbol, and the file that keeps it
+ *   calm_edges_choice.h               and its seven files: the choice in Canon's menu, quick control, overview page and dial functions, its symbol, and the
+ *                                     file that keeps it
  *
  * R5_CALM_EDGES is 1 (on) or 2 (log). With 1 there is no memory for pictures and no code for files, and the clips never take turns. */
 #if !defined(R5_CALM_EDGES) || (R5_CALM_EDGES != 1 && R5_CALM_EDGES != 2)

@@ -9,6 +9,7 @@
  *   calm_edges_list.c    the fourth line of the list in the menu, and the row of the menu page
  *   calm_edges_quick.c   the fourth button of the quick control (Q)
  *   calm_edges_overview.c  the overview page with all settings, and the page with the buttons behind its entry Digital IS
+ *   calm_edges_dials.c   the dial functions, the screen behind the M-Fn button
  *   calm_edges_symbol.c  its symbol, which the camera makes out of its own symbol of Enhanced
  *   calm_edges_keep.c    a file on the card, so that the choice is still there after power off
  *
@@ -22,8 +23,12 @@
 #define CE_PLAIN 0x101u           /* only in the quick control: Canon's Enhanced while Calm Edges is on */
 #define CE_CANONS_ENHANCED 2u     /* in Canon's setting */
 #define CE_TEXT 0x1B94u           /* number of our text: one that Canon has deleted, and that nothing in its program names */
-#define CE_IMAGE_ENHANCED 0x4A5u  /* number of Canon's symbol of Enhanced */
+#define CE_IMAGE_OFF 0x4A9u       /* numbers of Canon's symbols of Off, On, */
+#define CE_IMAGE_ON 0x4A1u
+#define CE_IMAGE_ENHANCED 0x4A5u  /* and Enhanced */
 #define CE_IMAGE_OTHER 0x154u     /* the other one of the two: ours, and while Calm Edges is on Canon's. A picture that Canon has deleted */
+#define CE_IMAGE_PLAIN 0x4F6u     /* always Canon's Enhanced, and always ours, for the dial functions: a step there does not ask for the pictures again. */
+#define CE_IMAGE_OWN 0x4F7u       /* Two more that Canon has deleted */
 #define CE_IMAGE_WORDS 1046u      /* room for our symbol with its length */
 #define CE_TABLE_WORDS 2729u      /* our copy of Canon's table of pictures */
 #define CE_CTRL_STACK 0x800u      /* own choice: so many bytes of Canon's stack have to be free when it calls us. We need less than 300 */
@@ -74,6 +79,9 @@ void ce_shown_forget(void);               /* Canon draws again whatever shows th
 void ce_signs_forget(void);               /* only its signs on the live picture */
 struct ce_no ce_name_put(uint32_t ours);  /* text 0x1578 is Calm Edges, or Canon's Enhanced; CtrlSrv only */
 void ce_overview_strip(uint32_t asks);    /* 1: now it is Quick Control that asks for the values, 0: no more */
+/* ---- calm_edges_dials.c: is it the screen behind the M-Fn button that asks for the values? ---- */
+enum ce_dials { CE_DIALS_NONE, CE_DIALS_CANONS, CE_DIALS_OURS }; /* no; yes, with Canon's three; yes, with our four */
+uint32_t ce_dials_ask(uint32_t list);     /* list: where Canon wants to know the place of the values; 0: it asks for something else */
 
 /* ---- the other files, by the worker ---- */
 void ce_symbol_step(void);

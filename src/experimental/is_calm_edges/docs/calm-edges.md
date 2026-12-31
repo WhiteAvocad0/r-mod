@@ -22,11 +22,12 @@ python3 tools/build.py --profile extras \
 
 It works with the other options of `extras`, not together with XPan or custom sounds.
 
-**Calm Edges is a choice of its own beside Canon's.** `Off`, `On` and `Enhanced` stay as Canon made them. You find it in movie mode at three places:
+**Calm Edges is a choice of its own beside Canon's.** `Off`, `On` and `Enhanced` stay as Canon made them. You find it in movie mode at four places:
 
 - In the menu row **Digital IS**, as the fourth line `Calm Edges` below `Enhanced`. In some languages Canon's help below the list is longer; there the list still shows three lines, and you scroll down to the fourth.
 - In the quick control (**Q**), as the fourth button of Digital IS. Its symbol is Canon's hand and camera with four corners around them.
 - On the black overview page with all settings, at the entry Digital IS: with the dial, or with SET in the page behind it, which has a button for each choice.
+- Behind the **M-Fn** button, as the fourth symbol of Digital IS. For that, Digital IS has to be one of the settings of this button for movies: menu **Customize buttons**, M-Fn.
 
 Photo mode has only `Off` and `On`, as before; your choice comes back with movie mode. It is also there after power off: a small file on the SD card keeps it, `CALMEDGE.CFG`. Without the file, or with a damaged one, you have Canon's `Enhanced`. Canon's own setting stands on `Enhanced` while Calm Edges is chosen, so without the card the camera has Canon's `Enhanced`.
 
@@ -86,7 +87,7 @@ The build with `--calm-edges on` writes no log and never takes turns.
 
 - **Experimental. This exact version has not run on a camera yet.** Earlier ones ran on one R5 with one lens, the RF35mm F1.8, in 4K and 4K HQ at 30 and in 4K at 60 pictures a second; [what was tried, step by step](report.md#8-tests-over-the-whole-development). Waking up from sleep during use has not been tried. Do not use it for a clip that you cannot repeat.
 - **No lens wider than 35 mm has been tried.** For all other lenses the strength is only calculated. So with them no picture is bent further than Canon's own limit for that focal length, for example 4.0° at 15 mm and 3.4° at 24 mm. The check of the corners knows how much room the picture has, but not how the lens draws its corners.
-- **Not everywhere in the camera:** the screen of dial functions behind the M-Fn button has only Canon's three choices. `Enhanced` chosen there is Canon's, but while Calm Edges is on, its button shows our symbol. The display on top of the camera shows Enhanced also for Calm Edges, and so does the crossed sign while the stabilizer switch is off. The page behind the overview has no help text for Calm Edges.
+- **Not everywhere in the camera:** the display on top of the camera shows Enhanced also for Calm Edges, and so does the crossed sign while the stabilizer switch is off. The page behind the overview has no help text for Calm Edges.
 - The choice goes to the card half a second after the last change. Without power before that, you have the choice of before. When a clip begins just while it is written, that goes on after the clip; without power before its end the camera starts with Canon's `Enhanced`.
 - **The price:** straight lines at the edge lean a little more while you turn, at most 0.9° (Canon 0.5°), in fast tilts 1.6° (Canon 1.0°). Shortly after a quick turn back the edges are no calmer than with Canon, sometimes less. In medium turns, 14 to 20°/s, it is nearly level with Canon.
 - Worked out on a computer, not filmed: in a slow pan of about 5°/s a little more of a small shake can be left than with Canon, and walking with 14 to 16 mm may be less calm.

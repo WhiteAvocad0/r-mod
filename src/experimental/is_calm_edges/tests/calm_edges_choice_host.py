@@ -35,7 +35,7 @@ void ce_host_write(uint32_t at, uint32_t value)
                       at == texts + 4u * 0x1578u || within(at, CANON_QUICK_BUTTONS + 16u, 4u) || within(at, CANON_QUICK_BUTTONS + 408u, 2u) ||
                       at == CANON_QUICK_NAME_SHOWN || at == CANON_QUICK_ENTRY_SHOWN || at == CANON_IMAGES_GETTER || at == 0x600000u ||
                       within(at, ce_own.values, 4u) || within(at, CANON_SUBMENU_LIST, 2u) || at == CANON_SUBMENU + 12u || at == CANON_SUBMENU + 20u ||
-                      at == 0x610000u || at == CANON_OVERVIEW_ENTRY_SHOWN || at == CANON_SIGN_23_SHOWN || at == CANON_SIGN_56_SHOWN ||
+                      at == 0x610000u || at == 0x600008u || (within(at, CANON_DIAL_ROWS, 35u) && (at - CANON_DIAL_ROWS) % 28u == 4u) || at == CANON_OVERVIEW_ENTRY_SHOWN || at == CANON_SIGN_23_SHOWN || at == CANON_SIGN_56_SHOWN ||
                       at == CANON_SIGN_57_SHOWN || at == CANON_SIGN_DIALOG_SHOWN);
     host_put(at, value);
 }

@@ -19,12 +19,13 @@ IS stands for image stabilizer: Calm Edges is an alternative to Canon's Digital 
 | `src/calm_edges_worker.c` | every 20 ms: lens, movie mode, setting; what the line says |
 | `src/calm_edges_choice.h`, `calm_edges_choice.c` | the choice Calm Edges, and what is asked before anything of it is shown |
 | `src/calm_edges_list.c`, `calm_edges_quick.c`, `calm_edges_overview.c` | the fourth line in Canon's menu, the fourth button in the quick control, the fourth choice on the overview page and in the page behind its entry |
+| `src/calm_edges_dials.c` | the fourth choice on the screen behind the M-Fn button |
 | `src/calm_edges_symbol.c`, `calm_edges_keep.c` | its symbol, made in the camera; the file on the card that keeps the choice |
 | `src/calm_edges_screen.c` | the line, a dialog of Canon's window system |
 | `src/calm_edges_log.c` | `log` only: the text file and the turns |
 | `inc/calm_edges_entry.h` | the only header that other code of R Mod includes |
-| `inc/calm_edges_canon.h`, `calm_edges_screen_canon.h`, `calm_edges_log_canon.h`, `calm_edges_choice_canon.h` | what is Canon's: the words that are read, and the functions for dialogs, for the card, and for menu, quick control and overview page |
-| `tools/calm_edges.py`, `calm-edges-hooks.json` | the choices, the thirteen hooks, and the checks on the built image |
+| `inc/calm_edges_canon.h`, `calm_edges_screen_canon.h`, `calm_edges_log_canon.h`, `calm_edges_choice_canon.h` | what is Canon's: the words that are read, and the functions for dialogs, for the card, and for menu, quick control, overview page and the screen behind the M-Fn button |
+| `tools/calm_edges.py`, `calm-edges-hooks.json` | the choices, the fourteen hooks, and the checks on the built image |
 | `tests/` | the tests of the C files, with a small invented camera |
 
 ## Where it is joined into R Mod
@@ -34,7 +35,7 @@ It shares the resident worker, the table of the hooks and the build of `--profil
 | Place | What is there |
 | --- | --- |
 | `xpan/resident/sound_worker.c` | the call every 20 ms |
-| `xpan/feature_pages.c` | the names of the thirteen hooks |
+| `xpan/feature_pages.c` | the names of the fourteen hooks |
 | `xpan/root_native.c`, `root_native.h` | `root_mod_active()` is in these builds too |
 | `xpan/tools/xpan_build.py` | the option in the build |
 | `tools/build.py`, `contracts.py`, `no_dump.py`, `gui/`, `config/` | the option for the user, and the pages of Canon's code that are compared |

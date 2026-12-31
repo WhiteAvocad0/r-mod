@@ -1812,7 +1812,7 @@
       "sha256": "cf0905c9cbd12721c475317cd4c414a62c631b0b681ee0b9c10ff1a2fe38406f"
     }
   ],
-  "calm_edges_note": "Opt-in --calm-edges only. For the picture: the four pages of Canon's Digital IS with two hooks (PreRead E0483130, SetHom E04809AE) and the calculation whose result R Mod replaces, and the table by which the angle of the stabilizer leaks away. For the line on the screen: Canon's functions that make, show and delete a dialog and call R Mod on the task of the GUI. For the choice Calm Edges beside Off, On and Enhanced: the pages of the menu, of Quick Control and of the overview page with eleven hooks, what they call, Canon's table of pictures and its symbol of Enhanced. And the file functions. Verified only when the option is selected.",
+  "calm_edges_note": "Opt-in --calm-edges only. For the picture: the four pages of Canon's Digital IS with two hooks (PreRead E0483130, SetHom E04809AE) and the calculation whose result R Mod replaces, and the table by which the angle of the stabilizer leaks away. For the line on the screen: Canon's functions that make, show and delete a dialog and call R Mod on the task of the GUI. For the choice Calm Edges beside Off, On and Enhanced: the pages of the menu, of Quick Control, of the overview page and of the dial functions behind the M-Fn button with twelve hooks, what they call, Canon's table of pictures and its symbol of Enhanced. And the file functions. Verified only when the option is selected.",
   "calm_edges_code_fingerprints": [
     {
       "name": "calm_edges_page_e01b1000",
@@ -2088,6 +2088,20 @@
       "sha256": "15f550ecf9cd09ad3fb848d23481a9179e6fadfe55b2749e823c81e1d63f9958"
     },
     {
+      "name": "calm_edges_page_e0c26000",
+      "purpose": "dial functions behind the M-Fn button: the rows of the settings, and what a step of the dial does with them (E0C26BFE, E0C26D86)",
+      "address": 3770834944,
+      "bytes": 4096,
+      "sha256": "a8555c42b4f2ca341c0738aa7f5b1899d719d4d7b1f46332cafd77385a76c25b"
+    },
+    {
+      "name": "calm_edges_page_e0c53000",
+      "purpose": "dial functions: hook where the picture for a value of Digital IS is asked for (E0C531BE)",
+      "address": 3771019264,
+      "bytes": 4096,
+      "sha256": "7df24e773a1395a7268e341643e08cbe573389e0af4b091546e2c44881e1b9a5"
+    },
+    {
       "name": "calm_edges_page_e0c5f000",
       "purpose": "menu: finds the record of the open list by its place, and writes the help below the list",
       "address": 3771068416,
@@ -2100,6 +2114,13 @@
       "address": 3771101184,
       "bytes": 4096,
       "sha256": "7acb210c31c53c42c72efe7cccf41f583d89534fc89c16defa35e369183a9721"
+    },
+    {
+      "name": "calm_edges_page_e0c68000",
+      "purpose": "dial functions: asks for the values of a setting and goes to the next one (E0C6839E, E0C683E6)",
+      "address": 3771105280,
+      "bytes": 4096,
+      "sha256": "f16c6f52320216e22aafa09cb3b1e5537bb06414b54c4558828fbd7e8044045d"
     },
     {
       "name": "calm_edges_page_e0d34000",

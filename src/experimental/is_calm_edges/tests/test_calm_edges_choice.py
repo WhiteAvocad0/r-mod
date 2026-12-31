@@ -334,7 +334,8 @@ class OverviewTests(ChoiceTest):
         menu.lib.ce_choice_give(1)  # out of the file on the card
         self.assertEqual(menu.text_of(menu.lib.ce_name_entry(2)), "Calm Edges")
 
-    def test_behind_the_m_fn_button_canons_three_stay_and_enhanced_is_canons(self):
+    def test_elsewhere_canons_three_stay_and_enhanced_is_canons(self):
+        """Also behind the M-Fn button, as long as its rows do not have our four (test_calm_edges_dials.py)."""
         functions = number("DIAL_FUNCTIONS")
         for mode, dialog in ((0xC049, 0x45190000), (0xC001, 0), (0x2003, 0)):
             menu = self.start(chosen=True, setting=ENHANCED)
@@ -547,11 +548,12 @@ class SymbolTests(ChoiceTest):
         menu.lib.ce_images_entry()
         for n in range(1, 2729):
             a, b = ((ours + menu.get(ours + 4 * n)) & 0xFFFFFFFF), ((canons + menu.get(canons + 4 * n)) & 0xFFFFFFFF)
-            if n != 0x154:
+            if n not in (0x154, 0x4F6, 0x4F7):
                 self.assertEqual(a, b, hex(n))
         self.assertEqual((menu.image(0x4A5), menu.image(0x154)), ("enhanced", "calm edges"))
         menu.lib.ce_choice_set(1), menu.store(ENHANCED)
         self.assertEqual((menu.image(0x4A5), menu.image(0x154)), ("calm edges", "enhanced"), "they change places")
+        self.assertEqual((menu.image(0x4F6), menu.image(0x4F7)), ("enhanced", "calm edges"), "and these never")
         self.assertEqual(menu.host("cleaned"), 1)
 
     def test_the_sign_on_the_live_picture_and_canons_in_playback(self):

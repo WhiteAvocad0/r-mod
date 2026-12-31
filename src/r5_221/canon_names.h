@@ -98,8 +98,10 @@ extern unsigned char canon_playback_image[] __attribute__((aligned(4)));
 extern unsigned char canon_renderer_slots[] __attribute__((aligned(4)));
 extern unsigned char canon_vmix_outputs[] __attribute__((aligned(4)));
 extern unsigned char canon_submenu_list[] __attribute__((aligned(4)));
+extern unsigned char canon_dial_screen[] __attribute__((aligned(4)));
 extern unsigned char canon_quick_buttons[] __attribute__((aligned(4)));
 extern unsigned char canon_quick_entry_shown[] __attribute__((aligned(4)));
+extern unsigned char canon_dial_rows[] __attribute__((aligned(4)));
 extern unsigned char canon_list_lines[] __attribute__((aligned(4)));
 extern unsigned char canon_hook_root_peer[];
 extern unsigned char canon_hook_log_copy[];
@@ -120,6 +122,7 @@ extern unsigned char canon_hook_submenu_mark[];
 extern unsigned char canon_hook_submenu_tap[];
 extern unsigned char canon_hook_value_name[];
 extern unsigned char canon_hook_is_row[];
+extern unsigned char canon_hook_dial_picture[];
 extern unsigned char canon_hook_list_lines[];
 extern unsigned char canon_hook_jpeg_encode[];
 extern unsigned char canon_dialogs[];
@@ -324,8 +327,10 @@ extern unsigned char canon_text_manual_url[];
 #define CANON_RENDERER_SLOTS CANON_NUMBER(canon_renderer_slots, 0x00150AA8) /* pictures of the GUI renderer, 6 records of 12 bytes */
 #define CANON_VMIX_OUTPUTS CANON_NUMBER(canon_vmix_outputs, 0x00150B80) /* outputs of the video mixer, 4 records of 52 bytes */
 #define CANON_SUBMENU_LIST CANON_NUMBER(canon_submenu_list, 0x0018C780) /* where its values stand, and how many there are */
+#define CANON_DIAL_SCREEN CANON_NUMBER(canon_dial_screen, 0x00191C78) /* dialog of the screen behind the M-Fn button, 0 while there is none; also when it opens from the overview page */
 #define CANON_QUICK_BUTTONS CANON_NUMBER(canon_quick_buttons, 0x00191EC8) /* the buttons of the open entry of Quick Control: value and page of each, +408 their count, +412 the layout */
 #define CANON_QUICK_ENTRY_SHOWN CANON_NUMBER(canon_quick_entry_shown, 0x001923B4) /* value of Digital IS for which Quick Control has drawn its entry last */
+#define CANON_DIAL_ROWS CANON_NUMBER(canon_dial_rows, 0x001961CC) /* the settings of that screen, 28 bytes each: number (9 is Digital IS), +4 where its values stand, +12 their count, +16 the one that is set, +20 what draws it */
 #define CANON_LIST_LINES CANON_NUMBER(canon_list_lines, 0x001980CC) /* the lines of the open list, 20 bytes each: text, symbol, value, may it be chosen, help */
 #define CANON_HOOK_ROOT_PEER CANON_NUMBER(canon_hook_root_peer, 0xE0100C54) /* hook root_peer_shim: the second core is checked before Canon goes on */
 #define CANON_HOOK_LOG_COPY CANON_NUMBER(canon_hook_log_copy, 0xE02A73E6) /* hook export_refresh_precopy: right before Canon copies its log */
@@ -346,6 +351,7 @@ extern unsigned char canon_text_manual_url[];
 #define CANON_HOOK_SUBMENU_TAP CANON_NUMBER(canon_hook_submenu_tap, 0xE0B7827A) /* hook ce_submenu_tap_entry: a finger on a button of that page (item, event) */
 #define CANON_HOOK_VALUE_NAME CANON_NUMBER(canon_hook_value_name, 0xE0B9B13A) /* hook ce_name_entry: number of the text for a value of Digital IS */
 #define CANON_HOOK_IS_ROW CANON_NUMBER(canon_hook_is_row, 0xE0BD010C) /* hook ce_list_row_entry: the text in the menu row [Digital IS] */
+#define CANON_HOOK_DIAL_PICTURE CANON_NUMBER(canon_hook_dial_picture, 0xE0C531BE) /* hook ce_dials_picture_entry: the picture for a value of Digital IS on that screen (value, answer) */
 #define CANON_HOOK_LIST_LINES CANON_NUMBER(canon_hook_list_lines, 0xE0C67B48) /* hook ce_list_lines_entry: a list of the menu opens and copies its lines */
 #define CANON_HOOK_JPEG_ENCODE CANON_NUMBER(canon_hook_jpeg_encode, 0xE0CCB284) /* hook inject_encode_entry: the hardware JPEG encoder starts */
 #define CANON_DIALOGS CANON_NUMBER(canon_dialogs, 0xE0E37BCC) /* Canon's own table of dialogs: how many, then the way from the table to each */
