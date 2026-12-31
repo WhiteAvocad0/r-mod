@@ -28,6 +28,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tests"))
 sys.path.insert(0, str(XPAN_TOOLS))
 
+import canon_names  # noqa: E402
 import feature_contract  # noqa: E402
 import record_indicator as ri  # noqa: E402
 import record_indicator_log  # noqa: E402
@@ -1325,7 +1326,7 @@ class BuildPlumbingTests(unittest.TestCase):
         words = ri.config_words(t, AUDIO)
         self.assertEqual((len(words), words[0], words[1]), (14, 0x16DD4, AUDIO["singleton_slot"]))
         self.assertEqual(words, ri.config_words(ri.facts("ding"), AUDIO), "config is independent of the cues")
-        src = ri.bindings_source(t, AUDIO)
+        src = canon_names.with_numbers(ri.bindings_source(t, AUDIO))
         self.assertIn(f"(rec_tone_query_fn){hex(AUDIO['state_query'])}u", src)
         self.assertIn(f"(rec_tone_beep_fn){hex(AUDIO['beep_start'])}u", src)
         self.assertIn("int16_t rec_tone_pcm[12000] __attribute__((aligned(32)));", src)
@@ -1352,7 +1353,7 @@ class BuildPlumbingTests(unittest.TestCase):
         (hook,) = inv["hooks"]
         self.assertEqual((hook["va"], hook["length"], hook["original_bytes"]), (0xE07C6FBC, 8, "10b5044603460321"))
         self.assertEqual(hook["resume_thumb"], (hook["va"] + hook["length"]) | 1)
-        asm = (XPAN_SRC / "rec_state_hook.S").read_text()
+        asm = canon_names.with_numbers((XPAN_SRC / "rec_state_hook.S").read_text())
         self.assertIn(f"ldr pc,=0x{hook['resume_thumb']:08x}", asm)
         self.assertIn(f".global {hook['destination_symbol']}", asm)
         # push {r4,lr}; mov r4,r0; mov r3,r0; movs r1,#3 as Thumb-16 encodings.
@@ -1460,9 +1461,11 @@ def _synthetic_indicator_rom():
 # E0CD8000 and E0167000 and five guard pages to every crop build.
 # Updated for --crop-ratio: the hook and page limits and the live view row lookup in frame_row.c.
 # Updated for the ratio typed in the menu: only the same two limits (two more hooks and pages). The image is unchanged.
-# Updated for the way back to Canon on another firmware: canon_start.c is compiled and linked, handoff.ld places it.
+# Updated for the way back to Canon on another firmware: canon_start.c is compiled and linked, handoff.ld places it
+# (and the facts and the start message, which only an image for several versions has).
+# Updated for Canon's names: generated C files have names in place of the same numbers. Image and commands are unchanged.
 DEFAULT_OFF_MOCK_IMAGE_SHA256 = "d947aeb135c56d02c169d967bb363bc3c48a7fbdfc6b49a47c52d648bbc2241a"
-DEFAULT_OFF_MOCK_DIGEST = "0075d9a0a8a4d1cfc96fbeb913b61cdaa5f610d7ccecd2d09e631abdaffee661"
+DEFAULT_OFF_MOCK_DIGEST = "6509ce6745b7b1f3e260bdfa710ecebd79dff79e6c312b155f238b52057268d5"
 # Outputs that carry the source digest (every tracked input change moves it) or
 # temporary host paths; everything else must be byte-identical.
 DIGEST_OR_PATH_OUTPUTS = {"build.json", "build.log", "source-manifest.json", "observer-source.h",

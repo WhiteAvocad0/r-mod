@@ -3,8 +3,10 @@ SECTIONS {
  . = @AUTOEXEC_BASE@;
  /* The start part runs where the boot loader has put autoexec.bin, before the resident part is copied to its place. C code that
   * runs that early has to lie here with its constants (.entry_text, .entry_rodata), or it would be called where nothing is yet.
-  * The ASSERT below makes sure of it for canon_start.c. */
- .entry : { KEEP(*(.entry)) *(.entry_text) *(.entry_rodata) }
+  * The ASSERT below makes sure of it for canon_start.c.
+  * start_message.o has no section names of its own, so it is named here.
+  * .start_part_end comes last: its last word is the checksum of all in front of it. */
+ .entry : { KEEP(*(.entry)) *(.entry_text) *(.entry_rodata) *start_message.o(.text .text.* .rodata .rodata.*) KEEP(*(.start_part_end)) }
  _resident_load = ALIGN(LOADADDR(.entry)+SIZEOF(.entry),16);
  ASSERT(canon_start_prepare >= ADDR(.entry) && canon_start_prepare < _resident_load && canon_start_known >= ADDR(.entry) && canon_start_known < _resident_load, "canon_start.c has to run before anything is copied")
  .resident @RESIDENT_BASE@ : AT(_resident_load) { _resident_start = .; *(.resident) *(.resident_text) *(.resident_rodata) *(.resident_data) . = ALIGN(16); _resident_data_end = .; }

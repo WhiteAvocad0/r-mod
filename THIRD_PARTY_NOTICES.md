@@ -27,6 +27,15 @@ EOS R5 firmware `2.2.1` target constants (`0xE0100000`, `0x10000` words, signatu
 - This repository bundles **no** Canon firmware pages, vector resource payloads, or proprietary font files (`.ttf`/`.otf`).
 - [`src/experimental/xpan/tools/xpan_font.json`](src/experimental/xpan/tools/xpan_font.json) contains clean-room path coordinates for the `"XPan"` menu label (`Arial-BoldMT` metric outline), combined at offline build time with the user-supplied verified ROM resource `0xE38F614C` into `--output/menu-vector.bin`.
 
+## Stills in the Guide of the Video Tools (CC0-1.0)
+
+The user guide of the video tools has pictures that a program draws over four stills in [`src/experimental/video_tools/docs/pictures/stills`](src/experimental/video_tools/docs/pictures/stills): `interview.jpg`, `skin-tones.jpg`, `night.jpg` and `green-screen.jpg`.
+
+- **Origin:** AI-generated with OpenAI image generation in December 2026, for this guide. They show no real persons and no real places.
+- **License:** dedicated to the public domain under [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/) (`CC0-1.0`). The drawing program and the finished pictures are GPL-2.0-or-later, like the rest of the module.
+
+The [page about the pictures](src/experimental/video_tools/docs/pictures/README.md#stills-origin-and-license) says what each one shows. No image built with this repository contains them.
+
 ## GNU Arm toolchain
 
 The source checkout uses a caller-supplied `arm-none-eabi` toolchain through `--toolchain`. Bundled desktop builds include the complete xPack GNU Arm Embedded GCC **15.2.1-1.1** distribution for their host. Its `arm-toolchain/README.md` and `arm-toolchain/distro-info/licenses/` contain upstream attribution and component-specific terms, including the GCC Runtime Library Exception for covered runtime code. xPack's MIT license covers its own packaging work. GCC, Binutils, GDB, Newlib and the other libraries each retain their own licenses. [Upstream binary release](https://github.com/xpack-dev-tools/arm-none-eabi-gcc-xpack/releases/tag/v15.2.1-1.1)

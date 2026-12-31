@@ -6,6 +6,7 @@ import itertools
 import json
 import os
 from pathlib import Path
+import shutil
 import struct
 import sys
 import tempfile
@@ -18,6 +19,7 @@ sys.path.insert(0, str(ROOT / "tests"))
 
 import build as build_mod
 import features
+import firmware_tables
 from cardprep import cbasic
 from gui import checks, runner, state
 from test_audio_profile import build_wav_bytes
@@ -86,9 +88,11 @@ class StateTests(unittest.TestCase):
         s.set_profile("xpan-crop")
         s.set_option("record_indicator", "ding")
         s.set_option("record_stop_indicator", "dong")
-        view, stop_view, shot_view, count_view, ratio_view = s.option_views()
+        view, stop_view, shot_view, count_view, ratio_view, *marker_views = s.option_views()
         self.assertEqual((view.id, stop_view.id, shot_view.id, count_view.id, ratio_view.id),
                          ("record_indicator", "record_stop_indicator", "screenshot", "shutter_count", "crop_ratio"))
+        self.assertEqual([(v.id, v.enabled) for v in marker_views], [("marker_lines", False), ("marker_frame", False), ("false_color", False), ("false_color_key", False),
+                                                                   ("scopes", False), ("video_menu", False), ("quick_row", False), ("histogram", False), ("cie_diagram", False), ("playback_scopes", False)])
         self.assertTrue(shot_view.enabled)
         self.assertEqual(shot_view.value, "off")
         self.assertTrue(stop_view.enabled)
@@ -102,7 +106,7 @@ class StateTests(unittest.TestCase):
         s.set_profile("shutter-feedback")
         for view in s.option_views():
             self.assertFalse(view.enabled)
-            self.assertIn("xpan-crop", view.reason)
+            self.assertIn("extras" if view.id.startswith("marker_") or view.id in ("false_color", "false_color_key", "scopes", "video_menu", "quick_row", "histogram", "cie_diagram", "playback_scopes") else "xpan-crop", view.reason)
             self.assertEqual(view.value, "off")
         with self.assertRaisesRegex(ValueError, "xpan-crop"):
             s.set_option("record_indicator", "ding")
@@ -198,6 +202,74 @@ class StateTests(unittest.TestCase):
         self.assertNotIn(("rom", None), s.needs_check())
         self.assertEqual(s.blockers(), [])
         self.assertNotIn("--rom", s.build_argv())
+
+    def test_the_firmware_of_the_camera_can_be_chosen(self):
+        s = state.AssistantState()
+        ready(s, self.tmp)
+        self.assertEqual(s.firmware_values(), ("all", *firmware_tables.firmwares()))
+        for value in s.firmware_values():
+            s.set_firmware(value)
+            self.assertEqual(s.blockers(), [])
+            args = build_mod.build_parser().parse_args(s.build_argv())
+            self.assertEqual((args.rom, args.firmware), (None, None if value == "all" else value))
+            self.assertEqual(s.starts_on()[0]["starts_on"],
+                             firmware_tables.firmwares() if value == "all" else list(dict.fromkeys(["2.2.1", value])))
+        with self.assertRaises(ValueError):
+            s.set_firmware("9.9.9")
+
+    def test_xpan_works_on_the_firmware_that_has_canons_tables_for_it_only(self):
+        s = state.AssistantState()
+        s.set_profile("xpan-crop")
+        ready(s, self.tmp)
+        for value in ("all", "2.2.1"):
+            s.set_firmware(value)
+            self.assertEqual((s.starts_on()[0]["starts_on"], s.blockers()), (["2.2.1"], []))
+            self.assertNotIn("--rom", s.build_argv())
+        # A version chosen before for another mod is refused, by the builder's own words, and not changed in secret.
+        s.set_firmware(firmware_tables.firmwares()[-1])
+        self.assertTrue(any("Choose 2.2.1 for XPan" in b for b in s.blockers()))
+        s.set_profile("extras")
+        s.set_option("shutter_count", "total")
+        self.assertEqual((s.blockers(), s.starts_on()[0]["starts_on"][-1]), ([], firmware_tables.firmwares()[-1]))
+
+    def test_a_firmware_on_which_a_mod_does_not_work_and_a_damaged_file_block_the_build(self):
+        s = state.AssistantState()
+        firmware, option = next((f.firmware, o) for f in firmware_tables.known() for o in f.not_yet if not s.manifest.options[o].needs)
+        s.set_profile("extras")
+        s.set_option(option, next(v for v in s.manifest.options[option].values if v != "off"))
+        ready(s, self.tmp)
+        self.assertEqual(s.blockers(), [])
+        self.assertNotIn(firmware, s.starts_on()[0]["starts_on"], "left out, not refused")
+        s.set_firmware(firmware)
+        self.assertTrue(any(f"do not work on firmware {firmware} yet" in b for b in s.blockers()))
+        s.set_firmware("all")
+        self.assertEqual(s.blockers(), [])
+        s = state.AssistantState()
+        ready(s, self.tmp)
+        with mock.patch.object(firmware_tables, "known", side_effect=ValueError("2.0.0.json does not fit its checksum")):
+            self.assertTrue(any("2.0.0.json does not fit" in b for b in s.blockers()))
+        self.assertEqual(s.blockers(), [], "checked again once the file is right")
+
+    def test_a_damaged_file_blocks_only_the_builds_that_need_it(self):
+        """The same through the app: the user can still build for 2.2.1, for another version, and XPan."""
+        folder = self.tmp / "firmware" / firmware_tables.CAMERA
+        shutil.copytree(firmware_tables.FIRMWARE_DIR / firmware_tables.CAMERA, folder)
+        damaged, good = sorted(folder.glob("*.json"))[:2]
+        damaged.write_text(damaged.read_text(encoding="utf-8").replace('"0x', '"0xF', 1), encoding="utf-8")
+        s = state.AssistantState()
+        s.set_profile("shutter-feedback")
+        ready(s, self.tmp)
+        with mock.patch.object(firmware_tables, "FIRMWARE_DIR", folder.parent):
+            for firmware in ("all", damaged.stem):
+                s.set_firmware(firmware)
+                self.assertTrue(any(damaged.name in b and "does not fit its checksum" in b for b in s.blockers()), firmware)
+            for firmware in ("2.2.1", good.stem):
+                s.set_firmware(firmware)
+                self.assertEqual((s.blockers(), s.starts_on()[0]["starts_on"][-1]), ([], firmware))
+            s.set_firmware("all")
+            s.set_profile("xpan-crop")
+            ready(s, self.tmp)
+            self.assertEqual((s.blockers(), s.starts_on()[0]["starts_on"]), ([], ["2.2.1"]))
 
     def test_default_output_dir_is_under_ignored_build(self):
         m = features.load()
@@ -431,8 +503,18 @@ class RunnerTests(unittest.TestCase):
                 self.assertIn(needle, text)
             with self.assertRaises(FileExistsError):
                 runner.write_contents(s, features.load())
+            self.assertIn("Camera: Canon EOS R5 firmware 2.2.1 only.", text)
             (out / "autoexec.bin").write_bytes(b"\x02" * 64)
             self.assertFalse(runner.summarize(out).sha256_matches_build_json)
+            # Without a dump, for several firmwares: the file says which ones and that nobody has tried them.
+            record["caller_input_hashes"]["rom"] = None
+            record["firmware"] = {"starts_on": ["2.2.1", "1.0.1"], "has_run_on_a_camera": ["2.2.1"], "left_out": {"1.0.0": "why"}}
+            (out / "build.json").write_text(json.dumps(record))
+            text = runner.contents_text(runner.summarize(out), features.load())
+            for needle in ("starts on firmware 2.2.1, 1.0.1", "Nobody has tried 1.0.1 yet", "Left out: 1.0.0 (why)",
+                           "Built without a firmware copy"):
+                self.assertIn(needle, text)
+            self.assertNotIn("keep the ROM private", text)
 
             # Builds made without a firmware copy omit caller_input_hashes.rom (or set it to null).
             for variant, caller_hashes in (

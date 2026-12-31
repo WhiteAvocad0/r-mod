@@ -245,13 +245,21 @@ def validate_xpan_target_contract_consistency(
     screenshot: bool = False,
     shutter_count: bool = False,
     crop_ratio: bool = False,
+    markers: bool = False,
+    false_color: bool = False,
+    false_color_key: bool = False,
+    scopes: bool = False,
+    video_menu: bool = False,
+    quick_row: bool = False,
+    cie_diagram: bool = False,
     guard_pages: list[int] | None = None,
 ) -> None:
     """Validate base R5 2.2.1 contract plus XPan extra pages, tables, and resources (no full dump lock).
 
-    record_indicator / screenshot / shutter_count / crop_ratio admit the opt-in
+    record_indicator / screenshot / shutter_count / crop_ratio / markers / false_color admit the opt-in
     record_indicator_code_fingerprints / screenshot_code_fingerprints /
-    shutter_count_code_fingerprints / crop_ratio_code_fingerprints as coverage for their hooks and guard_pages;
+    shutter_count_code_fingerprints / crop_ratio_code_fingerprints / markers_code_fingerprints /
+    false_color_code_fingerprints as coverage for their hooks and guard_pages;
     without the option those pages never count as covered."""
     validate_target_contract_consistency(manifest, contract)
     if "dump_sha256" in xpan_contract or "rom_sha256" in xpan_contract:
@@ -313,6 +321,55 @@ def validate_xpan_target_contract_consistency(
         dump_bytes=dump_bytes,
         seen_names=seen_names,
     )
+    marker_ranges = _validate_fingerprint_list(
+        xpan_contract.get("markers_code_fingerprints"),
+        label="markers_code_fingerprints",
+        rom_base=rom_base,
+        dump_bytes=dump_bytes,
+        seen_names=seen_names,
+    )
+    color_ranges = _validate_fingerprint_list(
+        xpan_contract.get("false_color_code_fingerprints"),
+        label="false_color_code_fingerprints",
+        rom_base=rom_base,
+        dump_bytes=dump_bytes,
+        seen_names=seen_names,
+    )
+    key_ranges = _validate_fingerprint_list(
+        xpan_contract.get("false_color_key_code_fingerprints"),
+        label="false_color_key_code_fingerprints",
+        rom_base=rom_base,
+        dump_bytes=dump_bytes,
+        seen_names=seen_names,
+    )
+    scope_ranges = _validate_fingerprint_list(
+        xpan_contract.get("scopes_code_fingerprints"),
+        label="scopes_code_fingerprints",
+        rom_base=rom_base,
+        dump_bytes=dump_bytes,
+        seen_names=seen_names,
+    )
+    menu_ranges = _validate_fingerprint_list(
+        xpan_contract.get("video_menu_code_fingerprints"),
+        label="video_menu_code_fingerprints",
+        rom_base=rom_base,
+        dump_bytes=dump_bytes,
+        seen_names=seen_names,
+    )
+    row_ranges = _validate_fingerprint_list(
+        xpan_contract.get("quick_row_code_fingerprints"),
+        label="quick_row_code_fingerprints",
+        rom_base=rom_base,
+        dump_bytes=dump_bytes,
+        seen_names=seen_names,
+    )
+    cie_ranges = _validate_fingerprint_list(
+        xpan_contract.get("cie_diagram_code_fingerprints"),
+        label="cie_diagram_code_fingerprints",
+        rom_base=rom_base,
+        dump_bytes=dump_bytes,
+        seen_names=seen_names,
+    )
     if type(record_indicator) is not bool:
         raise ValueError("record_indicator must be bool")
     if type(screenshot) is not bool:
@@ -321,6 +378,20 @@ def validate_xpan_target_contract_consistency(
         raise ValueError("shutter_count must be bool")
     if type(crop_ratio) is not bool:
         raise ValueError("crop_ratio must be bool")
+    if type(markers) is not bool:
+        raise ValueError("markers must be bool")
+    if type(false_color) is not bool:
+        raise ValueError("false_color must be bool")
+    if type(false_color_key) is not bool:
+        raise ValueError("false_color_key must be bool")
+    if type(scopes) is not bool:
+        raise ValueError("scopes must be bool")
+    if type(video_menu) is not bool:
+        raise ValueError("video_menu must be bool")
+    if type(quick_row) is not bool:
+        raise ValueError("quick_row must be bool")
+    if type(cie_diagram) is not bool:
+        raise ValueError("cie_diagram must be bool")
     if record_indicator:
         page_ranges = [*page_ranges, *indicator_ranges]
     if screenshot:
@@ -329,6 +400,20 @@ def validate_xpan_target_contract_consistency(
         page_ranges = [*page_ranges, *shutter_count_ranges]
     if crop_ratio:
         page_ranges = [*page_ranges, *crop_ratio_ranges]
+    if markers:
+        page_ranges = [*page_ranges, *marker_ranges]
+    if false_color:
+        page_ranges = [*page_ranges, *color_ranges]
+    if false_color_key:
+        page_ranges = [*page_ranges, *key_ranges]
+    if scopes:
+        page_ranges = [*page_ranges, *scope_ranges]
+    if video_menu:
+        page_ranges = [*page_ranges, *menu_ranges]
+    if quick_row:
+        page_ranges = [*page_ranges, *row_ranges]
+    if cie_diagram:
+        page_ranges = [*page_ranges, *cie_ranges]
     if hooks is not None:
         for h in hooks:
             va = int(h["va"], 16) if isinstance(h["va"], str) else int(h["va"])
@@ -401,6 +486,13 @@ def admit_xpan_rom_with_provenance(
     screenshot: bool = False,
     shutter_count: bool = False,
     crop_ratio: bool = False,
+    markers: bool = False,
+    false_color: bool = False,
+    false_color_key: bool = False,
+    scopes: bool = False,
+    video_menu: bool = False,
+    quick_row: bool = False,
+    cie_diagram: bool = False,
     guard_pages: list[int] | None = None,
     crop: bool = True,
 ) -> tuple[bytes, dict]:
@@ -414,7 +506,9 @@ def admit_xpan_rom_with_provenance(
         raise ValueError("crop must be bool")
     validate_xpan_target_contract_consistency(
         manifest, contract, xpan_contract, hooks=hooks, record_indicator=record_indicator, screenshot=screenshot,
-        shutter_count=shutter_count, crop_ratio=crop_ratio, guard_pages=guard_pages,
+        shutter_count=shutter_count, crop_ratio=crop_ratio, markers=markers, false_color=false_color,
+        false_color_key=false_color_key, scopes=scopes, video_menu=video_menu, quick_row=quick_row,
+        cie_diagram=cie_diagram, guard_pages=guard_pages,
     )
     startup, provenance = admit_rom_with_provenance(data, manifest=manifest, contract=contract)
     rom_base = manifest["rom_base"]
@@ -426,6 +520,13 @@ def admit_xpan_rom_with_provenance(
         *(xpan_contract["screenshot_code_fingerprints"] if screenshot else ()),
         *(xpan_contract["shutter_count_code_fingerprints"] if shutter_count else ()),
         *(xpan_contract["crop_ratio_code_fingerprints"] if crop_ratio else ()),
+        *(xpan_contract["markers_code_fingerprints"] if markers else ()),
+        *(xpan_contract["false_color_code_fingerprints"] if false_color else ()),
+        *(xpan_contract["false_color_key_code_fingerprints"] if false_color_key else ()),
+        *(xpan_contract["scopes_code_fingerprints"] if scopes else ()),
+        *(xpan_contract["video_menu_code_fingerprints"] if video_menu else ()),
+        *(xpan_contract["quick_row_code_fingerprints"] if quick_row else ()),
+        *(xpan_contract["cie_diagram_code_fingerprints"] if cie_diagram else ()),
     ]
     extra_verified = _verify_fingerprint_entries(data, extra_entries, rom_base=rom_base)
     if hooks is not None:

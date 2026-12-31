@@ -29,7 +29,7 @@
       "cli_help": "Path to 48 kHz mono 16-bit PCM WAVE shutter clip"
     }
   },
-  "profile_cli_help": "Build profile: shutter-feedback (default, requires two WAVs), xpan-crop (no WAVs; silent unless --record-indicator or --record-stop-indicator) or extras (no WAVs, no XPan crop; needs at least one of --record-indicator, --record-stop-indicator, --screenshot, --shutter-count)",
+  "profile_cli_help": "Build profile: shutter-feedback (default, requires two WAVs), xpan-crop (no WAVs; silent unless --record-indicator or --record-stop-indicator) or extras (no WAVs, no XPan crop; needs at least one of --record-indicator, --record-stop-indicator, --screenshot, --shutter-count, --marker-lines, --marker-frame, --false-color, --scopes)",
   "profile_exclusivity": "Choose either XPan or custom startup and shutter sounds.",
   "profiles": [
     {
@@ -56,10 +56,10 @@
     },
     {
       "id": "extras",
-      "label": "Screenshot, recording sounds and shutter count (no XPan)",
-      "description": "Adds the extras you pick (the one-press screenshot, a sound when recording starts, a sound when it stops, the shutter count in the Setup menu) without the XPan crop. Canon's 16:9 option stays as it is. Pick at least one extra.",
+      "label": "Screenshot, recording sounds, shutter count, framing lines, false color and waveform or vectorscope (no XPan)",
+      "description": "Adds the extras you pick (the one-press screenshot, a sound when recording starts, a sound when it stops, the shutter count in the Setup menu, framing lines, exposure colours and a waveform or vectorscope over the live picture) without the XPan crop. Canon's 16:9 option stays as it is. Pick at least one extra.",
       "status": "private-lab-verified",
-      "status_detail": "On the developer's R5, a build with every extra ran without XPan: the start ding, RATE in playback and the shutter count worked. The shutter count also ran alone. The other extras on their own, and the stop sound without XPan, are unconfirmed.",
+      "status_detail": "On the developer's R5, a build with the screenshot, both recording sounds and the shutter count ran without XPan: the start ding, RATE in playback and the shutter count worked. The shutter count also ran alone. The other extras on their own, and the stop sound without XPan, are unconfirmed.",
       "requires_option": true,
       "inputs": {
         "startup_wav": "forbidden",
@@ -176,6 +176,161 @@
       "choices": [
         {"value": "off", "label": "Off (always 2.71:1)", "status": null},
         {"value": "camera", "label": "Set in the camera", "status": "private-lab-verified", "status_detail": "On the developer's R5 the presets, their names and the typed ratios worked and came back after power-off, and the photos had the right size, also at 16:9. Narrower ratios are refused."}
+      ]
+    },
+    {
+      "id": "marker_lines",
+      "flag": "--marker-lines",
+      "label": "Framing lines over the live picture",
+      "description": "Shows yellow lines over the live picture, on the rear screen and in the viewfinder: a small cross on the middle, a grid of thirds, or both. For photos and movies, also while you record. The lines are never in the photo or the movie. They are software only: R Mod calculates them, and Canon's code draws them together with the AF frames. Not shown while a photo is magnified, in playback or over HDMI; a magnified movie keeps its lines. Always on, unless the build has the waveform too (--scopes): then an entry of the Setup menu switches them.",
+      "profiles": ["extras"],
+      "unavailable_reason": "The framing lines need a build without XPan and without custom sounds (use extras).",
+      "default": "off",
+      "cli_help": "extras only: opt-in yellow framing lines over the live picture, never in the recording (default off; 'center' is a cross on the middle, 'grid' the thirds, 'both' the two together)",
+      "choices": [
+        {"value": "off", "label": "Off (no lines)", "status": null},
+        {"value": "center", "label": "Center cross", "status": "hardware-untested"},
+        {"value": "grid", "label": "Grid of thirds", "status": "hardware-untested"},
+        {"value": "both", "label": "Center cross and grid", "status": "hardware-untested", "status_detail": "On an EOS R5 with firmware 2.2.1 an automatic test showed lines in 16 movie modes, in standby and while recording. The aspect ratios of photos are not checked yet."}
+      ]
+    },
+    {
+      "id": "marker_frame",
+      "flag": "--marker-frame",
+      "label": "Edges of another aspect ratio",
+      "description": "Shows with two yellow lines which part of the live picture you would keep for another aspect ratio, for example 2.39:1 for cinema or 9:16 for phones. For photos and movies, also while you record. Nothing is cropped, and the lines are never in the photo or the movie. They are software only: R Mod calculates them, and Canon's code draws them together with the AF frames. No lines when the picture has the chosen ratio already. Always on, unless the build has the waveform too (--scopes): then an entry of the Setup menu switches them.",
+      "profiles": ["extras"],
+      "unavailable_reason": "The lines of another aspect ratio need a build without XPan and without custom sounds (use extras).",
+      "default": "off",
+      "cli_help": "extras only: opt-in yellow lines at the edges of another aspect ratio, never in the recording (default off; width:height, 2.39 is 2.39:1)",
+      "choices": [
+        {"value": "off", "label": "Off (no lines)", "status": null},
+        {"value": "2.39", "label": "2.39:1", "status": "hardware-untested", "status_detail": "On an EOS R5 with firmware 2.2.1 an automatic test showed lines in 16 movie modes, in standby and while recording. The aspect ratios of photos are not checked yet."},
+        {"value": "1.85", "label": "1.85:1", "status": "hardware-untested"},
+        {"value": "1:1", "label": "1:1", "status": "hardware-untested"},
+        {"value": "4:5", "label": "4:5", "status": "hardware-untested"},
+        {"value": "9:16", "label": "9:16", "status": "hardware-untested"}
+      ]
+    },
+    {
+      "id": "false_color",
+      "flag": "--false-color",
+      "label": "False color for the exposure",
+      "description": "Paints six exposure colours over the live picture in movie mode, also while you record: purple black is lost, blue just above it, green 18% gray, pink one stop more, yellow just below the end, red white is lost. Works with Canon's hardware: the display's own level unit, the one that paints the zebra, compares and paints; R Mod only sets its six free ranges. Canon's menu item Zebra switches it: with the zebra on the colours are there, with the zebra off they are gone. The stripes of the zebra stay on top. Never in the movie, not on HDMI, not for photos.",
+      "profiles": ["extras"],
+      "unavailable_reason": "False color needs a build without XPan and without custom sounds (use extras).",
+      "default": "off",
+      "cli_help": "extras only: opt-in exposure colours over the live picture in movie mode, painted by the display's zebra unit and switched by Canon's menu item Zebra (default off; 'lcd' is the rear screen, 'vf' the viewfinder)",
+      "choices": [
+        {"value": "off", "label": "Off (no colours)", "status": null},
+        {"value": "lcd", "label": "Rear screen", "status": "hardware-untested"},
+        {"value": "vf", "label": "Viewfinder", "status": "hardware-untested"},
+        {"value": "both", "label": "Rear screen and viewfinder", "status": "hardware-untested", "status_detail": "On an EOS R5 with firmware 2.2.1 an automatic test had the colours on in 16 movie modes, in standby and while recording. The levels were not compared with a gray card."}
+      ]
+    },
+    {
+      "id": "false_color_key",
+      "flag": "--false-color-key",
+      "label": "Key to the colours of false color",
+      "description": "Shows six small fields at the upper left of the live picture while the colours of false color are there, each in its colour and with a word, from dark to bright: Black, Low, 18%, +1, High, Clip. So you need not remember what a colour means. It comes and goes with the colours, on the same display. Drawn by the camera's own window system, like Canon's histogram. Never in the movie, not on HDMI. Firmware 2.2.1 only.",
+      "profiles": ["extras"],
+      "unavailable_reason": "The key to the colours needs a build without XPan and without custom sounds (use extras).",
+      "needs": {"option": "false_color", "reason": "The key explains the colours of false color. Choose false color too."},
+      "default": "off",
+      "cli_help": "extras only: opt-in key to the colours of --false-color, six fields with a word each at the upper left of the live picture, on firmware 2.2.1 (default off; needs --false-color)",
+      "choices": [
+        {"value": "off", "label": "Off (no key)", "status": null},
+        {"value": "on", "label": "On", "status": "hardware-untested"}
+      ]
+    },
+    {
+      "id": "scopes",
+      "flag": "--scopes",
+      "label": "Waveform, RGB parade and vectorscope over the live picture",
+      "description": "Shows a diagram on the rear screen in movie mode, also while you record. You choose it in the camera: in the Setup menu, the entry Manual/software URL is now called Scope: Waveform, and SET on it goes on to RGB parade, Vectorscope and Off. Waveform: how bright each part of the picture is, from left to right as in the picture, dark below, bright above. RGB parade: the same for red, green and blue, side by side. Vectorscope: which colours the picture has and how strong they are, gray is in the middle; boxes with letters show where the colours of a 75 % colour bar have to be, and a line the hue of skin. Waveform and parade have lines at 0, 25, 50, 75 and 100 percent. When no diagram is possible, the name of the entry says why. Works with Canon's hardware: the EOS R5 has the waveform unit of Canon's cinema cameras but no menu for it; the unit counts the picture and writes the diagram, R Mod opens it, adds the lines and puts the diagram on the screen. Canon's INFO button takes it away on the page without displays. With framing lines in the same build, the entry Certification Logo Display becomes their switch, Markers: On. Both choices are kept in RMODTOOL.CFG and RMODCOPY.CFG on the SD card. With the page for the video tools (--video-menu) all this is chosen there instead, and the two entries stay as they are. Canon's own two screens, the web address and the logos, cannot be opened while R Mod runs. Firmware 2.2.1 only. Not in 8K MP4 and in 4K at 100p and 120p, not in the viewfinder, not for photos. Never in the movie, not on HDMI.",
+      "profiles": ["extras"],
+      "unavailable_reason": "The waveform and the vectorscope need a build without XPan and without custom sounds (use extras).",
+      "not_with": {"option": "shutter_count", "unless": "video_menu", "reason": "Both need the entry Manual/software URL of Canon's Setup menu. Choose one of them, or add the page for the video tools."},
+      "default": "off",
+      "cli_help": "extras only: opt-in waveform, RGB parade and vectorscope over the live picture in movie mode, chosen in the camera's Setup menu and counted by the camera's own waveform unit, on firmware 2.2.1 (default off; with --shutter-count only when --video-menu is on too)",
+      "choices": [
+        {"value": "off", "label": "Off (no diagram)", "status": null},
+        {"value": "on", "label": "All three, chosen in the Setup menu", "status": "hardware-untested", "status_detail": "On an EOS R5 with firmware 2.2.1 an automatic test showed all three in 14 movie modes, in standby and while recording. The longest clip was 4 minutes, with an earlier state of the code. The values were not compared with a known signal."}
+      ]
+    },
+    {
+      "id": "video_menu",
+      "flag": "--video-menu",
+      "label": "Pages for the video tools in the camera's menu",
+      "description": "Sets the video tools on pages of their own in Canon's menu, with the keys, the dials and touch. The entry Battery info. of the Setup menu is called Assistance Functions and opens the first one: the diagram on the rear screen and in the viewfinder, how much of the picture it hides, and its kind. Two more pages set the waveform (size up to Fullscreen, side, one line or RGB or YPbPr, a spot in the middle of the picture, or the trace of one chosen line of the picture, gain, range of levels, scale) and the vectorscope (size up to Fullscreen, side, the same spot, gain, scale). A second tab, Extended Settings, has a brighter and a fading trace, Canon's own histogram (away while a diagram is there, or always shown), and where they are in the build the key to the colours of false color and the framing lines. A row that has no effect now is grey, and SET on it says why. The values are kept on the SD card, in RMODTOOL.CFG and RMODTOO2.CFG. The entries Manual/software URL and Certification Logo Display stay as they are, so the shutter count fits into the same build. Canon's own page behind Battery info. cannot be opened while R Mod runs. English in every language of the menu. Software only: Canon's own code draws the pages, and the processor makes the trace brighter or fading, which is off at the start. Firmware 2.2.1 only.",
+      "profiles": ["extras"],
+      "unavailable_reason": "The pages for the video tools need a build without XPan and without custom sounds (use extras).",
+      "needs": {"option": "scopes", "reason": "The pages set the waveform, RGB parade and vectorscope. Choose them too."},
+      "default": "off",
+      "cli_help": "extras only: opt-in pages in Canon's Setup menu for the settings of the video tools, behind Battery info., on firmware 2.2.1 (default off; needs --scopes; with it --shutter-count is possible too)",
+      "choices": [
+        {"value": "off", "label": "Off (the diagram is chosen with one entry of the menu)", "status": null},
+        {"value": "on", "label": "On", "status": "hardware-untested"}
+      ]
+    },
+    {
+      "id": "quick_row",
+      "flag": "--quick-row",
+      "label": "Quick row for the diagrams, and moving them with a finger",
+      "description": "Sets the diagrams while you film, without the menu. On the rear screen a button with a small histogram stands in the lowest line, beside Canon's touch icons and with their look; a tap on it opens a row of buttons over the live picture, in standby and while you record: WFM Off, Waveform, Vectorscope, Marks (when the framing lines are in the build), Place, the side, the size, Menu. Waveform pressed again shows its types and its gain, Vectorscope its spot, its lines and its gain. In the viewfinder, and on the rear screen too, holding the depth-of-field button for one second opens and closes the row; there a dial or the joystick goes from button to button and SET presses one. What the depth-of-field button does otherwise stays as it is. On the page Button and Touch in the menu you can choose SET or Magnify in its place, and a tap on the diagram that changes its size. While you record, Canon opens no menu, so there Menu opens the same pages as a panel over the picture. After a press on Place it says Free, and a finger on the diagram moves it to any place in the picture; it is locked again when the row closes. The new place is kept after power off, until you choose a side or Reset Position in the menu. Not in Fullscreen, which has one place. Each button changes a setting of the pages in the menu, so both always agree. A finger on a button never reaches Canon's touch focus. Software only: Canon's window system draws the buttons. Movie mode only. Firmware 2.2.1 only.",
+      "profiles": ["extras"],
+      "unavailable_reason": "The quick row needs a build without XPan and without custom sounds (use extras).",
+      "needs": {"option": "video_menu", "reason": "The row changes the settings of the pages in the menu. Choose them too."},
+      "default": "off",
+      "cli_help": "extras only: opt-in row of buttons for the diagrams over the live picture, opened by a tap or by holding the depth-of-field button, and a diagram that a finger can move, on firmware 2.2.1 (default off; needs --video-menu)",
+      "choices": [
+        {"value": "off", "label": "Off (the diagrams are set in the menu)", "status": null},
+        {"value": "on", "label": "On", "status": "hardware-untested"}
+      ]
+    },
+    {
+      "id": "histogram",
+      "flag": "--histogram",
+      "label": "Histogram as a diagram",
+      "description": "Draws Canon's histogram as a diagram of its own over the live picture, larger than Canon's and where the waveform would stand. Choose it on R Mod's page in the row WFM Function, or in the quick row. Brightness, or red, green and blue side by side, as Canon's own setting Histogram disp says. Size, Position and Opacity of the waveform hold for it, and a finger moves it. In standby and while you record, on the rear screen and in the viewfinder, about 12 times a second. The processor draws it from the numbers that Canon counts for its own histogram; the waveform hardware rests meanwhile. Never in your recording. Movie mode only. Firmware 2.2.1 only.",
+      "profiles": ["extras"],
+      "unavailable_reason": "The histogram needs a build without XPan and without custom sounds (use extras).",
+      "needs": {"option": "video_menu", "reason": "The histogram is chosen on the pages in the menu. Choose them too."},
+      "default": "off",
+      "cli_help": "extras only: opt-in histogram as a diagram over the live picture, brightness or RGB as Canon's setting says, on firmware 2.2.1 (default off; needs --video-menu)",
+      "choices": [
+        {"value": "off", "label": "Off (Canon's own histogram only)", "status": null},
+        {"value": "on", "label": "On", "status": "hardware-untested", "status_detail": "On an EOS R5 with firmware 2.2.1 an automatic test showed it in five movie modes, among them 8K MP4 and 4K at 120p. With Canon Log 3 and HDR PQ it was checked in standby only. While recording in 4K at 120p it is not proven."}
+      ]
+    },
+    {
+      "id": "cie_diagram",
+      "flag": "--cie-diagram",
+      "label": "CIE diagram",
+      "description": "Shows which colours the live picture has, in the CIE 1931 chart: the horseshoe of all colours that the eye sees, and in it the triangles of BT.709 (usual screens) and BT.2020 (HDR). Colours outside a triangle cannot be shown there as they are. Choose it on R Mod's page in the row WFM Function, or in the quick row. The processor counts the picture point by point, and that takes too long for each picture. So it is one measurement, which takes a moment, and then the diagram stands. Press CIE in the quick row again for the next one; it is also measured again when you close the menu or change the movie mode. Hold the camera still for it. It shows the colours as they are recorded, in Canon Log and HDR PQ too; not with HLG. Size, Position and Opacity of the vectorscope hold for it, and Scale switches the horseshoe and the triangles. In standby and while you record, on the rear screen and in the viewfinder; the waveform hardware rests meanwhile. Never in your recording. Movie mode only. Firmware 2.2.1 only.",
+      "profiles": ["extras"],
+      "unavailable_reason": "The CIE diagram needs a build without XPan and without custom sounds (use extras).",
+      "needs": {"option": "video_menu", "reason": "The CIE diagram is chosen on the pages in the menu. Choose them too."},
+      "default": "off",
+      "cli_help": "extras only: opt-in CIE 1931 diagram of the colours in the live picture, one measurement at a time, on firmware 2.2.1 (default off; needs --video-menu)",
+      "choices": [
+        {"value": "off", "label": "Off (no CIE diagram)", "status": null},
+        {"value": "on", "label": "On", "status": "hardware-untested", "status_detail": "On an EOS R5 with firmware 2.2.1 an automatic test measured it in Full HD and 8K MP4, in standby and while recording, and with Canon Log 3 and HDR PQ in standby only. In 4K at 120p no measurement was finished; this is repaired, and the camera has not run the repair yet. The colours were not compared with a reference."}
+      ]
+    },
+    {
+      "id": "playback_scopes",
+      "flag": "--playback-scopes",
+      "label": "Diagrams in playback",
+      "description": "Shows the diagram that you have chosen over a photo or a clip in playback too, so you can check the exposure of what you have already recorded: waveform, RGB parade, YPbPr or vectorscope, and histogram and CIE diagram when they are in the build. The settings are those of the live view: type, size, side, gain, scale and opacity, and WFM: LCD and WFM: VF switch it on each display. The camera's waveform hardware works for the live picture only, so the processor counts the image, once for each one; a moment after the image the diagram is there. Over a clip it stands when the clip is opened or paused, not while it runs. It is away in the index, while the image is enlarged, under a dialog, and on the INFO page with Canon's histogram, so INFO also gives you the image alone. In the menu WFM: LCD and WFM: VF can now be set in photo mode too. Nothing in your photos and clips is changed. Firmware 2.2.1 only.",
+      "profiles": ["extras"],
+      "unavailable_reason": "The diagrams in playback need a build without XPan and without custom sounds (use extras).",
+      "needs": {"option": "video_menu", "reason": "The diagrams are chosen on the pages in the menu. Choose them too."},
+      "default": "off",
+      "cli_help": "extras only: opt-in diagrams over a photo or a clip that stands in playback, counted by the processor, on firmware 2.2.1 (default off; needs --video-menu)",
+      "choices": [
+        {"value": "off", "label": "Off (live view only)", "status": null},
+        {"value": "on", "label": "On", "status": "hardware-untested", "status_detail": "On an EOS R5 with firmware 2.2.1 an automatic test showed five diagrams over the start image of a clip. Photos and a paused clip were not tested."}
       ]
     }
   ]

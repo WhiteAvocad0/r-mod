@@ -1,6 +1,7 @@
 #ifndef R5_CROP_STORE_H
 #define R5_CROP_STORE_H
 #include <stdint.h>
+#include "../../r5_221/canon_names.h"
 /* Opt-in --crop-ratio camera: the presets after power-off, in B:/RMOD.CFG on the SD card (512 bytes).
  *
  * Worker task (sound_worker.c, every 20 ms), never Canon's GUI task. LOAD from 1 s after the worker starts, as soon as
@@ -19,7 +20,7 @@
  * Nothing is written to a Canon setting, flash or NVRAM. */
 #define CROP_STORE_PATH "B:/RMOD.CFG"
 #define CROP_STORE_DRIVE "B:/"
-#define CROP_STORE_FIO_MOUNT 0xe07e4861u /* = CAPTURE_FIO_MOUNT (combo_capture.h) */
+#define CROP_STORE_FIO_MOUNT CANON_FIO_MOUNT_CHECK /* = CAPTURE_FIO_MOUNT (combo_capture.h) */
 #define CROP_STORE_BYTES 512u
 #define CROP_STORE_MAGIC UINT32_C(0x444f4d52) /* "RMOD" */
 #define CROP_STORE_VERSION 2u /* 1: one ratio, test builds only */
