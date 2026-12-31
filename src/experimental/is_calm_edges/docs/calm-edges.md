@@ -75,7 +75,9 @@ The clips are counted from the start of the camera, and the line and the file na
 | `Log not saved:` and a reason, `clip 4` | for example `SD card taken out` |
 | `Log waits: no SD card` | put a card in, and it is saved |
 
-For a good comparison film the same movement twice, 15 to 25 seconds each, with something far away in the picture: hold still, turn slowly, turn fast, walk a few steps. **Wait for `Log saved` after each clip,** and leave the camera on until then.
+For a good comparison film the same movement twice, 15 to 25 seconds each, with something far away in the picture: hold still, turn slowly, turn fast, walk a few steps. Keep a zoom lens at the same focal length for both clips, for example at 15 mm. **Wait for `Log saved` after each clip,** and leave the camera on until then.
+
+**Look at the clips, too:** the file holds the movement and the bending, not the picture. With a lens that nobody has tried, compare the corners and straight lines near the edge in both clips.
 
 **In the file:** version of R Mod, camera model and firmware, Canon's number of the lens model, focal length, stabilizer of the lens (on, off, none), movie mode of the clip and the one before it (of the standby, when the camera changes it at REC), movie cropping, size of the picture, limits and strength; whether this REC changed the movie mode (none, accepted, refused or waiting), and when and why Calm Edges had to begin anew the last time. For each picture: time from the begin of the clip, turning rate, angle of the stabilizer, share of the body, position of the stabilizer in the lens, Canon's bending and ours, which one is in the picture, and why. And for developers: the number of the clip since the start of the camera, the time from picture to picture before and in the clip, how long the calculation took at most, for how many pictures it took more than 200 µs, how long after the angle the last word was ready at the latest, how much stack Canon's task had left, how many seconds before the clip Calm Edges started, and whether the camera has slept since then. After a new start, also after an auto power off, the number of the clip begins at 1 again.
 
