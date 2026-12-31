@@ -51,7 +51,7 @@ A build of `shutter-feedback` or `extras` without `--rom` works on each firmware
 > [!WARNING]
 > **Only `2.2.1` has ever run on a camera.** For the other versions the addresses were compared with Canon's code on a computer, and the camera compares that code again at every start. Nobody has started R Mod on them yet. The build prints which versions are in the image and which of them nobody has tried.
 
-- **`--firmware VERSION`** makes an image for that version (and `2.2.1`) only. `--firmware 2.2.1` makes the image without any table, with the same bytes as before there was a choice. With `--rom` it is always `2.2.1`.
+- **`--firmware VERSION`** makes an image for that version (and `2.2.1`) only. `--firmware 2.2.1` makes the image without any table. This image is not byte for byte the one that R Mod built before there was a choice, and can be a few bytes larger: the start code, which every image has, now also knows the boot loader of the EOS R6 on the way back to Canon's firmware. With `--rom` it is always `2.2.1`.
 - **An option that does not work on a version** leaves that version out; the build goes on and names it with the reason. If you asked for exactly that version, the build stops.
 - **`xpan-crop` works on `2.2.1` only**, with or without a dump. Only that version has the known framing table, menu symbol and crop pages. Even with `--firmware all`, an XPan image contains no tables for other versions.
 - **BootDisk has to be on already.** The checked card of R Mod Assistant that turns it on is for `2.2.1`; on another version it changes nothing.
