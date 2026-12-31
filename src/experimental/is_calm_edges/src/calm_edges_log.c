@@ -128,7 +128,9 @@ CODE static void strength_write(struct text *to)
     add(to, "# at the begin: strength ");
     strength_add(to, (uint32_t)calm_edges_strength_find(ce_clip.first.strength, ce_clip.focal).own);
     add(to, ce_clip.first.strength ? " (measured)" : " (calculated, not measured)");
-    pair_add(to, ", our limit ", (uint32_t)calm_edges_limit_find(ce_clip.focal));
+    const int32_t ours = calm_edges_limit_find(ce_clip.focal);
+    pair_add(to, ", our limit side ", (uint32_t)ce_limit_find(ce_clip.first.strength, ours, (int32_t)ce_clip.limit[0]));
+    pair_add(to, " up ", (uint32_t)ce_limit_find(ce_clip.first.strength, ours, (int32_t)ce_clip.limit[1]));
     pair_add(to, ", Canon's limit side ", ce_clip.limit[0]);
     pair_add(to, " up ", ce_clip.limit[1]);
     add(to, " counts");
@@ -212,7 +214,7 @@ enum { HEAD_TITLE, HEAD_VERSION, HEAD_CLIP, HEAD_LENS, HEAD_STRENGTH, HEAD_MOVIE
 CODE static void head_write(struct text *to, uint32_t line)
 {
     switch (line) {
-    case HEAD_TITLE: add(to, "# Calm Edges test log, format 5. Movement and bending of each picture, nothing about you or your camera"); break;
+    case HEAD_TITLE: add(to, "# Calm Edges test log, format 6. Movement and bending of each picture, nothing about you or your camera"); break;
     case HEAD_VERSION: add(to, "# version " OBSERVER_SOURCE_ID ", EOS R5 firmware 2.2.1"); break;
     case HEAD_CLIP:
         pair_add(to, "# clip ", ce_clip.number);

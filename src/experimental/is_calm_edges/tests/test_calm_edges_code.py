@@ -450,6 +450,23 @@ class PictureTests(CameraTest):
         self.assertLessEqual(abs(camera.picture(side=9.0)[X]), 2 * 256)
         self.assertLessEqual(abs(camera.picture(side=9.0, step=0)[X]), 2 * 256)  # and when Canon asks for the picture once more
 
+    def test_ours_goes_further_than_canon_only_with_the_measured_lens(self):
+        """What the corners do beyond Canon's limit depends on how the lens draws them, and only one lens was measured."""
+        for lens, canon, most in ((MEASURED, 26, 44), (MEASURED, 17, 17), ({**WIDE, "focal": 35}, 26, 26), (WIDE, 46, 46), ({**WIDE, "focal": 15}, 85, 85),
+                                  ({**WIDE, "focal": 14}, 80, 80), ({**WIDE, "focal": 50}, 14, 14), (WIDE, 200, 64)):
+            camera = self.use(Camera(lens=lens, **{"DIGITAL_IS_LIMITS": canon, "DIGITAL_IS_LIMITS+4": canon}))
+            camera.run(8)
+            camera.follow(made_up_turns()[2])
+            furthest = max(abs(after[a]) for before, after in camera.pictures[-470:] if before != after for a in (X, Y)) / 256
+            self.assertLessEqual(furthest, most, (lens, canon))
+            self.assertGreater(furthest, 0.8 * most, (lens, canon))
+            self.tearDown()
+
+    def test_without_a_limit_of_canon_a_lens_that_was_not_measured_is_canons(self):
+        for canon in (0, -1):
+            camera = self.use(ready(lens=WIDE, **{"DIGITAL_IS_LIMITS": canon & 0xFFFFFFFF, "DIGITAL_IS_LIMITS+4": canon & 0xFFFFFFFF}))
+            self.assertEqual(ours(camera, 100), 0)
+
     def test_a_missing_rate_goes_on_and_two_do_not(self):
         camera = self.use(ready())
         last = camera.pictures[-1][1][X]
@@ -636,6 +653,14 @@ class LogTests(CameraTest):
         self.assertEqual({row["strength"] for row in rows}, {"0.80"})
         self.assertAlmostEqual(sum(float(row["turn_side"]) for row in rows) / len(rows), 6, delta=0.2)
         self.assertAlmostEqual(float(rows[30]["time_ms"]) - float(rows[0]["time_ms"]), 30 * host.PERIOD / 1000, delta=1)
+
+    def test_the_log_names_the_limit_that_counts(self):
+        for lens, canon, line in ((MEASURED, (26, 26), "our limit side 44 up 44, Canon's limit side 26 up 26"),
+                                  (WIDE, (46, 40), "our limit side 46 up 40, Canon's limit side 46 up 40")):
+            camera = self.use(Camera(ce.LOG, lens, **{"DIGITAL_IS_LIMITS": canon[0], "DIGITAL_IS_LIMITS+4": canon[1]}))
+            camera.run(6)
+            self.clip(camera, seconds=2)
+            self.assertIn(line, self.rows(camera, 1)[0][4])
 
     def test_the_choice_and_the_log_stay_for_the_whole_clip(self):
         camera = self.use(Camera(ce.LOG))
@@ -1261,11 +1286,11 @@ class LogTests(CameraTest):
                 self.assertRegex(value, rf"^({known})$")
         number = r"-?\d+(\.\d+)?"
         for line, form in zip(head, (
-            r"# Calm Edges test log, format 5\. Movement and bending of each picture, nothing about you or your camera",
+            r"# Calm Edges test log, format 6\. Movement and bending of each picture, nothing about you or your camera",
             r"# version \S+, EOS R5 firmware 2\.2\.1",
             rf"# clip {number} since the start of the camera, at the begin: Calm Edges (ON|OFF), Digital IS Enhanced, turn from (the turning rate|Canon's angle)",
             rf"# at the begin: lens model {number}, {number} mm, Lens (IS with body IS|IS on its own|without IS), its stabilizer: (on|off|none)",
-            rf"# at the begin: strength {number} \((measured|calculated, not measured)\), our limit {number}, Canon's limit side {number} up {number} counts",
+            rf"# at the begin: strength {number} \((measured|calculated, not measured)\), our limit side {number} up {number}, Canon's limit side {number} up {number} counts",
             rf"# at the begin: movie mode {number} \(before it {number}\), movie cropping (on|off), shown {number} x {number} of {number} x {number} points, "
             rf"us from picture to picture {number}, in the clip {number}",
             rf"# change of the movie mode by this REC: (none|(accepted|refused|waiting) after looks {number}(, wrong us from picture to picture meanwhile {number})?)\. Calm Edges "

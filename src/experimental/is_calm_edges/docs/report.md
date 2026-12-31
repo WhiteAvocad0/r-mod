@@ -62,7 +62,7 @@ Canon bends each picture against this movement. But the angle behind the bend is
 | Angle it follows | the one that also steers the sensor | its own, added up from the turning rate |
 | Back to straight | much quicker in a pan or near the end of the sensor's travel | equally slow, 0.08 Hz; quicker only near the furthest bend |
 | Wanted turns | the angle is forgotten faster | taken off first: partly from 5°/s, wholly from 10°/s |
-| Furthest bend at 35 mm | 2.8°, then a hard stop | 4.8°, slowing down before it |
+| Furthest bend | 2.8° at 35 mm, then a hard stop | 4.8° with the RF35mm F1.8; with every other lens no further than Canon. It slows down before it |
 | Strength | full | 0.7 for the RF35mm F1.8, 0.8 from 14 to 28 mm, falling to 0.5 at 50 mm |
 
 Crop, shift and roll of the picture stay Canon's: the other ten of the 12 numbers are not touched.
@@ -100,7 +100,7 @@ It runs once for each picture and direction, in whole numbers only.
 | 2 Pan or shake | a slow mean of the turn is the pan, and it is taken off. A picture that stays bent to one side counts as a slow pan | mean of 0.3 Hz; from 5°/s partly, from 10°/s wholly; held bent: mean of 0.1 Hz, from 0.37° partly, from 1.37° wholly |
 | 3 Own angle | adds up what is left and slowly forgets it. Canon's slow filter, the cause of the swing after a turn, is not in it | 0.08 Hz, also in a pan |
 | 4 Strength | the bend that suits the lens | see the table above |
-| 5 Soft limit | slows down before the furthest bend, no corner in the movement. The own angle is forgotten a little faster there | from 3/4 of the limit on; 4.8° at 35 mm, 3.8° at 14 mm; at the limit 0.1 Hz more |
+| 5 Soft limit | slows down before the furthest bend, no corner in the movement. The own angle is forgotten a little faster there | from 3/4 of the limit on; 4.8° with the RF35mm F1.8, with every other lens Canon's own limit for its focal length: 3.5° at 14 mm, 4.0° at 15 mm, 3.4° at 24 mm; at the limit 0.1 Hz more |
 | 6 Corners | crop, shift, roll and bend together must not show an empty edge | 1/8 of the room is kept free |
 
 ![Three diagrams: wobble that is left over frequency for a small and a large shake, and during a pan of different speeds](images/frequency.png)

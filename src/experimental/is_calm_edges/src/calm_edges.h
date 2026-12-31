@@ -120,7 +120,7 @@ void calm_edges_state_clear(struct calm_edges *state);
  *  @param focal mm, as Canon counts with it now; a zoom may change it with every picture @return {0, 0}: leave this lens to Canon */
 struct calm_edges_strength calm_edges_strength_find(uint32_t lens, uint32_t focal);
 /** @return counts for .limit: 4.8 degree, never less than the 44 of the 35 mm. A wide lens needs more counts for the same turn, but gets at most 85, the most that Canon
- *  itself uses: 4.6 degree at 17 mm, 3.8 at 14 mm */
+ *  itself uses: 4.5 degree at 17 mm, 3.7 at 14 mm. The caller may go less far: ce_limit_find() does so with every lens that was not measured */
 int32_t calm_edges_limit_find(uint32_t focal);
 /** @return the strength that counted for the own angle in the last picture, in 1/256: with a zoom it follows calm_edges_strength_find() softly. 0: no own word was worked out */
 uint32_t calm_edges_strength_now_read(const struct calm_edges *state);

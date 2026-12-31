@@ -12,7 +12,7 @@
 #define ODD_MOST 3u        /* pictures: so long Canon's time between two pictures may be wrong when REC changes the movie mode */
 #define AXIS_STATE 0x0Cu   /* in Canon's record of an output axis: 0 off, 1 runs, 2 starts, 3 ends, 4 tripod, 5 leaves the tripod */
 #define AXIS_RUNS 1u
-#define LIMIT_CANON 26     /* counts: as far as Canon's own words go at 35 mm */
+#define LIMIT_CANON 26     /* counts: as far as Canon's own words go at 35 mm without movie cropping */
 /* In the memory of the sensors, CANON_MOTION_BLOCK */
 #define AT_ORDER 0x40u     /* not 0: a new mean is ordered and not there yet */
 #define AT_ADJUSTMENT 0x50u /* of the factory, 0.01 degree/s, up/down, +2 left/right */
@@ -261,6 +261,14 @@ CODE static NOINLINE void end_read(uint32_t frame)
         rate_read(frame);
 }
 
+/* Ours goes further than Canon only with the lens that was measured, and there only as long as Canon has its usual limit: it has a smaller one with movie
+ * cropping. With every other lens Canon's own limit for this focal length counts: how far the corners may go depends on how the lens draws them, and nobody has
+ * measured that. calm_edges_corner_load() knows the room, but not the lens */
+CODE int32_t ce_limit_find(uint32_t lens, int32_t ours, int32_t canon)
+{
+    return canon < (lens != CALM_EDGES_LENS_OTHER ? LIMIT_CANON : ours) ? canon : ours;
+}
+
 /* Strength and limit belong to the focal length, which a zoom changes with every picture */
 CODE static NOINLINE void strength_follow(uint32_t focal)
 {
@@ -270,12 +278,8 @@ CODE static NOINLINE void strength_follow(uint32_t focal)
         H.strength = calm_edges_strength_find(H.lens, focal);
         H.limit = calm_edges_limit_find(focal);
     }
-    /* Canon has a smaller limit in some cases (movie cropping): then ours goes no further than that */
-    const int32_t usual = H.lens != CALM_EDGES_LENS_OTHER ? LIMIT_CANON : H.now.mode & 0xFFu ? H.limit : 1;
-    for (uint32_t a = 0u; a < 2u; ++a) {
-        const int32_t canon = (int32_t)CE_READ(CANON_DIGITAL_IS_LIMITS + 4u * a);
-        H.picture.limit[a] = canon < usual && canon < H.limit ? canon : H.limit;
-    }
+    for (uint32_t a = 0u; a < 2u; ++a)
+        H.picture.limit[a] = ce_limit_find(H.lens, H.limit, (int32_t)CE_READ(CANON_DIGITAL_IS_LIMITS + 4u * a));
 }
 
 /* 0: another picture. REC may change the movie mode; when the pictures then really come at another rate, that is another one too */

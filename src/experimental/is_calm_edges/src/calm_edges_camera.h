@@ -154,6 +154,9 @@ enum { CE_LENS_SHARES = 1u, CE_LENS_TARGET = 2u, CE_LENS_STABILIZER = 4u, CE_LEN
 #define CE_LENS_COUNTS (CE_LENS_SHARES | CE_LENS_STABILIZER | CE_LENS_SWITCH | CE_LENS_READY | CE_LENS_BENDS | CE_LENS_TOLD)
 uint32_t ce_lens_state(void);
 
+/* How far a picture may be bent, in counts. "ours": calm_edges_limit_find(), "canon": Canon's limit now, for the same axis */
+int32_t ce_limit_find(uint32_t lens, int32_t ours, int32_t canon); /* calm_edges_hook.c */
+
 /* ---- called by calm_edges_hooks.S, task EIS. The entry of the worker: calm_edges_entry.h ---- */
 void calm_edges_angle_receive(uint32_t frame, int32_t up, int32_t side);
 void calm_edges_words_receive(uint32_t frame, int32_t *matrix);

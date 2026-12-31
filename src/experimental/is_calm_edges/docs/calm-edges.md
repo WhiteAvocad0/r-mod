@@ -50,7 +50,7 @@ A line over the live picture says for five seconds what is going on, after you c
 | Angle it follows | the one that also steers the sensor | its own, added up from the turning rate |
 | Back to straight | much quicker in a pan or near the end of the sensor's travel | equally slow, 0.08 Hz; quicker only near the furthest bend |
 | Wanted turns | the angle is forgotten faster | taken off first: partly from 5°/s, wholly from 10°/s |
-| Furthest bend at 35 mm | 2.8°, then a hard stop | 4.8°, slowing down before it |
+| Furthest bend | 2.8° at 35 mm, then a hard stop | 4.8° with the RF35mm F1.8; with every other lens no further than Canon. It slows down before it |
 | Strength | full | 0.7 for the RF35mm F1.8, 0.8 from 14 to 28 mm, falling to 0.5 at 50 mm |
 
 Crop, shift and roll of the picture, the motors of lens and sensor and all stored settings stay Canon's. With a value that is missing or cannot be right, the picture gets Canon's own numbers. The corners of each picture are checked, so that no empty edge shows.
@@ -83,7 +83,7 @@ The build with `--calm-edges on` writes no log and never takes turns.
 ## Limits
 
 - **Experimental.** It has run on one R5 with one lens, the RF35mm F1.8, in 4K and 4K HQ at 30 and in 4K at 60 pictures a second; [what was tried, step by step](report.md#8-tests-over-the-whole-development). Waking up from sleep during use has not been tried. Do not use it for a clip that you cannot repeat.
-- **No lens wider than 35 mm has been tried.** For all other lenses the strength is only calculated.
+- **No lens wider than 35 mm has been tried.** For all other lenses the strength is only calculated. So with them no picture is bent further than Canon's own limit for that focal length, for example 4.0° at 15 mm and 3.4° at 24 mm. The check of the corners knows how much room the picture has, but not how the lens draws its corners.
 - **Not everywhere in the camera:** the screen of dial functions behind the M-Fn button has only Canon's three choices. `Enhanced` chosen there is Canon's, but while Calm Edges is on, its button shows our symbol. The display on top of the camera shows Enhanced also for Calm Edges, and so does the crossed sign while the stabilizer switch is off. The page behind the overview has no help text for Calm Edges.
 - The choice goes to the card half a second after the last change. Without power before that, you have the choice of before.
 - **The price:** straight lines at the edge lean a little more while you turn, at most 0.9° (Canon 0.5°), in fast tilts 1.6° (Canon 1.0°). Shortly after a quick turn back the edges are no calmer than with Canon, sometimes less. In medium turns, 14 to 20°/s, it is nearly level with Canon.
