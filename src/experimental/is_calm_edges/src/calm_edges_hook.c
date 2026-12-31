@@ -51,10 +51,11 @@ static struct {
     uint32_t quality, used;
     uint32_t period, fresh;        /* us since the picture before; us after its angle at which a mean may be the one of the next picture already */
     uint32_t odd;                  /* pictures in a row in the movie mode of the clip, but at another picture rate */
-    uint32_t clip, own, begin;
+    uint32_t own, begin;
     uint32_t task, place;          /* who calls us, and how deep its stack is */
+    uint32_t empty;                /* 1: we rest, and .calculation is cleared */
 #if CE_LOG
-    uint32_t keeps, stops, canon;
+    uint32_t clip, keeps, stops, canon;
 #endif
 } H;
 static struct {                    /* the mean of the picture before */
@@ -107,6 +108,8 @@ CODE static NOINLINE void angle_give(uint32_t frame, uint32_t angle, uint32_t st
 /* Hook at PreRead: Canon has just read the angle of the stabilizer for this picture */
 CODE void calm_edges_angle_receive(uint32_t frame, int32_t up, int32_t side)
 {
+    if (ce_shared.rests)
+        return;
     depth_note();
     struct waiting *to = &H.waiting[frame & (WAITING - 1u)];
     to->known = ce_sensors_on();
@@ -411,23 +414,22 @@ CODE static NOINLINE void clip_begin(uint32_t told)
 }
 #endif
 
+#if CE_LOG
 /* Whose words a clip gets, and whether its pictures are kept, is settled with its first picture and stays until its end */
 CODE static NOINLINE void clip_follow(uint32_t told)
 {
     const uint32_t clip = CE_READ(CANON_RECORDING_STATE) == CE_RECORDS;
-#if CE_LOG
     const uint32_t begins = clip && (!H.clip || ce_clip.stops != H.stops);
-#else
-    const uint32_t begins = clip && !H.clip;
-#endif
     if (told && (begins || !H.clip))
         H.own = H.now.own;
-#if CE_LOG
     if (begins)
         clip_begin(told);
-#endif
     H.clip = clip;
 }
+#else
+/* Without the log each picture is for our words, also when Calm Edges is chosen for the first time while a clip runs */
+CODE static void clip_follow(uint32_t told) { H.own = told ? H.now.own : H.own; }
+#endif
 
 #if CE_LOG
 CODE static uint32_t half(int32_t number) { return (uint32_t)calm_edges_number_limit(number, 0x7FFF); }
@@ -522,6 +524,13 @@ CODE static NOINLINE void picture_do(uint32_t frame, int32_t *matrix)
 /* Hook at SetHom: the 12 words for this picture are ready, and Canon stores them right after us */
 CODE void calm_edges_words_receive(uint32_t frame, int32_t *matrix)
 {
+    if (ce_shared.rests) {
+        if (!H.empty)
+            calm_edges_state_clear(&H.calculation); /* once: when it is chosen again, nothing of before is left */
+        H.empty = 1u;
+        return;
+    }
+    H.empty = 0u;
     H.begin = ce_clock();
     depth_note();
     ce_shared.place = H.place;

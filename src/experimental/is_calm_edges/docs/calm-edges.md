@@ -30,6 +30,8 @@ It works with the other options of `extras`, not together with XPan or custom so
 
 Photo mode has only `Off` and `On`, as before; your choice comes back with movie mode. It is also there after power off: a small file on the SD card keeps it, `CALMEDGE.CFG`. Without the file, or with a damaged one, you have Canon's `Enhanced`. Canon's own setting stands on `Enhanced` while Calm Edges is chosen, so without the card the camera has Canon's `Enhanced`.
 
+In a build with `--calm-edges on`, nothing is calculated for the movie pictures while `Off`, `On` or `Enhanced` is chosen.
+
 A line over the live picture says for five seconds what is going on, after you choose `Calm Edges` and when something changes. It is not in the clip. It does not show in menus, and not while an HDMI cable is in.
 
 | Line | Meaning |

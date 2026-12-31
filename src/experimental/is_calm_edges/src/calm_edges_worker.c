@@ -68,6 +68,7 @@ static struct {
     uint32_t waits;                                  /* looks in a row in which a change by REC was not good yet */
     uint32_t period, measured, whole, restart, frame, time, canon_period;
     uint32_t task, stack;                            /* Canon's task as we saw it last, and the start of its stack */
+    uint32_t unchosen; /* ticks since it was chosen last, up to SETTLES */
     uint32_t chosen, movie, passes, passed; /* passes: since when the reason may last only a moment */
     uint32_t maybe, since, said, left, event, event_left, event_clip, live; /* the line: what it would say and since when; what it says and for how long */
 #if CE_LOG
@@ -528,7 +529,7 @@ CODE static uint32_t state_find(void)
 {
     uint32_t why = W.next.why;
     const uint32_t passes = why == CE_WHY_SETTLES || why == CE_WHY_SENSORS || why == CE_WHY_STACK; /* that one until the first picture has come */
-    if (!passes || !W.passes)
+    if (!passes || !W.passes || !W.chosen)
         W.passed = W.ticks;
     W.passes = passes;
     if (!W.chosen || !W.movie)
@@ -660,6 +661,27 @@ CODE static void log_step(void)
 }
 #endif
 
+/* 1: Calm Edges is not chosen, and long enough for our last word to have gone out softly. Then lens and movie mode need no look, and the hooks rest. When it
+ * is chosen again all of it is looked at at once, and what was found settles as after any change */
+CODE static uint32_t rest_find(void)
+{
+#if CE_LOG
+    return 0u; /* the log counts all recordings, and it must not begin in the middle of one */
+#else
+    if (W.chosen) {
+        W.unchosen = 0u;
+        if (ce_shared.rests) {
+            W.settles = SETTLES;
+            W.restart = 1u;
+            W.looked = W.ticks - LOOK;
+        }
+        return 0u;
+    }
+    W.unchosen += W.unchosen < SETTLES;
+    return W.unchosen == SETTLES;
+#endif
+}
+
 CODE void calm_edges_step(void)
 {
     if (!root_mod_active())
@@ -684,7 +706,8 @@ CODE void calm_edges_step(void)
 #else
     W.next.own = 1u;
 #endif
-    if (W.ticks - W.looked >= LOOK) {
+    const uint32_t rests = rest_find();
+    if (!rests && W.ticks - W.looked >= LOOK) {
         W.looked = W.ticks;
         if (W.table != 1u)
             table_read();
@@ -692,8 +715,10 @@ CODE void calm_edges_step(void)
     }
     if (!W.looked)
         return; /* nothing has been looked at yet */
-    if (!conditions_same())
+    if (!rests && !conditions_same())
         conditions_give();
+    CE_BARRIER(); /* the hooks begin again only with conditions of now */
+    ce_shared.rests = rests;
     state_step();
     line_step();
 }

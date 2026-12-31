@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from calm_edges_host import Camera  # noqa: E402  isort: skip (it says where canon_names is)
+from calm_edges_host import CONDITIONS, TICK, Camera, ce  # noqa: E402  isort: skip (it says where canon_names is)
 import calm_edges_choice_host as host  # noqa: E402
 from calm_edges_choice_host import ENHANCED, OFF, ON, OURS, Menu, number  # noqa: E402
 
@@ -772,6 +772,80 @@ class PictureTests(ChoiceTest):
         camera.lib.ce_choice_set(0)
         camera.run(4, side=6.0)
         self.assertTrue(all(before == after for before, after in camera.pictures[-30:]))
+
+    @staticmethod
+    def work(camera):
+        """What tells whether the hooks and the look at lens and movie mode still work: the last angle that the first hook has noted, and the number of the conditions."""
+        shared = (host.C.c_uint32 * (4 * CONDITIONS + 107)).in_dll(camera.lib, "ce_shared")
+        return shared[4 * CONDITIONS + 105], max(shared[place * CONDITIONS] for place in range(4))
+
+    def test_while_it_is_not_chosen_the_hooks_rest(self):
+        for choose in (lambda c: c.lib.ce_choice_set(0), lambda c: c.put(DIGITAL_IS=3), lambda c: c.put(DIGITAL_IS=0)):
+            camera = Camera()
+            camera.run(8, side=6.0)
+            self.assertEqual(self.work(camera)[0], camera.frame)
+            choose(camera)
+            camera.run(3, side=6.0)
+            rested = self.work(camera)
+            camera.lens(focal=24, name=b"RF24-105mm F4 L IS USM", model=0x1234)
+            camera.run(10, side=6.0)
+            self.assertEqual(self.work(camera), rested)
+            self.assertTrue(all(before == after for before, after in camera.pictures[-290:]))
+
+    def test_it_fades_before_the_hooks_rest(self):
+        camera = Camera()
+        camera.run(8), camera.run(1.5, side=9.0)
+        camera.lib.ce_choice_set(0)
+        gone = [abs(camera.pictures[-1][1][9])]
+        for _ in range(90):
+            camera.run(0.04, side=9.0)
+            gone.append(abs(camera.pictures[-1][1][9]))
+        self.assertGreater(gone[1], gone[0] // 2)
+        self.assertTrue(all(abs(b - a) <= gone[0] // 3 for a, b in zip(gone, gone[1:])), gone)
+        self.assertEqual(gone[-1], 0)
+
+    def test_chosen_again_it_begins_anew_with_the_lens_of_now(self):
+        camera = Camera()
+        camera.run(8), camera.run(1.5, side=9.0)
+        camera.lib.ce_choice_set(0)
+        camera.run(5, side=9.0)
+        camera.lens(focal=24, name=b"RF24-105mm F4 L IS USM", model=0x1234)
+        camera.run(5)
+        camera.lib.ce_choice_set(1)
+        begin = len(camera.pictures)
+        camera.run(1.9)
+        self.assertTrue(all(before == after for before, after in camera.pictures[begin:]), "it settles for two seconds")
+        camera.run(3), camera.run(2, side=6.0)
+        self.assertTrue(all(before != after for before, after in camera.pictures[-30:]))
+        self.assertEqual(camera.shown[-1], "Calm Edges on (calculated)")
+
+    def test_chosen_for_the_first_time_while_a_clip_runs(self):
+        """Also when no movie picture had come before the hooks rested, as after a start in photo mode: they know nothing of Canon's task then."""
+        for first in (0, 5):
+            camera = Camera(chosen=False)
+            for _ in range(250):
+                camera.time += TICK
+                camera.number("clock").value = camera.next = camera.time
+                camera.tick()
+            camera.run(first)
+            camera.put(RECORDING_STATE=3)
+            camera.run(3, side=6.0)
+            self.assertEqual(self.work(camera)[0], 0)
+            camera.lib.ce_choice_set(1)
+            camera.run(8, side=6.0)
+            self.assertTrue(all(before != after for before, after in camera.pictures[-30:]), first)
+            self.assertEqual(camera.shown, ["Calm Edges on"])
+
+    def test_with_the_log_the_hooks_never_rest(self):
+        """They count the recordings, and a log must not begin in the middle of one."""
+        camera = Camera(ce.LOG, chosen=False)
+        camera.run(10)
+        self.assertEqual(self.work(camera)[0], camera.frame)
+        camera.put(RECORDING_STATE=3)
+        camera.run(3)
+        camera.lib.ce_choice_set(1)
+        camera.run(5), camera.put(RECORDING_STATE=0), camera.run(5)
+        self.assertEqual(camera.files, {})
 
 
 if __name__ == "__main__":

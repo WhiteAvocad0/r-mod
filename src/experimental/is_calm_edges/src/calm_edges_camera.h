@@ -89,6 +89,8 @@ struct ce_shared {
     volatile uint32_t current, alive;     /* which of them; the clock at the last tick of the worker */
     volatile uint32_t chosen;             /* by the worker: 1: Calm Edges is what the user has chosen, and Canon's setting is Enhanced */
     volatile uint32_t clip;               /* by the worker: not 0: a clip runs, or has ended a moment ago */
+    volatile uint32_t rests;              /* by the worker: 1: Calm Edges has not been chosen for two seconds, so both hooks only let Canon go on. Never with the
+                                           * log: there the hook counts every recording */
     uint16_t loss[CE_STEPS];              /* what the angle loses 4000 times a second at each step, 1/65536; 0 until it is read */
     volatile uint32_t read_frame, read_time; /* by the hook: the last angle, for the time between two pictures */
     volatile uint32_t task, place, deepest; /* by the hook: Canon's record of its task, the address of its stack at the last call and at the deepest one; 0: not called yet */
