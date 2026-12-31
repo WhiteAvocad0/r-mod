@@ -112,7 +112,7 @@ def make_synthetic_xpan_contract_and_rom() -> tuple[dict, dict, dict, list[dict]
     for idx, region in enumerate(xpan_contract["extra_code_fingerprints"]):
         addr = region["address"]
         r_len = region["bytes"]
-        if main_start <= addr < main_end:
+        if main_start <= addr < main_end or r_len != 4096:  # a single function may lie in one of the pages: leave it as it is
             continue
         r_off = addr - rom_base
         pattern = hashlib.sha256(f"xpan-page:{region['name']}:{idx}".encode()).digest()
@@ -188,7 +188,8 @@ class XPanContractsTests(unittest.TestCase):
         self.assertNotIn("dump_sha256", XPAN_TARGET_CONTRACT)
         self.assertNotIn("rom_sha256", XPAN_TARGET_CONTRACT)
         self.assertEqual(XPAN_TARGET_CONTRACT["admission_mode"], "immutable_code_fingerprints")
-        self.assertEqual(len(XPAN_TARGET_CONTRACT["extra_code_fingerprints"]), 156)
+        sizes = [e["bytes"] for e in XPAN_TARGET_CONTRACT["extra_code_fingerprints"]]
+        self.assertEqual((sizes.count(4096), sum(size <= 64 for size in sizes), len(sizes)), (156, 3, 159))  # pages, single functions
 
         bad = copy.deepcopy(XPAN_TARGET_CONTRACT)
         bad["dump_sha256"] = "0" * 64

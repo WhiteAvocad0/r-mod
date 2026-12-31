@@ -1,5 +1,6 @@
 #ifndef R5_ONE_PRESS_H
 #define R5_ONE_PRESS_H
+#include "../../r5_221/canon_names.h"
 /* One-press screenshot JPEG, v1 (opt-in --screenshot). Owner of the job
  * state, the 284-byte develop block, the source check (view or last good),
  * the deferred start (screenshot anywhere, below) and the R5CA rows.
@@ -43,11 +44,11 @@
  * row layout stays the same. */
 #include <stdint.h>
 
-#define OP_GUI_PLAYBACK 0x2002u /* GUI mode word in playback (seen on camera) */
+#define OP_GUI_PLAYBACK CANON_GUI_MODE_IS_PLAYBACK /* GUI mode word in playback (seen on camera) */
 #define OP_TIMEOUT_TICKS 1500u  /* 30 s of 20 ms ticks; a stock S2 job is about 1 s, ours about 5 s */
 /* GuiUniqueDataStorage (0x13F0F4, static) + 0xDC: playback's current image handle
  * (getter E0750DAC; E0750D92 sets it and publishes property 0x02050000). */
-#define OP_GUI_VIEW_HANDLE 0x0013f1d0u
+#define OP_GUI_VIEW_HANDLE CANON_PLAYBACK_IMAGE
 #define OP_DRIVE_B 2u /* card B (e.g. handle 0x919000C0 on camera) */
 /* Canon's object handle, E07E1724(drive, dir, file, sub). */
 #define OP_HANDLE(dir, file) ((OP_DRIVE_B << 30) | (1u << 28) | ((dir) << 18) | ((file) << 4))
@@ -58,15 +59,15 @@
 #define OP_SUB_JPEG 2u
 
 /* Thumb entries, ROM 2.2.1. */
-#define OP_INDEV_START 0xe0548f8bu    /* (handle, block, startCBR, doneCBR, [sp] flag) */
-#define OP_INDEV_END 0xe0549259u      /* (save, block, endCBR); also our H8 */
-#define OP_FM_RESIZE_INFO 0xe0a08bd1u /* FM_GetFileObjectForResize(handle, info): odd = error */
-#define OP_GUI_RELEASE_FILE 0xe07104f5u
-#define OP_SET_GUI_BUSY 0xe07c5f53u   /* guiSetInnerDevelopBusy(v): [base+0x4C] = v, posts the GUI event */
-#define OP_SET_INDEV_BUSY 0xe07c5f7fu /* SetINDEVBusyOnDevelop(v): [base+0x50] = v */
-#define OP_GUI_BUSY 0xe07c5f79u       /* returns [base+0x4C] */
-#define OP_INDEV_BUSY 0xe07c5f95u     /* returns [base+0x50] */
-#define OP_GUI_DEVELOP_STATE 0x00017454u /* = INJECT_GUI_DEVELOP_STATE: 0 idle */
+#define OP_INDEV_START CANON_INDEV_DEVELOP_START /* (handle, block, startCBR, doneCBR, [sp] flag) */
+#define OP_INDEV_END (CANON_HOOK_DEVELOP_END + 1) /* (save, block, endCBR); also our H8 */
+#define OP_FM_RESIZE_INFO CANON_FM_RESIZE_INFO /* FM_GetFileObjectForResize(handle, info): odd = error */
+#define OP_GUI_RELEASE_FILE CANON_GUI_RELEASE_FILE
+#define OP_SET_GUI_BUSY CANON_SET_GUI_DEVELOP_BUSY /* guiSetInnerDevelopBusy(v): [base+0x4C] = v, posts the GUI event */
+#define OP_SET_INDEV_BUSY CANON_SET_INDEV_BUSY /* SetINDEVBusyOnDevelop(v): [base+0x50] = v */
+#define OP_GUI_BUSY CANON_GET_GUI_DEVELOP_BUSY /* returns [base+0x4C] */
+#define OP_INDEV_BUSY CANON_GET_INDEV_BUSY /* returns [base+0x50] */
+#define OP_GUI_DEVELOP_STATE CANON_GUI_DEVELOP_STATE /* = INJECT_GUI_DEVELOP_STATE: 0 idle */
 
 #define OP_BLOCK_BYTES 284u
 #define OP_FM_WORDS 5u /* PTP's own buffer is 20 bytes (E068DBFA sub sp,#24; info at sp+4) */
@@ -228,10 +229,10 @@
  *    queued ahead of it, which FIFO dispatches first) or the playback visit has ended. A
  *    new press also needs a new deferral and 2 s of a settled, quiet visit.
  *  - Row R5CA A= (combo_observe.h CC_FMT_OP_AUTO). */
-#define OP_GUI_POST 0xe04a787bu            /* Thumb entry: GUI event post (class, code, arg2, arg3) */
-#define OP_UIOPE_KEY_HANDLER 0x000092d4u   /* [COMBO_UIOPE_MODE + 4]: E08ABFA0's key handler */
-#define OP_UIOPE_POST_DIRECT 0xe08abff5u   /* UiOpe mode 2 handler: E04A787A(0, code, 0, arg) */
-#define OP_GUI_QUEUE 0x00005474u           /* = COMBO_GUI_CONTEXT: +0 / +8 clear generations, +4 queue depth */
+#define OP_GUI_POST CANON_GUI_POST_EVENT /* Thumb entry: GUI event post (class, code, arg2, arg3) */
+#define OP_UIOPE_KEY_HANDLER (CANON_UIOPE_MODE + 4) /* [COMBO_UIOPE_MODE + 4]: E08ABFA0's key handler */
+#define OP_UIOPE_POST_DIRECT CANON_UIOPE_POST_KEY /* UiOpe mode 2 handler: E04A787A(0, code, 0, arg) */
+#define OP_GUI_QUEUE CANON_GUI_QUEUE /* = COMBO_GUI_CONTEXT: +0 / +8 clear generations, +4 queue depth */
 #define OP_GUI_QUEUE_DEPTH_MAX 4u          /* posted only while at most this many GUI events are queued */
 #define OP_GUI_QUEUE_CAPACITY 1024u       /* "GuiMainQueue" messages (E04A77F6); a send to a full queue asserts */
 #define OP_GUI_QUEUE_POST_LIMIT 768u      /* after the wait, the release is posted only below this sampled depth */

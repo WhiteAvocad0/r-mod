@@ -1,7 +1,8 @@
 #ifndef R5_FEATURE_PAGES_H
 #define R5_FEATURE_PAGES_H
+#include "../../r5_221/canon_names.h"
 #include "feature-config.h"
-#define FEATURE_BOOT_VA 0xe0100000
+#define FEATURE_BOOT_VA CANON_MAIN_START
 #ifndef __ASSEMBLER__
 #include <stdint.h>
 #include "multi_plan.h"

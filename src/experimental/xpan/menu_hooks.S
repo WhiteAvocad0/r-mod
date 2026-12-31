@@ -1,3 +1,4 @@
+#include "../../r5_221/canon_names.h"
 .syntax unified
 .cpu cortex-a9
 .thumb
@@ -42,18 +43,18 @@ menu_resource_shim:
 .global root_peer_shim
 root_peer_shim:
  push {r4,lr}
- ldr r12,=0xe0168bc9
+ ldr r12,=CANON_HOOK_ROOT_PEER_CALL_1
  blx r12
  push {r0-r3,r12,lr}
  mrs r4,apsr
  bl root_peer_check
  msr APSR_nzcvqg,r4
  pop {r0-r3,r12,lr}
- ldr r12,=0xe03dadeb
+ ldr r12,=CANON_HOOK_ROOT_PEER_CALL_2
  blx r12
  pop {r4,lr}
- ldr lr,=0xe0100c5d
- ldr pc,=0xe0100c5d
+ ldr lr,=(CANON_HOOK_ROOT_PEER + 9)
+ ldr pc,=(CANON_HOOK_ROOT_PEER + 9)
 .ltorg
 #if !defined(R5_XPAN_CROP_OFF) || !R5_XPAN_CROP_OFF
 .section .resident_rodata,"a",%progbits

@@ -1,5 +1,6 @@
 #ifndef R5_PICTURE_LAYER_H
 #define R5_PICTURE_LAYER_H
+#include "../../r5_221/canon_names.h"
 /* Picture layer (opt-in --screenshot). Owner of the picture-layer record
  * ABI (ring, rows, the .PIC header) shared by combo_capture.c (the RATE writer,
  * its only producer) and picture_layer.c (sampling, selection, report).
@@ -28,8 +29,8 @@
  * E0A7A592..9C). Only ranges 3 and 5 are accepted. The bit layout inside each
  * 5-byte pixel pair and the chroma sign are not in the ROM (no software
  * packer); y22_composite_row has the layout found from the data. */
-#define PL_DVCTRL_POINTER 0x000106a4u
-#define PL_MASK_POINTER 0x00010684u
+#define PL_DVCTRL_POINTER CANON_DVCTRL
+#define PL_MASK_POINTER CANON_DISPLAY_MASKS
 #define PL_MASK_OFFSET 0x18u
 #define PL_READY_TFT 0x128u
 #define PL_ACTIVE_TFT 0x130u

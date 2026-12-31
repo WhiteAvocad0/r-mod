@@ -24,6 +24,7 @@ for _path in (ROOT / "tools", XPAN_SRC / "tools", ROOT / "tests"):
         sys.path.insert(0, str(_path))
 
 import build as build_mod  # noqa: E402
+import canon_names  # noqa: E402
 import feature_contract  # noqa: E402
 import record_indicator as ri  # noqa: E402
 import screenshot as sc  # noqa: E402
@@ -181,8 +182,9 @@ class Admission(unittest.TestCase):
                     expected = SIZES[extensions(start, stop, shot)][0]
                     self.assertEqual(len(a.hooks), expected)
                     self.assertEqual([h["destination"] for h in a.hooks[:2]], list(RUNTIME))
-                    # 3 boot tables + 156 code pages + the selected extras' pages; no framing table, no menu vector.
-                    regions = 3 + 156 + (3 if start or stop else 0) + (25 if shot else 0)
+                    # 3 boot tables + 156 code pages and 3 single functions + the selected extras' regions (the screenshot: 25 pages,
+                    # 12 functions); no framing table, no menu vector.
+                    regions = 3 + 156 + 3 + (3 if start or stop else 0) + (25 + 12 if shot else 0)
                     self.assertEqual(a.rom_provenance["verified_xpan_regions"], regions)
                     self.assertFalse(a.rom_provenance["xpan_crop"])
                     names = {e["name"] for e in a.rom_provenance["xpan_fingerprints"]}
@@ -190,7 +192,7 @@ class Admission(unittest.TestCase):
 
     def test_crop_on_admission_is_unchanged(self):
         a = self.admit(self.inputs[-1], True)
-        self.assertEqual(a.rom_provenance["verified_xpan_regions"], 2 + 3 + 156 + 3 + 25)
+        self.assertEqual(a.rom_provenance["verified_xpan_regions"], 2 + 3 + 156 + 3 + 3 + 25 + 12)
         self.assertNotIn("xpan_crop", a.rom_provenance)
         self.assertEqual(len(a.hooks), 44)
         self.assertIsNotNone(a.vector_bytes)
@@ -254,7 +256,7 @@ class Admission(unittest.TestCase):
             summary = build_mod.check_rom(path, profile="extras", record_indicator="ding", screenshot="rate", **kwargs)
             self.assertEqual((summary["profile"], summary["record_indicator"], summary["record_stop_indicator"],
                               summary["screenshot"]), ("extras", "ding", "off", "rate"))
-            self.assertEqual(summary["verified_xpan_regions"], 3 + 156 + 3 + 25)
+            self.assertEqual(summary["verified_xpan_regions"], 3 + 156 + 3 + 3 + 25 + 12)
             with self.assertRaisesRegex(ValueError, "--profile extras needs at least one of"):
                 build_mod.check_rom(path, profile="extras", **kwargs)
             self.assertEqual(list(Path(tmp).iterdir()), [path])
@@ -435,13 +437,18 @@ class MockBuild(unittest.TestCase):
             self.assertFalse(out.exists())
 
 
+def flat(path):
+    """A source for a folder without the folders of the repository around it, with numbers in place of Canon's names."""
+    return canon_names.with_numbers(re.sub(r'"(?:\.\./)+r5_221/canon_names\.h"', '"canon_names.h"', path.read_text()))
+
+
 def preprocess(source: Path, include_dir: Path, *defines: str, asm: bool = False) -> subprocess.CompletedProcess:
     """Preprocess a copy of source placed in include_dir (in resident/ for a resident source), so that
     quoted includes resolve only there, never against the real source directory."""
     home = include_dir / "resident" if source.parent.name == "resident" else include_dir
     home.mkdir(exist_ok=True)
     copy_path = home / source.name
-    copy_path.write_text(source.read_text())
+    copy_path.write_text(flat(source))
     cmd = [find_host_cc(), "-E", "-P", *(["-x", "assembler-with-cpp"] if asm else ["-std=c11"]), "-nostdinc",
            "-DOBSERVER_FIRMWARE", "-DOBS_FIRMWARE", "-DR5_CROP_ONLY=1", *defines, "-I", str(include_dir), str(copy_path)]
     return subprocess.run(cmd, capture_output=True, text=True)
@@ -465,11 +472,12 @@ class CropOffGuards(unittest.TestCase):
         cls.include.mkdir()
         for name in (*cls.RUNTIME_HEADERS, *cls.EXTRA_HEADERS):
             source = XPAN_SRC / "resident" / name if name == "boot_mmu.h" else XPAN_SRC / name
-            (cls.include / name).write_text(source.read_text())
+            (cls.include / name).write_text(flat(source))
         for name in cls.STUBS:  # system and generated headers: their content is not under test
             (cls.include / name).write_text("")
         (cls.include / "resident").mkdir()
-        (cls.include / "resident" / "boot_mmu.h").write_text((XPAN_SRC / "resident" / "boot_mmu.h").read_text())
+        (cls.include / "resident" / "boot_mmu.h").write_text(flat(XPAN_SRC / "resident" / "boot_mmu.h"))
+        (cls.include / "canon_names.h").write_text(canon_names.HEADER.read_text())
 
     def check(self, relative, *defines, asm=False):
         on = preprocess(XPAN_SRC / relative, self.include, *defines, asm=asm)
@@ -538,11 +546,12 @@ class CropOffGuards(unittest.TestCase):
         full = Path(self.tmp.name) / "full"
         full.mkdir()
         for path in (*XPAN_SRC.glob("*.h"), *(XPAN_SRC / "resident").glob("*.h"), *(XPAN_SRC / "frame-row").glob("*.h")):
-            (full / path.name).write_text(path.read_text())
+            (full / path.name).write_text(flat(path))
         for name in (*self.STUBS, "menu-vector-source.h", "pcm_runtime.h"):
             (full / name).write_text("")
         (full / "resident").mkdir()
-        (full / "resident" / "boot_mmu.h").write_text((XPAN_SRC / "resident" / "boot_mmu.h").read_text())
+        (full / "resident" / "boot_mmu.h").write_text(flat(XPAN_SRC / "resident" / "boot_mmu.h"))
+        (full / "canon_names.h").write_text(canon_names.HEADER.read_text())
         for relative, asm in (("resident/boot_mmu.c", False), ("root_native.c", False), ("feature_pages.c", False),
                               ("one_press.c", False), ("menu_hooks.S", True)):
             absent = preprocess(XPAN_SRC / relative, full, "-DR5_SCREENSHOT=1", "-DR5_RECORD_INDICATOR=1", asm=asm)

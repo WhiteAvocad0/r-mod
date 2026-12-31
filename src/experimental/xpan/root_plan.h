@@ -4,9 +4,10 @@
 #include <stddef.h>
 #include "boot_mmu.h"
 #include "multi_plan.h"
+#include "../../r5_221/canon_names.h"
 #define ROOT_WORDS 4096u
 #define ROOT_FIRST 0xe00u
-#define ROOT_ORIGINAL 0xdffc0000u
+#define ROOT_ORIGINAL CANON_TRANSLATION_TABLE
 enum root_result { ROOT_NONE, ROOT_BAD_CPU, ROOT_BAD_OWNER, ROOT_BAD_RAM,
  ROOT_BAD_PAGE, ROOT_BAD_PLAN, ROOT_PREPARED, ROOT_SWITCHED,
  ROOT_SWITCH_FAILED, ROOT_RESTORED, ROOT_FATAL };
