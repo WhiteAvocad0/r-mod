@@ -144,13 +144,10 @@ elif tool == "arm-none-eabi-objcopy":
     buf[0:4] = bytes.fromhex("00bf01e0")
     buf[7] = 0xEA
     loc = lambda name: syms["_resident_load_offset"] + syms[name] - syms["_resident_start"]
-    if (out_dir / "audio-descriptor.bin").exists():
-        ad = (out_dir / "audio-descriptor.bin").read_bytes()
-        buf[loc("audio_descriptor") : loc("audio_descriptor") + len(ad)] = ad
+    for role, pcm in (("audio", startup_pcm), ("shutter", shutter_pcm)):
+        words = struct.pack("<16I", 1, syms[role + "_pcm"], len(pcm), 0, 0, 5, 0, 0, 0, 48, 16, 1, 0, 0, 0, 0)
+        buf[loc(role + "_descriptor") : loc(role + "_descriptor") + len(words)] = words
     buf[loc("audio_pcm") : loc("audio_pcm") + len(startup_pcm)] = startup_pcm
-    if (out_dir / "shutter-descriptor.bin").exists():
-        sd = (out_dir / "shutter-descriptor.bin").read_bytes()
-        buf[loc("shutter_descriptor") : loc("shutter_descriptor") + len(sd)] = sd
     buf[loc("shutter_pcm") : loc("shutter_pcm") + len(shutter_pcm)] = shutter_pcm
 
     obs = MANIFEST["observer"]

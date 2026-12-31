@@ -23,6 +23,7 @@ for _path in (ROOT / "tools", XPAN_SRC / "tools", ROOT / "tests"):
         sys.path.insert(0, str(_path))
 
 import build as build_mod  # noqa: E402
+import canon_names  # noqa: E402
 import feature_contract  # noqa: E402
 import record_indicator as ri  # noqa: E402
 import screenshot as sc  # noqa: E402
@@ -31,7 +32,7 @@ import xpan_build  # noqa: E402
 from host_cc import find_host_cc  # noqa: E402
 from test_screenshot import screenshot_hooks, synthetic_screenshot_rom  # noqa: E402
 
-HEADER = (XPAN_SRC / "shutter_count.h").read_text()
+HEADER = canon_names.with_numbers((XPAN_SRC / "shutter_count.h").read_text())
 CONTRACT = json.loads((ROOT / "config" / "xpan_target_contract.json").read_text())
 
 
@@ -348,16 +349,16 @@ class Sources(unittest.TestCase):
                 self.assertNotIn(f"{va | 1:08x}", code, name)
 
     def test_header_and_hook_ids_agree(self):
-        asm = (XPAN_SRC / "shutter_label.inc").read_text()
+        asm = canon_names.with_numbers((XPAN_SRC / "shutter_label.inc").read_text())
         self.assertEqual([int(re.search(rf"#define SC_ASM_ID_{n} (0x[0-9a-f]+)", asm).group(1), 16) for n in ("TOTAL", "MECH")],
                          [TOTAL_ID, MECH_ID])
         self.assertEqual(number("SC_PROP_GET"), shc.GETTER)
-        self.assertIn(f"ldr pc,=0x{shc.HOOK[0] + shc.HOOK[1] + 1:08x}", (XPAN_SRC / "shutter_label_hook.S").read_text())
+        self.assertIn(f"ldr pc,=0x{shc.HOOK[0] + shc.HOOK[1] + 1:08x}", canon_names.with_numbers((XPAN_SRC / "shutter_label_hook.S").read_text()))
         for name, owner, pattern in (("SC_REC_STATE", "combo_observe.h", "COMBO_REC_STATE_WORD"),
                                      ("SC_JOB_MAIN", "combo_capture.h", "CAPTURE_JOB_STATE_MAIN"),
                                      ("SC_JOB_SUB", "combo_capture.h", "CAPTURE_JOB_STATE_SUB"),
                                      ("SC_DEVELOP_STATE", "hw_jpeg_inject.h", "INJECT_GUI_DEVELOP_STATE")):
-            value = re.search(rf"#define {pattern} (?:UINT32_C\()?(0x[0-9a-f]+)", (XPAN_SRC / owner).read_text()).group(1)
+            value = re.search(rf"#define {pattern} (?:UINT32_C\()?(0x[0-9a-f]+)", canon_names.with_numbers((XPAN_SRC / owner).read_text())).group(1)
             self.assertEqual(number(name), int(value, 16), name)
 
     def test_contract_pins_the_strings_ids_and_guard_pages(self):

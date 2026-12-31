@@ -79,7 +79,7 @@ class Part(ctypes.Structure):
 
 class Known(ctypes.Structure):
     """struct canon_start_known"""
-    _fields_ = [("prepare", Part), ("called", Part), ("status", Part), ("own_word", ctypes.c_uint)]
+    _fields_ = [("prepare", Part), ("called", Part * 2), ("status", Part), ("own_word", ctypes.c_uint)]
 
 
 class Camera(ctypes.Structure):
@@ -138,9 +138,10 @@ class CanonStartTests(unittest.TestCase):
         cls.lib.canon_start_decide.restype = ctypes.c_uint
         cls.real = Known.in_dll(cls.lib, "canon_start_known")
         cls.parts = [cls.real.prepare, cls.real.status]
-        cls.codes, parts = zip(*(made_up(getattr(cls.real, name), seed)
-                                 for seed, name in enumerate(("prepare", "called", "status"), 2)))
-        cls.known = Known(*parts, cls.real.own_word)
+        cls.codes, (prepare, called, status) = zip(*(made_up(part, seed) for seed, part in enumerate(
+            (cls.real.prepare, cls.real.called[0], cls.real.status), 2)))
+        cls.other_called, other = made_up(cls.real.called[1], 5)  # of the other camera
+        cls.known = Known(prepare, (Part * 2)(called, other), status, cls.real.own_word)
 
     @classmethod
     def tearDownClass(cls):
@@ -284,6 +285,24 @@ class CanonStartTests(unittest.TestCase):
                 data[first + bit // 8] ^= 1 << bit % 8
         self.assertEqual(self.prepare_place(data), PREPARE)
 
+    def test_the_function_of_the_other_camera_is_known_too_and_no_third_one(self):
+        self.assertNotEqual(self.real.called[0].crc, self.real.called[1].crc)
+        third, _ = made_up(self.real.called[0], 6)
+        for code, place in ((self.codes[1], PREPARE), (self.other_called, PREPARE), (third, 0)):
+            data = self.camif_loader()
+            data[CALLED : CALLED + len(code)] = code
+            self.assertEqual(self.prepare_place(data), place)
+            self.assertEqual(self.decide(data)[0], SLOT if place else 0)
+
+    def test_every_bit_of_the_function_of_the_other_camera_counts(self):
+        data = self.camif_loader()[: CALLED + self.known.own_word + 4]
+        data[CALLED : CALLED + len(self.other_called)] = self.other_called
+        for bit in range(8 * len(self.other_called)):
+            data[CALLED + bit // 8] ^= 1 << bit % 8
+            self.assertEqual(self.prepare_place(data), 0, bit)
+            data[CALLED + bit // 8] ^= 1 << bit % 8
+        self.assertEqual(self.prepare_place(data), PREPARE)
+
     def decide(self, data, in_slot=FILE + 1, loaded=1):
         """What canon_start_decide answers, and with which addresses it had the programs loaded."""
         words = (ctypes.c_uint32 * (len(data) // 4)).from_buffer_copy(data)
@@ -361,6 +380,12 @@ def code_of(path):
     return re.sub(r"^ */\*.*?\*/\n", "", path.read_text(), flags=re.S | re.M)
 
 
+def plain(text):
+    """The start code of an image for one firmware."""
+    parts = re.split(r"\.ifdef FW_FIRMWARE_TABLES\n(.*?)\.endif\n", text, flags=re.S)
+    return "".join(part.partition(".else\n")[2] if n % 2 else part for n, part in enumerate(parts))
+
+
 class HandoffSourceTests(unittest.TestCase):
     """Both handoff.S: only the firmware guard leads to Canon, a damaged image and a missing answer still stop."""
 
@@ -373,11 +398,12 @@ class HandoffSourceTests(unittest.TestCase):
             entry = text.split(".section .resident")[0]
             self.assertEqual(entry.count(" bne canon_start\n"), 1)
             self.assertEqual(entry.count(" canon_start\n"), 2)  # the other one: Canon's code differs, no dump (test_no_dump.py)
+            entry = plain(entry)  # an image for several firmwares: test_firmware_tables.py
             self.assertIn(" ldr r3, =FW_SIGNATURE\n cmp r2, r3\n bne canon_start\n", entry)
             self.assertEqual(entry.split("ldr r0, =FW_MAIN_START")[0].count("bne stage0_fail"), 2)
 
     def test_both_builds_have_the_same_way_back(self):
-        first, second = (text.split("\ncanon_start:\n")[1].split(".ltorg")[0] for text in self.sources)
+        first, second = (plain(text).split("\ncanon_start:\n")[1].split(".ltorg")[0] for text in self.sources)
         self.assertEqual(first, second)
         self.assertTrue(first.startswith(" mrc p15, 0, r0, c0, c0, 5\n ands r0, r0, #15\n bne stage0_fail\n"))
         self.assertTrue(first.endswith(
@@ -388,7 +414,8 @@ class HandoffSourceTests(unittest.TestCase):
     def test_the_search_runs_from_the_loaded_file(self):
         for script in (SRC / "handoff.ld", XPAN / "resident" / "handoff.ld"):
             text = script.read_text()
-            self.assertIn(".entry : { KEEP(*(.entry)) *(.entry_text) *(.entry_rodata) }", text)
+            self.assertIn(".entry : { KEEP(*(.entry)) *(.entry_text) *(.entry_rodata) *start_message.o(.text .text.* .rodata .rodata.*) "
+                          "KEEP(*(.start_part_end)) }", text)
             for name in ("canon_start_prepare", "canon_start_known"):
                 self.assertIn(f"{name} >= ADDR(.entry) && {name} < _resident_load", text)
 
